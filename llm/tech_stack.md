@@ -4,6 +4,8 @@
 **Experiment project:** **Consumer News Aggregator** (cached-first digest + drill-down Q&A).  
 **Date:** 2026-01-21
 
+> **📋 Baseline Rules:** This project-specific tech stack builds upon the [baseline LLM context rules](./baseline_rules.md) for rapid AI-assisted SaaS development. Refer to the baseline for general principles, patterns, and workflows that apply across any SaaS project.
+
 ---
 
 ## North-star principles (non-negotiables)
