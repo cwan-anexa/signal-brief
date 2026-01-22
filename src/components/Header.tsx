@@ -12,7 +12,13 @@ export function Header() {
             href="/onboarding"
             className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
-            Get Started
+            Onboarding
+          </Link>
+          <Link
+            href="/feed"
+            className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
+            Feed
           </Link>
         </nav>
       </div>
