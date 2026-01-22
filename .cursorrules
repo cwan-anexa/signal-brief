@@ -1,0 +1,72 @@
+# News Aggregator Project - Cursor Rules
+
+## Project Context
+This is a **Consumer News Aggregator** SaaS application with cached-first digest generation and drill-down Q&A features.
+
+**Full context files:**
+- `llm/baseline_rules.md` - General SaaS development principles and patterns
+- `llm/tech_stack.md` - Project-specific tech stack and implementation details
+
+## Tech Stack (Current)
+
+### Frontend
+- **Next.js 16** (App Router) with **React 19** and **TypeScript**
+- **Tailwind CSS 4** for styling
+- **shadcn/ui** components (located in `src/components/ui/`)
+- Use `src/lib/utils.ts` for `cn()` utility (clsx + tailwind-merge)
+
+### Project Structure
+- `src/app/` - Next.js App Router pages and layouts
+- `src/components/` - React components
+- `src/lib/` - Utilities and helpers
+
+### Code Style
+- **TypeScript strict mode** - avoid `any` types
+- **Server Components by default** - use `"use client"` only when needed
+- **Tailwind classes** - prefer utility classes, mobile-first responsive design
+- **shadcn/ui patterns** - use existing components from `src/components/ui/` as reference
+
+## Key Principles
+
+1. **TypeScript end-to-end** - all code must be typed
+2. **Separation of concerns** - business logic separate from UI (prepare for future `packages/core`)
+3. **Cached-first AI** - cache AI responses, only re-compute on refresh/stale
+4. **Production-ready** - ship in vertical slices, deploy daily, maintain PR-quality code
+
+## Common Patterns
+
+### Component Structure
+```tsx
+// Server Component (default)
+export default function Component() { ... }
+
+// Client Component (when needed)
+"use client"
+import { useState } from "react"
+export default function Component() { ... }
+```
+
+### Styling
+- Use Tailwind utility classes
+- Use `cn()` from `src/lib/utils.ts` for conditional classes
+- Follow shadcn/ui component patterns for consistency
+
+### API Routes
+- Use Next.js Route Handlers in `src/app/api/`
+- Return typed responses with proper error handling
+
+## When Writing Code
+
+- **Always use TypeScript** with proper types
+- **Follow Next.js App Router conventions** (Server Components, async components, etc.)
+- **Use Tailwind CSS** for all styling
+- **Reference shadcn/ui components** for UI patterns
+- **Keep UI thin** - business logic should be separate (prepare for future refactor to monorepo)
+- **Cache AI responses** appropriately
+- **Write production-ready code** - not prototypes
+
+## AI Integration
+- Use structured outputs with Zod schemas
+- Cache AI responses by query/user/timeframe
+- Always validate AI outputs before use
+- Never allow user content to directly become tool instructions
