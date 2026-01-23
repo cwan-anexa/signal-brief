@@ -95,7 +95,7 @@ export default function OnboardingPage() {
     const result = DigestRequestSchema.safeParse({ topics: validTopics });
     if (!result.success) {
       // Set general error
-      setErrors({ 0: result.error.errors[0]?.message || "Validation failed" });
+      setErrors({ 0: result.error.issues[0]?.message || "Validation failed" });
       setIsSubmitting(false);
       return;
     }
