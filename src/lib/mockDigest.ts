@@ -61,12 +61,30 @@ export function generateMockDigest(topics: TopicConfig[]): Digest {
       const publishedHoursAgo = storyHash % 24; // 0-23 hours ago
       const publishedAt = new Date(Date.now() - publishedHoursAgo * 60 * 60 * 1000).toISOString();
 
+      // Generate deterministic sources (2-4 sources per story)
+      const sourceCount = 2 + (storyHash % 3); // 2, 3, or 4 sources
+      const sources = Array.from({ length: sourceCount }, (_, sourceIndex) => ({
+        name: `News Source ${sourceIndex + 1}`,
+        url: `https://example.com/news/${storyId}/source-${sourceIndex + 1}`,
+      }));
+
+      // Deterministic "why it matters" text based on story hash
+      const whyItMattersOptions = [
+        `This story matters because it represents a significant development in ${topic.topic} that could impact your daily life and decision-making.`,
+        `Understanding this ${topic.topic} news is crucial as it reflects broader trends and changes that may affect your interests and priorities.`,
+        `This development in ${topic.topic} is noteworthy because it highlights important shifts in the landscape that deserve your attention.`,
+        `This story is relevant to you because it connects to key themes in ${topic.topic} that align with your interests and concerns.`,
+      ];
+      const whyItMatters = whyItMattersOptions[storyHash % whyItMattersOptions.length];
+
       return {
         id: storyId,
         title: `${topic.topic} News Story ${storyIndex + 1}: Breaking Update`,
         summary: `This is a summary of the latest news about ${topic.topic}. The story covers important developments and key insights relevant to your interests.`,
-        source: `News Source ${storyIndex + 1}`,
-        url: `https://example.com/news/${storyId}`,
+        whyItMatters,
+        source: sources[0].name, // Primary source (first one)
+        url: sources[0].url, // Primary source URL (first one)
+        sources, // All sources that generated the summary
         publishedAt,
         imageUrl: `https://picsum.photos/seed/${storyId}/800/400`,
         topics: [topic.topic],

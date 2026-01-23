@@ -135,38 +135,84 @@ export function StoryDetailContent({ storyId }: StoryDetailContentProps) {
             </div>
           )}
 
+          {story.whyItMatters && (
+            <div>
+              <h2 className="mb-3 text-xl font-semibold">Why It Matters</h2>
+              <p className="text-muted-foreground leading-relaxed">{story.whyItMatters}</p>
+            </div>
+          )}
+
           <div>
             <h2 className="mb-3 text-xl font-semibold">Sources</h2>
+            <p className="mb-4 text-sm text-muted-foreground">
+              The following sources were used to generate this summary:
+            </p>
             <div className="space-y-2">
-              <a
-                href={story.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block rounded-lg border p-4 transition-colors hover:bg-accent"
-              >
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium">{story.source}</p>
-                    <p className="text-sm text-muted-foreground">{story.url}</p>
-                  </div>
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="text-muted-foreground"
+              {story.sources && story.sources.length > 0 ? (
+                story.sources.map((source, index) => (
+                  <a
+                    key={index}
+                    href={source.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block rounded-lg border p-4 transition-colors hover:bg-accent"
                   >
-                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                    <polyline points="15 3 21 3 21 9" />
-                    <line x1="10" y1="14" x2="21" y2="3" />
-                  </svg>
-                </div>
-              </a>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="font-medium">{source.name}</p>
+                        <p className="text-sm text-muted-foreground">{source.url}</p>
+                      </div>
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="text-muted-foreground"
+                      >
+                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                        <polyline points="15 3 21 3 21 9" />
+                        <line x1="10" y1="14" x2="21" y2="3" />
+                      </svg>
+                    </div>
+                  </a>
+                ))
+              ) : (
+                // Fallback to single source if sources array is not available
+                <a
+                  href={story.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block rounded-lg border p-4 transition-colors hover:bg-accent"
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-medium">{story.source}</p>
+                      <p className="text-sm text-muted-foreground">{story.url}</p>
+                    </div>
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="text-muted-foreground"
+                    >
+                      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                      <polyline points="15 3 21 3 21 9" />
+                      <line x1="10" y1="14" x2="21" y2="3" />
+                    </svg>
+                  </div>
+                </a>
+              )}
             </div>
           </div>
 

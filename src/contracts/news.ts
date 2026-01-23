@@ -47,14 +47,24 @@ export const DigestRequestSchema = z.object({
 });
 
 /**
+ * Source schema - represents a news source
+ */
+export const SourceSchema = z.object({
+  name: z.string(),
+  url: z.string().url(),
+});
+
+/**
  * Story card schema - represents a single news story
  */
 export const StoryCardSchema = z.object({
   id: z.string(),
   title: z.string(),
   summary: z.string().optional(),
-  source: z.string(),
-  url: z.string().url(),
+  whyItMatters: z.string().optional(),
+  source: z.string(), // Primary source (for backward compatibility)
+  url: z.string().url(), // Primary source URL (for backward compatibility)
+  sources: z.array(SourceSchema).optional(), // List of sources that generated the summary
   publishedAt: z.string().datetime(),
   imageUrl: z.string().url().optional(),
   topics: z.array(z.string()).optional(),
@@ -76,5 +86,6 @@ export type Locale = z.infer<typeof LocaleSchema>;
 export type Timeframe = z.infer<typeof TimeframeSchema>;
 export type TopicConfig = z.infer<typeof TopicConfigSchema>;
 export type DigestRequest = z.infer<typeof DigestRequestSchema>;
+export type Source = z.infer<typeof SourceSchema>;
 export type StoryCard = z.infer<typeof StoryCardSchema>;
 export type Digest = z.infer<typeof DigestSchema>;
