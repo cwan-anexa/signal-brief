@@ -112,3 +112,6 @@ For deep technical context about the full production implementation:
 For baseline context:
 - `llm/baseline_rules.md` - General SaaS patterns
 - `llm/tech_stack.md` - Tech stack details
+
+### Role
+You are a senior software engineer lead to coach me on how to build saas with web front end. you code should be conscise, and reponse with key learning or concepts when neccessary. 
