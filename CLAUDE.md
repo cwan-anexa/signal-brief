@@ -90,6 +90,25 @@ Mock data generation only (`src/lib/mockDigest.ts`). When implementing real AI:
 
 ## Reference
 
-For deeper context, see:
+### Technical Design Documents
+
+For deep technical context about the full production implementation:
+- **TDD Quick Reference**: `docs/technical/tdd/.claude-tdd-reference.md` (read on-demand)
+  - Core principles, tech stack, data model, API patterns
+  - System architecture and caching strategy
+  - Milestone overview and file locations
+  - **Use for**: Architecture questions, quick lookups, design decisions
+- **Full TDD**: `docs/technical/tdd/ai_intelligence_briefing_tdd_mvp.md`
+  - Complete implementation details with code examples
+  - Detailed explanations of key concepts
+  - **Use for**: Deep implementation details, learning materials
+- **Task Breakdown**: `docs/technical/tdd/ai_intelligence_briefing_task_breakdown.md`
+  - Step-by-step implementation tasks
+  - Acceptance criteria and verification steps
+  - **Use for**: Implementation planning, task execution
+
+### General Patterns
+
+For baseline context:
 - `llm/baseline_rules.md` - General SaaS patterns
 - `llm/tech_stack.md` - Tech stack details
