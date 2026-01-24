@@ -125,7 +125,7 @@ export default function OnboardingPage() {
               Welcome to News Aggregator
             </CardTitle>
             <CardDescription className="text-base text-muted-foreground">
-              Let's get you set up with personalized news digests. Configure up to 2 topics to get started.
+              Let&apos;s get you set up with personalized news digests. Configure up to 2 topics to get started.
             </CardDescription>
           </CardHeader>
           <CardContent>
