@@ -96,6 +96,7 @@ export async function POST(request: NextRequest) {
 
     // Transform old digest format to new DigestResponse format
     const digestResponse: DigestResponse = {
+      id: mockDigest.id,
       stories: mockDigest.stories.map((story) => ({
         id: story.id,
         title: story.title,
