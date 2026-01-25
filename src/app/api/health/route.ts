@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
+import { createSuccessResponse, generateRequestId } from "@/lib/api-response";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  return NextResponse.json({
-    ok: true,
-    timestamp: new Date().toISOString(), // UTC timestamp in ISO 8601 format
-  });
+  const requestId = generateRequestId();
+  const payload = {
+    status: "ok",
+    timestamp: new Date().toISOString(),
+  };
+
+  return NextResponse.json(createSuccessResponse(payload, requestId));
 }
