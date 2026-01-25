@@ -1,6 +1,15 @@
 import { type Digest, type TopicConfig, type StoryCard } from "@/contracts/news";
 
 /**
+ * Module-level cache for generated digests
+ * Key: digest ID, Value: Digest object
+ *
+ * NOTE: This is a temporary in-memory cache for mock mode.
+ * In production, digests would be stored in a database.
+ */
+const digestCache = new Map<string, Digest>();
+
+/**
  * Creates a deterministic hash from a string for consistent ID generation
  */
 function simpleHash(str: string): number {
@@ -92,13 +101,29 @@ export function generateMockDigest(topics: TopicConfig[]): Digest {
     });
   });
 
-  return {
+  const digest: Digest = {
     id: digestId,
     generatedAt: now,
     topics,
     stories,
     summary: `Your personalized digest covering ${topics.length} topic${topics.length > 1 ? "s" : ""} with ${stories.length} stories.`,
   };
+
+  // Cache the digest for later retrieval
+  digestCache.set(digestId, digest);
+
+  return digest;
+}
+
+/**
+ * Fetches a digest by ID from the cache.
+ * Returns undefined if the digest is not found.
+ *
+ * NOTE: This is a temporary mock implementation.
+ * In production, this would query a database.
+ */
+export function getDigestById(digestId: string): Digest | undefined {
+  return digestCache.get(digestId);
 }
 
 /**

@@ -110,6 +110,7 @@ export type DigestStory = z.infer<typeof DigestStorySchema>;
  */
 export const DigestResponseSchema = z
   .object({
+    id: z.string().min(1, "Digest ID cannot be empty"),
     stories: z
       .array(DigestStorySchema)
       .min(1, "At least one story is required"),
@@ -138,6 +139,7 @@ export type DigestResponse = z.infer<typeof DigestResponseSchema>;
  */
 const ApiErrorCodeSchema = z.enum([
   "BAD_REQUEST",
+  "NOT_FOUND",
   "RATE_LIMITED",
   "UPSTREAM_ERROR",
   "SCHEMA_MISMATCH",
