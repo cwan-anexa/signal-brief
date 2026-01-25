@@ -80,6 +80,7 @@ const SourceSchema = z
  * - Summary bullets (array of strings)
  * - "Why it matters" bullets (array of strings)
  * - Sources (array with at least one source)
+ * - Optional image and topics for UI rendering
  */
 export const DigestStorySchema = z
   .object({
@@ -95,6 +96,8 @@ export const DigestStorySchema = z
       .array(SourceSchema)
       .min(1, "At least one source is required"),
     publishedAt: z.string().datetime().optional(),
+    imageUrl: z.string().url().optional(),
+    topics: z.array(z.string()).optional(),
   })
   .strict();
 
@@ -103,6 +106,31 @@ export type DigestStory = z.infer<typeof DigestStorySchema>;
 // ============================================================================
 // RESPONSE SCHEMAS
 // ============================================================================
+
+/**
+ * Timeframe schema for digest generation
+ * Re-export from request schema for use in response
+ */
+const TimeframeResponseSchema = z.enum(["today", "24h", "7d"]);
+
+/**
+ * Locale schema with country (required) and optional region/city/timezone
+ * Re-export from request schema for use in response
+ */
+const LocaleResponseSchema = z
+  .object({
+    country: z.string().length(2),
+    region: z.string().min(1).optional(),
+    city: z.string().min(1).optional(),
+    timezone: z.string().min(1).optional(),
+  })
+  .strict();
+
+/**
+ * Topic configuration for digest response
+ * Simplified version without locale/timeframe (stored at digest level)
+ */
+const TopicSchema = z.string().min(1);
 
 /**
  * Digest response schema
@@ -123,6 +151,10 @@ export const DigestResponseSchema = z
         },
         { message: "generatedAt must be a valid ISO 8601 datetime string" }
       ),
+    topics: z.array(TopicSchema).min(1, "At least one topic is required"),
+    locale: LocaleResponseSchema,
+    timeframe: TimeframeResponseSchema,
+    summary: z.string().optional(),
     cacheKey: z.string().min(1).optional(),
   })
   .strict();

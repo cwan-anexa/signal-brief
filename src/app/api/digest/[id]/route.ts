@@ -36,10 +36,10 @@ export async function GET(
     // In Next.js App Router, params is a Promise
     const { id } = await context.params;
 
-    // Lookup digest from mock cache
-    const digest = getDigestById(id);
+    // Lookup digest from mock cache (already in DigestResponse format)
+    const digestResponse = getDigestById(id);
 
-    if (!digest) {
+    if (!digestResponse) {
       // Return 404 + error envelope when digest is not found
       return NextResponse.json(
         createErrorResponse(
@@ -50,27 +50,6 @@ export async function GET(
         { status: 404 }
       );
     }
-
-    // Transform old digest format to new DigestResponse format
-    const digestResponse: DigestResponse = {
-      id: digest.id,
-      stories: digest.stories.map((story) => ({
-        id: story.id,
-        title: story.title,
-        summary: story.summary ? [story.summary] : ["No summary available"],
-        whyItMatters: story.whyItMatters
-          ? [story.whyItMatters]
-          : ["No explanation available"],
-        sources:
-          story.sources?.map((s) => ({
-            url: s.url,
-            title: undefined,
-            publisher: s.name,
-          })) ?? [],
-        publishedAt: story.publishedAt,
-      })),
-      generatedAt: digest.generatedAt,
-    };
 
     // Validate response against schema (defensive programming)
     const validatedResponse = DigestResponseSchema.safeParse(digestResponse);

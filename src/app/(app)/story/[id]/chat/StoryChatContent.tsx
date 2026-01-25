@@ -5,7 +5,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Link from "next/link";
-import { type StoryCard, type DigestRequest } from "@/contracts/news";
+import { type DigestRequest } from "@/contracts/news";
+import { type DigestStory } from "@/contracts/digest";
 import { generateMockDigest, findStoryById } from "@/lib/mockDigest";
 import { cn } from "@/lib/utils";
 
@@ -21,7 +22,7 @@ interface StoryChatContentProps {
 }
 
 export function StoryChatContent({ storyId }: StoryChatContentProps) {
-  const [story, setStory] = useState<StoryCard | null>(null);
+  const [story, setStory] = useState<DigestStory | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
