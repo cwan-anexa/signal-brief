@@ -1,14 +1,12 @@
-import { type DigestRequest } from "@/contracts/news";
-import { generateMockDigest } from "@/lib/mockDigest";
+import { type DigestResponse } from "@/contracts/digest";
 import { DigestHeader } from "@/components/DigestHeader";
 import { StoryCard } from "@/components/StoryCard";
 
 interface DigestViewProps {
-  preferences: DigestRequest;
+  digest: DigestResponse;
 }
 
-export function DigestView({ preferences }: DigestViewProps) {
-  const digest = generateMockDigest(preferences.topics);
+export function DigestView({ digest }: DigestViewProps) {
 
   return (
     <>

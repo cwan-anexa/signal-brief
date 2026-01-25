@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { type DigestRequest } from "@/contracts/news";
+import { type DigestRequest } from "@/contracts/digest";
 import { type DigestStory } from "@/contracts/digest";
 import { generateMockDigest, findStoryById } from "@/lib/mockDigest";
-import { cn } from "@/lib/utils";
+import { type TopicConfig, type Locale } from "@/contracts/news";
 
 interface StoryDetailContentProps {
   storyId: string;
@@ -28,15 +28,30 @@ export function StoryDetailContent({ storyId }: StoryDetailContentProps) {
         return;
       }
 
-      const prefs = JSON.parse(prefsData);
-      if (!prefs.v1) {
+      const preferences = JSON.parse(prefsData) as DigestRequest;
+
+      if (!preferences.topics || preferences.topics.length === 0) {
         setError("Invalid preferences format.");
         setIsLoading(false);
         return;
       }
 
-      const preferences: DigestRequest = prefs.v1;
-      const digest = generateMockDigest(preferences.topics);
+      // Transform new format → TopicConfig[] for mock generator (temporary)
+      const localeString = `en-${preferences.locale.country}` as Locale;
+
+      const timeframeMap: Record<string, "1h" | "6h" | "24h" | "7d" | "30d"> = {
+        'today': '24h',
+        '24h': '24h',
+        '7d': '7d',
+      };
+
+      const topicConfigs: TopicConfig[] = preferences.topics.map(topic => ({
+        topic,
+        locale: localeString,
+        timeframe: timeframeMap[preferences.timeframe] || '24h',
+      }));
+
+      const digest = generateMockDigest(topicConfigs);
       const foundStory = findStoryById(digest, storyId);
 
       if (!foundStory) {
