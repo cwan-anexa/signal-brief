@@ -6,7 +6,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { DigestRequestSchema, type Locale, type Timeframe, type TopicConfig } from "@/contracts/news";
+import { type Locale, type Timeframe } from "@/contracts/news";
+import { DigestRequestSchema, type DigestRequest } from "@/contracts/digest";
 import { cn } from "@/lib/utils";
 
 const LOCALES: { value: Locale; label: string }[] = [
@@ -66,8 +67,8 @@ export default function OnboardingPage() {
     setIsSubmitting(true);
     setErrors({});
 
-    // Filter out empty topics and validate
-    const validTopics: TopicConfig[] = [];
+    // Filter out empty topics
+    const validTopicNames: string[] = [];
     const newErrors: { [key: number]: string } = {};
 
     topics.forEach((topicState, index) => {
@@ -75,24 +76,41 @@ export default function OnboardingPage() {
         if (topicState.topic.length > 50) {
           newErrors[index] = "Topic must be 50 characters or less";
         } else {
-          validTopics.push({
-            topic: topicState.topic.trim(),
-            locale: topicState.locale,
-            timeframe: topicState.timeframe,
-          });
+          validTopicNames.push(topicState.topic.trim());
         }
       }
     });
 
     // Validate at least one topic
-    if (validTopics.length === 0) {
+    if (validTopicNames.length === 0) {
       setErrors({ 0: "At least one topic is required" });
       setIsSubmitting(false);
       return;
     }
 
-    // Validate with Zod schema
-    const result = DigestRequestSchema.safeParse({ topics: validTopics });
+    // Extract locale and timeframe from first topic (all should be same)
+    const firstTopic = topics[0];
+    const country = firstTopic.locale.split('-')[1] || 'US';
+
+    // Map old timeframe to new format
+    const timeframeMap: Record<string, "today" | "24h" | "7d"> = {
+      '1h': '24h',
+      '6h': '24h',
+      '24h': '24h',
+      '7d': '7d',
+      '30d': '7d',
+    };
+
+    // Build new DigestRequest format
+    const preferences: DigestRequest = {
+      topics: validTopicNames,
+      locale: { country },
+      timeframe: timeframeMap[firstTopic.timeframe] || '24h',
+      maxStories: 5,
+    };
+
+    // Validate with new schema
+    const result = DigestRequestSchema.safeParse(preferences);
     if (!result.success) {
       // Set general error
       setErrors({ 0: result.error.issues[0]?.message || "Validation failed" });
@@ -100,13 +118,10 @@ export default function OnboardingPage() {
       return;
     }
 
-    // Persist to localStorage
+    // Persist to localStorage (directly, no versioning)
     try {
-      const prefs = {
-        v1: result.data,
-      };
-      localStorage.setItem("prefs", JSON.stringify(prefs));
-      
+      localStorage.setItem("prefs", JSON.stringify(result.data));
+
       // Navigate to feed
       router.push("/feed");
     } catch (error) {

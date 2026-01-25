@@ -1,42 +1,128 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { type DigestRequest } from "@/contracts/news";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { type DigestRequest, type DigestResponse } from "@/contracts/digest";
+import { postJson } from "@/lib/api/client";
 import { EmptyState } from "./EmptyState";
 import { DigestView } from "./DigestView";
 
+type FeedState =
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'error', message: string }
+  | { status: 'success', digest: DigestResponse };
+
+function LoadingSkeleton() {
+  return (
+    <>
+      {/* Page header */}
+      <div className="mb-8">
+        <div className="h-8 w-48 animate-pulse rounded bg-muted mb-2" />
+        <div className="h-4 w-72 animate-pulse rounded bg-muted" />
+      </div>
+
+      {/* Digest header card */}
+      <div className="mb-8 h-48 animate-pulse rounded-xl border bg-muted" />
+
+      {/* Story cards grid */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {[1, 2, 3].map((i) => (
+          <div key={i} className="h-80 animate-pulse rounded-xl border bg-muted" />
+        ))}
+      </div>
+    </>
+  );
+}
+
+function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <div className="mb-8">
+      {/* Page header (same as success state) */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold tracking-tight">Your Feed</h1>
+        <p className="mt-2 text-muted-foreground">
+          Personalized news digests tailored to your interests
+        </p>
+      </div>
+
+      {/* Error card */}
+      <Card className="border-destructive/50">
+        <CardContent className="flex flex-col items-center justify-center py-12 text-center">
+          <p className="mb-4 text-sm text-destructive">{message}</p>
+          <Button onClick={onRetry} variant="outline">
+            Retry
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
 export function FeedContent() {
-  const [preferences, setPreferences] = useState<DigestRequest | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [feedState, setFeedState] = useState<FeedState>({ status: 'idle' });
+  const [retryTrigger, setRetryTrigger] = useState(0);
 
   useEffect(() => {
-    // Read preferences from localStorage
-    try {
-      const prefsData = localStorage.getItem("prefs");
-      if (prefsData) {
-        const prefs = JSON.parse(prefsData);
-        if (prefs.v1) {
-          setPreferences(prefs.v1);
-        }
-      }
-    } catch (error) {
-      console.error("Failed to load preferences:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+    async function fetchDigest() {
+      try {
+        setFeedState({ status: 'loading' });
 
-  if (isLoading) {
+        // Read preferences directly (no migration)
+        const prefsData = localStorage.getItem("prefs");
+        if (!prefsData) {
+          setFeedState({ status: 'idle' });
+          return;
+        }
+
+        const preferences = JSON.parse(prefsData) as DigestRequest;
+
+        if (!preferences.topics || preferences.topics.length === 0) {
+          setFeedState({ status: 'idle' });
+          return;
+        }
+
+        // Call API using helper
+        const result = await postJson<DigestResponse>(
+          '/api/digest/generate',
+          preferences
+        );
+
+        if (result.success) {
+          setFeedState({ status: 'success', digest: result.data });
+        } else {
+          setFeedState({ status: 'error', message: result.message });
+        }
+      } catch (error) {
+        setFeedState({
+          status: 'error',
+          message: error instanceof Error ? error.message : 'Failed to load digest'
+        });
+      }
+    }
+
+    fetchDigest();
+  }, [retryTrigger]);
+
+  // Render based on current state
+  if (feedState.status === 'loading') {
+    return <LoadingSkeleton />;
+  }
+
+  if (feedState.status === 'error') {
     return (
-      <div className="flex items-center justify-center py-12">
-        <p className="text-muted-foreground">Loading...</p>
-      </div>
+      <ErrorState
+        message={feedState.message}
+        onRetry={() => setRetryTrigger(prev => prev + 1)}
+      />
     );
   }
 
-  if (!preferences || preferences.topics.length === 0) {
+  if (feedState.status === 'idle') {
     return <EmptyState />;
   }
 
-  return <DigestView preferences={preferences} />;
+  // Success state - pass digest data to DigestView
+  return <DigestView digest={feedState.digest} />;
 }
