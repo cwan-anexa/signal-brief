@@ -1,15 +1,15 @@
 import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { type StoryCard } from "@/contracts/news";
+import { type DigestStory } from "@/contracts/digest";
 import { cn } from "@/lib/utils";
 
 interface StoryCardProps {
-  story: StoryCard;
+  story: DigestStory;
   className?: string;
 }
 
 export function StoryCard({ story, className }: StoryCardProps) {
-  const publishedDate = new Date(story.publishedAt);
+  const publishedDate = story.publishedAt ? new Date(story.publishedAt) : new Date();
   const timeAgo = getTimeAgo(publishedDate);
 
   return (
@@ -27,13 +27,13 @@ export function StoryCard({ story, className }: StoryCardProps) {
         <CardHeader>
           <CardTitle className="line-clamp-2">{story.title}</CardTitle>
           <CardDescription className="flex items-center justify-between">
-            <span>{story.source}</span>
+            <span>{story.sources[0]?.publisher ?? "Unknown Source"}</span>
             <span className="text-xs">{timeAgo}</span>
           </CardDescription>
         </CardHeader>
-        {story.summary && (
+        {story.summary && story.summary.length > 0 && (
           <CardContent>
-            <p className="line-clamp-3 text-sm text-muted-foreground">{story.summary}</p>
+            <p className="line-clamp-3 text-sm text-muted-foreground">{story.summary[0]}</p>
           </CardContent>
         )}
         {story.topics && story.topics.length > 0 && (

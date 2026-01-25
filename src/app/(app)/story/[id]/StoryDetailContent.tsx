@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { type StoryCard, type DigestRequest } from "@/contracts/news";
+import { type DigestRequest } from "@/contracts/news";
+import { type DigestStory } from "@/contracts/digest";
 import { generateMockDigest, findStoryById } from "@/lib/mockDigest";
 import { cn } from "@/lib/utils";
 
@@ -13,7 +14,7 @@ interface StoryDetailContentProps {
 }
 
 export function StoryDetailContent({ storyId }: StoryDetailContentProps) {
-  const [story, setStory] = useState<StoryCard | null>(null);
+  const [story, setStory] = useState<DigestStory | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -84,7 +85,7 @@ export function StoryDetailContent({ storyId }: StoryDetailContentProps) {
     );
   }
 
-  const publishedDate = new Date(story.publishedAt);
+  const publishedDate = story.publishedAt ? new Date(story.publishedAt) : new Date();
   const formattedDate = publishedDate.toLocaleDateString("en-US", {
     year: "numeric",
     month: "long",
@@ -109,7 +110,7 @@ export function StoryDetailContent({ storyId }: StoryDetailContentProps) {
           <CardTitle className="text-3xl">{story.title}</CardTitle>
           <CardDescription className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
-              <span>{story.source}</span>
+              <span>{story.sources[0]?.publisher ?? "Unknown Source"}</span>
               <span className="text-muted-foreground">•</span>
               <span>{formattedDate}</span>
             </div>
@@ -128,17 +129,25 @@ export function StoryDetailContent({ storyId }: StoryDetailContentProps) {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          {story.summary && (
+          {story.summary && story.summary.length > 0 && (
             <div>
               <h2 className="mb-3 text-xl font-semibold">Summary</h2>
-              <p className="text-muted-foreground leading-relaxed">{story.summary}</p>
+              <ul className="list-disc space-y-2 pl-5 text-muted-foreground leading-relaxed">
+                {story.summary.map((bullet, index) => (
+                  <li key={index}>{bullet}</li>
+                ))}
+              </ul>
             </div>
           )}
 
-          {story.whyItMatters && (
+          {story.whyItMatters && story.whyItMatters.length > 0 && (
             <div>
               <h2 className="mb-3 text-xl font-semibold">Why It Matters</h2>
-              <p className="text-muted-foreground leading-relaxed">{story.whyItMatters}</p>
+              <ul className="list-disc space-y-2 pl-5 text-muted-foreground leading-relaxed">
+                {story.whyItMatters.map((bullet, index) => (
+                  <li key={index}>{bullet}</li>
+                ))}
+              </ul>
             </div>
           )}
 
@@ -148,51 +157,18 @@ export function StoryDetailContent({ storyId }: StoryDetailContentProps) {
               The following sources were used to generate this summary:
             </p>
             <div className="space-y-2">
-              {story.sources && story.sources.length > 0 ? (
-                story.sources.map((source, index) => (
-                  <a
-                    key={index}
-                    href={source.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block rounded-lg border p-4 transition-colors hover:bg-accent"
-                  >
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="font-medium">{source.name}</p>
-                        <p className="text-sm text-muted-foreground">{source.url}</p>
-                      </div>
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className="text-muted-foreground"
-                      >
-                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                        <polyline points="15 3 21 3 21 9" />
-                        <line x1="10" y1="14" x2="21" y2="3" />
-                      </svg>
-                    </div>
-                  </a>
-                ))
-              ) : (
-                // Fallback to single source if sources array is not available
+              {story.sources.map((source, index) => (
                 <a
-                  href={story.url}
+                  key={index}
+                  href={source.url}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="block rounded-lg border p-4 transition-colors hover:bg-accent"
                 >
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="font-medium">{story.source}</p>
-                      <p className="text-sm text-muted-foreground">{story.url}</p>
+                      <p className="font-medium">{source.publisher}</p>
+                      <p className="text-sm text-muted-foreground">{source.url}</p>
                     </div>
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
@@ -212,7 +188,7 @@ export function StoryDetailContent({ storyId }: StoryDetailContentProps) {
                     </svg>
                   </div>
                 </a>
-              )}
+              ))}
             </div>
           </div>
 

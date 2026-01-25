@@ -1,4 +1,14 @@
-import { type Digest, type TopicConfig, type StoryCard } from "@/contracts/news";
+import { type TopicConfig } from "@/contracts/news";
+import { type DigestResponse, type DigestStory } from "@/contracts/digest";
+
+/**
+ * Module-level cache for generated digests
+ * Key: digest ID, Value: DigestResponse object
+ *
+ * NOTE: This is a temporary in-memory cache for mock mode.
+ * In production, digests would be stored in a database.
+ */
+const digestCache = new Map<string, DigestResponse>();
 
 /**
  * Creates a deterministic hash from a string for consistent ID generation
@@ -36,26 +46,50 @@ function generateDigestId(topics: TopicConfig[]): string {
 }
 
 /**
+ * Maps old locale format to new country code
+ * Extracts the country code from locale strings like "en-US" → "US"
+ */
+function mapLocaleToCountry(locale: string): string {
+  const parts = locale.split("-");
+  return parts.length > 1 ? parts[1] : "US";
+}
+
+/**
+ * Maps old timeframe to new timeframe format
+ */
+function mapTimeframe(timeframe: string): "today" | "24h" | "7d" {
+  if (timeframe === "1h" || timeframe === "6h") return "24h";
+  if (timeframe === "24h") return "24h";
+  if (timeframe === "7d") return "7d";
+  if (timeframe === "30d") return "7d";
+  return "24h";
+}
+
+/**
  * Generates a mock digest for development/testing purposes.
- * The digest matches the DigestSchema from src/contracts/news.ts.
- * 
+ * Returns DigestResponse format directly (no transformation needed).
+ *
  * Story IDs are deterministic based on topics, so the same topics
  * will always generate the same story IDs, enabling proper lookup.
  */
-export function generateMockDigest(topics: TopicConfig[]): Digest {
+export function generateMockDigest(topics: TopicConfig[]): DigestResponse {
   const now = new Date().toISOString();
   const digestId = generateDigestId(topics);
 
-  // Generate mock stories based on topics
-  // Use deterministic story count based on topic hash for consistency
-  const stories = topics.flatMap((topic, topicIndex) => {
+  // Extract locale and timeframe from first topic (all topics should have same locale/timeframe)
+  const firstTopic = topics[0];
+  const country = mapLocaleToCountry(firstTopic.locale);
+  const timeframe = mapTimeframe(firstTopic.timeframe);
+
+  // Generate mock stories based on topics in DigestStory format
+  const stories: DigestStory[] = topics.flatMap((topic, topicIndex) => {
     // Deterministic story count: 2-4 stories per topic based on topic hash
     const topicHash = simpleHash(`${topic.topic}-${topic.locale}-${topic.timeframe}`);
     const storyCount = 2 + (topicHash % 3); // Always 2, 3, or 4 stories
-    
+
     return Array.from({ length: storyCount }, (_, storyIndex) => {
       const storyId = generateStoryId(topic, topicIndex, storyIndex);
-      
+
       // Deterministic published time based on story hash
       const storyHash = simpleHash(storyId);
       const publishedHoursAgo = storyHash % 24; // 0-23 hours ago
@@ -64,8 +98,8 @@ export function generateMockDigest(topics: TopicConfig[]): Digest {
       // Generate deterministic sources (2-4 sources per story)
       const sourceCount = 2 + (storyHash % 3); // 2, 3, or 4 sources
       const sources = Array.from({ length: sourceCount }, (_, sourceIndex) => ({
-        name: `News Source ${sourceIndex + 1}`,
         url: `https://example.com/news/${storyId}/source-${sourceIndex + 1}`,
+        publisher: `News Source ${sourceIndex + 1}`,
       }));
 
       // Deterministic "why it matters" text based on story hash
@@ -77,14 +111,14 @@ export function generateMockDigest(topics: TopicConfig[]): Digest {
       ];
       const whyItMatters = whyItMattersOptions[storyHash % whyItMattersOptions.length];
 
+      const summaryText = `This is a summary of the latest news about ${topic.topic}. The story covers important developments and key insights relevant to your interests.`;
+
       return {
         id: storyId,
         title: `${topic.topic} News Story ${storyIndex + 1}: Breaking Update`,
-        summary: `This is a summary of the latest news about ${topic.topic}. The story covers important developments and key insights relevant to your interests.`,
-        whyItMatters,
-        source: sources[0].name, // Primary source (first one)
-        url: sources[0].url, // Primary source URL (first one)
-        sources, // All sources that generated the summary
+        summary: [summaryText],
+        whyItMatters: [whyItMatters],
+        sources,
         publishedAt,
         imageUrl: `https://picsum.photos/seed/${storyId}/800/400`,
         topics: [topic.topic],
@@ -92,19 +126,37 @@ export function generateMockDigest(topics: TopicConfig[]): Digest {
     });
   });
 
-  return {
+  const digest: DigestResponse = {
     id: digestId,
     generatedAt: now,
-    topics,
+    topics: topics.map((t) => t.topic),
+    locale: { country },
+    timeframe,
     stories,
     summary: `Your personalized digest covering ${topics.length} topic${topics.length > 1 ? "s" : ""} with ${stories.length} stories.`,
   };
+
+  // Cache the digest for later retrieval
+  digestCache.set(digestId, digest);
+
+  return digest;
+}
+
+/**
+ * Fetches a digest by ID from the cache.
+ * Returns undefined if the digest is not found.
+ *
+ * NOTE: This is a temporary mock implementation.
+ * In production, this would query a database.
+ */
+export function getDigestById(digestId: string): DigestResponse | undefined {
+  return digestCache.get(digestId);
 }
 
 /**
  * Finds a story by ID from a digest.
  * Returns undefined if the story is not found.
  */
-export function findStoryById(digest: Digest, storyId: string): StoryCard | undefined {
+export function findStoryById(digest: DigestResponse, storyId: string): DigestStory | undefined {
   return digest.stories.find((story) => story.id === storyId);
 }

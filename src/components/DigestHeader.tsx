@@ -1,8 +1,8 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { type Digest } from "@/contracts/news";
+import { type DigestResponse } from "@/contracts/digest";
 
 interface DigestHeaderProps {
-  digest: Digest;
+  digest: DigestResponse;
 }
 
 export function DigestHeader({ digest }: DigestHeaderProps) {
@@ -44,7 +44,7 @@ export function DigestHeader({ digest }: DigestHeaderProps) {
                 key={index}
                 className="rounded-full bg-primary/10 px-3 py-1 text-sm text-primary"
               >
-                {topic.topic}
+                {topic}
               </span>
             ))}
           </div>

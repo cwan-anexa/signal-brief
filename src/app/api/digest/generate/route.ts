@@ -91,28 +91,8 @@ export async function POST(request: NextRequest) {
       timeframe: timeframeString,
     }));
 
-    // Generate mock digest
-    const mockDigest = generateMockDigest(topicConfigs);
-
-    // Transform old digest format to new DigestResponse format
-    const digestResponse: DigestResponse = {
-      stories: mockDigest.stories.map((story) => ({
-        id: story.id,
-        title: story.title,
-        summary: story.summary ? [story.summary] : ["No summary available"],
-        whyItMatters: story.whyItMatters
-          ? [story.whyItMatters]
-          : ["No explanation available"],
-        sources:
-          story.sources?.map((s) => ({
-            url: s.url,
-            title: undefined,
-            publisher: s.name,
-          })) ?? [],
-        publishedAt: story.publishedAt,
-      })),
-      generatedAt: mockDigest.generatedAt,
-    };
+    // Generate mock digest (already in DigestResponse format)
+    const digestResponse = generateMockDigest(topicConfigs);
 
     // Validate response against schema (defensive programming)
     const validatedResponse = DigestResponseSchema.safeParse(digestResponse);
