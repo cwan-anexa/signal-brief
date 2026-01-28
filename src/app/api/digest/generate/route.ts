@@ -12,6 +12,7 @@ import {
   createSuccessResponse,
   createErrorResponse,
 } from "@/lib/api-response";
+import { createLogger } from "@/lib/logging/logger";
 
 export const dynamic = "force-dynamic";
 
@@ -56,6 +57,13 @@ function mapTimeframe(timeframe: DigestRequest["timeframe"]) {
  */
 export async function POST(request: NextRequest) {
   const requestId = generateRequestId();
+  const log = createLogger({
+    requestId,
+    method: request.method,
+    path: request.nextUrl.pathname,
+  });
+
+  log.info({}, "request_received");
 
   try {
     // Parse JSON body
@@ -66,6 +74,11 @@ export async function POST(request: NextRequest) {
 
     if (!parsed.success) {
       // Return 400 with error envelope on validation failure
+      log.warn(
+        { validationErrors: parsed.error.flatten().fieldErrors },
+        "request_validation_failed"
+      );
+
       return NextResponse.json(
         createErrorResponse(
           "BAD_REQUEST",
@@ -99,6 +112,12 @@ export async function POST(request: NextRequest) {
 
     if (!validatedResponse.success) {
       // This should never happen in mock mode, but handle it defensively
+      log.error(
+        validatedResponse.error,
+        {},
+        "schema_validation_failed"
+      );
+
       return NextResponse.json(
         createErrorResponse(
           "SCHEMA_MISMATCH",
@@ -118,10 +137,22 @@ export async function POST(request: NextRequest) {
       stories: validatedResponse.data.stories.slice(0, maxStories),
     };
 
+    log.info(
+      {
+        topicCount: topics.length,
+        storyCount: limitedResponse.stories.length,
+        locale: locale.country,
+        timeframe,
+      },
+      "request_succeeded"
+    );
+
     // Return success envelope
     return NextResponse.json(createSuccessResponse(limitedResponse, requestId));
   } catch (error) {
     // Handle unexpected errors (e.g., malformed JSON)
+    log.error(error, {}, "request_failed");
+
     return NextResponse.json(
       createErrorResponse(
         "INTERNAL_ERROR",

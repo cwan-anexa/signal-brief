@@ -9,6 +9,7 @@ import {
   createSuccessResponse,
   createErrorResponse,
 } from "@/lib/api-response";
+import { createLogger } from "@/lib/logging/logger";
 
 export const dynamic = "force-dynamic";
 
@@ -26,10 +27,17 @@ export const dynamic = "force-dynamic";
  * - id: The digest ID (e.g., "digest-123456")
  */
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   const requestId = generateRequestId();
+  const log = createLogger({
+    requestId,
+    method: request.method,
+    path: request.nextUrl.pathname,
+  });
+
+  log.info({}, "request_received");
 
   try {
     // Extract the ID from route params
@@ -41,6 +49,8 @@ export async function GET(
 
     if (!digestResponse) {
       // Return 404 + error envelope when digest is not found
+      log.warn({ digestId: id }, "digest_not_found");
+
       return NextResponse.json(
         createErrorResponse(
           "NOT_FOUND",
@@ -56,6 +66,12 @@ export async function GET(
 
     if (!validatedResponse.success) {
       // This should never happen in mock mode, but handle it defensively
+      log.error(
+        validatedResponse.error,
+        { digestId: id },
+        "schema_validation_failed"
+      );
+
       return NextResponse.json(
         createErrorResponse(
           "SCHEMA_MISMATCH",
@@ -69,12 +85,16 @@ export async function GET(
       );
     }
 
+    log.info({ digestId: id, storyCount: validatedResponse.data.stories.length }, "request_succeeded");
+
     // Return success envelope
     return NextResponse.json(
       createSuccessResponse(validatedResponse.data, requestId)
     );
   } catch (error) {
     // Handle unexpected errors
+    log.error(error, {}, "request_failed");
+
     return NextResponse.json(
       createErrorResponse(
         "INTERNAL_ERROR",
