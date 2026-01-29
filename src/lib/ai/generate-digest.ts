@@ -1,0 +1,290 @@
+/**
+ * Real Digest Generation with OpenAI Responses API
+ *
+ * This module implements production digest generation using:
+ * - OpenAI Responses API (responses.parse)
+ * - Web search tool for real-time information
+ * - Structured output validation with Zod
+ * - Source attribution from web search results
+ *
+ * Key Design Principles:
+ * 1. Contract-first: All outputs validated against DigestResponseSchema
+ * 2. Source grounding: Every story requires citations
+ * 3. Deterministic IDs: Story IDs based on content hash
+ * 4. Server-only: NEVER import in client code (contains API keys)
+ *
+ * @see https://platform.openai.com/docs/guides/migrate-to-responses
+ * @see https://platform.openai.com/docs/guides/tools-web-search
+ */
+
+import { z } from "zod";
+import { zodTextFormat } from "openai/helpers/zod";
+import { openai } from "@/lib/ai/client";
+import { buildDigestPrompt, type DigestPromptParams } from "@/lib/ai/prompts/digest";
+import { DigestResponseSchema, type DigestResponse } from "@/contracts/digest";
+import { createLogger } from "@/lib/logging/logger";
+import { createHash } from "crypto";
+
+/**
+ * Zod schema for structured output (aligned with DigestResponseSchema)
+ * Must be JSON-friendly for OpenAI structured outputs
+ */
+const DigestOutputSchema = z.object({
+  stories: z.array(
+    z.object({
+      id: z.string().describe("Unique story identifier (hash-based)"),
+      title: z.string().describe("Story headline (60-80 characters)"),
+      summary: z
+        .array(z.string())
+        .min(1)
+        .describe("Summary bullets (what happened, 3-5 bullets)"),
+      whyItMatters: z
+        .array(z.string())
+        .min(1)
+        .describe("Why it matters bullets (significance, 3-5 bullets)"),
+      sources: z
+        .array(
+          z.object({
+            url: z.string().url().describe("Source URL"),
+            title: z.string().optional().describe("Article title"),
+            publisher: z.string().optional().describe("Publisher name"),
+          })
+        )
+        .min(1)
+        .describe("Source citations (1-3 sources)"),
+      publishedAt: z
+        .string()
+        .datetime()
+        .optional()
+        .describe("Publication date (ISO 8601)"),
+      imageUrl: z.string().url().optional().describe("Story image URL"),
+      topics: z.array(z.string()).optional().describe("Associated topics"),
+    })
+  ),
+  summary: z.string().optional().describe("Optional digest-level summary"),
+});
+
+type DigestOutputType = z.infer<typeof DigestOutputSchema>;
+
+/**
+ * Input parameters for digest generation
+ */
+export interface GenerateDigestInput {
+  /** Topics to track (e.g., ["AI in healthcare", "FDA approvals"]) */
+  topics: string[];
+  /** Geographic scope for news relevance */
+  locale: {
+    country: string; // ISO 3166-1 alpha-2 (e.g., "US", "CA")
+    region?: string;
+    city?: string;
+    timezone?: string;
+  };
+  /** Time window for news recency */
+  timeframe: "today" | "24h" | "7d";
+  /** Maximum number of stories to generate (default: 5) */
+  maxStories?: number;
+  /** Request ID for logging/tracing */
+  requestId: string;
+}
+
+/**
+ * Generate a news digest using OpenAI Responses API with web search
+ *
+ * This function:
+ * 1. Builds a prompt from the tracker description and constraints
+ * 2. Calls OpenAI Responses API with web_search tool enabled
+ * 3. Enforces structured output using Zod schema
+ * 4. Validates output against DigestResponseSchema
+ * 5. Returns a fully-typed DigestResponse
+ *
+ * @param input - Configuration for digest generation
+ * @returns Validated digest response
+ * @throws {Error} If OpenAI API call fails
+ * @throws {z.ZodError} If validation fails (schema mismatch)
+ *
+ * @example
+ * ```ts
+ * const digest = await generateDigest({
+ *   topics: ["AI developments", "FDA approvals"],
+ *   locale: { country: "US", region: "California" },
+ *   timeframe: "7d",
+ *   maxStories: 5,
+ *   requestId: "req_123",
+ * });
+ * ```
+ */
+export async function generateDigest(
+  input: GenerateDigestInput
+): Promise<DigestResponse> {
+  const { topics, locale, timeframe, maxStories = 5, requestId } = input;
+
+  const log = createLogger({
+    requestId,
+    method: "POST",
+    path: "/api/digest/generate",
+  });
+
+  log.info(
+    {
+      function: "generateDigest",
+      topics,
+      locale: locale.country,
+      timeframe,
+      maxStories,
+    },
+    "digest_generation_started"
+  );
+
+  const startTime = Date.now();
+
+  try {
+    // Step 1: Build tracker description from topics
+    const trackerDescription = buildTrackerDescription(topics);
+
+    // Step 2: Build prompt using template
+    const promptParams: DigestPromptParams = {
+      trackerDescription,
+      locale,
+      timeframe,
+      maxStories,
+    };
+    const userPrompt = buildDigestPrompt(promptParams);
+
+    // Step 3: Call OpenAI Responses API with web search
+    log.info({ model: "gpt-4o" }, "calling_openai_responses_api");
+
+    const response = await openai.responses.parse({
+      model: "gpt-4o",
+      input: [
+        {
+          role: "user",
+          content: [
+            {
+              type: "input_text",
+              text: userPrompt,
+            },
+          ],
+        },
+      ],
+      tools: [
+        {
+          type: "web_search",
+        },
+      ],
+      text: {
+        format: zodTextFormat(DigestOutputSchema, "digest"),
+      },
+      // Include web search sources in response for debugging/citation
+      include: ["web_search_call.action.sources"],
+    });
+
+    const duration = Date.now() - startTime;
+
+    log.info(
+      {
+        duration,
+        storyCount: response.output_parsed?.stories?.length ?? 0,
+      },
+      "openai_response_received"
+    );
+
+    // Step 4: Parse output (already typed by zodTextFormat)
+    const parsedOutput = response.output_parsed as DigestOutputType;
+
+    if (!parsedOutput) {
+      throw new Error("No output_parsed in OpenAI response");
+    }
+
+    // Step 5: Generate deterministic IDs and build final response
+    const digestId = generateDigestId(topics, locale.country, timeframe);
+    const generatedAt = new Date().toISOString();
+
+    const digestResponse: DigestResponse = {
+      id: digestId,
+      stories: parsedOutput.stories.map((story) => ({
+        ...story,
+        id: generateStoryId(story.title, story.sources[0]?.url),
+        // Ensure publishedAt is valid ISO 8601 if present
+        publishedAt: story.publishedAt
+          ? new Date(story.publishedAt).toISOString()
+          : undefined,
+      })),
+      generatedAt,
+      topics,
+      locale,
+      timeframe,
+      summary: parsedOutput.summary,
+    };
+
+    // Step 6: Validate against contract schema (defensive programming)
+    const validated = DigestResponseSchema.parse(digestResponse);
+
+    log.info(
+      {
+        duration,
+        storyCount: validated.stories.length,
+      },
+      "digest_generation_succeeded"
+    );
+
+    return validated;
+  } catch (error) {
+    const duration = Date.now() - startTime;
+
+    log.error(
+      error,
+      {
+        duration,
+        topics,
+        locale: locale.country,
+        timeframe,
+      },
+      "digest_generation_failed"
+    );
+
+    throw error;
+  }
+}
+
+/**
+ * Build a tracker description from topics array
+ * Combines multiple topics into a natural language description
+ */
+function buildTrackerDescription(topics: string[]): string {
+  if (topics.length === 1) {
+    return topics[0];
+  }
+
+  if (topics.length === 2) {
+    return `${topics[0]} and ${topics[1]}`;
+  }
+
+  const lastTopic = topics[topics.length - 1];
+  const otherTopics = topics.slice(0, -1).join(", ");
+  return `${otherTopics}, and ${lastTopic}`;
+}
+
+/**
+ * Generate deterministic digest ID from topics, locale, and timeframe
+ * Same inputs → same ID (enables caching and deep linking)
+ */
+function generateDigestId(
+  topics: string[],
+  country: string,
+  timeframe: string
+): string {
+  const sortedTopics = [...topics].sort();
+  const key = `${sortedTopics.join("|")}:${country}:${timeframe}`;
+  const hash = createHash("sha256").update(key).digest("hex");
+  return `digest_${hash.slice(0, 12)}`;
+}
+
+/**
+ * Generate deterministic story ID from title and source URL
+ * Same title + source → same ID (enables stable references)
+ */
+function generateStoryId(title: string, sourceUrl: string): string {
+  const key = `${title}:${sourceUrl}`;
+  const hash = createHash("sha256").update(key).digest("hex");
+  return `story_${hash.slice(0, 12)}`;
+}

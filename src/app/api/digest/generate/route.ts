@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateMockDigest } from "@/lib/mockDigest";
+import { generateDigest } from "@/lib/ai/generate-digest";
 import {
   DigestRequestSchema,
   DigestResponseSchema,
@@ -13,6 +14,7 @@ import {
   createErrorResponse,
 } from "@/lib/api-response";
 import { createLogger } from "@/lib/logging/logger";
+import { serverEnv } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
@@ -94,18 +96,39 @@ export async function POST(request: NextRequest) {
 
     const { topics, locale, timeframe, maxStories } = parsed.data;
 
-    // Transform new request format to old TopicConfig[] format for mock generator
-    const localeString = mapCountryToLocale(locale.country);
-    const timeframeString = mapTimeframe(timeframe);
+    // Check if OpenAI API key is configured
+    const useRealAI = !!serverEnv.OPENAI_API_KEY;
 
-    const topicConfigs: TopicConfig[] = topics.map((topic) => ({
-      topic,
-      locale: localeString,
-      timeframe: timeframeString,
-    }));
+    let digestResponse: DigestResponse;
 
-    // Generate mock digest (already in DigestResponse format)
-    const digestResponse = generateMockDigest(topicConfigs);
+    if (useRealAI) {
+      // Use real AI digest generation
+      log.info({}, "using_real_ai_digest_generation");
+
+      digestResponse = await generateDigest({
+        topics,
+        locale,
+        timeframe,
+        maxStories,
+        requestId,
+      });
+    } else {
+      // Fallback to mock data if no API key
+      log.warn({}, "openai_key_missing_using_mock_data");
+
+      // Transform new request format to old TopicConfig[] format for mock generator
+      const localeString = mapCountryToLocale(locale.country);
+      const timeframeString = mapTimeframe(timeframe);
+
+      const topicConfigs: TopicConfig[] = topics.map((topic) => ({
+        topic,
+        locale: localeString,
+        timeframe: timeframeString,
+      }));
+
+      // Generate mock digest (already in DigestResponse format)
+      digestResponse = generateMockDigest(topicConfigs);
+    }
 
     // Validate response against schema (defensive programming)
     const validatedResponse = DigestResponseSchema.safeParse(digestResponse);
