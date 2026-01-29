@@ -59,8 +59,8 @@ const DigestOutputSchema = z.object({
         .array(
           z.object({
             url: z.string().url().describe("Source URL"),
-            title: z.string().optional().describe("Article title"),
-            publisher: z.string().optional().describe("Publisher name"),
+            title: z.string().nullable().describe("Article title (nullable)"),
+            publisher: z.string().nullable().describe("Publisher name (nullable)"),
           })
         )
         .min(1)
@@ -68,13 +68,13 @@ const DigestOutputSchema = z.object({
       publishedAt: z
         .string()
         .datetime()
-        .optional()
-        .describe("Publication date (ISO 8601)"),
-      imageUrl: z.string().url().optional().describe("Story image URL"),
-      topics: z.array(z.string()).optional().describe("Associated topics"),
+        .nullable()
+        .describe("Publication date (ISO 8601, nullable)"),
+      imageUrl: z.string().url().nullable().describe("Story image URL (nullable)"),
+      topics: z.array(z.string()).nullable().describe("Associated topics (nullable)"),
     })
   ),
-  summary: z.string().optional().describe("Optional digest-level summary"),
+  summary: z.string().nullable().describe("Optional digest-level summary (nullable)"),
 });
 
 type DigestOutputType = z.infer<typeof DigestOutputSchema>;
