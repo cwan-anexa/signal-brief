@@ -15,8 +15,11 @@ import {
 } from "@/lib/api-response";
 import { createLogger } from "@/lib/logging/logger";
 import { serverEnv } from "@/lib/env";
+import { AiError, AiErrorCode } from "@/lib/ai/errors";
 
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+export const maxDuration = 30;
 
 /**
  * Maps country code to locale string for mock data generation
@@ -173,7 +176,85 @@ export async function POST(request: NextRequest) {
     // Return success envelope
     return NextResponse.json(createSuccessResponse(limitedResponse, requestId));
   } catch (error) {
-    // Handle unexpected errors (e.g., malformed JSON)
+    // Handle AI-specific errors with appropriate status codes
+    if (error instanceof AiError) {
+      log.error(
+        error,
+        {
+          errorCode: error.code,
+          errorStatus: error.status,
+          retryable: error.retryable,
+        },
+        "ai_generation_failed"
+      );
+
+      // Map AI error codes to HTTP status codes and API error codes
+      switch (error.code) {
+        case AiErrorCode.RATE_LIMITED:
+          return NextResponse.json(
+            createErrorResponse(
+              "RATE_LIMITED",
+              error.message,
+              requestId
+            ),
+            { status: 429 }
+          );
+
+        case AiErrorCode.TIMEOUT:
+          return NextResponse.json(
+            createErrorResponse(
+              "UPSTREAM_ERROR",
+              error.message,
+              requestId
+            ),
+            { status: 504 }
+          );
+
+        case AiErrorCode.UPSTREAM_5XX:
+          return NextResponse.json(
+            createErrorResponse(
+              "UPSTREAM_ERROR",
+              error.message,
+              requestId
+            ),
+            { status: 502 }
+          );
+
+        case AiErrorCode.BAD_REQUEST:
+          return NextResponse.json(
+            createErrorResponse(
+              "BAD_REQUEST",
+              error.message,
+              requestId
+            ),
+            { status: 400 }
+          );
+
+        case AiErrorCode.AUTH:
+          // Auth errors are server configuration issues, not client errors
+          return NextResponse.json(
+            createErrorResponse(
+              "INTERNAL_ERROR",
+              "Service configuration error. Please contact support.",
+              requestId
+            ),
+            { status: 500 }
+          );
+
+        case AiErrorCode.UNKNOWN:
+        default:
+          return NextResponse.json(
+            createErrorResponse(
+              "INTERNAL_ERROR",
+              error.message,
+              requestId
+            ),
+            { status: 500 }
+          );
+      }
+    }
+
+    // Handle unexpected errors (e.g., malformed JSON, Zod validation)
     log.error(error, {}, "request_failed");
 
     return NextResponse.json(
