@@ -58,9 +58,9 @@ const DigestOutputSchema = z.object({
       sources: z
         .array(
           z.object({
-            url: z.string().url().describe("Source URL"),
-            title: z.string().optional().describe("Article title"),
-            publisher: z.string().optional().describe("Publisher name"),
+            url: z.string().describe("Source URL"),
+            title: z.string().nullable().describe("Article title (nullable)"),
+            publisher: z.string().nullable().describe("Publisher name (nullable)"),
           })
         )
         .min(1)
@@ -68,13 +68,13 @@ const DigestOutputSchema = z.object({
       publishedAt: z
         .string()
         .datetime()
-        .optional()
-        .describe("Publication date (ISO 8601)"),
-      imageUrl: z.string().url().optional().describe("Story image URL"),
-      topics: z.array(z.string()).optional().describe("Associated topics"),
+        .nullable()
+        .describe("Publication date (ISO 8601, nullable)"),
+      imageUrl: z.string().nullable().describe("Story image URL (nullable)"),
+      topics: z.array(z.string()).nullable().describe("Associated topics (nullable)"),
     })
   ),
-  summary: z.string().optional().describe("Optional digest-level summary"),
+  summary: z.string().nullable().describe("Optional digest-level summary (nullable)"),
 });
 
 type DigestOutputType = z.infer<typeof DigestOutputSchema>;
@@ -252,16 +252,23 @@ export async function generateDigest(
       stories: parsedOutput.stories.map((story) => ({
         ...story,
         id: generateStoryId(story.title, story.sources[0]?.url),
-        // Ensure publishedAt is valid ISO 8601 if present
+        // Convert null to undefined to match contract (OpenAI uses .nullable(), contract uses .optional())
         publishedAt: story.publishedAt
           ? new Date(story.publishedAt).toISOString()
           : undefined,
+        imageUrl: story.imageUrl ?? undefined,
+        topics: story.topics ?? undefined,
+        sources: story.sources.map(source => ({
+          url: source.url,
+          title: source.title ?? undefined,
+          publisher: source.publisher ?? undefined,
+        })),
       })),
       generatedAt,
       topics,
       locale,
       timeframe,
-      summary: parsedOutput.summary,
+      summary: parsedOutput.summary ?? undefined,
     };
 
     // Step 7: Validate against contract schema (defensive programming)
@@ -353,6 +360,16 @@ async function withRetryAndTimeout<T>(
       }
     } catch (error) {
       lastError = error instanceof Error ? error : new Error(String(error));
+
+      // Debug: Log raw error from OpenAI before conversion
+      console.log("=== RAW OPENAI ERROR ===");
+      console.log("Error type:", error?.constructor?.name);
+      console.log("Error status:", (error as any)?.status);
+      console.log("Error code:", (error as any)?.code);
+      console.log("Error message:", error instanceof Error ? error.message : String(error));
+      console.log("Full error:", JSON.stringify(error, null, 2));
+      console.log("========================");
+
       const aiError = toAiError(error);
 
       log.warn(
