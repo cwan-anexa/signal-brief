@@ -27,10 +27,23 @@ import { serverEnv } from "@/lib/env";
  */
 
 /**
- * Validates that OPENAI_API_KEY is present and throws a clear error if missing.
- * Fails fast at import time to catch configuration issues early.
+ * Cached OpenAI client instance (lazy-loaded)
+ * Prevents instantiation during build time when API key may not be available
  */
-function getApiKey(): string {
+let _openaiClient: OpenAI | null = null;
+
+/**
+ * Get or create the OpenAI client instance
+ * Lazy-loads the client on first access to avoid build-time failures
+ *
+ * @throws {Error} If OPENAI_API_KEY is not set (only when actually used)
+ * @returns OpenAI client instance
+ */
+function getOpenAIClient(): OpenAI {
+  if (_openaiClient) {
+    return _openaiClient;
+  }
+
   const apiKey = serverEnv.OPENAI_API_KEY;
 
   if (!apiKey) {
@@ -44,15 +57,23 @@ function getApiKey(): string {
     );
   }
 
-  return apiKey;
+  _openaiClient = new OpenAI({ apiKey });
+  return _openaiClient;
 }
 
 /**
- * Singleton OpenAI client instance
- * Configured with API key from environment variables
+ * OpenAI client instance (lazy-loaded)
+ * Only instantiated when first accessed, not at import time
+ *
+ * IMPORTANT: This prevents build failures when OPENAI_API_KEY is missing
+ * The error only throws when you actually try to use the client
  *
  * @see https://platform.openai.com/docs/quickstart
  */
-export const openai = new OpenAI({
-  apiKey: getApiKey(),
+export const openai = new Proxy({} as OpenAI, {
+  get(_target, prop) {
+    const client = getOpenAIClient();
+    const value = client[prop as keyof OpenAI];
+    return typeof value === "function" ? value.bind(client) : value;
+  },
 });
