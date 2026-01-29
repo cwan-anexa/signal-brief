@@ -24,6 +24,19 @@ import { buildDigestPrompt, type DigestPromptParams } from "@/lib/ai/prompts/dig
 import { DigestResponseSchema, type DigestResponse } from "@/contracts/digest";
 import { createLogger } from "@/lib/logging/logger";
 import { createHash } from "crypto";
+import {
+  AI_MODEL,
+  AI_MAX_OUTPUT_TOKENS,
+  AI_TIMEOUT_MS,
+  AI_RETRY_ATTEMPTS,
+  AI_RETRY_BASE_DELAY_MS,
+} from "@/lib/ai/config";
+import {
+  toAiError,
+  calculateBackoff,
+  sleep,
+  AiError,
+} from "@/lib/ai/errors";
 
 /**
  * Zod schema for structured output (aligned with DigestResponseSchema)
@@ -150,52 +163,87 @@ export async function generateDigest(
     };
     const userPrompt = buildDigestPrompt(promptParams);
 
-    // Step 3: Call OpenAI Responses API with web search
-    log.info({ model: "gpt-4o" }, "calling_openai_responses_api");
+    // Step 3: Call OpenAI Responses API with web search (with retry + timeout)
+    log.info(
+      {
+        model: AI_MODEL,
+        maxOutputTokens: AI_MAX_OUTPUT_TOKENS,
+        timeoutMs: AI_TIMEOUT_MS,
+        maxRetries: AI_RETRY_ATTEMPTS,
+      },
+      "calling_openai_responses_api"
+    );
 
-    const response = await openai.responses.parse({
-      model: "gpt-4o",
-      input: [
-        {
-          role: "user",
-          content: [
+    const response = await withRetryAndTimeout(
+      async () => {
+        return openai.responses.parse({
+          model: AI_MODEL,
+          max_output_tokens: AI_MAX_OUTPUT_TOKENS,
+          input: [
             {
-              type: "input_text",
-              text: userPrompt,
+              role: "user",
+              content: [
+                {
+                  type: "input_text",
+                  text: userPrompt,
+                },
+              ],
             },
           ],
-        },
-      ],
-      tools: [
-        {
-          type: "web_search",
-        },
-      ],
-      text: {
-        format: zodTextFormat(DigestOutputSchema, "digest"),
+          tools: [
+            {
+              type: "web_search",
+            },
+          ],
+          text: {
+            format: zodTextFormat(DigestOutputSchema, "digest"),
+          },
+          // Include web search sources in response for debugging/citation
+          include: ["web_search_call.action.sources"],
+        });
       },
-      // Include web search sources in response for debugging/citation
-      include: ["web_search_call.action.sources"],
-    });
+      {
+        maxAttempts: AI_RETRY_ATTEMPTS + 1, // +1 for initial attempt
+        timeoutMs: AI_TIMEOUT_MS,
+        log,
+        requestId,
+      }
+    );
 
     const duration = Date.now() - startTime;
+
+    // Step 4: Log token usage for cost tracking
+    const usage = response.usage;
+    if (usage) {
+      log.info(
+        {
+          inputTokens: usage.input_tokens,
+          outputTokens: usage.output_tokens,
+          totalTokens: usage.total_tokens,
+          requestId,
+        },
+        "token_usage"
+      );
+    }
 
     log.info(
       {
         duration,
         storyCount: response.output_parsed?.stories?.length ?? 0,
+        inputTokens: usage?.input_tokens,
+        outputTokens: usage?.output_tokens,
       },
       "openai_response_received"
     );
 
-    // Step 4: Parse output (already typed by zodTextFormat)
+    // Step 5: Parse output (already typed by zodTextFormat)
     const parsedOutput = response.output_parsed as DigestOutputType;
 
     if (!parsedOutput) {
       throw new Error("No output_parsed in OpenAI response");
     }
 
-    // Step 5: Generate deterministic IDs and build final response
+    // Step 6: Generate deterministic IDs and build final response
     const digestId = generateDigestId(topics, locale.country, timeframe);
     const generatedAt = new Date().toISOString();
 
@@ -216,7 +264,7 @@ export async function generateDigest(
       summary: parsedOutput.summary,
     };
 
-    // Step 6: Validate against contract schema (defensive programming)
+    // Step 7: Validate against contract schema (defensive programming)
     const validated = DigestResponseSchema.parse(digestResponse);
 
     log.info(
@@ -231,19 +279,140 @@ export async function generateDigest(
   } catch (error) {
     const duration = Date.now() - startTime;
 
+    // Convert to AiError for consistent error handling
+    const aiError = toAiError(error);
+
     log.error(
-      error,
+      aiError,
       {
         duration,
         topics,
         locale: locale.country,
         timeframe,
+        errorCode: aiError.code,
+        errorStatus: aiError.status,
+        retryable: aiError.retryable,
       },
       "digest_generation_failed"
     );
 
-    throw error;
+    throw aiError;
   }
+}
+
+/**
+ * Execute a function with retry logic and timeout
+ *
+ * Implements:
+ * 1. Timeout via AbortController
+ * 2. Exponential backoff for transient failures
+ * 3. Detailed logging per attempt
+ *
+ * @param fn - Async function to execute
+ * @param options - Retry configuration
+ * @returns Result of successful execution
+ * @throws {AiError} If all attempts fail or error is non-retryable
+ */
+async function withRetryAndTimeout<T>(
+  fn: () => Promise<T>,
+  options: {
+    maxAttempts: number;
+    timeoutMs: number;
+    log: ReturnType<typeof createLogger>;
+    requestId: string;
+  }
+): Promise<T> {
+  const { maxAttempts, timeoutMs, log, requestId } = options;
+  let lastError: Error | undefined;
+
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    try {
+      // Create timeout controller
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+      try {
+        // Execute with timeout (note: OpenAI SDK doesn't support AbortSignal directly,
+        // so we use Promise.race as a fallback)
+        const result = await Promise.race([
+          fn(),
+          new Promise<never>((_, reject) => {
+            controller.signal.addEventListener("abort", () => {
+              const timeoutError = new Error("Request timed out");
+              timeoutError.name = "AbortError";
+              reject(timeoutError);
+            });
+          }),
+        ]);
+
+        clearTimeout(timeoutId);
+        return result;
+      } catch (error) {
+        clearTimeout(timeoutId);
+        throw error;
+      }
+    } catch (error) {
+      lastError = error instanceof Error ? error : new Error(String(error));
+      const aiError = toAiError(error);
+
+      log.warn(
+        {
+          attempt: attempt + 1,
+          maxAttempts,
+          errorCode: aiError.code,
+          errorStatus: aiError.status,
+          retryable: aiError.retryable,
+          requestId,
+        },
+        "ai_request_attempt_failed"
+      );
+
+      // Don't retry if error is not retryable
+      if (!aiError.retryable) {
+        log.error(
+          aiError,
+          {
+            errorCode: aiError.code,
+            errorStatus: aiError.status,
+            requestId,
+          },
+          "non_retryable_error_encountered"
+        );
+        throw aiError;
+      }
+
+      // Don't retry if this was the last attempt
+      if (attempt === maxAttempts - 1) {
+        log.error(
+          aiError,
+          {
+            errorCode: aiError.code,
+            finalAttempt: attempt + 1,
+            requestId,
+          },
+          "max_retries_exceeded"
+        );
+        throw aiError;
+      }
+
+      // Calculate backoff and wait before retry
+      const delayMs = calculateBackoff(attempt, AI_RETRY_BASE_DELAY_MS);
+      log.info(
+        {
+          attempt: attempt + 1,
+          nextAttempt: attempt + 2,
+          delayMs,
+          requestId,
+        },
+        "retrying_after_backoff"
+      );
+
+      await sleep(delayMs);
+    }
+  }
+
+  // Should never reach here, but TypeScript needs this
+  throw toAiError(lastError ?? new Error("Unknown error in retry loop"));
 }
 
 /**
