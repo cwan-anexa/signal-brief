@@ -143,11 +143,13 @@ export async function getOrGenerateDigest(
   const tracker = await trackerRepo.findById(trackerId);
 
   if (!tracker) {
+    const error = new Error(`Tracker not found: ${trackerId}`);
     log.error(
+      error,
       { trackerId },
       "tracker_not_found"
     );
-    throw new Error(`Tracker not found: ${trackerId}`);
+    throw error;
   }
 
   if (!tracker.is_active) {
@@ -181,11 +183,13 @@ export async function getOrGenerateDigest(
   const maxStories = settings.maxStories ?? 5;
 
   if (topics.length === 0) {
+    const error = new Error(`Tracker has no topics configured: ${tracker.title}`);
     log.error(
+      error,
       { trackerId, trackerTitle: tracker.title },
       "tracker_missing_topics"
     );
-    throw new Error(`Tracker has no topics configured: ${tracker.title}`);
+    throw error;
   }
 
   // Step 5: Generate digest via AI

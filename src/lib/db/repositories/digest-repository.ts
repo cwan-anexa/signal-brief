@@ -266,17 +266,15 @@ export async function findByStatus(
  * ```
  */
 export async function upsert(
-  digestData: DigestInsert | DigestUpdate
+  digestData: DigestInsert
 ): Promise<Digest> {
   const supabase = getSupabaseServerClient();
 
-  // Normalize run_date if provided
-  const normalizedData = digestData.run_date
-    ? {
-        ...digestData,
-        run_date: normalizeDateToYYYYMMDD(digestData.run_date),
-      }
-    : digestData;
+  // Normalize run_date
+  const normalizedData: DigestInsert = {
+    ...digestData,
+    run_date: normalizeDateToYYYYMMDD(digestData.run_date),
+  };
 
   const { data, error } = await supabase
     .from("digests")
