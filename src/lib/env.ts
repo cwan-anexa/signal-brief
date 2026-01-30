@@ -20,7 +20,12 @@ import { z } from "zod";
  */
 const clientEnvSchema = z.object({
   NEXT_PUBLIC_APP_URL: z.string().url().optional(),
-  // Add other NEXT_PUBLIC_* variables here as needed
+
+  // Supabase - Client-safe variables
+  // NEXT_PUBLIC_SUPABASE_URL: API endpoint for Supabase (local: http://127.0.0.1:54321, prod: https://xxx.supabase.co)
+  // NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: Publishable/anon key - safe for client, respects Row Level Security (RLS)
+  NEXT_PUBLIC_SUPABASE_URL: z.string().url().optional(),
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().optional(),
 });
 
 /**
@@ -45,9 +50,13 @@ const serverEnvSchema = z.object({
   NEXTAUTH_SECRET: z.string().min(32).optional(),
   NEXTAUTH_URL: z.string().url().optional(),
 
-  // External services (when added)
-  SUPABASE_URL: z.string().url().optional(),
-  SUPABASE_ANON_KEY: z.string().optional(),
+  // Supabase - Server-only secret key
+  // SUPABASE_SECRET_KEY: Service role key - NEVER expose to client!
+  //   - Bypasses Row Level Security (RLS)
+  //   - Full admin access to all tables
+  //   - Use ONLY in server components, API routes, and server actions
+  //   - For client-side queries, use NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY instead
+  SUPABASE_SECRET_KEY: z.string().optional(),
 
   // Redis/Cache (when added)
   REDIS_URL: z.string().url().optional(),
@@ -75,6 +84,9 @@ const serverEnvSchema = z.object({
  */
 export const clientEnv = clientEnvSchema.parse({
   NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
+  NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
 });
 
 /**
@@ -109,8 +121,7 @@ export const serverEnv = serverEnvSchema.parse({
   ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
   NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET,
   NEXTAUTH_URL: process.env.NEXTAUTH_URL,
-  SUPABASE_URL: process.env.SUPABASE_URL,
-  SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY,
+  SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY,
   REDIS_URL: process.env.REDIS_URL,
   UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
   UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN,
