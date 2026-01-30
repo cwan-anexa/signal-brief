@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDigestById } from "@/lib/mockDigest";
 import {
   DigestResponseSchema,
   type DigestResponse,
@@ -10,21 +9,18 @@ import {
   createErrorResponse,
 } from "@/lib/api-response";
 import { createLogger } from "@/lib/logging/logger";
+import * as digestRepo from "@/lib/db/repositories/digest-repository";
+import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
+import { DatabaseError } from "@/lib/db/repositories/tracker-repository";
 
 export const dynamic = "force-dynamic";
 
 /**
  * GET /api/digest/[id]
- * Fetches a previously generated digest by its ID
- *
- * Mock strategy:
- * - Digests are stored in a module-level cache (Map) when generated via POST /api/digest/generate
- * - This endpoint looks up the digest by ID from the cache
- * - Returns 404 if the digest ID is not found
- * - In production, this would query a database instead of using an in-memory cache
+ * Fetches a previously generated digest by its ID from the database
  *
  * Route params:
- * - id: The digest ID (e.g., "digest-123456")
+ * - id: The digest UUID
  */
 export async function GET(
   request: NextRequest,
@@ -41,14 +37,12 @@ export async function GET(
 
   try {
     // Extract the ID from route params
-    // In Next.js App Router, params is a Promise
     const { id } = await context.params;
 
-    // Lookup digest from mock cache (already in DigestResponse format)
-    const digestResponse = getDigestById(id);
+    // Lookup digest from database
+    const digest = await digestRepo.findById(id);
 
-    if (!digestResponse) {
-      // Return 404 + error envelope when digest is not found
+    if (!digest) {
       log.warn({ digestId: id }, "digest_not_found");
 
       return NextResponse.json(
@@ -61,11 +55,47 @@ export async function GET(
       );
     }
 
-    // Validate response against schema (defensive programming)
+    // Get tracker to reconstruct topics/locale/timeframe
+    const tracker = await trackerRepo.findById(digest.tracker_id);
+
+    if (!tracker) {
+      log.error(
+        new Error("Tracker not found"),
+        { digestId: id, trackerId: digest.tracker_id },
+        "tracker_not_found"
+      );
+
+      return NextResponse.json(
+        createErrorResponse(
+          "INTERNAL_ERROR",
+          "Associated tracker not found",
+          requestId
+        ),
+        { status: 500 }
+      );
+    }
+
+    // Transform database digest to API response format
+    const content = digest.content as any;
+    const settings = tracker.settings as any;
+
+    const digestResponse: DigestResponse = {
+      id: digest.id,
+      stories: content?.stories ?? [],
+      generatedAt: content?.generatedAt ?? digest.created_at,
+      topics: settings?.topics ?? [],
+      locale: {
+        country: (settings?.locale ?? "en-US").split("-")[0].toUpperCase(),
+        region: (settings?.locale ?? "en-US").split("-")[1],
+      },
+      timeframe: settings?.timeframe ?? "today",
+      summary: content?.summary,
+    };
+
+    // Validate response against schema
     const validatedResponse = DigestResponseSchema.safeParse(digestResponse);
 
     if (!validatedResponse.success) {
-      // This should never happen in mock mode, but handle it defensively
       log.error(
         validatedResponse.error,
         { digestId: id },
@@ -85,13 +115,40 @@ export async function GET(
       );
     }
 
-    log.info({ digestId: id, storyCount: validatedResponse.data.stories.length }, "request_succeeded");
+    log.info(
+      {
+        digestId: id,
+        storyCount: validatedResponse.data.stories.length,
+        status: digest.status,
+      },
+      "request_succeeded"
+    );
 
-    // Return success envelope
     return NextResponse.json(
       createSuccessResponse(validatedResponse.data, requestId)
     );
   } catch (error) {
+    // Handle database errors
+    if (error instanceof DatabaseError) {
+      log.error(
+        error,
+        {
+          errorCode: error.code,
+          errorDetails: error.details,
+        },
+        "database_error"
+      );
+
+      return NextResponse.json(
+        createErrorResponse(
+          "INTERNAL_ERROR",
+          "Database error occurred",
+          requestId
+        ),
+        { status: 500 }
+      );
+    }
+
     // Handle unexpected errors
     log.error(error, {}, "request_failed");
 

@@ -314,7 +314,7 @@ export async function deleteTracker(id: string): Promise<boolean> {
 /**
  * Count total trackers (optionally for a specific user)
  *
- * @param userId - Optional user UUID to filter by
+ * @param userId - Optional user UUID to filter by (can be null for unauthenticated trackers)
  * @returns Total count of trackers
  * @throws {DatabaseError} If count fails
  *
@@ -322,9 +322,10 @@ export async function deleteTracker(id: string): Promise<boolean> {
  * ```ts
  * const total = await count();
  * const userTotal = await count("user-uuid");
+ * const unauthenticatedTotal = await count(null);
  * ```
  */
-export async function count(userId?: string): Promise<number> {
+export async function count(userId?: string | null): Promise<number> {
   const supabase = getSupabaseServerClient();
 
   let query = supabase

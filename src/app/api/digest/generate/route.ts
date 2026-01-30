@@ -1,64 +1,82 @@
 import { NextRequest, NextResponse } from "next/server";
-import { generateMockDigest } from "@/lib/mockDigest";
-import { generateDigest } from "@/lib/ai/generate-digest";
 import {
   DigestRequestSchema,
   DigestResponseSchema,
   type DigestRequest,
   type DigestResponse,
 } from "@/contracts/digest";
-import type { TopicConfig, Locale } from "@/contracts/news";
 import {
   generateRequestId,
   createSuccessResponse,
   createErrorResponse,
 } from "@/lib/api-response";
 import { createLogger } from "@/lib/logging/logger";
-import { serverEnv } from "@/lib/env";
 import { AiError, AiErrorCode } from "@/lib/ai/errors";
+import { getOrGenerateDigest } from "@/lib/services/digest-service";
+import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
+import { DatabaseError } from "@/lib/db/repositories/tracker-repository";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
-export const maxDuration = 30;
+export const maxDuration = 60; // Increased for AI generation
 
 /**
- * Maps country code to locale string for mock data generation
- * Defaults to English for simplicity in mock mode
+ * Helper to find or create a tracker for the given settings
+ *
+ * Strategy:
+ * - Creates a deterministic title from topics
+ * - Finds existing tracker with same title (reuse)
+ * - If not found, creates new tracker
+ * - Allows cache hits across sessions for same settings
  */
-function mapCountryToLocale(country: string): Locale {
-  const countryToLocale: Record<string, Locale> = {
-    US: "en-US",
-    GB: "en-GB",
-    CA: "en-US", // Use en-US as fallback for Canada
-    ES: "es-ES",
-    FR: "fr-FR",
-    DE: "de-DE",
-    IT: "it-IT",
-    BR: "pt-BR",
-    JP: "ja-JP",
-    CN: "zh-CN",
-    KR: "ko-KR",
-  };
+async function findOrCreateTracker(
+  topics: string[],
+  locale: DigestRequest["locale"],
+  timeframe: DigestRequest["timeframe"],
+  maxStories: number
+): Promise<trackerRepo.Tracker> {
+  // Create deterministic title from topics
+  const title = topics.length === 1
+    ? topics[0]
+    : topics.length === 2
+      ? `${topics[0]} and ${topics[1]}`
+      : `${topics.slice(0, -1).join(", ")}, and ${topics[topics.length - 1]}`;
 
-  return countryToLocale[country] ?? "en-US";
-}
+  // Try to find existing tracker with same title
+  // Note: This is a simple approach for MVP. In production, you'd want
+  // to match on settings hash or have explicit tracker IDs from UI.
+  const allTrackers = await trackerRepo.findByUserId(null);
+  const existing = allTrackers.find((t) => t.title === title);
 
-/**
- * Maps new timeframe format to old format for mock generator
- */
-function mapTimeframe(timeframe: DigestRequest["timeframe"]) {
-  const timeframeMap = {
-    today: "24h",
-    "24h": "24h",
-    "7d": "7d",
-  } as const;
+  if (existing) {
+    return existing;
+  }
 
-  return timeframeMap[timeframe];
+  // Create new tracker
+  return trackerRepo.create({
+    title,
+    description: `Tracking ${topics.join(", ")}`,
+    template_type: "daily_digest",
+    settings: {
+      topics,
+      locale: `${locale.country}-${locale.region ?? "US"}`,
+      timeframe,
+      maxStories,
+    },
+    is_active: true,
+    owner_user_id: null, // Will be set in M4 when auth is added
+  });
 }
 
 /**
  * POST /api/digest/generate
  * Generates a news digest based on user preferences
+ *
+ * Now uses database-backed cache-first logic:
+ * 1. Find or create tracker for settings
+ * 2. Check cache (findByTrackerAndDate)
+ * 3. If hit → return cached digest
+ * 4. If miss → generate → save → return
  */
 export async function POST(request: NextRequest) {
   const requestId = generateRequestId();
@@ -78,7 +96,6 @@ export async function POST(request: NextRequest) {
     const parsed = DigestRequestSchema.safeParse(body);
 
     if (!parsed.success) {
-      // Return 400 with error envelope on validation failure
       log.warn(
         { validationErrors: parsed.error.flatten().fieldErrors },
         "request_validation_failed"
@@ -99,45 +116,42 @@ export async function POST(request: NextRequest) {
 
     const { topics, locale, timeframe, maxStories } = parsed.data;
 
-    // Check if OpenAI API key is configured
-    const useRealAI = !!serverEnv.OPENAI_API_KEY;
+    // Step 1: Find or create tracker for these settings
+    const tracker = await findOrCreateTracker(topics, locale, timeframe, maxStories);
 
-    let digestResponse: DigestResponse;
+    log.info(
+      {
+        trackerId: tracker.id,
+        trackerTitle: tracker.title,
+        trackerExists: !!tracker.created_at,
+      },
+      "tracker_resolved"
+    );
 
-    if (useRealAI) {
-      // Use real AI digest generation
-      log.info({}, "using_real_ai_digest_generation");
+    // Step 2: Get or generate digest (cache-first logic)
+    const result = await getOrGenerateDigest({
+      trackerId: tracker.id,
+      runDate: new Date(),
+      requestId,
+    });
 
-      digestResponse = await generateDigest({
-        topics,
-        locale,
-        timeframe,
-        maxStories,
-        requestId,
-      });
-    } else {
-      // Fallback to mock data if no API key
-      log.warn({}, "openai_key_missing_using_mock_data");
+    // Step 3: Transform database digest to API response format
+    const content = result.digest.content as any;
 
-      // Transform new request format to old TopicConfig[] format for mock generator
-      const localeString = mapCountryToLocale(locale.country);
-      const timeframeString = mapTimeframe(timeframe);
-
-      const topicConfigs: TopicConfig[] = topics.map((topic) => ({
-        topic,
-        locale: localeString,
-        timeframe: timeframeString,
-      }));
-
-      // Generate mock digest (already in DigestResponse format)
-      digestResponse = generateMockDigest(topicConfigs);
-    }
+    const digestResponse: DigestResponse = {
+      id: result.digest.id,
+      stories: content?.stories ?? [],
+      generatedAt: content?.generatedAt ?? result.digest.created_at,
+      topics,
+      locale,
+      timeframe,
+      summary: content?.summary,
+    };
 
     // Validate response against schema (defensive programming)
     const validatedResponse = DigestResponseSchema.safeParse(digestResponse);
 
     if (!validatedResponse.success) {
-      // This should never happen in mock mode, but handle it defensively
       log.error(
         validatedResponse.error,
         {},
@@ -157,16 +171,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Limit stories to maxStories
-    const limitedResponse: DigestResponse = {
-      ...validatedResponse.data,
-      stories: validatedResponse.data.stories.slice(0, maxStories),
-    };
-
     log.info(
       {
+        digestId: result.digest.id,
         topicCount: topics.length,
-        storyCount: limitedResponse.stories.length,
+        storyCount: validatedResponse.data.stories.length,
+        cacheHit: result.cacheHit,
         locale: locale.country,
         timeframe,
       },
@@ -174,9 +184,33 @@ export async function POST(request: NextRequest) {
     );
 
     // Return success envelope
-    return NextResponse.json(createSuccessResponse(limitedResponse, requestId));
+    // Note: cacheHit is logged but not exposed to client for now
+    return NextResponse.json(
+      createSuccessResponse(validatedResponse.data, requestId)
+    );
   } catch (error) {
-    // Handle AI-specific errors with appropriate status codes
+    // Handle database errors
+    if (error instanceof DatabaseError) {
+      log.error(
+        error,
+        {
+          errorCode: error.code,
+          errorDetails: error.details,
+        },
+        "database_error"
+      );
+
+      return NextResponse.json(
+        createErrorResponse(
+          "INTERNAL_ERROR",
+          "Database error occurred",
+          requestId
+        ),
+        { status: 500 }
+      );
+    }
+
+    // Handle AI-specific errors
     if (error instanceof AiError) {
       log.error(
         error,
@@ -188,50 +222,32 @@ export async function POST(request: NextRequest) {
         "ai_generation_failed"
       );
 
-      // Map AI error codes to HTTP status codes and API error codes
       switch (error.code) {
         case AiErrorCode.RATE_LIMITED:
           return NextResponse.json(
-            createErrorResponse(
-              "RATE_LIMITED",
-              error.message,
-              requestId
-            ),
+            createErrorResponse("RATE_LIMITED", error.message, requestId),
             { status: 429 }
           );
 
         case AiErrorCode.TIMEOUT:
           return NextResponse.json(
-            createErrorResponse(
-              "UPSTREAM_ERROR",
-              error.message,
-              requestId
-            ),
+            createErrorResponse("UPSTREAM_ERROR", error.message, requestId),
             { status: 504 }
           );
 
         case AiErrorCode.UPSTREAM_5XX:
           return NextResponse.json(
-            createErrorResponse(
-              "UPSTREAM_ERROR",
-              error.message,
-              requestId
-            ),
+            createErrorResponse("UPSTREAM_ERROR", error.message, requestId),
             { status: 502 }
           );
 
         case AiErrorCode.BAD_REQUEST:
           return NextResponse.json(
-            createErrorResponse(
-              "BAD_REQUEST",
-              error.message,
-              requestId
-            ),
+            createErrorResponse("BAD_REQUEST", error.message, requestId),
             { status: 400 }
           );
 
         case AiErrorCode.AUTH:
-          // Auth errors are server configuration issues, not client errors
           return NextResponse.json(
             createErrorResponse(
               "INTERNAL_ERROR",
@@ -241,20 +257,15 @@ export async function POST(request: NextRequest) {
             { status: 500 }
           );
 
-        case AiErrorCode.UNKNOWN:
         default:
           return NextResponse.json(
-            createErrorResponse(
-              "INTERNAL_ERROR",
-              error.message,
-              requestId
-            ),
+            createErrorResponse("INTERNAL_ERROR", error.message, requestId),
             { status: 500 }
           );
       }
     }
 
-    // Handle unexpected errors (e.g., malformed JSON, Zod validation)
+    // Handle unexpected errors
     log.error(error, {}, "request_failed");
 
     return NextResponse.json(
