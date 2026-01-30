@@ -37,6 +37,10 @@ Local supabase endpoint and keys:
 │ Secret Key │ 850181e4652dd023b7a98c58ae0d2d34bd487ee0cc3254aed6eda37307425907 │
 │ Region     │ local                                                            │
 
-Remote supabase project keys:
-Publishable Key: sb_publishable_h9QejqklUClbJw6mOOj3iw_doOW0Hpg
-Secret Key: sb_secret_T7CzOWkT9QjcoW0ScMY7Qg_UNaVGAQq
+╭──────────────────────────────────────────────────────────────╮
+│ 🌐 Production Supabase Project                               │
+├──────────────┬───────────────────────────────────────────────┤
+│ Project URL  │ https://vhxnxqrtoirpvplorqrl.supabase.co      │
+│ Publishable  │ sb_publishable_h9QejqklUClbJw6mOOj3iw_doOW0Hpg│
+│ Secret       │ sb_secret_T7CzOWkT9QjcoW0ScMY7Qg_UNaVGAQq     │
+╰──────────────┴───────────────────────────────────────────────╯
