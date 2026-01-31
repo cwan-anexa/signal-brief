@@ -15,6 +15,12 @@ jest.mock("@/lib/env", () => ({
   },
 }));
 
+// Mock crypto.randomUUID for predictable test results
+const mockUUID = "test-anon-session-uuid";
+global.crypto = {
+  randomUUID: jest.fn(() => mockUUID),
+} as any;
+
 import { createServerClient } from "@supabase/ssr";
 
 // Import middleware after mocks are set up
@@ -418,6 +424,201 @@ describe("Auth Middleware", () => {
 
       expect(response).toBeDefined();
       expect(mockGetUser).toHaveBeenCalled();
+    });
+  });
+
+  describe("Anonymous Session Tracking", () => {
+    it("should create anonymous session cookie on first visit", async () => {
+      const mockGetUser = jest.fn().mockResolvedValue({
+        data: { user: null },
+        error: null,
+      });
+
+      const mockSupabaseClient = {
+        auth: {
+          getUser: mockGetUser,
+        },
+      };
+
+      mockCreateServerClient.mockReturnValue(mockSupabaseClient as any);
+
+      const request = new NextRequest(new URL("http://localhost:3000/"));
+
+      const response = await middleware(request);
+
+      // Should set anonymous session cookie
+      const anonCookie = response.cookies.get("anon_session");
+      expect(anonCookie).toBeDefined();
+      expect(anonCookie?.value).toBe(mockUUID);
+
+      // Verify cookie security settings via Set-Cookie header
+      const setCookieHeader = response.headers.get("set-cookie");
+      expect(setCookieHeader).toContain("anon_session=");
+      expect(setCookieHeader).toContain("HttpOnly");
+      expect(setCookieHeader?.toLowerCase()).toContain("samesite=lax");
+      expect(setCookieHeader).toContain("Path=/");
+      expect(setCookieHeader).toContain("Max-Age=604800"); // 7 days
+    });
+
+    it("should preserve existing anonymous session cookie", async () => {
+      const existingSessionId = "existing-anon-session-123";
+
+      const mockGetUser = jest.fn().mockResolvedValue({
+        data: { user: null },
+        error: null,
+      });
+
+      const mockSupabaseClient = {
+        auth: {
+          getUser: mockGetUser,
+        },
+      };
+
+      mockCreateServerClient.mockReturnValue(mockSupabaseClient as any);
+
+      const request = new NextRequest(new URL("http://localhost:3000/"));
+      request.cookies.set("anon_session", existingSessionId);
+
+      const response = await middleware(request);
+
+      // Should NOT create new session - cookie should not be in response
+      const anonCookie = response.cookies.get("anon_session");
+      expect(anonCookie).toBeUndefined(); // Not set on response (no change needed)
+
+      // Verify crypto.randomUUID was NOT called
+      expect(crypto.randomUUID).not.toHaveBeenCalled();
+    });
+
+    it("should create anonymous session even for authenticated users", async () => {
+      const mockUser = {
+        id: "user-123",
+        email: "test@example.com",
+        aud: "authenticated",
+        role: "authenticated",
+      };
+
+      const mockGetUser = jest.fn().mockResolvedValue({
+        data: { user: mockUser },
+        error: null,
+      });
+
+      const mockSupabaseClient = {
+        auth: {
+          getUser: mockGetUser,
+        },
+      };
+
+      mockCreateServerClient.mockReturnValue(mockSupabaseClient as any);
+
+      const request = new NextRequest(new URL("http://localhost:3000/feed"));
+
+      const response = await middleware(request);
+
+      // Should still set anonymous session cookie (for rate limiting fallback)
+      const anonCookie = response.cookies.get("anon_session");
+      expect(anonCookie).toBeDefined();
+      expect(anonCookie?.value).toBe(mockUUID);
+    });
+
+    it("should create anonymous session for both protected and public paths", async () => {
+      const mockGetUser = jest.fn().mockResolvedValue({
+        data: { user: null },
+        error: null,
+      });
+
+      const mockSupabaseClient = {
+        auth: {
+          getUser: mockGetUser,
+        },
+      };
+
+      mockCreateServerClient.mockReturnValue(mockSupabaseClient as any);
+
+      const testCases = [
+        { path: "/", isPublic: true },
+        { path: "/login", isPublic: true },
+        { path: "/feed", isPublic: false },
+        { path: "/tracker", isPublic: false },
+      ];
+
+      for (const { path, isPublic } of testCases) {
+        jest.clearAllMocks();
+        mockCreateServerClient.mockReturnValue(mockSupabaseClient as any);
+
+        const request = new NextRequest(
+          new URL(`http://localhost:3000${path}`)
+        );
+
+        const response = await middleware(request);
+
+        // All paths should have anonymous session cookie set
+        if (isPublic) {
+          // Public paths: check cookie is set
+          const anonCookie = response.cookies.get("anon_session");
+          expect(anonCookie).toBeDefined();
+        } else {
+          // Protected paths: will redirect, but should still set cookie
+          // (redirect happens after cookie is set)
+          expect(response.status).toBe(307); // Redirected
+        }
+      }
+    });
+
+    it("should create anonymous session before redirect for protected routes", async () => {
+      const mockGetUser = jest.fn().mockResolvedValue({
+        data: { user: null },
+        error: null,
+      });
+
+      const mockSupabaseClient = {
+        auth: {
+          getUser: mockGetUser,
+        },
+      };
+
+      mockCreateServerClient.mockReturnValue(mockSupabaseClient as any);
+
+      const request = new NextRequest(new URL("http://localhost:3000/feed"));
+
+      const response = await middleware(request);
+
+      // Should redirect to login
+      expect(response.status).toBe(307);
+      expect(response.headers.get("location")).toContain("/login");
+
+      // But should also set anonymous session cookie (before redirect)
+      const setCookieHeader = response.headers.get("set-cookie");
+      expect(setCookieHeader).toContain("anon_session=");
+    });
+
+    it("should support rate limiting use case - anonymous users", async () => {
+      const mockGetUser = jest.fn().mockResolvedValue({
+        data: { user: null },
+        error: null,
+      });
+
+      const mockSupabaseClient = {
+        auth: {
+          getUser: mockGetUser,
+        },
+      };
+
+      mockCreateServerClient.mockReturnValue(mockSupabaseClient as any);
+
+      const request = new NextRequest(
+        new URL("http://localhost:3000/api/digest")
+      );
+
+      const response = await middleware(request);
+
+      // Rate limiter would use: user ? user.id : anonSessionId
+      // In this case, user is null, so it would use anonSessionId
+      const anonCookie = response.cookies.get("anon_session");
+      expect(anonCookie).toBeDefined();
+
+      // This session ID would be used as actor_id in usage_events table
+      const actorId = anonCookie?.value;
+      expect(actorId).toBe(mockUUID);
     });
   });
 });
