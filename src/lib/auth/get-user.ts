@@ -52,6 +52,16 @@ export interface AnonActor {
 export type Actor = UserActor | AnonActor;
 
 /**
+ * Actor with session metadata
+ * Includes information about how the session was created
+ */
+export interface ActorWithMetadata {
+  actor: Actor;
+  /** Whether a fallback session was created this request (indicates cookies likely disabled) */
+  fallbackSessionCreated: boolean;
+}
+
+/**
  * Create a fallback anonymous session when middleware didn't create one
  *
  * This is a defensive measure. Under normal operation, middleware should
@@ -152,6 +162,29 @@ async function createFallbackSession(): Promise<string> {
  * ```
  */
 export async function getActor(): Promise<Actor> {
+  const { actor } = await getActorWithMetadata();
+  return actor;
+}
+
+/**
+ * Get actor with metadata about session creation
+ *
+ * Use this version when you need to know if cookies are working
+ * (e.g., for rate limiting fallback or showing user warnings)
+ *
+ * @returns Actor and metadata about session creation
+ *
+ * @example
+ * ```typescript
+ * const { actor, fallbackSessionCreated } = await getActorWithMetadata();
+ *
+ * if (fallbackSessionCreated) {
+ *   // Cookies likely disabled - use IP-based rate limiting
+ *   const rateLimitKey = `ip:${getClientIp(request)}`;
+ * }
+ * ```
+ */
+export async function getActorWithMetadata(): Promise<ActorWithMetadata> {
   // Step 1: Try to get authenticated user from Supabase
   const supabase = await createServerClient();
   const { data, error } = await supabase.auth.getUser();
@@ -159,8 +192,11 @@ export async function getActor(): Promise<Actor> {
   // If authenticated user exists (and no error), return UserActor
   if (!error && data.user) {
     return {
-      actorType: "user",
-      userId: data.user.id,
+      actor: {
+        actorType: "user",
+        userId: data.user.id,
+      },
+      fallbackSessionCreated: false,
     };
   }
 
@@ -169,8 +205,11 @@ export async function getActor(): Promise<Actor> {
 
   if (anonId) {
     return {
-      actorType: "anon",
-      anonId,
+      actor: {
+        actorType: "anon",
+        anonId,
+      },
+      fallbackSessionCreated: false,
     };
   }
 
@@ -179,8 +218,11 @@ export async function getActor(): Promise<Actor> {
   const newSessionId = await createFallbackSession();
 
   return {
-    actorType: "anon",
-    anonId: newSessionId,
+    actor: {
+      actorType: "anon",
+      anonId: newSessionId,
+    },
+    fallbackSessionCreated: true, // Indicates cookies likely disabled
   };
 }
 
