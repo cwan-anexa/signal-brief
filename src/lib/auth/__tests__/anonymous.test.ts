@@ -98,7 +98,10 @@ describe("Anonymous Session Management", () => {
 
     it("should set cookie with correct security options in production", () => {
       const originalEnv = process.env.NODE_ENV;
-      process.env.NODE_ENV = "production";
+      Object.defineProperty(process.env, "NODE_ENV", {
+        value: "production",
+        configurable: true,
+      });
 
       const request = new NextRequest(new URL("http://localhost:3000/"));
       const response = NextResponse.next();
@@ -120,12 +123,18 @@ describe("Anonymous Session Management", () => {
       expect(setCookieHeader).toContain("Max-Age=604800"); // 7 days = 604800 seconds
 
       // Restore environment
-      process.env.NODE_ENV = originalEnv;
+      Object.defineProperty(process.env, "NODE_ENV", {
+        value: originalEnv,
+        configurable: true,
+      });
     });
 
     it("should set cookie without Secure flag in development", () => {
       const originalEnv = process.env.NODE_ENV;
-      process.env.NODE_ENV = "development";
+      Object.defineProperty(process.env, "NODE_ENV", {
+        value: "development",
+        configurable: true,
+      });
 
       const request = new NextRequest(new URL("http://localhost:3000/"));
       const response = NextResponse.next();
@@ -139,7 +148,10 @@ describe("Anonymous Session Management", () => {
       expect(setCookieHeader?.toLowerCase()).toContain("samesite=lax");
 
       // Restore environment
-      process.env.NODE_ENV = originalEnv;
+      Object.defineProperty(process.env, "NODE_ENV", {
+        value: originalEnv,
+        configurable: true,
+      });
     });
 
     it("should generate valid UUID format", () => {

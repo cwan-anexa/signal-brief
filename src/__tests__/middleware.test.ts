@@ -49,7 +49,7 @@ describe("Auth Middleware", () => {
 
     protectedPaths.forEach((path) => {
       it(`should identify ${path} as a protected path`, async () => {
-        const mockGetUser = jest.fn().mockResolvedValue({
+        const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
           data: { user: null },
           error: null,
         });
@@ -74,7 +74,7 @@ describe("Auth Middleware", () => {
       });
 
       it(`should protect subpaths of ${path}`, async () => {
-        const mockGetUser = jest.fn().mockResolvedValue({
+        const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
           data: { user: null },
           error: null,
         });
@@ -101,7 +101,7 @@ describe("Auth Middleware", () => {
 
     publicPaths.forEach((path) => {
       it(`should allow access to public path ${path}`, async () => {
-        const mockGetUser = jest.fn().mockResolvedValue({
+        const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
           data: { user: null },
           error: null,
         });
@@ -128,7 +128,7 @@ describe("Auth Middleware", () => {
 
   describe("Authentication Flow", () => {
     it("should redirect unauthenticated users to /login with next parameter", async () => {
-      const mockGetUser = jest.fn().mockResolvedValue({
+      const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
         data: { user: null },
         error: null,
       });
@@ -159,7 +159,7 @@ describe("Auth Middleware", () => {
         role: "authenticated",
       };
 
-      const mockGetUser = jest.fn().mockResolvedValue({
+      const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
         data: { user: mockUser },
         error: null,
       });
@@ -182,7 +182,7 @@ describe("Auth Middleware", () => {
     });
 
     it("should call getUser() to refresh session on every request", async () => {
-      const mockGetUser = jest.fn().mockResolvedValue({
+      const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
         data: { user: { id: "user-123" } },
         error: null,
       });
@@ -206,7 +206,7 @@ describe("Auth Middleware", () => {
 
   describe("Cookie Handling", () => {
     it("should create Supabase client with cookie handlers", async () => {
-      const mockGetUser = jest.fn().mockResolvedValue({
+      const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
         data: { user: null },
         error: null,
       });
@@ -236,7 +236,7 @@ describe("Auth Middleware", () => {
     });
 
     it("should read cookies from request", async () => {
-      const mockGetUser = jest.fn().mockResolvedValue({
+      const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
         data: { user: null },
         error: null,
       });
@@ -272,7 +272,7 @@ describe("Auth Middleware", () => {
     });
 
     it("should set cookies on both request and response", async () => {
-      const mockGetUser = jest.fn().mockResolvedValue({
+      const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
         data: { user: null },
         error: null,
       });
@@ -317,7 +317,7 @@ describe("Auth Middleware", () => {
 
   describe("Redirect URL Construction", () => {
     it("should preserve original path in next parameter", async () => {
-      const mockGetUser = jest.fn().mockResolvedValue({
+      const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
         data: { user: null },
         error: null,
       });
@@ -355,7 +355,7 @@ describe("Auth Middleware", () => {
     });
 
     it("should redirect to /login without next param for root protected path", async () => {
-      const mockGetUser = jest.fn().mockResolvedValue({
+      const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
         data: { user: null },
         error: null,
       });
@@ -382,7 +382,7 @@ describe("Auth Middleware", () => {
 
   describe("Error Handling", () => {
     it("should handle getUser errors gracefully", async () => {
-      const mockGetUser = jest.fn().mockResolvedValue({
+      const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
         data: { user: null },
         error: { message: "Invalid token" },
       });
@@ -405,7 +405,7 @@ describe("Auth Middleware", () => {
     });
 
     it("should continue processing if Supabase client creation succeeds", async () => {
-      const mockGetUser = jest.fn().mockResolvedValue({
+      const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
         data: { user: { id: "user-123" } },
         error: null,
       });
@@ -429,7 +429,7 @@ describe("Auth Middleware", () => {
 
   describe("Anonymous Session Tracking", () => {
     it("should create anonymous session cookie on first visit", async () => {
-      const mockGetUser = jest.fn().mockResolvedValue({
+      const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
         data: { user: null },
         error: null,
       });
@@ -463,7 +463,7 @@ describe("Auth Middleware", () => {
     it("should preserve existing anonymous session cookie", async () => {
       const existingSessionId = "existing-anon-session-123";
 
-      const mockGetUser = jest.fn().mockResolvedValue({
+      const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
         data: { user: null },
         error: null,
       });
@@ -497,7 +497,7 @@ describe("Auth Middleware", () => {
         role: "authenticated",
       };
 
-      const mockGetUser = jest.fn().mockResolvedValue({
+      const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
         data: { user: mockUser },
         error: null,
       });
@@ -524,7 +524,7 @@ describe("Auth Middleware", () => {
     });
 
     it("should create anonymous session for both protected and public paths", async () => {
-      const mockGetUser = jest.fn().mockResolvedValue({
+      const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
         data: { user: null },
         error: null,
       });
@@ -568,7 +568,7 @@ describe("Auth Middleware", () => {
     });
 
     it("should create anonymous session before redirect for protected routes", async () => {
-      const mockGetUser = jest.fn().mockResolvedValue({
+      const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
         data: { user: null },
         error: null,
       });
@@ -595,7 +595,7 @@ describe("Auth Middleware", () => {
     });
 
     it("should support rate limiting use case - anonymous users", async () => {
-      const mockGetUser = jest.fn().mockResolvedValue({
+      const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
         data: { user: null },
         error: null,
       });
