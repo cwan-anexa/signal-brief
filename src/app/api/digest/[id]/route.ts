@@ -12,6 +12,7 @@ import { createLogger } from "@/lib/logging/logger";
 import * as digestRepo from "@/lib/db/repositories/digest-repository";
 import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import { DatabaseError } from "@/lib/db/repositories/tracker-repository";
+import { getActor } from "@/lib/auth/get-user";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,18 @@ export async function GET(
   log.info({}, "request_received");
 
   try {
+    // Get actor (authenticated user or anonymous)
+    const actor = await getActor();
+
+    // Log actor identity
+    log.info(
+      {
+        actorType: actor.actorType,
+        actorId: actor.actorType === "user" ? actor.userId : actor.anonId,
+      },
+      "actor_identified"
+    );
+
     // Extract the ID from route params
     const { id } = await context.params;
 

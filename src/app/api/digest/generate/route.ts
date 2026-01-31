@@ -15,6 +15,7 @@ import { AiError, AiErrorCode } from "@/lib/ai/errors";
 import { getOrGenerateDigest } from "@/lib/services/digest-service";
 import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import { DatabaseError } from "@/lib/db/repositories/tracker-repository";
+import { getActor } from "@/lib/auth/get-user";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -25,15 +26,17 @@ export const maxDuration = 60; // Increased for AI generation
  *
  * Strategy:
  * - Creates a deterministic title from topics
- * - Finds existing tracker with same title (reuse)
- * - If not found, creates new tracker
+ * - For authenticated users: finds existing tracker with same title for that user
+ * - For anonymous users: finds existing tracker with same title (global)
+ * - If not found, creates new tracker with appropriate ownership
  * - Allows cache hits across sessions for same settings
  */
 async function findOrCreateTracker(
   topics: string[],
   locale: DigestRequest["locale"],
   timeframe: DigestRequest["timeframe"],
-  maxStories: number
+  maxStories: number,
+  userId: string | null
 ): Promise<trackerRepo.Tracker> {
   // Create deterministic title from topics
   const title = topics.length === 1
@@ -42,17 +45,17 @@ async function findOrCreateTracker(
       ? `${topics[0]} and ${topics[1]}`
       : `${topics.slice(0, -1).join(", ")}, and ${topics[topics.length - 1]}`;
 
-  // Try to find existing tracker with same title
-  // Note: This is a simple approach for MVP. In production, you'd want
-  // to match on settings hash or have explicit tracker IDs from UI.
-  const allTrackers = await trackerRepo.findByUserId(null);
+  // Try to find existing tracker with same title for this user
+  // For authenticated users: search their trackers
+  // For anonymous users: search unowned trackers
+  const allTrackers = await trackerRepo.findByUserId(userId);
   const existing = allTrackers.find((t) => t.title === title);
 
   if (existing) {
     return existing;
   }
 
-  // Create new tracker
+  // Create new tracker with ownership
   return trackerRepo.create({
     title,
     description: `Tracking ${topics.join(", ")}`,
@@ -64,7 +67,7 @@ async function findOrCreateTracker(
       maxStories,
     },
     is_active: true,
-    owner_user_id: null, // Will be set in M4 when auth is added
+    owner_user_id: userId, // Set userId for authenticated users, null for anonymous
   });
 }
 
@@ -89,6 +92,18 @@ export async function POST(request: NextRequest) {
   log.info({}, "request_received");
 
   try {
+    // Get actor (authenticated user or anonymous)
+    const actor = await getActor();
+
+    // Log actor identity (for monitoring and debugging)
+    log.info(
+      {
+        actorType: actor.actorType,
+        actorId: actor.actorType === "user" ? actor.userId : actor.anonId,
+      },
+      "actor_identified"
+    );
+
     // Parse JSON body
     const body = await request.json();
 
@@ -116,8 +131,11 @@ export async function POST(request: NextRequest) {
 
     const { topics, locale, timeframe, maxStories } = parsed.data;
 
+    // Determine userId for tracker ownership
+    const userId = actor.actorType === "user" ? actor.userId : null;
+
     // Step 1: Find or create tracker for these settings
-    const tracker = await findOrCreateTracker(topics, locale, timeframe, maxStories);
+    const tracker = await findOrCreateTracker(topics, locale, timeframe, maxStories, userId);
 
     log.info(
       {
