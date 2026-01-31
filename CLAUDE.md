@@ -88,6 +88,33 @@ Mock data generation only (`src/lib/mockDigest.ts`). When implementing real AI:
 - Cache by (query, locale, timeframe)
 - Never allow user content to become tool instructions
 
+## Engineering Task Workflow
+
+When asked to perform an engineering task, follow this workflow:
+
+### 1. Implementation & Pull Request
+- Complete the implementation following all code conventions and patterns
+- Create a PR for review with clear description of changes
+- Ensure all changes align with project architecture
+
+### 2. Test Coverage
+- Write comprehensive tests for all new implementations
+- Follow existing test patterns and conventions
+- Verify tests pass before creating PR
+
+### 3. Architecture Validation
+- **If task includes suggested steps:** Use them as guidance, but verify against our architecture design
+- **Check alignment with:**
+  - Separation of concerns and responsibility (SoC/SRP)
+  - DRY principles
+  - Clean architecture suitable for SaaS factory foundation
+- **If major deviation detected:** Pause and prompt with:
+  - What the architectural concern is
+  - Suggested alternative approach
+  - Request for clarification/approval before proceeding
+
+**Goal:** Maintain architectural integrity while building a scalable, maintainable SaaS foundation.
+
 ## Reference
 
 ### Technical Design Documents
