@@ -40,7 +40,7 @@ describe("getActor()", () => {
       const mockUserId = "user-123";
       jest.mocked(createServerClient).mockResolvedValue({
         auth: {
-          getUser: jest.fn().mockResolvedValue({
+          getUser: jest.fn<() => Promise<any>>().mockResolvedValue({
             data: { user: { id: mockUserId } },
             error: null,
           }),
@@ -64,7 +64,7 @@ describe("getActor()", () => {
       const mockUserId = "abc-def-ghi";
       jest.mocked(createServerClient).mockResolvedValue({
         auth: {
-          getUser: jest.fn().mockResolvedValue({
+          getUser: jest.fn<() => Promise<any>>().mockResolvedValue({
             data: { user: { id: mockUserId, email: "test@example.com" } },
             error: null,
           }),
@@ -88,7 +88,7 @@ describe("getActor()", () => {
       // Mock Supabase auth.getUser() failure (not authenticated)
       jest.mocked(createServerClient).mockResolvedValue({
         auth: {
-          getUser: jest.fn().mockResolvedValue({
+          getUser: jest.fn<() => Promise<any>>().mockResolvedValue({
             data: { user: null },
             error: { message: "Not authenticated" },
           }),
@@ -112,7 +112,7 @@ describe("getActor()", () => {
       // Mock Supabase auth.getUser() failure
       jest.mocked(createServerClient).mockResolvedValue({
         auth: {
-          getUser: jest.fn().mockResolvedValue({
+          getUser: jest.fn<() => Promise<any>>().mockResolvedValue({
             data: { user: null },
             error: { message: "Not authenticated" },
           }),
@@ -135,8 +135,10 @@ describe("getActor()", () => {
       const actor = await getActor();
 
       expect(actor.actorType).toBe("anon");
-      expect(actor.anonId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i); // UUID v4 format
       expect(isAnonActor(actor)).toBe(true);
+      if (isAnonActor(actor)) {
+        expect(actor.anonId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i); // UUID v4 format
+      }
 
       // Verify cookie was set
       expect(mockSet).toHaveBeenCalledWith(
@@ -156,7 +158,7 @@ describe("getActor()", () => {
 
       jest.mocked(createServerClient).mockResolvedValue({
         auth: {
-          getUser: jest.fn().mockResolvedValue({
+          getUser: jest.fn<() => Promise<any>>().mockResolvedValue({
             data: { user: null },
             error: { message: "Not authenticated" },
           }),
@@ -179,7 +181,7 @@ describe("getActor()", () => {
     it("isUserActor() returns true for UserActor", async () => {
       jest.mocked(createServerClient).mockResolvedValue({
         auth: {
-          getUser: jest.fn().mockResolvedValue({
+          getUser: jest.fn<() => Promise<any>>().mockResolvedValue({
             data: { user: { id: "user-123" } },
             error: null,
           }),
@@ -202,7 +204,7 @@ describe("getActor()", () => {
     it("isAnonActor() returns true for AnonActor", async () => {
       jest.mocked(createServerClient).mockResolvedValue({
         auth: {
-          getUser: jest.fn().mockResolvedValue({
+          getUser: jest.fn<() => Promise<any>>().mockResolvedValue({
             data: { user: null },
             error: { message: "Not authenticated" },
           }),
@@ -230,7 +232,7 @@ describe("getActor()", () => {
       // Mock auth error (network issue, etc.)
       jest.mocked(createServerClient).mockResolvedValue({
         auth: {
-          getUser: jest.fn().mockResolvedValue({
+          getUser: jest.fn<() => Promise<any>>().mockResolvedValue({
             data: { user: null },
             error: { message: "Network error" },
           }),
@@ -250,7 +252,7 @@ describe("getActor()", () => {
       // Mock user is null but no error (edge case)
       jest.mocked(createServerClient).mockResolvedValue({
         auth: {
-          getUser: jest.fn().mockResolvedValue({
+          getUser: jest.fn<() => Promise<any>>().mockResolvedValue({
             data: { user: null },
             error: null,
           }),
@@ -268,7 +270,7 @@ describe("getActor()", () => {
       // Mock auth failure
       jest.mocked(createServerClient).mockResolvedValue({
         auth: {
-          getUser: jest.fn().mockResolvedValue({
+          getUser: jest.fn<() => Promise<any>>().mockResolvedValue({
             data: { user: null },
             error: { message: "Not authenticated" },
           }),
@@ -294,7 +296,9 @@ describe("getActor()", () => {
       const actor = await getActor();
 
       expect(actor.actorType).toBe("anon");
-      expect(actor.anonId).toMatch(/^[0-9a-f-]+$/); // Valid UUID
+      if (isAnonActor(actor)) {
+        expect(actor.anonId).toMatch(/^[0-9a-f-]+$/); // Valid UUID
+      }
       expect(mockSet).toHaveBeenCalled(); // Attempted to set cookie
     });
   });
