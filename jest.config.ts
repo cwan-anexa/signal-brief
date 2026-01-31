@@ -1,0 +1,54 @@
+import type { Config } from "jest";
+
+const config: Config = {
+  // Use ts-jest preset for TypeScript support
+  preset: "ts-jest",
+
+  // Test environment (jsdom for browser APIs, node for server-side code)
+  testEnvironment: "node",
+
+  // Root directory for tests
+  roots: ["<rootDir>/src"],
+
+  // Test file patterns
+  testMatch: [
+    "**/__tests__/**/*.+(ts|tsx|js)",
+    "**/?(*.)+(spec|test).+(ts|tsx|js)",
+  ],
+
+  // Module path aliases (must match tsconfig.json paths)
+  moduleNameMapper: {
+    "^@/(.*)$": "<rootDir>/src/$1",
+  },
+
+  // Transform files with ts-jest
+  transform: {
+    "^.+\\.(ts|tsx)$": [
+      "ts-jest",
+      {
+        tsconfig: {
+          jsx: "react-jsx",
+        },
+      },
+    ],
+  },
+
+  // Coverage configuration (optional)
+  collectCoverageFrom: [
+    "src/**/*.{ts,tsx}",
+    "!src/**/*.d.ts",
+    "!src/**/*.stories.{ts,tsx}",
+    "!src/**/__tests__/**",
+  ],
+
+  // Setup files (if needed later)
+  // setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
+
+  // Clear mocks between tests
+  clearMocks: true,
+
+  // Verbose output
+  verbose: true,
+};
+
+export default config;
