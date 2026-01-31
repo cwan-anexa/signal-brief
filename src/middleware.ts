@@ -24,6 +24,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { clientEnv } from "@/lib/env";
 import type { Database } from "@/lib/db/types";
+import { ensureAnonSessionCookie } from "@/lib/auth/anonymous";
 
 /**
  * Protected route paths that require authentication
@@ -71,6 +72,13 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
+  // Only create anonymous session cookie for unauthenticated users
+  // After OAuth login, the cookie is deleted to prevent dual identity
+  // (prevents both user.id and anonSessionId existing simultaneously)
+  if (!user) {
+    ensureAnonSessionCookie(request, supabaseResponse);
+  }
+
   // Check if current path requires authentication
   if (isProtectedPath(request.nextUrl.pathname)) {
     // No authenticated user → redirect to login
@@ -80,7 +88,15 @@ export async function middleware(request: NextRequest) {
       // Preserve the original path for post-login redirect
       redirectUrl.searchParams.set("next", request.nextUrl.pathname);
 
-      return NextResponse.redirect(redirectUrl);
+      // Create redirect response and copy cookies from supabaseResponse
+      const redirectResponse = NextResponse.redirect(redirectUrl);
+
+      // Copy all cookies (Supabase session + anonymous session) to redirect response
+      supabaseResponse.cookies.getAll().forEach((cookie) => {
+        redirectResponse.cookies.set(cookie);
+      });
+
+      return redirectResponse;
     }
   }
 

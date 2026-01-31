@@ -176,4 +176,95 @@ describe("GET /auth/callback", () => {
       "Network error"
     );
   });
+
+  describe("Anonymous Session Cookie Handling", () => {
+    it("should delete anonymous session cookie on successful login", async () => {
+      // Mock successful code exchange
+      mockExchangeCodeForSession.mockResolvedValue({
+        data: { session: { access_token: "token123" } },
+        error: null,
+      });
+
+      const { GET } = await import("../route");
+      const request = createMockRequest(
+        "http://localhost:3000/auth/callback?code=valid-code"
+      );
+
+      // Simulate existing anonymous cookie
+      request.cookies.set("anon_session", "existing-anon-id");
+
+      const response = await GET(request);
+
+      // Verify successful redirect
+      expect(response.status).toBe(307);
+      expect(response.headers.get("location")).toBe(
+        "http://localhost:3000/feed"
+      );
+
+      // Verify anonymous session cookie is deleted
+      // Cookie deletion is done by setting an empty value or maxAge=0
+      const setCookieHeader = response.headers.get("set-cookie");
+      expect(setCookieHeader).toContain("anon_session=");
+      // When deleted, cookie should have empty value or negative maxAge
+      expect(
+        setCookieHeader?.includes("anon_session=;") ||
+          setCookieHeader?.includes("Max-Age=0") ||
+          setCookieHeader?.includes("max-age=0")
+      ).toBe(true);
+    });
+
+    it("should NOT delete anonymous session cookie when login fails", async () => {
+      // Mock failed code exchange
+      mockExchangeCodeForSession.mockResolvedValue({
+        data: { session: null },
+        error: {
+          message: "Invalid code",
+          status: 400,
+        },
+      });
+
+      const { GET } = await import("../route");
+      const request = createMockRequest(
+        "http://localhost:3000/auth/callback?code=invalid-code"
+      );
+
+      // Simulate existing anonymous cookie
+      request.cookies.set("anon_session", "existing-anon-id");
+
+      const response = await GET(request);
+
+      // Verify error redirect
+      expect(response.status).toBe(307);
+      expect(response.headers.get("location")).toContain("/login?error=");
+
+      // Verify anonymous session cookie is NOT deleted
+      const setCookieHeader = response.headers.get("set-cookie");
+      // Should either have no set-cookie header or not touch anon_session
+      if (setCookieHeader) {
+        expect(setCookieHeader).not.toContain("anon_session=;");
+      }
+    });
+
+    it("should NOT delete anonymous session cookie when error_description exists", async () => {
+      const { GET } = await import("../route");
+      const request = createMockRequest(
+        "http://localhost:3000/auth/callback?error_description=Access%20denied"
+      );
+
+      // Simulate existing anonymous cookie
+      request.cookies.set("anon_session", "existing-anon-id");
+
+      const response = await GET(request);
+
+      // Verify error redirect
+      expect(response.status).toBe(307);
+      expect(response.headers.get("location")).toContain("/login?error=");
+
+      // Verify anonymous session cookie is NOT deleted
+      const setCookieHeader = response.headers.get("set-cookie");
+      if (setCookieHeader) {
+        expect(setCookieHeader).not.toContain("anon_session=;");
+      }
+    });
+  });
 });

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { createServerClient } from "@/lib/supabase/server";
+import { deleteAnonSessionCookie } from "@/lib/auth/anonymous";
 
 /**
  * Auth Callback Route Handler
@@ -41,8 +42,11 @@ export async function GET(request: NextRequest) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
 
     if (!error) {
-      // Success - redirect to feed (or onboarding if first time)
-      return NextResponse.redirect(`${origin}/feed`);
+      // Success - delete anonymous session cookie to prevent dual identity
+      // Only authenticated user.id should be used for rate limiting after login
+      const response = NextResponse.redirect(`${origin}/feed`);
+      deleteAnonSessionCookie(response);
+      return response;
     }
 
     // If there's an error during code exchange, redirect to login with error message
