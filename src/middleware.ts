@@ -1,0 +1,112 @@
+/**
+ * Next.js Middleware - Auth Protection
+ *
+ * Runs on the Edge runtime before routes are processed.
+ * - Refreshes Supabase auth session cookies
+ * - Protects authenticated routes
+ * - Redirects unauthenticated users to /login
+ *
+ * Key Concepts:
+ * - Middleware runs BEFORE your page/route handler
+ * - Must use Edge-compatible APIs (no Node.js modules)
+ * - Always call getUser() to refresh session cookies
+ * - Return NextResponse with updated cookies
+ *
+ * Protected Routes:
+ * - /feed - News digest feed
+ * - /tracker - Story tracker
+ * - /settings - User settings
+ *
+ * @see https://supabase.com/docs/guides/auth/server-side/creating-a-client?queryGroups=environment&environment=middleware
+ */
+
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
+import { clientEnv } from "@/lib/env";
+import type { Database } from "@/lib/db/types";
+
+/**
+ * Protected route paths that require authentication
+ */
+const PROTECTED_PATHS = ["/feed", "/tracker", "/settings"];
+
+/**
+ * Check if the current path requires authentication
+ */
+function isProtectedPath(pathname: string): boolean {
+  return PROTECTED_PATHS.some((path) => pathname.startsWith(path));
+}
+
+export async function middleware(request: NextRequest) {
+  let supabaseResponse = NextResponse.next({
+    request,
+  });
+
+  // Create Supabase client for middleware (Edge runtime)
+  // This is different from the server client - it uses request/response cookies
+  const supabase = createServerClient<Database>(
+    clientEnv.NEXT_PUBLIC_SUPABASE_URL!,
+    clientEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet) {
+          // Apply cookies to both the request and response
+          // This ensures session is refreshed across the request lifecycle
+          cookiesToSet.forEach(({ name, value, options }) => {
+            request.cookies.set(name, value);
+            supabaseResponse.cookies.set(name, value, options);
+          });
+        },
+      },
+    }
+  );
+
+  // IMPORTANT: Always call getUser() to refresh session
+  // This validates the JWT and refreshes expired tokens
+  // Even if you don't use the result, this updates cookies
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  // Check if current path requires authentication
+  if (isProtectedPath(request.nextUrl.pathname)) {
+    // No authenticated user → redirect to login
+    if (!user) {
+      const redirectUrl = request.nextUrl.clone();
+      redirectUrl.pathname = "/login";
+      // Preserve the original path for post-login redirect
+      redirectUrl.searchParams.set("next", request.nextUrl.pathname);
+
+      return NextResponse.redirect(redirectUrl);
+    }
+  }
+
+  // Return response with potentially updated cookies
+  return supabaseResponse;
+}
+
+/**
+ * Middleware matcher configuration
+ *
+ * Runs middleware only for paths that need it.
+ * Excludes static assets and internal Next.js routes for performance.
+ *
+ * Matcher patterns:
+ * - Runs on: /feed, /tracker, /settings, etc.
+ * - Skips: /_next/*, /api/*, /favicon.ico, /images/*, etc.
+ */
+export const config = {
+  matcher: [
+    /*
+     * Match all request paths except:
+     * - _next/static (static files)
+     * - _next/image (image optimization)
+     * - favicon.ico (favicon)
+     * - Public files with extensions (images, etc.)
+     */
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+  ],
+};
