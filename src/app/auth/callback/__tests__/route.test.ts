@@ -7,8 +7,10 @@ import { describe, it, expect, jest, beforeEach } from "@jest/globals";
 import { NextRequest } from "next/server";
 
 // Mock dependencies
-const mockExchangeCodeForSession = jest.fn();
-const mockCreateServerClient = jest.fn();
+const mockExchangeCodeForSession = jest.fn() as jest.MockedFunction<
+  (code: string) => Promise<{ data: { session: any } | null; error: any | null }>
+>;
+const mockCreateServerClient = jest.fn() as jest.MockedFunction<any>;
 
 jest.mock("@/lib/supabase/server", () => ({
   createServerClient: mockCreateServerClient,

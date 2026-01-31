@@ -100,7 +100,7 @@ describe("createServerClient", () => {
     ];
 
     // Call the setAll handler
-    cookiesConfig.setAll(cookiesToSet);
+    cookiesConfig.setAll?.(cookiesToSet);
 
     expect(mockSet).toHaveBeenCalledTimes(2);
     expect(mockSet).toHaveBeenNthCalledWith(
@@ -133,7 +133,7 @@ describe("createServerClient", () => {
 
     // Should not throw - errors are caught
     expect(() => {
-      cookiesConfig.setAll(cookiesToSet);
+      cookiesConfig.setAll?.(cookiesToSet);
     }).not.toThrow();
   });
 
