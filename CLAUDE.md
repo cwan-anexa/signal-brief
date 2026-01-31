@@ -93,6 +93,7 @@ Mock data generation only (`src/lib/mockDigest.ts`). When implementing real AI:
 When asked to perform an engineering task, follow this workflow:
 
 ### 1. Implementation & Pull Request
+- Before cutting feature branch, make sure we are on latest oringin/main
 - Complete the implementation following all code conventions and patterns
 - Create a PR for review with clear description of changes
 - Ensure all changes align with project architecture
