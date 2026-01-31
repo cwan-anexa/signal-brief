@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import LoginForm from "./login-form";
+import LoginForm from "./login-form.tsx";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 
