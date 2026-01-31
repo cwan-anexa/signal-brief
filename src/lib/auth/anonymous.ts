@@ -8,16 +8,19 @@
  * - httpOnly cookie: Not accessible via JavaScript (reduces XSS risk)
  * - 7-day lifetime: Balances stability with privacy
  * - Edge-compatible: Works in Next.js middleware (Edge runtime)
+ * - Clean identity: Cookie deleted on login to prevent dual-identity issues
  *
  * Usage:
- * - Call ensureAnonSessionCookie() in middleware for all requests
+ * - Call ensureAnonSessionCookie() in middleware for unauthenticated users only
+ * - Call deleteAnonSessionCookie() after successful OAuth login
  * - Use getAnonSessionId() to read session ID from cookies
  *
  * Rate Limiting Pattern:
  * - If user is logged in, use user.id
  * - Otherwise, use anonymous session ID
  *
- * @see src/middleware.ts for integration example
+ * @see src/middleware.ts for middleware integration
+ * @see src/app/auth/callback/route.ts for cookie deletion on login
  */
 
 import { cookies } from "next/headers";
@@ -108,4 +111,26 @@ export function ensureAnonSessionCookie(
   });
 
   return newSessionId;
+}
+
+/**
+ * Delete anonymous session cookie from response
+ * Called after successful OAuth login to prevent dual identity
+ *
+ * This prevents the scenario where both authentication cookie and anonymous
+ * cookie coexist, which can cause confusion in rate limiting and orphan
+ * anonymous activity data.
+ *
+ * @param response - Next.js response object to delete cookie from
+ *
+ * @example
+ * ```typescript
+ * // In OAuth callback route after successful login
+ * const response = NextResponse.redirect(`${origin}/feed`);
+ * deleteAnonSessionCookie(response);
+ * return response;
+ * ```
+ */
+export function deleteAnonSessionCookie(response: NextResponse): void {
+  response.cookies.delete(ANON_COOKIE_NAME);
 }

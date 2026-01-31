@@ -489,7 +489,7 @@ describe("Auth Middleware", () => {
       expect(crypto.randomUUID).not.toHaveBeenCalled();
     });
 
-    it("should create anonymous session even for authenticated users", async () => {
+    it("should NOT create anonymous session cookie for authenticated users", async () => {
       const mockUser = {
         id: "user-123",
         email: "test@example.com",
@@ -514,10 +514,13 @@ describe("Auth Middleware", () => {
 
       const response = await middleware(request);
 
-      // Should still set anonymous session cookie (for rate limiting fallback)
+      // Should NOT set anonymous session cookie for authenticated users
+      // This prevents dual identity (user.id + anonSessionId existing simultaneously)
       const anonCookie = response.cookies.get("anon_session");
-      expect(anonCookie).toBeDefined();
-      expect(anonCookie?.value).toBe(mockUUID);
+      expect(anonCookie).toBeUndefined();
+
+      // Verify crypto.randomUUID() was NOT called
+      expect(global.crypto.randomUUID).not.toHaveBeenCalled();
     });
 
     it("should create anonymous session for both protected and public paths", async () => {

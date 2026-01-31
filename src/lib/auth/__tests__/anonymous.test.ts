@@ -9,6 +9,7 @@ import {
   ANON_COOKIE_NAME,
   getAnonSessionIdFromRequest,
   ensureAnonSessionCookie,
+  deleteAnonSessionCookie,
 } from "../anonymous";
 
 describe("Anonymous Session Management", () => {
@@ -198,6 +199,99 @@ describe("Anonymous Session Management", () => {
     });
   });
 
+  describe("deleteAnonSessionCookie", () => {
+    it("should delete anonymous session cookie from response", () => {
+      const response = NextResponse.next();
+
+      // Set a cookie first to simulate existing state
+      response.cookies.set(ANON_COOKIE_NAME, "session-to-delete");
+
+      // Delete the cookie
+      deleteAnonSessionCookie(response);
+
+      // Verify cookie is deleted (empty value and expired)
+      const cookie = response.cookies.get(ANON_COOKIE_NAME);
+      expect(cookie?.value).toBe("");
+      expect(cookie?.expires).toEqual(new Date(0)); // Epoch = expired
+    });
+
+    it("should safely handle deleting non-existent cookie", () => {
+      const response = NextResponse.next();
+
+      // Delete a cookie that was never set
+      expect(() => {
+        deleteAnonSessionCookie(response);
+      }).not.toThrow();
+
+      // Cookie should be marked as deleted (empty value)
+      const cookie = response.cookies.get(ANON_COOKIE_NAME);
+      expect(cookie?.value).toBe("");
+    });
+
+    it("should work with NextResponse.redirect", () => {
+      const redirectUrl = "http://localhost:3000/feed";
+      const response = NextResponse.redirect(redirectUrl);
+
+      // Set cookie first to simulate dual-identity scenario
+      response.cookies.set(ANON_COOKIE_NAME, "anon-session-id");
+
+      // Delete the cookie (simulating OAuth callback success)
+      deleteAnonSessionCookie(response);
+
+      // Verify redirect is preserved
+      expect(response.status).toBe(307);
+      expect(response.headers.get("location")).toBe(redirectUrl);
+
+      // Verify cookie is deleted (empty value)
+      const cookie = response.cookies.get(ANON_COOKIE_NAME);
+      expect(cookie?.value).toBe("");
+      expect(cookie?.expires).toEqual(new Date(0));
+    });
+
+    it("should not affect other cookies when deleting", () => {
+      const response = NextResponse.next();
+
+      // Set multiple cookies
+      response.cookies.set("other_cookie", "keep-this");
+      response.cookies.set(ANON_COOKIE_NAME, "delete-this");
+      response.cookies.set("another_cookie", "keep-this-too");
+
+      // Delete only the anonymous session cookie
+      deleteAnonSessionCookie(response);
+
+      // Verify anonymous cookie is deleted (empty value)
+      const anonCookie = response.cookies.get(ANON_COOKIE_NAME);
+      expect(anonCookie?.value).toBe("");
+
+      // Verify other cookies are preserved
+      const otherCookie = response.cookies.get("other_cookie");
+      expect(otherCookie?.value).toBe("keep-this");
+
+      const anotherCookie = response.cookies.get("another_cookie");
+      expect(anotherCookie?.value).toBe("keep-this-too");
+    });
+
+    it("should set proper deletion headers", () => {
+      const response = NextResponse.next();
+
+      // Set a cookie first
+      response.cookies.set(ANON_COOKIE_NAME, "session-id");
+
+      // Delete it
+      deleteAnonSessionCookie(response);
+
+      // Verify cookie is marked as deleted
+      const cookie = response.cookies.get(ANON_COOKIE_NAME);
+      expect(cookie?.value).toBe("");
+      expect(cookie?.expires).toEqual(new Date(0));
+
+      // Check Set-Cookie header indicates deletion
+      const setCookieHeader = response.headers.get("set-cookie");
+      expect(setCookieHeader).toContain(ANON_COOKIE_NAME);
+      expect(setCookieHeader).toContain("Expires=Thu, 01 Jan 1970");
+    });
+  });
+
   describe("Integration Scenarios", () => {
     it("should support rate limiting flow - no existing cookie", () => {
       const mockUUID = "rate-limit-session-id";
@@ -254,6 +348,39 @@ describe("Anonymous Session Management", () => {
         const setCookieHeader = response.headers.get("set-cookie");
         expect(setCookieHeader).toContain("Path=/");
       }
+    });
+
+    it("should support OAuth login flow - delete after successful login", () => {
+      const mockUUID = "anon-before-login";
+      global.crypto = {
+        randomUUID: jest.fn(() => mockUUID),
+      } as any;
+
+      // 1. Anonymous user visits site
+      const request1 = new NextRequest(new URL("http://localhost:3000/"));
+      const response1 = NextResponse.next();
+      ensureAnonSessionCookie(request1, response1);
+
+      const anonSessionId = response1.cookies.get(ANON_COOKIE_NAME)?.value;
+      expect(anonSessionId).toBe(mockUUID);
+
+      // 2. User logs in via OAuth callback
+      const response2 = NextResponse.redirect("http://localhost:3000/feed");
+      response2.cookies.set(ANON_COOKIE_NAME, anonSessionId!);
+
+      // Delete anonymous cookie after successful login
+      deleteAnonSessionCookie(response2);
+
+      // 3. Verify cookie is deleted (empty value, expired)
+      const deletedCookie = response2.cookies.get(ANON_COOKIE_NAME);
+      expect(deletedCookie?.value).toBe("");
+      expect(deletedCookie?.expires).toEqual(new Date(0));
+
+      // 4. User navigates to protected route (authenticated)
+      // Middleware should NOT recreate anonymous cookie
+      const request3 = new NextRequest(new URL("http://localhost:3000/feed"));
+      // User is authenticated, so ensureAnonSessionCookie won't be called
+      // (verified in middleware tests)
     });
   });
 });

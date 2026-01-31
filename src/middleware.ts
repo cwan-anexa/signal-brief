@@ -72,9 +72,12 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // Ensure anonymous session cookie exists for tracking and rate limiting
-  // This runs for all requests, even after login (rate limiter chooses user.id if logged in)
-  ensureAnonSessionCookie(request, supabaseResponse);
+  // Only create anonymous session cookie for unauthenticated users
+  // After OAuth login, the cookie is deleted to prevent dual identity
+  // (prevents both user.id and anonSessionId existing simultaneously)
+  if (!user) {
+    ensureAnonSessionCookie(request, supabaseResponse);
+  }
 
   // Check if current path requires authentication
   if (isProtectedPath(request.nextUrl.pathname)) {
