@@ -21,7 +21,8 @@
  */
 
 import { createServerClient } from "@/lib/supabase/server";
-import { getAnonSessionId } from "@/lib/auth/anonymous";
+import { getAnonSessionId, ANON_COOKIE_NAME } from "@/lib/auth/anonymous";
+import { cookies } from "next/headers";
 
 /**
  * Actor types that can make requests
@@ -51,6 +52,54 @@ export interface AnonActor {
 export type Actor = UserActor | AnonActor;
 
 /**
+ * Create a fallback anonymous session when middleware didn't create one
+ *
+ * This is a defensive measure. Under normal operation, middleware should
+ * create anonymous sessions. If we reach this function, it indicates:
+ * - Middleware didn't run (edge case)
+ * - Cookies were deleted between middleware and handler
+ * - Non-browser client without cookie support
+ *
+ * @returns The newly created session ID
+ *
+ * @internal This function has side effects (sets cookies) and should only
+ * be called from getActor() as a last resort.
+ */
+async function createFallbackSession(): Promise<string> {
+  // Generate new session ID
+  const sessionId = crypto.randomUUID();
+
+  // Set cookie for future requests
+  // Note: This won't help if cookies are disabled, but we try anyway
+  const cookieStore = await cookies();
+
+  try {
+    cookieStore.set(ANON_COOKIE_NAME, sessionId, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 7, // 7 days
+    });
+
+    // Log warning - this should be rare
+    // In production, monitor this metric to detect middleware issues
+    if (process.env.NODE_ENV === "production") {
+      console.warn("[Auth] Created fallback anonymous session. This indicates middleware may not be running correctly.", {
+        sessionId: sessionId.slice(0, 8) + "...", // Log prefix only for privacy
+      });
+    }
+  } catch (error) {
+    // Cookie setting failed (likely cookies disabled or Server Component context)
+    // Continue anyway - we'll return the session ID for this request
+    // but it won't persist to future requests
+    console.warn("[Auth] Failed to set fallback session cookie:", error);
+  }
+
+  return sessionId;
+}
+
+/**
  * Get the actor (user or anonymous) making the current request
  *
  * Flow:
@@ -58,7 +107,13 @@ export type Actor = UserActor | AnonActor;
  * 2. If authenticated → return UserActor
  * 3. If not authenticated → try to get anonymous session ID
  * 4. If anonymous session exists → return AnonActor
- * 5. If neither → return AnonActor with special "no-session" ID
+ * 5. If neither → create new anonymous session and return AnonActor
+ *
+ * NOTE: Step 5 is a defensive fallback. Under normal operation, middleware
+ * should create anonymous sessions. If we reach step 5, it indicates:
+ * - Middleware didn't run (shouldn't happen)
+ * - Cookies are disabled (can't persist session)
+ * - Non-browser client without cookie support
  *
  * @returns Actor identity (user or anonymous)
  *
@@ -119,12 +174,13 @@ export async function getActor(): Promise<Actor> {
     };
   }
 
-  // Step 3: No anonymous session either (shouldn't happen if middleware is set up)
-  // Return a fallback anonymous actor
-  // This indicates the request bypassed middleware or cookies are disabled
+  // Step 3: No anonymous session exists - create one as defensive fallback
+  // This ensures we always have a session for tracking, even if middleware failed
+  const newSessionId = await createFallbackSession();
+
   return {
     actorType: "anon",
-    anonId: "no-session",
+    anonId: newSessionId,
   };
 }
 

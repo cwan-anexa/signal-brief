@@ -209,15 +209,36 @@ if (actor.actorType === "anon") {
 
 ## Anonymous Session Management
 
-Anonymous sessions are managed via httpOnly cookies:
+Anonymous sessions are managed via httpOnly cookies with a **multi-layer creation strategy**:
 
 - **Cookie name**: `anon_session`
 - **Lifetime**: 7 days
-- **Created by**: Middleware (for unauthenticated users)
+- **Created by**:
+  - **Primary**: Middleware (for all unauthenticated requests)
+  - **Fallback**: Route handlers (defensive programming)
 - **Deleted on**: Successful OAuth login
 - **Purpose**: Stable identity for rate limiting and usage tracking
 
-See `src/lib/auth/anonymous.ts` for implementation details.
+### Session Creation Flow
+
+1. **Middleware** (primary, runs on all requests):
+   - Checks if user is authenticated
+   - If not, ensures anonymous session cookie exists
+   - Sets cookie on response
+
+2. **Route Handler** (defensive fallback):
+   - Calls `getActor()` at start of handler
+   - If no session found, creates one immediately
+   - Logs warning (indicates middleware issue)
+
+This multi-layer approach ensures:
+- ✅ **Always have a session** for tracking
+- ✅ **Middleware failure doesn't break tracking**
+- ✅ **Monitoring alerts** when fallback activates
+- ✅ **Graceful degradation** if cookies are disabled
+
+See `src/lib/auth/anonymous.ts` for middleware implementation.
+See `src/lib/auth/get-user.ts` for fallback implementation.
 
 ## Migration from Unauthenticated to Authenticated
 

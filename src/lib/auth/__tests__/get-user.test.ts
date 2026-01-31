@@ -18,10 +18,16 @@ jest.mock("@/lib/supabase/server", () => ({
 
 jest.mock("@/lib/auth/anonymous", () => ({
   getAnonSessionId: jest.fn(),
+  ANON_COOKIE_NAME: "anon_session",
+}));
+
+jest.mock("next/headers", () => ({
+  cookies: jest.fn(),
 }));
 
 import { createServerClient } from "@/lib/supabase/server";
 import { getAnonSessionId } from "@/lib/auth/anonymous";
+import { cookies } from "next/headers";
 
 describe("getActor()", () => {
   beforeEach(() => {
@@ -102,7 +108,7 @@ describe("getActor()", () => {
       expect(isUserActor(actor)).toBe(false);
     });
 
-    it("returns fallback AnonActor when no session exists", async () => {
+    it("creates fallback session when no session exists", async () => {
       // Mock Supabase auth.getUser() failure
       jest.mocked(createServerClient).mockResolvedValue({
         auth: {
@@ -116,13 +122,33 @@ describe("getActor()", () => {
       // Mock no anonymous session
       jest.mocked(getAnonSessionId).mockResolvedValue(undefined);
 
+      // Mock cookies() to allow setting new session
+      const mockSet = jest.fn();
+      jest.mocked(cookies).mockResolvedValue({
+        set: mockSet,
+        get: jest.fn(),
+        getAll: jest.fn(),
+        has: jest.fn(),
+        delete: jest.fn(),
+      } as any);
+
       const actor = await getActor();
 
-      expect(actor).toEqual({
-        actorType: "anon",
-        anonId: "no-session",
-      });
+      expect(actor.actorType).toBe("anon");
+      expect(actor.anonId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i); // UUID v4 format
       expect(isAnonActor(actor)).toBe(true);
+
+      // Verify cookie was set
+      expect(mockSet).toHaveBeenCalledWith(
+        "anon_session",
+        expect.any(String),
+        expect.objectContaining({
+          httpOnly: true,
+          sameSite: "lax",
+          path: "/",
+          maxAge: 60 * 60 * 24 * 7,
+        })
+      );
     });
 
     it("returns AnonActor with correct anonId from cookie", async () => {
@@ -236,6 +262,40 @@ describe("getActor()", () => {
       const actor = await getActor();
 
       expect(actor.actorType).toBe("anon");
+    });
+
+    it("handles cookie setting failure gracefully", async () => {
+      // Mock auth failure
+      jest.mocked(createServerClient).mockResolvedValue({
+        auth: {
+          getUser: jest.fn().mockResolvedValue({
+            data: { user: null },
+            error: { message: "Not authenticated" },
+          }),
+        },
+      } as any);
+
+      // Mock no existing session
+      jest.mocked(getAnonSessionId).mockResolvedValue(undefined);
+
+      // Mock cookies().set() to throw error (cookies disabled)
+      const mockSet = jest.fn().mockImplementation(() => {
+        throw new Error("Cookies disabled");
+      });
+      jest.mocked(cookies).mockResolvedValue({
+        set: mockSet,
+        get: jest.fn(),
+        getAll: jest.fn(),
+        has: jest.fn(),
+        delete: jest.fn(),
+      } as any);
+
+      // Should still return a session ID (just won't persist)
+      const actor = await getActor();
+
+      expect(actor.actorType).toBe("anon");
+      expect(actor.anonId).toMatch(/^[0-9a-f-]+$/); // Valid UUID
+      expect(mockSet).toHaveBeenCalled(); // Attempted to set cookie
     });
   });
 });
