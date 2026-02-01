@@ -21,12 +21,7 @@ import { inngest } from "@/inngest/client";
 import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import { createLogger } from "@/lib/logging/logger";
 
-export default inngest.createFunction(
-  {
-    id: "daily-cron",
-  },
-  { cron: "TZ=America/Vancouver 0 6 * * *" },
-  async ({ step }) => {
+export async function dailyCronHandler({ step }: { step: any }) {
     const requestId = `daily-cron-${new Date().toISOString()}`;
 
     const log = createLogger({
@@ -74,7 +69,7 @@ export default inngest.createFunction(
     const runDate = new Date().toISOString().split("T")[0]; // YYYY-MM-DD format
 
     await step.sendEvent("trigger-generations",
-      activeTrackers.map((tracker) => ({
+      activeTrackers.map((tracker: any) => ({
         name: "digest/generate.requested",
         data: {
           trackerId: tracker.id,
@@ -97,5 +92,12 @@ export default inngest.createFunction(
       runDate,
       message: `Triggered digest generation for ${activeTrackers.length} tracker(s)`,
     };
-  }
+}
+
+export default inngest.createFunction(
+  {
+    id: "daily-cron",
+  },
+  { cron: "TZ=America/Vancouver 0 6 * * *" },
+  dailyCronHandler
 );

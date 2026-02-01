@@ -4,27 +4,15 @@
  * Tests empty list handling, fan-out pattern, and event structure
  */
 
-import { describe, it, expect, jest, beforeEach } from "@jest/globals";
-import type { Mock } from "jest-mock";
+import { describe, it, expect, jest, beforeEach, afterEach } from "@jest/globals";
 
 // Mock dependencies before importing the function
 jest.mock("@/lib/db/repositories/tracker-repository");
 jest.mock("@/lib/logging/logger");
 
-// Mock Inngest client with createFunction
-jest.mock("@/inngest/client", () => ({
-  inngest: {
-    createFunction: jest.fn((config, event, handler) => ({
-      id: config.id,
-      fn: handler,
-      config,
-      event,
-    })),
-  },
-}));
-
 import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import { createLogger } from "@/lib/logging/logger";
+import { dailyCronHandler } from "../daily-cron";
 
 describe("Daily Cron Inngest Function", () => {
   // Mock logger
@@ -39,7 +27,7 @@ describe("Daily Cron Inngest Function", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    (createLogger as Mock).mockReturnValue(mockLogger);
+    (createLogger as jest.Mock<any>).mockReturnValue(mockLogger);
   });
 
   afterEach(() => {
@@ -63,16 +51,12 @@ describe("Daily Cron Inngest Function", () => {
   describe("Empty List Handling", () => {
     it("should return successfully when no active trackers exist", async () => {
       // Arrange
-      (trackerRepo.findActive as Mock).mockResolvedValue([]);
+      (trackerRepo.findActive as jest.Mock<any>).mockResolvedValue([]);
 
       const mockStep = createMockStep();
 
-      // Import the function dynamically (to ensure mocks are in place)
-      const dailyCronFunction = (await import("../daily-cron")).default;
-      const handler = dailyCronFunction.fn;
-
       // Act
-      const result = await handler({ step: mockStep } as any);
+      const result = await dailyCronHandler({ step: mockStep } as any);
 
       // Assert
       expect(result).toEqual({
@@ -123,7 +107,7 @@ describe("Daily Cron Inngest Function", () => {
         },
       ];
 
-      (trackerRepo.findActive as Mock).mockResolvedValue(mockTrackers);
+      (trackerRepo.findActive as jest.Mock<any>).mockResolvedValue(mockTrackers);
 
       const mockStep = createMockStep();
 
@@ -139,12 +123,8 @@ describe("Daily Cron Inngest Function", () => {
         }
       } as any;
 
-      // Import the function dynamically
-      const dailyCronFunction = (await import("../daily-cron")).default;
-      const handler = dailyCronFunction.fn;
-
       // Act
-      const result = await handler({ step: mockStep } as any);
+      const result = await dailyCronHandler({ step: mockStep } as any);
 
       // Assert
       expect(result).toEqual({
@@ -204,7 +184,7 @@ describe("Daily Cron Inngest Function", () => {
         },
       ];
 
-      (trackerRepo.findActive as Mock).mockResolvedValue(mockTrackers);
+      (trackerRepo.findActive as jest.Mock<any>).mockResolvedValue(mockTrackers);
 
       const mockStep = createMockStep();
 
@@ -220,12 +200,8 @@ describe("Daily Cron Inngest Function", () => {
         }
       } as any;
 
-      // Import the function dynamically
-      const dailyCronFunction = (await import("../daily-cron")).default;
-      const handler = dailyCronFunction.fn;
-
       // Act
-      const result = await handler({ step: mockStep } as any);
+      const result = await dailyCronHandler({ step: mockStep } as any);
 
       // Assert
       expect(result).toEqual({
@@ -268,7 +244,7 @@ describe("Daily Cron Inngest Function", () => {
         },
       ];
 
-      (trackerRepo.findActive as Mock).mockResolvedValue(mockTrackers);
+      (trackerRepo.findActive as jest.Mock<any>).mockResolvedValue(mockTrackers);
 
       const mockStep = createMockStep();
 
@@ -284,12 +260,8 @@ describe("Daily Cron Inngest Function", () => {
         }
       } as any;
 
-      // Import the function dynamically
-      const dailyCronFunction = (await import("../daily-cron")).default;
-      const handler = dailyCronFunction.fn;
-
       // Act
-      await handler({ step: mockStep } as any);
+      await dailyCronHandler({ step: mockStep } as any);
 
       // Assert
       expect(mockStep.sendEvent).toHaveBeenCalledWith(
@@ -320,7 +292,7 @@ describe("Daily Cron Inngest Function", () => {
         },
       ];
 
-      (trackerRepo.findActive as Mock).mockResolvedValue(mockTrackers);
+      (trackerRepo.findActive as jest.Mock<any>).mockResolvedValue(mockTrackers);
 
       const mockStep = createMockStep();
 
@@ -336,12 +308,8 @@ describe("Daily Cron Inngest Function", () => {
         }
       } as any;
 
-      // Import the function dynamically
-      const dailyCronFunction = (await import("../daily-cron")).default;
-      const handler = dailyCronFunction.fn;
-
       // Act
-      await handler({ step: mockStep } as any);
+      await dailyCronHandler({ step: mockStep } as any);
 
       // Assert
       expect(mockStep.sendEvent).toHaveBeenCalledWith(
@@ -372,16 +340,12 @@ describe("Daily Cron Inngest Function", () => {
         },
       ];
 
-      (trackerRepo.findActive as Mock).mockResolvedValue(mockTrackers);
+      (trackerRepo.findActive as jest.Mock<any>).mockResolvedValue(mockTrackers);
 
       const mockStep = createMockStep();
 
-      // Import the function dynamically
-      const dailyCronFunction = (await import("../daily-cron")).default;
-      const handler = dailyCronFunction.fn;
-
       // Act
-      await handler({ step: mockStep } as any);
+      await dailyCronHandler({ step: mockStep } as any);
 
       // Assert - Verify event name matches digest generation trigger
       expect(mockStep.sendEvent).toHaveBeenCalledWith(
