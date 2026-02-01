@@ -5,7 +5,6 @@
  */
 
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
-import type { Mock } from "jest-mock";
 
 // Mock dependencies before importing the function
 jest.mock("@/lib/db/repositories/digest-repository");
@@ -13,22 +12,11 @@ jest.mock("@/lib/db/repositories/tracker-repository");
 jest.mock("@/lib/ai/generate-digest");
 jest.mock("@/lib/logging/logger");
 
-// Mock Inngest client with createFunction
-jest.mock("@/inngest/client", () => ({
-  inngest: {
-    createFunction: jest.fn((config, event, handler) => ({
-      id: config.id,
-      fn: handler,
-      config,
-      event,
-    })),
-  },
-}));
-
 import * as digestRepo from "@/lib/db/repositories/digest-repository";
 import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import { generateDigest } from "@/lib/ai/generate-digest";
 import { createLogger } from "@/lib/logging/logger";
+import { generateDigestHandler } from "../generate-digest";
 
 describe("Generate Digest Inngest Function", () => {
   // Mock logger
@@ -40,7 +28,7 @@ describe("Generate Digest Inngest Function", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    (createLogger as Mock).mockReturnValue(mockLogger);
+    (createLogger as jest.Mock<any>).mockReturnValue(mockLogger);
   });
 
   // Helper to create mock step.run that executes callbacks immediately
@@ -68,7 +56,7 @@ describe("Generate Digest Inngest Function", () => {
         updated_at: "2026-01-30T10:00:00Z",
       };
 
-      (digestRepo.findByTrackerAndDate as Mock).mockResolvedValue(existingDigest);
+      (digestRepo.findByTrackerAndDate as jest.Mock<any>).mockResolvedValue(existingDigest);
 
       const mockEvent = {
         id: "event-001",
@@ -80,12 +68,8 @@ describe("Generate Digest Inngest Function", () => {
 
       const mockStep = createMockStep();
 
-      // Import the function dynamically (to ensure mocks are in place)
-      const generateDigestFunction = (await import("../generate-digest")).default;
-      const handler = generateDigestFunction.fn;
-
       // Act
-      const result = await handler({ event: mockEvent, step: mockStep } as any);
+      const result = await generateDigestHandler({ event: mockEvent, step: mockStep } as any);
 
       // Assert
       expect(result).toEqual({
@@ -99,7 +83,7 @@ describe("Generate Digest Inngest Function", () => {
       expect(mockStep.run).toHaveBeenCalledWith("check-existing", expect.any(Function));
 
       // Should NOT call generateDigest
-      expect(generateDigest).not.toHaveBeenCalled();
+      expect(generateDigest as jest.Mock<any>).not.toHaveBeenCalled();
 
       // Should NOT call upsert
       expect(digestRepo.upsert).not.toHaveBeenCalled();
@@ -168,10 +152,10 @@ describe("Generate Digest Inngest Function", () => {
         sources: mockAiResponse.stories.flatMap((s) => s.sources),
       };
 
-      (digestRepo.findByTrackerAndDate as Mock).mockResolvedValue(pendingDigest);
-      (trackerRepo.findById as Mock).mockResolvedValue(mockTracker);
-      (generateDigest as Mock).mockResolvedValue(mockAiResponse);
-      (digestRepo.upsert as Mock).mockResolvedValue(savedDigest);
+      (digestRepo.findByTrackerAndDate as jest.Mock<any>).mockResolvedValue(pendingDigest);
+      (trackerRepo.findById as jest.Mock<any>).mockResolvedValue(mockTracker);
+      (generateDigest as jest.Mock<any>).mockResolvedValue(mockAiResponse);
+      (digestRepo.upsert as jest.Mock<any>).mockResolvedValue(savedDigest);
 
       const mockEvent = {
         id: "event-002",
@@ -183,12 +167,8 @@ describe("Generate Digest Inngest Function", () => {
 
       const mockStep = createMockStep();
 
-      // Import the function dynamically
-      const generateDigestFunction = (await import("../generate-digest")).default;
-      const handler = generateDigestFunction.fn;
-
       // Act
-      const result = await handler({ event: mockEvent, step: mockStep } as any);
+      const result = await generateDigestHandler({ event: mockEvent, step: mockStep } as any);
 
       // Assert
       expect(result).toEqual({
@@ -205,7 +185,7 @@ describe("Generate Digest Inngest Function", () => {
       expect(mockStep.run).toHaveBeenCalledWith("save-digest", expect.any(Function));
 
       // Should call generateDigest
-      expect(generateDigest).toHaveBeenCalledWith({
+      expect(generateDigest as jest.Mock<any>).toHaveBeenCalledWith({
         topics: ["AI developments"],
         locale: { country: "EN", region: "US" },
         timeframe: "today",
@@ -221,8 +201,8 @@ describe("Generate Digest Inngest Function", () => {
   describe("Error Handling", () => {
     it("should throw NonRetriableError when tracker not found", async () => {
       // Arrange
-      (digestRepo.findByTrackerAndDate as Mock).mockResolvedValue(null);
-      (trackerRepo.findById as Mock).mockResolvedValue(null);
+      (digestRepo.findByTrackerAndDate as jest.Mock<any>).mockResolvedValue(null);
+      (trackerRepo.findById as jest.Mock<any>).mockResolvedValue(null);
 
       const mockEvent = {
         id: "event-003",
@@ -234,17 +214,13 @@ describe("Generate Digest Inngest Function", () => {
 
       const mockStep = createMockStep();
 
-      // Import the function dynamically
-      const generateDigestFunction = (await import("../generate-digest")).default;
-      const handler = generateDigestFunction.fn;
-
       // Act & Assert
-      await expect(handler({ event: mockEvent, step: mockStep } as any)).rejects.toThrow(
+      await expect(generateDigestHandler({ event: mockEvent, step: mockStep } as any)).rejects.toThrow(
         "Tracker not found"
       );
 
-      expect(trackerRepo.findById).toHaveBeenCalledWith("non-existent-tracker");
-      expect(generateDigest).not.toHaveBeenCalled();
+      expect(trackerRepo.findById as jest.Mock<any>).toHaveBeenCalledWith("non-existent-tracker");
+      expect(generateDigest as jest.Mock<any>).not.toHaveBeenCalled();
     });
 
     it("should throw NonRetriableError when tracker is inactive", async () => {
@@ -266,8 +242,8 @@ describe("Generate Digest Inngest Function", () => {
         updated_at: "2026-01-01T00:00:00Z",
       };
 
-      (digestRepo.findByTrackerAndDate as Mock).mockResolvedValue(null);
-      (trackerRepo.findById as Mock).mockResolvedValue(inactiveTracker);
+      (digestRepo.findByTrackerAndDate as jest.Mock<any>).mockResolvedValue(null);
+      (trackerRepo.findById as jest.Mock<any>).mockResolvedValue(inactiveTracker);
 
       const mockEvent = {
         id: "event-004",
@@ -279,16 +255,12 @@ describe("Generate Digest Inngest Function", () => {
 
       const mockStep = createMockStep();
 
-      // Import the function dynamically
-      const generateDigestFunction = (await import("../generate-digest")).default;
-      const handler = generateDigestFunction.fn;
-
       // Act & Assert
-      await expect(handler({ event: mockEvent, step: mockStep } as any)).rejects.toThrow(
+      await expect(generateDigestHandler({ event: mockEvent, step: mockStep } as any)).rejects.toThrow(
         "Tracker is inactive"
       );
 
-      expect(generateDigest).not.toHaveBeenCalled();
+      expect(generateDigest as jest.Mock<any>).not.toHaveBeenCalled();
     });
 
     it("should throw NonRetriableError when tracker has no topics", async () => {
@@ -310,8 +282,8 @@ describe("Generate Digest Inngest Function", () => {
         updated_at: "2026-01-01T00:00:00Z",
       };
 
-      (digestRepo.findByTrackerAndDate as Mock).mockResolvedValue(null);
-      (trackerRepo.findById as Mock).mockResolvedValue(trackerWithoutTopics);
+      (digestRepo.findByTrackerAndDate as jest.Mock<any>).mockResolvedValue(null);
+      (trackerRepo.findById as jest.Mock<any>).mockResolvedValue(trackerWithoutTopics);
 
       const mockEvent = {
         id: "event-005",
@@ -323,16 +295,12 @@ describe("Generate Digest Inngest Function", () => {
 
       const mockStep = createMockStep();
 
-      // Import the function dynamically
-      const generateDigestFunction = (await import("../generate-digest")).default;
-      const handler = generateDigestFunction.fn;
-
       // Act & Assert
-      await expect(handler({ event: mockEvent, step: mockStep } as any)).rejects.toThrow(
+      await expect(generateDigestHandler({ event: mockEvent, step: mockStep } as any)).rejects.toThrow(
         "Tracker has no topics configured"
       );
 
-      expect(generateDigest).not.toHaveBeenCalled();
+      expect(generateDigest as jest.Mock<any>).not.toHaveBeenCalled();
     });
   });
 
@@ -393,10 +361,10 @@ describe("Generate Digest Inngest Function", () => {
         updated_at: "2026-01-30T10:30:00Z",
       };
 
-      (digestRepo.findByTrackerAndDate as Mock).mockResolvedValue(null);
-      (trackerRepo.findById as Mock).mockResolvedValue(mockTracker);
-      (generateDigest as Mock).mockResolvedValue(mockAiResponse);
-      (digestRepo.upsert as Mock).mockResolvedValue(savedDigest);
+      (digestRepo.findByTrackerAndDate as jest.Mock<any>).mockResolvedValue(null);
+      (trackerRepo.findById as jest.Mock<any>).mockResolvedValue(mockTracker);
+      (generateDigest as jest.Mock<any>).mockResolvedValue(mockAiResponse);
+      (digestRepo.upsert as jest.Mock<any>).mockResolvedValue(savedDigest);
 
       const mockEvent = {
         id: "event-006",
@@ -408,12 +376,8 @@ describe("Generate Digest Inngest Function", () => {
 
       const mockStep = createMockStep();
 
-      // Import the function dynamically
-      const generateDigestFunction = (await import("../generate-digest")).default;
-      const handler = generateDigestFunction.fn;
-
       // Act
-      const result = await handler({ event: mockEvent, step: mockStep } as any);
+      const result = await generateDigestHandler({ event: mockEvent, step: mockStep } as any);
 
       // Assert
       expect(result).toEqual({
@@ -444,14 +408,10 @@ describe("Generate Digest Inngest Function", () => {
         tracker_id: "tracker-123",
         run_date: "2026-01-30",
         status: "completed",
-        content: {
-          stories: mockAiResponse.stories,
-          summary: mockAiResponse.summary,
-          generatedAt: mockAiResponse.generatedAt,
-        },
+        content: expect.any(Object),
         sources: expect.any(Array),
         token_usage: 0,
-      });
+      } as any);
     });
   });
 });

@@ -34,13 +34,7 @@ interface DigestGenerateRequestedEvent {
   };
 }
 
-export default inngest.createFunction(
-  {
-    id: "generate-digest",
-    retries: 3, // Retry up to 3 times on failure
-  },
-  { event: "digest/generate.requested" },
-  async ({ event, step }) => {
+export async function generateDigestHandler({ event, step }: { event: any; step: any }) {
     const { trackerId, runDate } = event.data as DigestGenerateRequestedEvent["data"];
     const requestId = event.id ?? `digest-gen-${Date.now()}`;
 
@@ -232,8 +226,8 @@ export default inngest.createFunction(
           summary: aiResponse.summary,
           generatedAt: aiResponse.generatedAt,
         },
-        sources: aiResponse.stories.flatMap((story) =>
-          story.sources.map((source) => ({
+        sources: aiResponse.stories.flatMap((story: any) =>
+          story.sources.map((source: any) => ({
             url: source.url,
             title: source.title,
             publisher: source.publisher,
@@ -269,5 +263,13 @@ export default inngest.createFunction(
       digestId: savedDigest.id,
       message: "Digest generated and saved successfully",
     };
-  }
+}
+
+export default inngest.createFunction(
+  {
+    id: "generate-digest",
+    retries: 3, // Retry up to 3 times on failure
+  },
+  { event: "digest/generate.requested" },
+  generateDigestHandler
 );
