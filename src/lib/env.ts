@@ -58,6 +58,10 @@ const serverEnvSchema = z.object({
   //   - For client-side queries, use NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY instead
   SUPABASE_SECRET_KEY: z.string().optional(),
 
+  // Email Service (Resend)
+  RESEND_API_KEY: z.string().optional(),
+  RESEND_FROM: z.string().email().optional(),
+
   // Redis/Cache (when added)
   REDIS_URL: z.string().url().optional(),
   UPSTASH_REDIS_REST_URL: z.string().url().optional(),
@@ -122,6 +126,8 @@ export const serverEnv = serverEnvSchema.parse({
   NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET,
   NEXTAUTH_URL: process.env.NEXTAUTH_URL,
   SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY,
+  RESEND_API_KEY: process.env.RESEND_API_KEY,
+  RESEND_FROM: process.env.RESEND_FROM,
   REDIS_URL: process.env.REDIS_URL,
   UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
   UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN,
