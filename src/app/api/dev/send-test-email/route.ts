@@ -1,9 +1,13 @@
 import { z } from "zod";
 import { NextRequest, NextResponse } from "next/server";
+import { render } from "@react-email/components";
 import { resend, getFromEmail } from "@/lib/email/client";
 import { serverEnv } from "@/lib/env";
 import { generateRequestId } from "@/lib/api-response";
 import { createLogger } from "@/lib/logging/logger";
+import { DigestEmail } from "@/lib/email/templates/digest";
+import { generateMockDigest } from "@/lib/mockDigest";
+import { type TopicConfig } from "@/contracts/news";
 
 export const dynamic = "force-dynamic";
 
@@ -84,22 +88,30 @@ export async function POST(request: NextRequest) {
 
     log.info({ to }, "sending_test_email");
 
+    // Generate mock digest with sample topics
+    const sampleTopics: TopicConfig[] = [
+      { topic: "Technology", locale: "en-US", timeframe: "24h" },
+      { topic: "Business", locale: "en-US", timeframe: "24h" },
+      { topic: "Science", locale: "en-US", timeframe: "24h" },
+    ];
+    const digest = generateMockDigest(sampleTopics);
+
+    // Render email template
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+    const html = await render(
+      DigestEmail({
+        digest,
+        appUrl,
+        unsubscribeUrl: `${appUrl}/api/unsubscribe?token=test-token`,
+      })
+    );
+
     // Send test email
     const result = await resend.emails.send({
       from,
       to,
-      subject: "Test Email from News Aggregator",
-      html: `
-        <h1>Hello! 👋</h1>
-        <p>This is a test email from the News Aggregator app.</p>
-        <p>If you received this, Resend is configured correctly!</p>
-        <hr />
-        <p style="color: #666; font-size: 12px;">
-          <strong>Configuration:</strong><br />
-          From: ${from}<br />
-          To: ${to}
-        </p>
-      `,
+      subject: `AI Intelligence Briefing - ${new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" })}`,
+      html,
     });
 
     if (!result.data?.id) {
