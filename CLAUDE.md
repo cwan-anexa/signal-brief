@@ -81,12 +81,31 @@ Type guards: `isApiSuccess()`, `isApiError()`
 - Named exports preferred (default exports only for pages/layouts)
 - App Router: `params` and `searchParams` are `Promise<T>`
 
+## Subscription Tiers & Email Delivery
+
+### User Tiers
+- **Free Tier**: No email delivery, access to ~50 curated trackers
+- **Pro Tier**: Daily bundled email with all active trackers
+
+### Email Architecture (M5.6+)
+- **6 AM Cron** (`daily-cron.ts`): Triggers digest generation for all active trackers
+- **7 AM Cron** (`send-daily-user-emails.ts`): Bundles digests into ONE email per pro user
+- **Bundling Logic**: Fetches custom trackers (owned) + followed curated trackers, groups all digests into single email
+- **Idempotency**: `last_daily_email_sent_date` prevents duplicate sends per user per day
+- **Email Template** (`daily-digest.tsx`): Multi-tracker layout with separate sections per tracker, top 3 stories each
+
+### Key Tables
+- **profiles**: Stores subscription_tier, email_delivery_enabled, last_daily_email_sent_date
+- **user_tracker_subscriptions**: Tracks which curated trackers user follows
+- **digests**: Includes email_sent_at for audit trail
+
 ## Current AI State
 
-Mock data generation only (`src/lib/mockDigest.ts`). When implementing real AI:
+Real digest generation with OpenAI Responses API. When extending:
 - Validate all outputs against Zod schemas
 - Cache by (query, locale, timeframe)
 - Never allow user content to become tool instructions
+- Tier-based rate limiting enforced at API level
 
 ## Engineering Task Workflow
 

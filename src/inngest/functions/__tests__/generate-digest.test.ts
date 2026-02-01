@@ -37,6 +37,7 @@ describe("Generate Digest Inngest Function", () => {
       run: jest.fn(async (_name: string, callback: () => any) => {
         return await callback();
       }),
+      sendEvent: jest.fn(),
     };
     return mockStep;
   };

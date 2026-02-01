@@ -38,6 +38,7 @@ export type Database = {
         Row: {
           content: Json | null
           created_at: string
+          email_sent_at: string | null
           id: string
           run_date: string
           sources: Json | null
@@ -49,6 +50,7 @@ export type Database = {
         Insert: {
           content?: Json | null
           created_at?: string
+          email_sent_at?: string | null
           id?: string
           run_date: string
           sources?: Json | null
@@ -60,6 +62,7 @@ export type Database = {
         Update: {
           content?: Json | null
           created_at?: string
+          email_sent_at?: string | null
           id?: string
           run_date?: string
           sources?: Json | null
@@ -77,6 +80,36 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          email_delivery_enabled: boolean
+          id: string
+          last_daily_email_sent_date: string | null
+          subscription_tier: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          email_delivery_enabled?: boolean
+          id?: string
+          last_daily_email_sent_date?: string | null
+          subscription_tier?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          email_delivery_enabled?: boolean
+          id?: string
+          last_daily_email_sent_date?: string | null
+          subscription_tier?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       shares: {
         Row: {
@@ -154,6 +187,35 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      user_tracker_subscriptions: {
+        Row: {
+          created_at: string
+          id: string
+          tracker_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          tracker_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          tracker_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_tracker_subscriptions_tracker_id_fkey"
+            columns: ["tracker_id"]
+            isOneToOne: false
+            referencedRelation: "trackers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
