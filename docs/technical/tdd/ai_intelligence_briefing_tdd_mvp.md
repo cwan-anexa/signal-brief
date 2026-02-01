@@ -1,8 +1,10 @@
 # Technical Design Document: AI Intelligence Briefing (MVP)
 
 **Date:** January 23, 2026
-**Status:** Draft for Implementation
+**Status:** Partially Implemented (M5.6: Daily Bundled Email ✅)
 **Audience:** Junior engineer with front-end experience, new to web development and SaaS backend
+
+**Latest Update:** Milestone M5.6 (Daily Bundled Email System) implemented as of February 1, 2026. Pro users now receive one consolidated email per day with all active tracker digests bundled together.
 
 ---
 
@@ -282,7 +284,8 @@ For each task in the breakdown:
 | M2 | AI Integration | OpenAI Responses API, structured outputs, prompts | 4-6 |
 | M3 | Database Layer | Supabase, schema design, repositories, caching | 7-9 |
 | M4 | Authentication | SSO, sessions, protected routes, middleware | 10-12 |
-| M5 | Background Jobs & Email | Inngest, scheduled jobs, email delivery | 13-15 |
+| M5 | Background Jobs & Email | Inngest, scheduled jobs, per-digest email delivery | 13-15 |
+| **M5.6** | **Daily Bundled Email** | **Tier-based delivery, tracker subscriptions, multi-email bundling** | **✅ Implemented** |
 | M6 | Sharing & Monetization | Share links, rate limiting, Stripe | 16-18 |
 | M7 | Production Readiness | Observability, security, launch prep | 19-21 |
 
@@ -941,6 +944,201 @@ export async function sendDigestEmail(userId: string, digestId: string) {
 4. Email delivered to inbox
 5. Failed jobs retry automatically
 6. Duplicate runs are idempotent (no duplicate digests)
+
+---
+
+## Milestone M5.6: Daily Bundled Email System
+
+### Overview
+Transform per-digest email delivery into daily bundled emails for paid users. Implement subscription tiers, tracker subscriptions, and multi-tracker email bundling.
+
+### Learning Objectives
+- Design tier-based email delivery systems
+- Implement user profile and subscription tracking
+- Bundle multiple tracker digests into single email
+- Use idempotency gates for email delivery
+
+### Key Concepts
+
+#### Subscription Tier System
+Users have different email delivery based on subscription tier:
+
+```typescript
+// profiles table
+{
+  user_id: UUID,
+  subscription_tier: 'free' | 'pro',
+  email_delivery_enabled: boolean,
+  last_daily_email_sent_date: DATE // idempotency gate
+}
+```
+
+#### Tracker Subscriptions
+Users can follow curated trackers:
+
+```typescript
+// user_tracker_subscriptions table
+{
+  user_id: UUID,
+  tracker_id: UUID,
+  created_at: TIMESTAMPTZ
+}
+// UNIQUE(user_id, tracker_id)
+```
+
+#### Daily Email Bundling Job (7 AM)
+Single job runs after digest generation completes (6 AM), bundles all user's trackers:
+
+```typescript
+export const sendDailyUserEmails = inngest.createFunction(
+  { id: 'send-daily-user-emails' },
+  { cron: '0 7 * * *' }, // 7 AM daily, 1 hour after digests
+  async ({ step }) => {
+    // Find eligible pro users
+    const users = await step.run('find-eligible-users', async () => {
+      return profileRepo.findProUsersEligibleForEmail(todayDate)
+    })
+
+    // For each user, bundle and send
+    const results = await step.run('send-emails-for-users', async () => {
+      return Promise.all(users.map(user => sendEmailToUser(user)))
+    })
+
+    // Mark as sent (idempotency)
+    await step.run('mark-emails-sent', async () => {
+      return Promise.all(
+        results
+          .filter(r => r.success)
+          .map(r => profileRepo.updateLastEmailSentDate(r.userId, todayDate))
+      )
+    })
+  }
+)
+
+async function sendEmailToUser(user) {
+  // Find custom + followed trackers
+  const customTrackers = await trackerRepo.findActive(user.id)
+  const followedIds = await subscriptionRepo.findSubscribedTrackerIds(user.id)
+
+  // Fetch today's digests
+  const digests = await Promise.all(
+    [...customTrackers, ...followedIds].map(t =>
+      digestRepo.findByTrackerAndDate(t.id, today)
+    )
+  )
+
+  // Skip if no digests
+  if (digests.filter(d => d?.status === 'completed').length === 0) {
+    return { success: false }
+  }
+
+  // Render multi-tracker template
+  const html = await render(
+    DailyDigestEmail({
+      digestsWithTrackers: digests.map(d => ({
+        trackerTitle: d.title,
+        stories: d.content.stories
+      }))
+    })
+  )
+
+  // Send via Resend
+  const result = await resend.emails.send({
+    from: 'noreply@yourdomain.com',
+    to: user.email,
+    subject: `Your Daily Briefing - ${date}`,
+    html
+  })
+
+  return { success: !!result.data.id }
+}
+```
+
+#### Multi-Tracker Email Template
+Single email with multiple tracker sections:
+
+```tsx
+export function DailyDigestEmail({ digestsWithTrackers }) {
+  return (
+    <Html>
+      <Section>Header: Your Daily Briefing</Section>
+
+      {digestsWithTrackers.map(({ trackerTitle, stories }) => (
+        <Section key={trackerTitle}>
+          <Text>{trackerTitle}</Text>
+          {stories.slice(0, 3).map(story => (
+            <StoryCard key={story.id} story={story} />
+          ))}
+        </Section>
+      ))}
+
+      <Section>Footer: Manage preferences</Section>
+    </Html>
+  )
+}
+```
+
+### Architecture Changes
+
+**Old Flow (M5.6-):**
+```
+6 AM Cron → Generate Digests
+            → Per-digest event triggered
+            → Per-digest email sent (1 email per tracker)
+```
+
+**New Flow (M5.6+):**
+```
+6 AM Cron → Generate all digests
+7 AM Cron → For each pro user:
+            → Find custom + followed trackers
+            → Bundle all digests into ONE email
+            → Send bundled email
+            → Update last_daily_email_sent_date
+```
+
+### Deliverables
+- [ ] Profiles table (subscription tier, email preferences)
+- [ ] User tracker subscriptions table
+- [ ] Profile repository (find eligible users, update email sent date)
+- [ ] User tracker subscription repository (find subscribed, follow/unfollow)
+- [ ] Send daily user emails Inngest function (7 AM cron)
+- [ ] Multi-tracker email template
+- [ ] Remove old send-email.ts function
+- [ ] Tests for idempotency, tier gating, bundling
+
+### File Changes
+
+| File | Action | Purpose |
+|------|--------|---------|
+| `supabase/migrations/20260201120000_create_profiles_table.sql` | Create | User profiles and tiers |
+| `supabase/migrations/20260201120001_create_user_tracker_subscriptions_table.sql` | Create | Curated tracker follows |
+| `src/lib/db/repositories/profile-repository.ts` | Create | Profile data access |
+| `src/lib/db/repositories/user-tracker-subscription-repository.ts` | Create | Subscription data access |
+| `src/inngest/functions/send-daily-user-emails.ts` | Create | Email bundling job |
+| `src/lib/email/templates/daily-digest.tsx` | Create | Multi-tracker email |
+| `src/inngest/functions/send-email.ts` | Delete | Replaced by bundling job |
+| `src/inngest/functions/generate-digest.ts` | Modify | Remove event emission |
+| `src/app/api/inngest/route.ts` | Modify | Swap function imports |
+
+### Verification Steps
+1. Profiles table created with subscription_tier and email_delivery_enabled
+2. User tracker subscriptions tracked correctly
+3. Pro users with email enabled query correctly
+4. Digest bundling combines all active tracker digests
+5. Email sent exactly once per user per day (idempotency)
+6. Free tier users receive NO emails
+7. Disabled users skip delivery
+8. Users with 0 trackers or 0 digests skip gracefully
+
+### Edge Cases Handled
+- User has 0 active trackers → skip email
+- All tracker digests failed → skip email
+- User already emailed today → skip (idempotency)
+- Free tier user → skip (tier gating)
+- Email disabled → skip (preference)
+- Missing user email → log and skip
+- Resend API failure → retry 3x via Inngest
 
 ---
 
