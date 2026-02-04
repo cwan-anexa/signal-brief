@@ -69,6 +69,7 @@ export type ShareResponse = z.infer<typeof ShareResponseSchema>;
 const ShareApiErrorCodeSchema = z.enum([
   "BAD_REQUEST",
   "UNAUTHORIZED",
+  "FORBIDDEN",
   "NOT_FOUND",
   "RATE_LIMITED",
   "INTERNAL_ERROR",

@@ -4,6 +4,8 @@ import {
   ShareResponseSchema,
   type ShareRequest,
   type ShareResponse,
+  type ShareApiErrorCode,
+  type ShareApiError,
 } from "@/contracts/share";
 import {
   generateRequestId,
@@ -14,6 +16,7 @@ import { createLogger } from "@/lib/logging/logger";
 import { getActor } from "@/lib/auth/get-user";
 import * as shareRepo from "@/lib/db/repositories/share-repository";
 import * as digestRepo from "@/lib/db/repositories/digest-repository";
+import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import { DatabaseError } from "@/lib/db/repositories/tracker-repository";
 import * as rateLimit from "@/lib/rate-limit";
 
@@ -159,6 +162,76 @@ export async function POST(request: NextRequest) {
         ),
         { status: 400 }
       );
+    }
+
+    // Validate ownership: users can only share digests from their own trackers
+    const tracker = await trackerRepo.findById(digest.tracker_id);
+
+    if (!tracker) {
+      log.error(
+        new Error("Tracker not found for digest"),
+        { digestId, trackerId: digest.tracker_id },
+        "tracker_not_found_for_digest"
+      );
+      return NextResponse.json(
+        createErrorResponse("INTERNAL_ERROR", "Tracker not found", requestId),
+        { status: 500 }
+      );
+    }
+
+    // Authorization logic
+    if (actor.actorType === "user") {
+      // Authenticated users can only share their own digests
+      if (tracker.owner_user_id !== actor.userId) {
+        log.warn(
+          {
+            actorId: actor.userId,
+            digestId,
+            trackerId: tracker.id,
+            trackerOwner: tracker.owner_user_id,
+          },
+          "unauthorized_share_attempt"
+        );
+
+        const errorResponse: ShareApiError = {
+          success: false,
+          code: "FORBIDDEN",
+          message: "You can only create shares for digests from your own trackers",
+          requestId,
+          details: {
+            digestId,
+            trackerId: tracker.id,
+          },
+        };
+
+        return NextResponse.json(errorResponse, { status: 403 });
+      }
+    } else {
+      // Anonymous users can only share digests from anonymous trackers
+      if (tracker.owner_user_id !== null) {
+        log.warn(
+          {
+            anonId: actor.anonId,
+            digestId,
+            trackerId: tracker.id,
+            trackerOwner: tracker.owner_user_id,
+          },
+          "unauthorized_anon_share_attempt"
+        );
+
+        const errorResponse: ShareApiError = {
+          success: false,
+          code: "FORBIDDEN",
+          message: "You can only create shares for digests you created",
+          requestId,
+          details: {
+            digestId,
+            trackerId: tracker.id,
+          },
+        };
+
+        return NextResponse.json(errorResponse, { status: 403 });
+      }
     }
 
     // Create share

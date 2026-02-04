@@ -16,6 +16,7 @@ jest.mock("nanoid", () => ({
 jest.mock("@/lib/auth/get-user");
 jest.mock("@/lib/db/repositories/share-repository");
 jest.mock("@/lib/db/repositories/digest-repository");
+jest.mock("@/lib/db/repositories/tracker-repository");
 jest.mock("@/lib/rate-limit");
 jest.mock("@/lib/logging/logger");
 
@@ -24,6 +25,7 @@ import { POST } from "../route";
 import { getActor } from "@/lib/auth/get-user";
 import * as shareRepo from "@/lib/db/repositories/share-repository";
 import * as digestRepo from "@/lib/db/repositories/digest-repository";
+import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import * as rateLimit from "@/lib/rate-limit";
 import { createLogger } from "@/lib/logging/logger";
 
@@ -33,6 +35,9 @@ const mockShareCreate = shareRepo.create as jest.MockedFunction<
 >;
 const mockDigestFindById = digestRepo.findById as jest.MockedFunction<
   typeof digestRepo.findById
+>;
+const mockTrackerFindById = trackerRepo.findById as jest.MockedFunction<
+  typeof trackerRepo.findById
 >;
 const mockCheckRateLimit = rateLimit.checkRateLimit as jest.MockedFunction<
   typeof rateLimit.checkRateLimit
@@ -70,6 +75,18 @@ describe("POST /api/share", () => {
     expires_at: "2026-02-06T00:00:00Z",
     revoked_at: null,
     created_at: "2026-01-30T00:00:00Z",
+  };
+
+  const mockAnonymousTracker = {
+    id: VALID_TRACKER_ID,
+    owner_user_id: null,
+    title: "Anonymous Tracker",
+    description: null,
+    template_type: "daily_digest",
+    settings: {},
+    is_active: true,
+    created_at: "2026-01-30T00:00:00Z",
+    updated_at: "2026-01-30T00:00:00Z",
   };
 
   beforeEach(() => {
@@ -119,6 +136,7 @@ describe("POST /api/share", () => {
       });
 
       mockDigestFindById.mockResolvedValueOnce(mockDigest);
+      mockTrackerFindById.mockResolvedValueOnce(mockAnonymousTracker);
       mockShareCreate.mockResolvedValueOnce(mockShare);
       mockRecordAttempt.mockResolvedValueOnce(undefined);
 
@@ -160,6 +178,10 @@ describe("POST /api/share", () => {
       });
 
       mockDigestFindById.mockResolvedValueOnce(mockDigest);
+      mockTrackerFindById.mockResolvedValueOnce({
+        ...mockAnonymousTracker,
+        owner_user_id: "user-123",
+      });
       mockShareCreate.mockResolvedValueOnce({
         ...mockShare,
         created_by: "user-123",
@@ -200,6 +222,7 @@ describe("POST /api/share", () => {
       });
 
       mockDigestFindById.mockResolvedValueOnce(mockDigest);
+      mockTrackerFindById.mockResolvedValueOnce(mockAnonymousTracker);
       mockShareCreate.mockResolvedValueOnce({
         ...mockShare,
         story_id: "story-456",
@@ -398,6 +421,174 @@ describe("POST /api/share", () => {
       expect(response.status).toBe(500);
       expect(data.success).toBe(false);
       expect(data.code).toBe("INTERNAL_ERROR");
+    });
+  });
+
+  describe("authorization", () => {
+    it("should allow owner to share their digest", async () => {
+      const userActor: Actor = { actorType: "user", userId: "owner-user-id" };
+
+      mockGetActor.mockResolvedValueOnce(userActor);
+
+      let callCount = 0;
+      mockCheckRateLimit.mockImplementation(async () => {
+        callCount++;
+        if (callCount === 1) {
+          return { exceeded: false, used: 0, limit: 20, remaining: 20 };
+        }
+        return { exceeded: false, used: 1, limit: 20, remaining: 19 };
+      });
+
+      mockDigestFindById.mockResolvedValueOnce(mockDigest);
+
+      // Mock tracker owned by same user
+      mockTrackerFindById.mockResolvedValueOnce({
+        id: VALID_TRACKER_ID,
+        owner_user_id: "owner-user-id",
+        title: "My Tracker",
+        description: null,
+        template_type: "daily_digest",
+        settings: {},
+        is_active: true,
+        created_at: "2026-01-30T00:00:00Z",
+        updated_at: "2026-01-30T00:00:00Z",
+      });
+
+      mockShareCreate.mockResolvedValueOnce(mockShare);
+      mockRecordAttempt.mockResolvedValueOnce(undefined);
+
+      const request = new NextRequest("http://localhost:3000/api/share", {
+        method: "POST",
+        body: JSON.stringify({ digestId: VALID_DIGEST_ID }),
+        headers: { "content-type": "application/json" },
+      });
+
+      const response = await POST(request);
+      const data = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(data.success).toBe(true);
+    });
+
+    it("should reject non-owner trying to share digest", async () => {
+      const userActor: Actor = { actorType: "user", userId: "other-user-id" };
+
+      mockGetActor.mockResolvedValueOnce(userActor);
+
+      mockDigestFindById.mockResolvedValueOnce(mockDigest);
+
+      // Mock tracker owned by different user
+      mockTrackerFindById.mockResolvedValueOnce({
+        id: VALID_TRACKER_ID,
+        owner_user_id: "owner-user-id", // Different from actor
+        title: "Someone Else's Tracker",
+        description: null,
+        template_type: "daily_digest",
+        settings: {},
+        is_active: true,
+        created_at: "2026-01-30T00:00:00Z",
+        updated_at: "2026-01-30T00:00:00Z",
+      });
+
+      const request = new NextRequest("http://localhost:3000/api/share", {
+        method: "POST",
+        body: JSON.stringify({ digestId: VALID_DIGEST_ID }),
+        headers: { "content-type": "application/json" },
+      });
+
+      const response = await POST(request);
+      const data = await response.json();
+
+      expect(response.status).toBe(403);
+      expect(data.success).toBe(false);
+      expect(data.code).toBe("FORBIDDEN");
+      expect(data.message).toContain("your own trackers");
+
+      // Should not create share
+      expect(mockShareCreate).not.toHaveBeenCalled();
+    });
+
+    it("should allow anonymous user to share anonymous digest", async () => {
+      const anonActor: Actor = { actorType: "anon", anonId: "anon-123" };
+
+      mockGetActor.mockResolvedValueOnce(anonActor);
+
+      let callCount = 0;
+      mockCheckRateLimit.mockImplementation(async () => {
+        callCount++;
+        if (callCount === 1) {
+          return { exceeded: false, used: 0, limit: 5, remaining: 5 };
+        }
+        return { exceeded: false, used: 1, limit: 5, remaining: 4 };
+      });
+
+      mockDigestFindById.mockResolvedValueOnce(mockDigest);
+
+      // Mock anonymous tracker (owner_user_id is null)
+      mockTrackerFindById.mockResolvedValueOnce({
+        id: VALID_TRACKER_ID,
+        owner_user_id: null, // Anonymous
+        title: "Anonymous Tracker",
+        description: null,
+        template_type: "daily_digest",
+        settings: {},
+        is_active: true,
+        created_at: "2026-01-30T00:00:00Z",
+        updated_at: "2026-01-30T00:00:00Z",
+      });
+
+      mockShareCreate.mockResolvedValueOnce(mockShare);
+      mockRecordAttempt.mockResolvedValueOnce(undefined);
+
+      const request = new NextRequest("http://localhost:3000/api/share", {
+        method: "POST",
+        body: JSON.stringify({ digestId: VALID_DIGEST_ID }),
+        headers: { "content-type": "application/json" },
+      });
+
+      const response = await POST(request);
+      const data = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(data.success).toBe(true);
+    });
+
+    it("should reject anonymous user trying to share authenticated digest", async () => {
+      const anonActor: Actor = { actorType: "anon", anonId: "anon-123" };
+
+      mockGetActor.mockResolvedValueOnce(anonActor);
+
+      mockDigestFindById.mockResolvedValueOnce(mockDigest);
+
+      // Mock authenticated tracker
+      mockTrackerFindById.mockResolvedValueOnce({
+        id: VALID_TRACKER_ID,
+        owner_user_id: "some-user-id", // Authenticated
+        title: "User's Tracker",
+        description: null,
+        template_type: "daily_digest",
+        settings: {},
+        is_active: true,
+        created_at: "2026-01-30T00:00:00Z",
+        updated_at: "2026-01-30T00:00:00Z",
+      });
+
+      const request = new NextRequest("http://localhost:3000/api/share", {
+        method: "POST",
+        body: JSON.stringify({ digestId: VALID_DIGEST_ID }),
+        headers: { "content-type": "application/json" },
+      });
+
+      const response = await POST(request);
+      const data = await response.json();
+
+      expect(response.status).toBe(403);
+      expect(data.success).toBe(false);
+      expect(data.code).toBe("FORBIDDEN");
+      expect(data.message).toContain("you created");
+
+      // Should not create share
+      expect(mockShareCreate).not.toHaveBeenCalled();
     });
   });
 });
