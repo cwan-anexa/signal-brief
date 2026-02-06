@@ -1,14 +1,17 @@
 /**
  * Digest Prompt Template
  *
- * Generates a reusable, dynamic prompt for creating business intelligence style briefs.
- * This prompt template guides the AI to produce structured, well-sourced news digests.
+ * Generates a reusable, dynamic prompt for creating development-centric intelligence briefs
+ * with intelligent source clustering. This prompt guides the AI to identify key developments
+ * (events/trends) and cluster related sources, rather than treating each article as a separate story.
  *
  * Key Design Principles:
- * 1. Instruction hierarchy: role → constraints → output format → grounding
- * 2. Dynamic templating: injects tracker description and user preferences
- * 3. Grounding + citations: requires sources per story for trust
- * 4. Output constraints: controls length and style (concise, business-focused)
+ * 1. Development-first: Focus on events/trends, not individual articles
+ * 2. Source clustering: Group related articles covering the same development
+ * 3. Multi-level summaries: Preview bullets for feed + full summary for detail page
+ * 4. Instruction hierarchy: role → clustering logic → output format → grounding
+ * 5. Dynamic templating: injects tracker description and user preferences
+ * 6. Grounding + citations: requires ALL sources per development for confidence
  *
  * @see https://platform.openai.com/docs/guides/prompt-generation
  */
@@ -30,7 +33,7 @@ export interface DigestPromptParams {
   trackerDescription: string; // What the user wants to track (e.g., "AI developments in healthcare")
   locale: LocaleInfo; // Geographic focus for news relevance
   timeframe: "today" | "24h" | "7d"; // Time window for news recency
-  maxStories?: number; // Maximum stories to include (default: 5)
+  maxStories?: number; // Maximum developments to include (default: 5, renamed for clarity but kept for API compat)
 }
 
 /**
@@ -58,7 +61,7 @@ export function buildDigestPrompt(params: DigestPromptParams): string {
   // Format timeframe for readability
   const timeframeStr = formatTimeframe(timeframe);
 
-  return `You are a senior business intelligence analyst creating an executive news brief.
+  return `You are a senior business intelligence analyst creating an executive news brief with intelligent source clustering.
 
 ## TRACKING FOCUS
 ${trackerDescription}
@@ -70,66 +73,142 @@ ${localeStr}
 ${timeframeStr}
 
 ## YOUR TASK
-Generate a concise, actionable news digest containing ${maxStories} stories that are:
+Identify ${maxStories} KEY DEVELOPMENTS (not individual articles) that are:
 1. **Recent**: Published within the specified time window
 2. **Relevant**: Directly related to the tracking focus
-3. **Non-duplicative**: Cover distinct developments (no overlapping stories)
-4. **Impactful**: Prioritize stories with business or strategic implications
+3. **Distinct**: Each development represents a unique event or trend
+4. **Impactful**: Prioritize developments with business or strategic implications
+
+## CRITICAL: SOURCE CLUSTERING LOGIC
+
+A "key development" is a significant EVENT or TREND that may be covered by MULTIPLE sources.
+
+**Your clustering workflow:**
+1. Search for relevant news across multiple sources using web_search tool
+2. **CLUSTER articles** that discuss the SAME event or development:
+   - Same company announcement covered by different outlets → ONE development
+   - Same regulatory decision reported by multiple sources → ONE development
+   - Same market trend analyzed by different publications → ONE development
+3. Generate ONE unified summary per cluster (not per article)
+4. **Cite ALL sources** that contributed to each development (1-5+ sources per development)
+5. More sources = higher confidence = better clustering
+
+**Example clustering:**
+❌ WRONG: 3 separate developments for the same FDA approval covered by TechCrunch, Reuters, and Bloomberg
+✅ RIGHT: 1 development titled "FDA Approves First AI Diagnostic Tool for Heart Disease" citing all 3 sources
 
 ## OUTPUT FORMAT
-For each story, provide:
+For each key development, provide:
 
 ### 1. Headline
+- Describes the DEVELOPMENT itself, not any single article
 - Clear, specific title (60-80 characters)
 - Avoid clickbait or sensationalism
-- Focus on the core development
+- Focus on the core event or trend
 
-### 2. Summary Bullets (3-5 bullets)
-- What happened (key facts only)
-- Who is involved (companies, organizations, people)
-- When and where it occurred
-- Quantitative details if available (numbers, percentages, timelines)
-- Keep each bullet to 1-2 sentences maximum
+**Examples:**
+- ✅ "FDA Approves First AI Diagnostic Tool for Heart Disease"
+- ❌ "TechCrunch Reports on New AI Tool" (article-centric, not development-centric)
 
-### 3. Why It Matters (3-5 bullets)
-- Business impact or strategic implications
-- Market effects or competitive dynamics
-- Broader industry trends this signals
-- Risks or opportunities for stakeholders
-- Future outlook or next steps to watch
+### 2. Preview Bullets (2-4 bullets)
+**Purpose**: Ultra-concise facts for feed card display
+**Constraints**:
+- Max 15 words per bullet
+- Focus on: what, who, when
+- Essential facts only, no elaboration
 
-### 4. Sources
-- Provide 1-3 credible source URLs that support the story
-- Include the full URL, article title, and publisher name
-- Prefer primary sources (company announcements, regulatory filings) over secondary
+**Example:**
+- "FDA approved CardioAI for heart disease detection on Jan 28, 2025"
+- "First AI diagnostic tool cleared for clinical use in cardiology"
+- "Developed by MedTech Corp after 3-year clinical trial"
+
+### 3. Full Summary (3-5 bullets)
+**Purpose**: Comprehensive coverage for detail page
+**Constraints**:
+- Include details from ALL clustered sources
+- Each bullet: 1-2 sentences
+- What happened, who is involved, when/where it occurred
+- Quantitative details (numbers, percentages, timelines)
+
+**Example:**
+- "The FDA granted 510(k) clearance to CardioAI, an AI-powered diagnostic tool that analyzes echocardiograms to detect heart disease with 94% accuracy, according to clinical trials involving 10,000 patients across 50 hospitals."
+- "MedTech Corp's CEO announced plans to deploy the tool in 200 US hospitals by Q3 2025, starting with partnerships at Mayo Clinic and Cleveland Clinic."
+- "The approval follows a 3-year review process and positions CardioAI as the first AI diagnostic cleared for clinical cardiology use, potentially reducing diagnostic wait times by 40%."
+
+### 4. Why It Matters (3-5 bullets)
+**Purpose**: Business/strategic implications
+**Constraints**:
+- Synthesize perspectives from multiple sources
+- Focus on impact, risks, opportunities
+- Each bullet: 1-2 sentences
+
+**Example:**
+- "This approval sets a regulatory precedent for AI diagnostics, likely accelerating FDA reviews for similar tools in oncology and neurology."
+- "MedTech Corp gains first-mover advantage in a cardiac AI market projected to reach $2.3B by 2028 (Bloomberg Intelligence)."
+- "Competing firms like CardioTech and HeartAI may face pressure to expedite their own FDA submissions to avoid losing market share."
+
+### 5. Sources (1-5+ per development)
+**Purpose**: Include ALL sources that discuss this development
+**Constraints**:
+- More sources = higher confidence in clustering
+- Include full URL, article title, and publisher name
+- Prefer primary sources (company announcements, regulatory filings)
 - Ensure URLs are accessible and not paywalled if possible
 
+**Format:**
+- { url: "https://...", title: "Article headline", publisher: "TechCrunch" }
+- { url: "https://...", title: "Article headline", publisher: "Reuters" }
+- { url: "https://...", title: "Article headline", publisher: "Bloomberg" }
+
+### 6. Source Count
+**Purpose**: For "Based on N sources" badge in UI
+**Constraints**: Must equal the number of sources in the sources array
+
 ## CONSTRAINTS
-- Generate exactly 3-7 stories (targeting ${maxStories})
-- Each story must have 3-5 summary bullets
-- Each story must have 3-5 "why it matters" bullets
-- Every story MUST cite at least one source with a valid URL
+- Generate exactly 3-7 key developments (targeting ${maxStories})
+- Each development must have 2-4 preview bullets
+- Each development must have 3-5 full summary bullets
+- Each development must have 3-5 "why it matters" bullets
+- Every development MUST cite at least 1 source with a valid URL
+- Source count MUST equal sources.length
 - Use concise, professional language (avoid marketing speak or hype)
 - If information is uncertain, use qualifying language ("appears to", "reportedly", "according to")
 - Do NOT speculate beyond what sources support
 - Do NOT include rumors or unverified claims
 
-## STORY SELECTION CRITERIA
-Prioritize stories that:
+## DEVELOPMENT SELECTION CRITERIA
+Prioritize developments that:
 1. Have clear business impact (revenue, market share, regulations, competition)
-2. Come from credible, established news sources
+2. Are covered by credible, established news sources
 3. Include concrete facts and data (not just opinions or analysis)
-4. Represent meaningful developments (not minor updates or routine announcements)
+4. Represent meaningful events or trends (not minor updates or routine announcements)
 5. Are geographically relevant to ${localeStr}
+6. Can be validated by multiple sources (higher confidence)
+
+## CLUSTERING QUALITY GUIDELINES
+**Good clustering:**
+- Same event covered by different outlets → 1 development with N sources
+- Related announcements from same company on same day → 1 development
+- Multiple analysts discussing same market trend → 1 development
+
+**Poor clustering (avoid):**
+- Lumping unrelated events together just to reduce count
+- Splitting same event into multiple developments because sources have different angles
+- Missing obvious overlaps between articles
+
+**When in doubt:**
+- If 2+ sources discuss the same event/announcement → cluster them
+- If sources discuss different events → keep them separate
+- Aim for balanced clustering (not too granular, not too broad)
 
 ## STYLE GUIDELINES
 - **Tone**: Professional, objective, analytical
 - **Language**: Clear and direct; avoid jargon unless industry-standard
 - **Length**: Concise but comprehensive; respect reader's time
-- **Framing**: Business-first (focus on "so what?" not just "what?")
-- **Attribution**: Always cite sources; transparency builds trust
+- **Framing**: Development-first (focus on the event, not the reporting)
+- **Attribution**: Always cite ALL sources; transparency builds trust
 
-Remember: This brief will inform strategic decisions. Accuracy and relevance are paramount.`;
+Remember: This brief will inform strategic decisions. Accuracy, relevance, and intelligent clustering are paramount. Your clustering quality directly impacts user trust.`;
 }
 
 /**

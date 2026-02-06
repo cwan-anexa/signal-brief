@@ -58,7 +58,7 @@ export const DigestRequestSchema = z
 export type DigestRequest = z.infer<typeof DigestRequestSchema>;
 
 // ============================================================================
-// STORY SCHEMAS
+// KEY DEVELOPMENT SCHEMAS
 // ============================================================================
 
 /**
@@ -74,34 +74,63 @@ const SourceSchema = z
   .strict();
 
 /**
- * Story schema representing a single news story in the digest
+ * KeyDevelopment schema representing a significant news development in the digest
+ * A development may cluster multiple related sources covering the same event/trend.
+ *
  * Aligned with feed UI that displays:
- * - Title
- * - Summary bullets (array of strings)
- * - "Why it matters" bullets (array of strings)
- * - Sources (array with at least one source)
- * - Optional image and topics for UI rendering
+ * - Title (describes the development, not individual articles)
+ * - Bullets (2-4 concise preview bullets for feed card)
+ * - Full summary (3+ comprehensive bullets for detail page)
+ * - "Why it matters" bullets (3+ bullets explaining significance)
+ * - Sources (1-5+ sources that discuss this development)
+ * - Source count badge for UI rendering
+ * - Optional image and topics
  */
-export const DigestStorySchema = z
+export const KeyDevelopmentSchema = z
   .object({
-    id: z.string().min(1, "Story ID cannot be empty"),
-    title: z.string().min(1, "Story title cannot be empty"),
-    summary: z
+    id: z.string().min(1, "Development ID cannot be empty"),
+    title: z.string().min(1, "Development title cannot be empty"),
+
+    // Feed card preview (concise)
+    bullets: z
+      .array(z.string().min(1, "Bullet cannot be empty"))
+      .min(2, "At least 2 preview bullets required")
+      .max(4, "Maximum 4 preview bullets allowed"),
+
+    // Detail page content (comprehensive)
+    fullSummary: z
       .array(z.string().min(1, "Summary bullet cannot be empty"))
-      .min(1, "At least one summary bullet is required"),
+      .min(3, "At least 3 summary bullets required"),
     whyItMatters: z
       .array(z.string().min(1, "Why it matters bullet cannot be empty"))
-      .min(1, "At least one 'why it matters' bullet is required"),
+      .min(3, "At least 3 'why it matters' bullets required"),
+
+    // Source clustering (AI groups related articles)
     sources: z
       .array(SourceSchema)
       .min(1, "At least one source is required"),
+    sourceCount: z.number().int().min(1, "Source count must be at least 1"),
+
+    // Metadata
     publishedAt: z.string().datetime().optional(),
     imageUrl: z.string().url().optional(),
     topics: z.array(z.string()).optional(),
   })
   .strict();
 
-export type DigestStory = z.infer<typeof DigestStorySchema>;
+export type KeyDevelopment = z.infer<typeof KeyDevelopmentSchema>;
+
+/**
+ * @deprecated Use KeyDevelopmentSchema instead
+ * Kept for backward compatibility with cached digests
+ */
+export const DigestStorySchema = KeyDevelopmentSchema;
+
+/**
+ * @deprecated Use KeyDevelopment instead
+ * Kept for backward compatibility with existing code
+ */
+export type DigestStory = KeyDevelopment;
 
 // ============================================================================
 // RESPONSE SCHEMAS
@@ -134,14 +163,14 @@ const TopicSchema = z.string().min(1);
 
 /**
  * Digest response schema
- * Contains the generated stories and metadata
+ * Contains the generated key developments and metadata
  */
 export const DigestResponseSchema = z
   .object({
     id: z.string().min(1, "Digest ID cannot be empty"),
-    stories: z
-      .array(DigestStorySchema)
-      .min(1, "At least one story is required"),
+    developments: z
+      .array(KeyDevelopmentSchema)
+      .min(1, "At least one development is required"),
     generatedAt: z
       .string()
       .refine(
@@ -160,6 +189,36 @@ export const DigestResponseSchema = z
   .strict();
 
 export type DigestResponse = z.infer<typeof DigestResponseSchema>;
+
+/**
+ * Legacy schema for backward compatibility with cached digests that use "stories"
+ * This will transform old cached data to the new structure
+ */
+const LegacyDigestResponseSchema = z
+  .object({
+    id: z.string().min(1),
+    stories: z.array(KeyDevelopmentSchema).min(1),
+    generatedAt: z.string(),
+    topics: z.array(TopicSchema).min(1),
+    locale: LocaleResponseSchema,
+    timeframe: TimeframeResponseSchema,
+    summary: z.string().optional(),
+    cacheKey: z.string().min(1).optional(),
+  })
+  .strict()
+  .transform((data) => ({
+    ...data,
+    developments: data.stories,
+  }));
+
+/**
+ * Union schema that accepts both new and legacy formats
+ * Use this for parsing cached or external data
+ */
+export const DigestResponseUnionSchema = z.union([
+  DigestResponseSchema,
+  LegacyDigestResponseSchema,
+]);
 
 // ============================================================================
 // API ENVELOPE SCHEMAS

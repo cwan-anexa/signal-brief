@@ -1,17 +1,19 @@
 /**
  * Real Digest Generation with OpenAI Responses API
  *
- * This module implements production digest generation using:
+ * This module implements production digest generation with intelligent source clustering:
  * - OpenAI Responses API (responses.parse)
  * - Web search tool for real-time information
+ * - Source clustering: Groups related articles into key developments
  * - Structured output validation with Zod
- * - Source attribution from web search results
+ * - Multi-level summaries: Preview bullets for feed + full summary for detail page
  *
  * Key Design Principles:
- * 1. Contract-first: All outputs validated against DigestResponseSchema
- * 2. Source grounding: Every story requires citations
- * 3. Deterministic IDs: Story IDs based on content hash
- * 4. Server-only: NEVER import in client code (contains API keys)
+ * 1. Development-first: Focus on events/trends, not individual articles
+ * 2. Contract-first: All outputs validated against DigestResponseSchema
+ * 3. Source grounding: Every development requires citations from ALL relevant sources
+ * 4. Deterministic IDs: Development IDs based on title + sorted source URLs hash
+ * 5. Server-only: NEVER import in client code (contains API keys)
  *
  * @see https://platform.openai.com/docs/guides/migrate-to-responses
  * @see https://platform.openai.com/docs/guides/tools-web-search
@@ -41,20 +43,28 @@ import {
 /**
  * Zod schema for structured output (aligned with DigestResponseSchema)
  * Must be JSON-friendly for OpenAI structured outputs
+ * Uses development-centric structure with source clustering
  */
 const DigestOutputSchema = z.object({
-  stories: z.array(
+  developments: z.array(
     z.object({
-      id: z.string().describe("Unique story identifier (hash-based)"),
-      title: z.string().describe("Story headline (60-80 characters)"),
-      summary: z
+      id: z.string().describe("Unique development identifier (hash-based)"),
+      title: z
+        .string()
+        .describe("Development headline (60-80 chars, describes the event not an article)"),
+      bullets: z
         .array(z.string())
-        .min(1)
-        .describe("Summary bullets (what happened, 3-5 bullets)"),
+        .min(2)
+        .max(4)
+        .describe("Preview bullets for feed card (2-4 bullets, max 15 words each)"),
+      fullSummary: z
+        .array(z.string())
+        .min(3)
+        .describe("Full summary bullets for detail page (3+ bullets, comprehensive)"),
       whyItMatters: z
         .array(z.string())
-        .min(1)
-        .describe("Why it matters bullets (significance, 3-5 bullets)"),
+        .min(3)
+        .describe("Why it matters bullets (3+ bullets, significance/implications)"),
       sources: z
         .array(
           z.object({
@@ -64,13 +74,14 @@ const DigestOutputSchema = z.object({
           })
         )
         .min(1)
-        .describe("Source citations (1-3 sources)"),
+        .describe("All sources covering this development (1-5+ sources)"),
+      sourceCount: z.number().int().min(1).describe("Number of sources (must equal sources.length)"),
       publishedAt: z
         .string()
         .datetime()
         .nullable()
         .describe("Publication date (ISO 8601, nullable)"),
-      imageUrl: z.string().nullable().describe("Story image URL (nullable)"),
+      imageUrl: z.string().nullable().describe("Development image URL (nullable)"),
       topics: z.array(z.string()).nullable().describe("Associated topics (nullable)"),
     })
   ),
@@ -94,8 +105,8 @@ export interface GenerateDigestInput {
   };
   /** Time window for news recency */
   timeframe: "today" | "24h" | "7d";
-  /** Maximum number of stories to generate (default: 5) */
-  maxStories?: number;
+  /** Maximum number of key developments to generate (default: 5) */
+  maxStories?: number; // Keep param name for API compatibility, but semantically means "max developments"
   /** Request ID for logging/tracing */
   requestId: string;
 }
@@ -229,7 +240,7 @@ export async function generateDigest(
     log.info(
       {
         duration,
-        storyCount: response.output_parsed?.stories?.length ?? 0,
+        developmentCount: response.output_parsed?.developments?.length ?? 0,
         inputTokens: usage?.input_tokens,
         outputTokens: usage?.output_tokens,
       },
@@ -249,21 +260,26 @@ export async function generateDigest(
 
     const digestResponse: DigestResponse = {
       id: digestId,
-      stories: parsedOutput.stories.map((story) => ({
-        ...story,
-        id: generateStoryId(story.title, story.sources[0]?.url),
-        // Convert null to undefined to match contract (OpenAI uses .nullable(), contract uses .optional())
-        publishedAt: story.publishedAt
-          ? new Date(story.publishedAt).toISOString()
-          : undefined,
-        imageUrl: story.imageUrl ?? undefined,
-        topics: story.topics ?? undefined,
-        sources: story.sources.map(source => ({
-          url: source.url,
-          title: source.title ?? undefined,
-          publisher: source.publisher ?? undefined,
-        })),
-      })),
+      developments: parsedOutput.developments.map((dev) => {
+        const sourceUrls = dev.sources.map((s) => s.url);
+        return {
+          ...dev,
+          id: generateDevelopmentId(dev.title, sourceUrls),
+          // Ensure sourceCount matches sources.length (validation)
+          sourceCount: dev.sources.length,
+          // Convert null to undefined to match contract (OpenAI uses .nullable(), contract uses .optional())
+          publishedAt: dev.publishedAt
+            ? new Date(dev.publishedAt).toISOString()
+            : undefined,
+          imageUrl: dev.imageUrl ?? undefined,
+          topics: dev.topics ?? undefined,
+          sources: dev.sources.map((source) => ({
+            url: source.url,
+            title: source.title ?? undefined,
+            publisher: source.publisher ?? undefined,
+          })),
+        };
+      }),
       generatedAt,
       topics,
       locale,
@@ -277,7 +293,8 @@ export async function generateDigest(
     log.info(
       {
         duration,
-        storyCount: validated.stories.length,
+        developmentCount: validated.developments.length,
+        totalSources: validated.developments.reduce((acc, dev) => acc + dev.sourceCount, 0),
       },
       "digest_generation_succeeded"
     );
@@ -466,11 +483,22 @@ function generateDigestId(
 }
 
 /**
- * Generate deterministic story ID from title and source URL
- * Same title + source → same ID (enables stable references)
+ * Generate deterministic development ID from title and source URLs
+ * Same title + sorted sources → same ID (enables stable references with clustering)
+ *
+ * Uses sorted source URLs to ensure determinism even if sources are in different order
+ */
+function generateDevelopmentId(title: string, sourceUrls: string[]): string {
+  const sortedUrls = [...sourceUrls].sort().join("|");
+  const key = `${title}:${sortedUrls}`;
+  const hash = createHash("sha256").update(key).digest("hex");
+  return `dev_${hash.slice(0, 12)}`;
+}
+
+/**
+ * @deprecated Use generateDevelopmentId instead
+ * Kept for backward compatibility with old code
  */
 function generateStoryId(title: string, sourceUrl: string): string {
-  const key = `${title}:${sourceUrl}`;
-  const hash = createHash("sha256").update(key).digest("hex");
-  return `story_${hash.slice(0, 12)}`;
+  return generateDevelopmentId(title, [sourceUrl]);
 }

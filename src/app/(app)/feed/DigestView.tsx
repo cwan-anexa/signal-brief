@@ -1,6 +1,6 @@
 import { type DigestResponse } from "@/contracts/digest";
 import { DigestHeader } from "@/components/DigestHeader";
-import { StoryCard } from "@/components/StoryCard";
+import { DevelopmentCard } from "@/components/DevelopmentCard";
 
 interface DigestViewProps {
   digest: DigestResponse;
@@ -12,8 +12,8 @@ export function DigestView({ digest }: DigestViewProps) {
     <>
       <DigestHeader digest={digest} />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {digest.stories.map((story) => (
-          <StoryCard key={story.id} story={story} />
+        {digest.developments.map((development) => (
+          <DevelopmentCard key={development.id} development={development} />
         ))}
       </div>
     </>

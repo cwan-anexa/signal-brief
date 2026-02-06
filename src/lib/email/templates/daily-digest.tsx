@@ -12,11 +12,11 @@ import {
   Section,
   Text,
 } from "@react-email/components";
-import { type DigestStory } from "@/contracts/digest";
+import { type KeyDevelopment } from "@/contracts/digest";
 
 interface TrackerDigest {
   trackerTitle: string;
-  stories: DigestStory[];
+  developments: KeyDevelopment[];
   generatedAt: string;
 }
 
@@ -34,7 +34,8 @@ interface DailyDigestEmailProps {
  * - Inline styles only (email client compatibility)
  * - Single column layout (mobile-friendly)
  * - Clear tracker separation with subsections
- * - Top 3 stories per tracker
+ * - Top 3 developments per tracker
+ * - Shows source count badges for multi-source developments
  */
 export function DailyDigestEmail({
   digestsWithTrackers,
@@ -104,7 +105,7 @@ export function DailyDigestEmail({
     borderBottom: "2px solid #e2e8f0",
   };
 
-  const storyCardStyles = {
+  const developmentCardStyles = {
     backgroundColor: "#f8fafc",
     border: "1px solid #e2e8f0",
     borderRadius: "8px",
@@ -112,12 +113,23 @@ export function DailyDigestEmail({
     marginBottom: "16px",
   };
 
-  const storyTitleStyles = {
+  const developmentTitleStyles = {
     fontSize: "16px",
     fontWeight: "600" as const,
     color: "#0f172a",
     margin: "0 0 12px 0",
     lineHeight: "1.4",
+  };
+
+  const sourceBadgeStyles = {
+    backgroundColor: "#e2e8f0",
+    color: "#64748b",
+    fontSize: "11px",
+    fontWeight: "600" as const,
+    padding: "4px 8px",
+    borderRadius: "4px",
+    display: "inline-block",
+    marginBottom: "12px",
   };
 
   const bulletListStyles = {
@@ -203,7 +215,7 @@ export function DailyDigestEmail({
           <Section style={contentPaddingStyles}>
             {/* Tracker Sections */}
             {digestsWithTrackers.map((trackerDigest, trackerIndex) => {
-              const topStories = trackerDigest.stories.slice(0, 3);
+              const topDevelopments = trackerDigest.developments.slice(0, 3);
 
               return (
                 <Section key={trackerIndex} style={trackerSectionStyles}>
@@ -212,17 +224,24 @@ export function DailyDigestEmail({
                     {trackerDigest.trackerTitle}
                   </Text>
 
-                  {/* Stories for this tracker */}
-                  {topStories.map((story: DigestStory) => (
-                    <Section key={story.id} style={storyCardStyles}>
-                      {/* Story Title */}
-                      <Text style={storyTitleStyles}>{story.title}</Text>
+                  {/* Developments for this tracker */}
+                  {topDevelopments.map((development: KeyDevelopment) => (
+                    <Section key={development.id} style={developmentCardStyles}>
+                      {/* Development Title */}
+                      <Text style={developmentTitleStyles}>{development.title}</Text>
 
-                      {/* Story Image if available */}
-                      {story.imageUrl && (
+                      {/* Source Count Badge */}
+                      {development.sourceCount > 1 && (
+                        <Text style={sourceBadgeStyles}>
+                          Based on {development.sourceCount} sources
+                        </Text>
+                      )}
+
+                      {/* Development Image if available */}
+                      {development.imageUrl && (
                         <Img
-                          src={story.imageUrl}
-                          alt={story.title}
+                          src={development.imageUrl}
+                          alt={development.title}
                           style={{
                             width: "100%",
                             height: "auto",
@@ -233,9 +252,9 @@ export function DailyDigestEmail({
                         />
                       )}
 
-                      {/* Summary Bullets */}
+                      {/* Full Summary Bullets */}
                       <div style={bulletListStyles}>
-                        {story.summary.map((bullet: string, i: number) => (
+                        {development.fullSummary.map((bullet: string, i: number) => (
                           <Text key={i} style={bulletItemStyles}>
                             • {bullet}
                           </Text>
@@ -243,11 +262,11 @@ export function DailyDigestEmail({
                       </div>
 
                       {/* Why It Matters */}
-                      {story.whyItMatters && story.whyItMatters.length > 0 && (
+                      {development.whyItMatters && development.whyItMatters.length > 0 && (
                         <div>
                           <Text style={sectionLabelStyles}>Why It Matters</Text>
                           <div style={whyItMattersStyles}>
-                            {story.whyItMatters.map(
+                            {development.whyItMatters.map(
                               (item: string, i: number) => (
                                 <Text
                                   key={i}
@@ -266,11 +285,13 @@ export function DailyDigestEmail({
                       )}
 
                       {/* Sources */}
-                      {story.sources && story.sources.length > 0 && (
+                      {development.sources && development.sources.length > 0 && (
                         <div>
-                          <Text style={sectionLabelStyles}>Sources</Text>
+                          <Text style={sectionLabelStyles}>
+                            {development.sourceCount === 1 ? "Source" : `${development.sourceCount} Sources`}
+                          </Text>
                           <div style={bulletListStyles}>
-                            {story.sources.map((source, i: number) => (
+                            {development.sources.map((source, i: number) => (
                               <Text
                                 key={i}
                                 style={{
@@ -283,7 +304,7 @@ export function DailyDigestEmail({
                                   href={source.url}
                                   style={footerLinkStyles}
                                 >
-                                  {source.publisher || "Read more"}
+                                  {source.publisher || source.title || "Read more"}
                                 </Link>
                               </Text>
                             ))}
@@ -293,8 +314,8 @@ export function DailyDigestEmail({
                     </Section>
                   ))}
 
-                  {/* More stories indicator */}
-                  {trackerDigest.stories.length > 3 && (
+                  {/* More developments indicator */}
+                  {trackerDigest.developments.length > 3 && (
                     <Text
                       style={{
                         fontSize: "12px",
@@ -303,8 +324,8 @@ export function DailyDigestEmail({
                         marginTop: "12px",
                       }}
                     >
-                      and {trackerDigest.stories.length - 3} more{" "}
-                      {trackerDigest.stories.length - 3 === 1 ? "story" : "stories"}
+                      and {trackerDigest.developments.length - 3} more{" "}
+                      {trackerDigest.developments.length - 3 === 1 ? "development" : "developments"}
                     </Text>
                   )}
 

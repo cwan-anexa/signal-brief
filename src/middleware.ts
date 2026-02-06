@@ -39,6 +39,14 @@ function isProtectedPath(pathname: string): boolean {
 }
 
 export async function middleware(request: NextRequest) {
+  // Handle redirects from old /story routes to new /development routes
+  if (request.nextUrl.pathname.startsWith("/story/")) {
+    const newPathname = request.nextUrl.pathname.replace(/^\/story\//, "/development/");
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.pathname = newPathname;
+    return NextResponse.redirect(redirectUrl, { status: 308 }); // 308 Permanent Redirect
+  }
+
   let supabaseResponse = NextResponse.next({
     request,
   });

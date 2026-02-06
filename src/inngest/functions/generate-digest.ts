@@ -199,7 +199,7 @@ export async function generateDigestHandler({ event, step }: { event: any; step:
       log.info(
         {
           digestId: digest.id,
-          storiesCount: digest.stories.length,
+          developmentCount: digest.developments.length,
         },
         "ai_generation_completed"
       );
@@ -222,12 +222,12 @@ export async function generateDigestHandler({ event, step }: { event: any; step:
         run_date: runDate,
         status: "completed",
         content: {
-          stories: aiResponse.stories,
+          developments: aiResponse.developments,
           summary: aiResponse.summary,
           generatedAt: aiResponse.generatedAt,
         },
-        sources: aiResponse.stories.flatMap((story: any) =>
-          story.sources.map((source: any) => ({
+        sources: aiResponse.developments.flatMap((development: any) =>
+          development.sources.map((source: any) => ({
             url: source.url,
             title: source.title,
             publisher: source.publisher,

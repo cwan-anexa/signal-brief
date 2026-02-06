@@ -224,7 +224,7 @@ export async function getOrGenerateDigest(
     log.info(
       {
         digestId: aiResponse.id,
-        storiesCount: aiResponse.stories.length,
+        developmentCount: aiResponse.developments.length,
       },
       "ai_generation_succeeded"
     );
@@ -272,12 +272,12 @@ export async function getOrGenerateDigest(
     run_date: normalizedDate,
     status: "completed",
     content: {
-      stories: aiResponse.stories,
+      developments: aiResponse.developments,
       summary: aiResponse.summary,
       generatedAt: aiResponse.generatedAt,
     },
-    sources: aiResponse.stories.flatMap((story) =>
-      story.sources.map((source) => ({
+    sources: aiResponse.developments.flatMap((development) =>
+      development.sources.map((source) => ({
         url: source.url,
         title: source.title,
         publisher: source.publisher,
