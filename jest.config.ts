@@ -33,6 +33,11 @@ const config: Config = {
     ],
   },
 
+  // Transform ES modules from node_modules
+  transformIgnorePatterns: [
+    "node_modules/(?!(nanoid)/)",
+  ],
+
   // Coverage configuration (optional)
   collectCoverageFrom: [
     "src/**/*.{ts,tsx}",
@@ -41,8 +46,8 @@ const config: Config = {
     "!src/**/__tests__/**",
   ],
 
-  // Setup files (if needed later)
-  // setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
+  // Setup files for DOM matchers
+  setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
 
   // Clear mocks between tests
   clearMocks: true,

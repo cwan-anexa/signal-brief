@@ -1,5 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { type DigestResponse } from "@/contracts/digest";
+import { ShareButton } from "@/components/ShareButton";
 
 interface DigestHeaderProps {
   digest: DigestResponse;
@@ -29,10 +30,15 @@ export function DigestHeader({ digest }: DigestHeaderProps) {
 
       <Card>
         <CardHeader>
-          <CardTitle>Today&apos;s Digest</CardTitle>
-          <CardDescription>
-            Generated on {formattedDate} at {formattedTime}
-          </CardDescription>
+          <div className="flex items-start justify-between">
+            <div className="space-y-1.5">
+              <CardTitle>Today&apos;s Digest</CardTitle>
+              <CardDescription>
+                Generated on {formattedDate} at {formattedTime}
+              </CardDescription>
+            </div>
+            <ShareButton digestId={digest.id} />
+          </div>
         </CardHeader>
         <CardContent>
           {digest.summary && (

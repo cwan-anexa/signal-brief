@@ -1,0 +1,237 @@
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import { StoryCard } from "@/components/StoryCard";
+import * as shareRepo from "@/lib/db/repositories/share-repository";
+import { DigestStorySchema } from "@/contracts/digest";
+import { z } from "zod";
+import type { Metadata } from "next";
+
+/**
+ * Force dynamic rendering to ensure revocation takes effect immediately
+ * This prevents Next.js from caching the page
+ */
+export const dynamic = "force-dynamic";
+
+/**
+ * Page params type (Next.js 16 App Router)
+ */
+interface SharePageProps {
+  params: Promise<{ token: string }>;
+}
+
+/**
+ * Digest content schema for parsing stored digest data
+ */
+const DigestContentSchema = z.object({
+  stories: z.array(DigestStorySchema),
+  generatedAt: z.string().optional(),
+  trackerTitle: z.string().optional(),
+});
+
+type DigestContent = z.infer<typeof DigestContentSchema>;
+
+/**
+ * Generate metadata for OpenGraph sharing preview
+ */
+export async function generateMetadata(
+  props: SharePageProps
+): Promise<Metadata> {
+  const params = await props.params;
+  const { token } = params;
+
+  // Fetch share to get digest content for metadata
+  const share = await shareRepo.findByToken(token);
+
+  if (!share || !share.digest) {
+    return {
+      title: "Shared Brief",
+      description: "View shared news digest",
+    };
+  }
+
+  // Parse digest content
+  const parsed = DigestContentSchema.safeParse(share.digest.content);
+
+  if (!parsed.success || parsed.data.stories.length === 0) {
+    return {
+      title: "Shared Brief",
+      description: "View shared news digest",
+    };
+  }
+
+  const firstStory = parsed.data.stories[0];
+  const trackerTitle = parsed.data.trackerTitle ?? "Shared Brief";
+
+  return {
+    title: trackerTitle,
+    description: firstStory.title,
+    openGraph: {
+      title: trackerTitle,
+      description: firstStory.title,
+      type: "article",
+    },
+  };
+}
+
+/**
+ * Public share page - no authentication required
+ *
+ * Displays a shared digest with edge state handling:
+ * - Not found (invalid token or revoked)
+ * - Expired (past expiry date)
+ * - Valid (show digest content)
+ */
+export default async function SharePage(props: SharePageProps) {
+  const params = await props.params;
+  const { token } = params;
+
+  // Fetch share with digest data
+  const share = await shareRepo.findByToken(token);
+
+  // Not found or revoked (findByToken excludes revoked shares)
+  if (!share) {
+    return (
+      <div className="container mx-auto max-w-4xl px-4 py-16">
+        <div className="text-center">
+          <h1 className="mb-4 text-4xl font-bold">Share Not Found</h1>
+          <p className="mb-8 text-lg text-muted-foreground">
+            This link is no longer available. It may have been revoked or never
+            existed.
+          </p>
+          <Link
+            href="/"
+            className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-8 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          >
+            Create your own tracker
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // Check if expired
+  const now = new Date();
+  const expiresAt = share.expires_at ? new Date(share.expires_at) : null;
+
+  if (expiresAt && expiresAt < now) {
+    return (
+      <div className="container mx-auto max-w-4xl px-4 py-16">
+        <div className="text-center">
+          <h1 className="mb-4 text-4xl font-bold">Link Expired</h1>
+          <p className="mb-8 text-lg text-muted-foreground">
+            This link has expired. Ask the sender for a new link.
+          </p>
+          <Link
+            href="/"
+            className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-8 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          >
+            Create your own tracker
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // No digest data
+  if (!share.digest) {
+    return (
+      <div className="container mx-auto max-w-4xl px-4 py-16">
+        <div className="text-center">
+          <h1 className="mb-4 text-4xl font-bold">Content Not Available</h1>
+          <p className="mb-8 text-lg text-muted-foreground">
+            The digest content could not be found.
+          </p>
+          <Link
+            href="/"
+            className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-8 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          >
+            Create your own tracker
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // Parse digest content
+  const parsed = DigestContentSchema.safeParse(share.digest.content);
+
+  if (!parsed.success) {
+    return (
+      <div className="container mx-auto max-w-4xl px-4 py-16">
+        <div className="text-center">
+          <h1 className="mb-4 text-4xl font-bold">Invalid Content Format</h1>
+          <p className="mb-8 text-lg text-muted-foreground">
+            The digest content could not be parsed.
+          </p>
+          <Link
+            href="/"
+            className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-8 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          >
+            Create your own tracker
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const digestContent: DigestContent = parsed.data;
+  const generatedDate = share.digest.run_date
+    ? new Date(share.digest.run_date)
+    : new Date();
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Minimal header */}
+      <header className="border-b">
+        <div className="container mx-auto flex h-16 items-center px-4">
+          <Link href="/" className="text-xl font-bold">
+            NewsAgg
+          </Link>
+        </div>
+      </header>
+
+      {/* Main content */}
+      <main className="container mx-auto max-w-4xl px-4 py-8">
+        {/* Brief header */}
+        <div className="mb-8">
+          <div className="mb-2 inline-block rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary">
+            Shared Brief
+          </div>
+          <h1 className="mb-2 text-3xl font-bold md:text-4xl">
+            {digestContent.trackerTitle ?? "News Digest"}
+          </h1>
+          <p className="text-muted-foreground">
+            Generated on {generatedDate.toLocaleDateString()}{" "}
+            {generatedDate.toLocaleTimeString()}
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            This is an unlisted snapshot link
+          </p>
+        </div>
+
+        {/* Story cards */}
+        <div className="space-y-6">
+          {digestContent.stories.map((story) => (
+            <StoryCard key={story.id} story={story} asLink={false} />
+          ))}
+        </div>
+
+        {/* CTA */}
+        <div className="mt-12 rounded-lg border bg-muted/50 p-8 text-center">
+          <h2 className="mb-2 text-2xl font-bold">
+            Want your own personalized news digest?
+          </h2>
+          <p className="mb-6 text-muted-foreground">
+            Create custom trackers for topics you care about
+          </p>
+          <Link
+            href="/"
+            className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-8 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          >
+            Create your own tracker
+          </Link>
+        </div>
+      </main>
+    </div>
+  );
+}
