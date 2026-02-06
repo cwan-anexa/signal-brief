@@ -19,17 +19,23 @@ import { DIGEST_STRUCTURED_OUTPUT_SCHEMA } from "./digest";
  */
 const sampleModelOutput = {
   id: "digest_123abc",
-  stories: [
+  developments: [
     {
-      id: "story_1",
+      id: "dev_1",
       title: "Major Tech Breakthrough Announced",
-      summary: [
-        "A leading tech company unveiled a revolutionary new technology today.",
-        "The announcement was made at their annual conference in San Francisco.",
+      bullets: [
+        "Tech company unveils revolutionary technology",
+        "Announced at annual conference in San Francisco",
+      ],
+      fullSummary: [
+        "A leading tech company unveiled a revolutionary new technology today at their annual conference.",
+        "The announcement was made in San Francisco and attracted significant industry attention.",
+        "Early demonstrations show promising results with potential for widespread adoption.",
       ],
       whyItMatters: [
         "This could transform how consumers interact with everyday devices.",
         "Industry experts predict widespread adoption within the next two years.",
+        "Competitors may need to accelerate their own R&D efforts to remain competitive.",
       ],
       sources: [
         {
@@ -43,26 +49,35 @@ const sampleModelOutput = {
           publisher: "Business Wire",
         },
       ],
+      sourceCount: 2,
       publishedAt: "2025-01-28T10:00:00.000Z",
       imageUrl: "https://example.com/images/tech-breakthrough.jpg",
       topics: ["Technology", "Innovation"],
     },
     {
-      id: "story_2",
+      id: "dev_2",
       title: "Global Climate Summit Reaches Agreement",
-      summary: [
+      bullets: [
+        "150+ countries commit to new emissions targets",
+        "Most ambitious climate action plan to date",
+      ],
+      fullSummary: [
         "World leaders agreed on new emissions targets at the climate summit.",
-        "The agreement includes binding commitments from 150+ countries.",
+        "The agreement includes binding commitments from over 150 countries.",
+        "Implementation will begin in 2025 with quarterly progress reviews.",
       ],
       whyItMatters: [
         "This represents the most ambitious climate action plan to date.",
         "Implementation will require significant policy changes across nations.",
+        "Success could set precedent for future international cooperation.",
       ],
       sources: [
         {
           url: "https://example.com/climate-news",
+          publisher: "Global News Network",
         },
       ],
+      sourceCount: 1,
     },
   ],
   generatedAt: "2025-01-28T12:00:00.000Z",
@@ -94,7 +109,7 @@ function validateAlignment() {
     console.log("✅ VALIDATION PASSED\n");
     console.log("Sample output structure:");
     console.log(`  - Digest ID: ${validated.id}`);
-    console.log(`  - Stories: ${validated.stories.length}`);
+    console.log(`  - Developments: ${validated.developments.length}`);
     console.log(`  - Topics: ${validated.topics.join(", ")}`);
     console.log(`  - Locale: ${validated.locale.city}, ${validated.locale.country}`);
     console.log(`  - Timeframe: ${validated.timeframe}`);
@@ -102,15 +117,16 @@ function validateAlignment() {
     console.log(`  - Has summary: ${!!validated.summary}`);
     console.log(`  - Has cache key: ${!!validated.cacheKey}\n`);
 
-    console.log("Story details:");
-    validated.stories.forEach((story, idx) => {
-      console.log(`  Story ${idx + 1}:`);
-      console.log(`    - Title: ${story.title}`);
-      console.log(`    - Summary bullets: ${story.summary.length}`);
-      console.log(`    - Why it matters bullets: ${story.whyItMatters.length}`);
-      console.log(`    - Sources: ${story.sources.length}`);
-      console.log(`    - Has image: ${!!story.imageUrl}`);
-      console.log(`    - Has publishedAt: ${!!story.publishedAt}`);
+    console.log("Development details:");
+    validated.developments.forEach((development, idx) => {
+      console.log(`  Development ${idx + 1}:`);
+      console.log(`    - Title: ${development.title}`);
+      console.log(`    - Preview bullets: ${development.bullets.length}`);
+      console.log(`    - Full summary bullets: ${development.fullSummary.length}`);
+      console.log(`    - Why it matters bullets: ${development.whyItMatters.length}`);
+      console.log(`    - Sources: ${development.sourceCount}`);
+      console.log(`    - Has image: ${!!development.imageUrl}`);
+      console.log(`    - Has publishedAt: ${!!development.publishedAt}`);
     });
 
     console.log("\n" + "=".repeat(60));

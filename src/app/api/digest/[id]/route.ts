@@ -94,7 +94,7 @@ export async function GET(
 
     const digestResponse: DigestResponse = {
       id: digest.id,
-      stories: content?.stories ?? [],
+      developments: content?.developments ?? [],
       generatedAt: content?.generatedAt ?? digest.created_at,
       topics: settings?.topics ?? [],
       locale: {
@@ -131,7 +131,7 @@ export async function GET(
     log.info(
       {
         digestId: id,
-        storyCount: validatedResponse.data.stories.length,
+        developmentCount: validatedResponse.data.developments.length,
         status: digest.status,
       },
       "request_succeeded"
