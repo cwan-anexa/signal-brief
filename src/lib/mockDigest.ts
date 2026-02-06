@@ -1,5 +1,5 @@
 import { type TopicConfig } from "@/contracts/news";
-import { type DigestResponse, type DigestStory } from "@/contracts/digest";
+import { type DigestResponse, type KeyDevelopment } from "@/contracts/digest";
 
 /**
  * Module-level cache for generated digests
@@ -81,46 +81,59 @@ export function generateMockDigest(topics: TopicConfig[]): DigestResponse {
   const country = mapLocaleToCountry(firstTopic.locale);
   const timeframe = mapTimeframe(firstTopic.timeframe);
 
-  // Generate mock stories based on topics in DigestStory format
-  const stories: DigestStory[] = topics.flatMap((topic, topicIndex) => {
-    // Deterministic story count: 2-4 stories per topic based on topic hash
+  // Generate mock developments based on topics in KeyDevelopment format
+  const developments: KeyDevelopment[] = topics.flatMap((topic, topicIndex) => {
+    // Deterministic development count: 2-4 developments per topic based on topic hash
     const topicHash = simpleHash(`${topic.topic}-${topic.locale}-${topic.timeframe}`);
-    const storyCount = 2 + (topicHash % 3); // Always 2, 3, or 4 stories
+    const developmentCount = 2 + (topicHash % 3); // Always 2, 3, or 4 developments
 
-    return Array.from({ length: storyCount }, (_, storyIndex) => {
-      const storyId = generateStoryId(topic, topicIndex, storyIndex);
+    return Array.from({ length: developmentCount }, (_, developmentIndex) => {
+      const developmentId = generateStoryId(topic, topicIndex, developmentIndex);
 
-      // Deterministic published time based on story hash
-      const storyHash = simpleHash(storyId);
-      const publishedHoursAgo = storyHash % 24; // 0-23 hours ago
+      // Deterministic published time based on development hash
+      const developmentHash = simpleHash(developmentId);
+      const publishedHoursAgo = developmentHash % 24; // 0-23 hours ago
       const publishedAt = new Date(Date.now() - publishedHoursAgo * 60 * 60 * 1000).toISOString();
 
-      // Generate deterministic sources (2-4 sources per story)
-      const sourceCount = 2 + (storyHash % 3); // 2, 3, or 4 sources
+      // Generate deterministic sources (2-4 sources per development)
+      const sourceCount = 2 + (developmentHash % 3); // 2, 3, or 4 sources
       const sources = Array.from({ length: sourceCount }, (_, sourceIndex) => ({
-        url: `https://example.com/news/${storyId}/source-${sourceIndex + 1}`,
+        url: `https://example.com/news/${developmentId}/source-${sourceIndex + 1}`,
         publisher: `News Source ${sourceIndex + 1}`,
       }));
 
-      // Deterministic "why it matters" text based on story hash
+      // Deterministic "why it matters" text based on development hash
       const whyItMattersOptions = [
-        `This story matters because it represents a significant development in ${topic.topic} that could impact your daily life and decision-making.`,
-        `Understanding this ${topic.topic} news is crucial as it reflects broader trends and changes that may affect your interests and priorities.`,
+        `This development matters because it represents a significant shift in ${topic.topic} that could impact your daily life and decision-making.`,
+        `Understanding this ${topic.topic} development is crucial as it reflects broader trends and changes that may affect your interests and priorities.`,
         `This development in ${topic.topic} is noteworthy because it highlights important shifts in the landscape that deserve your attention.`,
-        `This story is relevant to you because it connects to key themes in ${topic.topic} that align with your interests and concerns.`,
+        `This development is relevant to you because it connects to key themes in ${topic.topic} that align with your interests and concerns.`,
       ];
-      const whyItMatters = whyItMattersOptions[storyHash % whyItMattersOptions.length];
+      const whyItMatters = whyItMattersOptions.map((option, idx) =>
+        option.replace("${topic.topic}", topic.topic)
+      ).slice(0, 3);
 
-      const summaryText = `This is a summary of the latest news about ${topic.topic}. The story covers important developments and key insights relevant to your interests.`;
+      const bullets = [
+        `Breaking update in ${topic.topic}`,
+        `Key stakeholders respond to changes`,
+      ];
+
+      const fullSummary = [
+        `This is a comprehensive summary of the latest development in ${topic.topic}.`,
+        `The development covers important shifts and key insights relevant to your interests.`,
+        `Multiple sources confirm this represents a significant change in the landscape.`,
+      ];
 
       return {
-        id: storyId,
-        title: `${topic.topic} News Story ${storyIndex + 1}: Breaking Update`,
-        summary: [summaryText],
-        whyItMatters: [whyItMatters],
+        id: developmentId,
+        title: `${topic.topic} Development ${developmentIndex + 1}: Key Update`,
+        bullets,
+        fullSummary,
+        whyItMatters,
         sources,
+        sourceCount,
         publishedAt,
-        imageUrl: `https://picsum.photos/seed/${storyId}/800/400`,
+        imageUrl: `https://picsum.photos/seed/${developmentId}/800/400`,
         topics: [topic.topic],
       };
     });
@@ -132,8 +145,8 @@ export function generateMockDigest(topics: TopicConfig[]): DigestResponse {
     topics: topics.map((t) => t.topic),
     locale: { country },
     timeframe,
-    stories,
-    summary: `Your personalized digest covering ${topics.length} topic${topics.length > 1 ? "s" : ""} with ${stories.length} stories.`,
+    developments,
+    summary: `Your personalized digest covering ${topics.length} topic${topics.length > 1 ? "s" : ""} with ${developments.length} developments.`,
   };
 
   // Cache the digest for later retrieval
@@ -154,9 +167,9 @@ export function getDigestById(digestId: string): DigestResponse | undefined {
 }
 
 /**
- * Finds a story by ID from a digest.
- * Returns undefined if the story is not found.
+ * Finds a development by ID from a digest.
+ * Returns undefined if the development is not found.
  */
-export function findStoryById(digest: DigestResponse, storyId: string): DigestStory | undefined {
-  return digest.stories.find((story) => story.id === storyId);
+export function findDevelopmentById(digest: DigestResponse, developmentId: string): KeyDevelopment | undefined {
+  return digest.developments.find((development) => development.id === developmentId);
 }
