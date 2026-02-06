@@ -120,18 +120,6 @@ export const KeyDevelopmentSchema = z
 
 export type KeyDevelopment = z.infer<typeof KeyDevelopmentSchema>;
 
-/**
- * @deprecated Use KeyDevelopmentSchema instead
- * Kept for backward compatibility with cached digests
- */
-export const DigestStorySchema = KeyDevelopmentSchema;
-
-/**
- * @deprecated Use KeyDevelopment instead
- * Kept for backward compatibility with existing code
- */
-export type DigestStory = KeyDevelopment;
-
 // ============================================================================
 // RESPONSE SCHEMAS
 // ============================================================================
@@ -189,36 +177,6 @@ export const DigestResponseSchema = z
   .strict();
 
 export type DigestResponse = z.infer<typeof DigestResponseSchema>;
-
-/**
- * Legacy schema for backward compatibility with cached digests that use "stories"
- * This will transform old cached data to the new structure
- */
-const LegacyDigestResponseSchema = z
-  .object({
-    id: z.string().min(1),
-    stories: z.array(KeyDevelopmentSchema).min(1),
-    generatedAt: z.string(),
-    topics: z.array(TopicSchema).min(1),
-    locale: LocaleResponseSchema,
-    timeframe: TimeframeResponseSchema,
-    summary: z.string().optional(),
-    cacheKey: z.string().min(1).optional(),
-  })
-  .strict()
-  .transform((data) => ({
-    ...data,
-    developments: data.stories,
-  }));
-
-/**
- * Union schema that accepts both new and legacy formats
- * Use this for parsing cached or external data
- */
-export const DigestResponseUnionSchema = z.union([
-  DigestResponseSchema,
-  LegacyDigestResponseSchema,
-]);
 
 // ============================================================================
 // API ENVELOPE SCHEMAS

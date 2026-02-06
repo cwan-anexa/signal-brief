@@ -21,26 +21,12 @@ interface SharePageProps {
 
 /**
  * Digest content schema for parsing stored digest data
- * Supports both new (developments) and legacy (stories) formats
  */
-const DigestContentSchema = z.union([
-  // New format
-  z.object({
-    developments: z.array(KeyDevelopmentSchema),
-    generatedAt: z.string().optional(),
-    trackerTitle: z.string().optional(),
-  }),
-  // Legacy format (for backward compatibility with cached shares)
-  z.object({
-    stories: z.array(KeyDevelopmentSchema),
-    generatedAt: z.string().optional(),
-    trackerTitle: z.string().optional(),
-  }).transform((data) => ({
-    developments: data.stories,
-    generatedAt: data.generatedAt,
-    trackerTitle: data.trackerTitle,
-  })),
-]);
+const DigestContentSchema = z.object({
+  developments: z.array(KeyDevelopmentSchema),
+  generatedAt: z.string().optional(),
+  trackerTitle: z.string().optional(),
+});
 
 type DigestContent = z.infer<typeof DigestContentSchema>;
 

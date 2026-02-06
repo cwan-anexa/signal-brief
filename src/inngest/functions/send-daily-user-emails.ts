@@ -255,8 +255,7 @@ async function sendEmailToUser(
 
           return {
             trackerTitle: tracker.title,
-            // Support both new (developments) and legacy (stories) formats
-            developments: contentData.developments ?? contentData.stories ?? [],
+            developments: contentData.developments ?? [],
             generatedAt: contentData.generatedAt ?? new Date().toISOString(),
           };
         }),

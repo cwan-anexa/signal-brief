@@ -158,8 +158,7 @@ export async function POST(request: NextRequest) {
 
     const digestResponse: DigestResponse = {
       id: result.digest.id,
-      // Support both new (developments) and legacy (stories) formats for backward compatibility
-      developments: content?.developments ?? content?.stories ?? [],
+      developments: content?.developments ?? [],
       generatedAt: content?.generatedAt ?? result.digest.created_at,
       topics,
       locale,

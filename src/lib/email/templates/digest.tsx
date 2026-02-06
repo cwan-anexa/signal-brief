@@ -12,7 +12,7 @@ import {
   Section,
   Text,
 } from "@react-email/components";
-import { type DigestResponse, type DigestStory } from "@/contracts/digest";
+import { type DigestResponse, type KeyDevelopment } from "@/contracts/digest";
 
 interface DigestEmailProps {
   digest: DigestResponse;
@@ -35,8 +35,8 @@ export function DigestEmail({
   appUrl = "https://news-aggregator.example.com",
   unsubscribeUrl,
 }: DigestEmailProps) {
-  // Get top 3 stories
-  const topStories = digest.stories.slice(0, 3);
+  // Get top 3 developments
+  const topDevelopments = digest.developments.slice(0, 3);
 
   // Format generated date
   const generatedDate = new Date(digest.generatedAt).toLocaleDateString(
@@ -92,7 +92,7 @@ export function DigestEmail({
     padding: "32px 24px",
   };
 
-  const storyCardStyles = {
+  const developmentCardStyles = {
     backgroundColor: "#f8fafc",
     border: "1px solid #e2e8f0",
     borderRadius: "8px",
@@ -100,7 +100,7 @@ export function DigestEmail({
     marginBottom: "24px",
   };
 
-  const storyTitleStyles = {
+  const developmentTitleStyles = {
     fontSize: "18px",
     fontWeight: "600" as const,
     color: "#0f172a",
@@ -189,17 +189,17 @@ export function DigestEmail({
 
           {/* Main Content */}
           <Section style={contentPaddingStyles}>
-            {/* Stories */}
-            {topStories.map((story: DigestStory, index: number) => (
-              <Section key={story.id} style={storyCardStyles}>
-                {/* Story Title */}
-                <Text style={storyTitleStyles}>{story.title}</Text>
+            {/* Developments */}
+            {topDevelopments.map((development: KeyDevelopment, index: number) => (
+              <Section key={development.id} style={developmentCardStyles}>
+                {/* Development Title */}
+                <Text style={developmentTitleStyles}>{development.title}</Text>
 
-                {/* Story Image if available */}
-                {story.imageUrl && (
+                {/* Development Image if available */}
+                {development.imageUrl && (
                   <Img
-                    src={story.imageUrl}
-                    alt={story.title}
+                    src={development.imageUrl}
+                    alt={development.title}
                     style={{
                       width: "100%",
                       height: "auto",
@@ -210,9 +210,9 @@ export function DigestEmail({
                   />
                 )}
 
-                {/* Summary Bullets */}
+                {/* Full Summary Bullets */}
                 <div style={bulletListStyles}>
-                  {story.summary.map((bullet: string, i: number) => (
+                  {development.fullSummary.map((bullet: string, i: number) => (
                     <Text key={i} style={bulletItemStyles}>
                       • {bullet}
                     </Text>
@@ -222,7 +222,7 @@ export function DigestEmail({
                 {/* Why It Matters */}
                 <Text style={sectionLabelStyles}>Why It Matters</Text>
                 <div style={whyItMattersStyles}>
-                  {story.whyItMatters.map((item: string, i: number) => (
+                  {development.whyItMatters.map((item: string, i: number) => (
                     <Text
                       key={i}
                       style={{
@@ -237,11 +237,13 @@ export function DigestEmail({
                 </div>
 
                 {/* Sources */}
-                {story.sources && story.sources.length > 0 && (
+                {development.sources && development.sources.length > 0 && (
                   <div>
-                    <Text style={sectionLabelStyles}>Sources</Text>
+                    <Text style={sectionLabelStyles}>
+                      {development.sourceCount === 1 ? "Source" : `${development.sourceCount} Sources`}
+                    </Text>
                     <div style={bulletListStyles}>
-                      {story.sources.map((source, i: number) => (
+                      {development.sources.map((source, i: number) => (
                         <Text
                           key={i}
                           style={{
@@ -279,10 +281,10 @@ export function DigestEmail({
                   marginTop: "16px",
                 }}
               >
-                {digest.stories.length > 3 && (
+                {digest.developments.length > 3 && (
                   <>
-                    and {digest.stories.length - 3} more{" "}
-                    {digest.stories.length - 3 === 1 ? "story" : "stories"}
+                    and {digest.developments.length - 3} more{" "}
+                    {digest.developments.length - 3 === 1 ? "development" : "developments"}
                   </>
                 )}
               </Text>

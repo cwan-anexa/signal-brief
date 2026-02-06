@@ -70,7 +70,7 @@ async function main() {
     console.log(`  Status: ${result1.digest.status}`);
     console.log(`  Duration: ${duration1}ms`);
     console.log(`  AI response present: ${!!result1.aiResponse}`);
-    console.log(`  Stories generated: ${result1.aiResponse?.stories.length ?? 0}\n`);
+    console.log(`  Developments generated: ${result1.aiResponse?.developments.length ?? 0}\n`);
 
     if (result1.cacheHit) {
       throw new Error("Expected cache miss on first call!");
