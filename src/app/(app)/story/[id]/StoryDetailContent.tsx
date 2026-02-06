@@ -4,10 +4,7 @@ import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { type DigestRequest } from "@/contracts/digest";
-import { type DigestStory } from "@/contracts/digest";
-import { generateMockDigest, findStoryById } from "@/lib/mockDigest";
-import { type TopicConfig, type Locale } from "@/contracts/news";
+import { type DigestRequest, type DigestStory } from "@/contracts/digest";
 
 interface StoryDetailContentProps {
   storyId: string;
@@ -19,54 +16,62 @@ export function StoryDetailContent({ storyId }: StoryDetailContentProps) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    // Load preferences from localStorage and find the story
-    try {
-      const prefsData = localStorage.getItem("prefs");
-      if (!prefsData) {
-        setError("No preferences found. Please set up your feed first.");
+    async function loadStory() {
+      try {
+        // Load preferences from localStorage
+        const prefsData = localStorage.getItem("prefs");
+        if (!prefsData) {
+          setError("No preferences found. Please set up your feed first.");
+          setIsLoading(false);
+          return;
+        }
+
+        const preferences = JSON.parse(prefsData) as DigestRequest;
+
+        if (!preferences.topics || preferences.topics.length === 0) {
+          setError("Invalid preferences format.");
+          setIsLoading(false);
+          return;
+        }
+
+        // Fetch the real digest from the API (same as feed page)
+        const response = await fetch('/api/digest/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(preferences),
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to fetch digest');
+        }
+
+        const result = await response.json();
+
+        if (!result.success || !result.data) {
+          throw new Error(result.message || 'Failed to load digest');
+        }
+
+        const digest = result.data;
+
+        // Find the story in the digest
+        const foundStory = digest.stories?.find((s: DigestStory) => s.id === storyId);
+
+        if (!foundStory) {
+          setError("Story not found in current digest.");
+          setIsLoading(false);
+          return;
+        }
+
+        setStory(foundStory);
+      } catch (err) {
+        console.error("Failed to load story:", err);
+        setError("Failed to load story. Please try again.");
+      } finally {
         setIsLoading(false);
-        return;
       }
-
-      const preferences = JSON.parse(prefsData) as DigestRequest;
-
-      if (!preferences.topics || preferences.topics.length === 0) {
-        setError("Invalid preferences format.");
-        setIsLoading(false);
-        return;
-      }
-
-      // Transform new format → TopicConfig[] for mock generator (temporary)
-      const localeString = `en-${preferences.locale.country}` as Locale;
-
-      const timeframeMap: Record<string, "1h" | "6h" | "24h" | "7d" | "30d"> = {
-        'today': '24h',
-        '24h': '24h',
-        '7d': '7d',
-      };
-
-      const topicConfigs: TopicConfig[] = preferences.topics.map(topic => ({
-        topic,
-        locale: localeString,
-        timeframe: timeframeMap[preferences.timeframe] || '24h',
-      }));
-
-      const digest = generateMockDigest(topicConfigs);
-      const foundStory = findStoryById(digest, storyId);
-
-      if (!foundStory) {
-        setError("Story not found.");
-        setIsLoading(false);
-        return;
-      }
-
-      setStory(foundStory);
-    } catch (err) {
-      console.error("Failed to load story:", err);
-      setError("Failed to load story. Please try again.");
-    } finally {
-      setIsLoading(false);
     }
+
+    loadStory();
   }, [storyId]);
 
   if (isLoading) {
