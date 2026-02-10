@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { StoryCard } from "@/components/StoryCard";
+import { DevelopmentCard } from "@/components/DevelopmentCard";
 import * as shareRepo from "@/lib/db/repositories/share-repository";
-import { DigestStorySchema } from "@/contracts/digest";
+import { KeyDevelopmentSchema } from "@/contracts/digest";
 import { z } from "zod";
 import type { Metadata } from "next";
 
@@ -23,7 +23,7 @@ interface SharePageProps {
  * Digest content schema for parsing stored digest data
  */
 const DigestContentSchema = z.object({
-  stories: z.array(DigestStorySchema),
+  developments: z.array(KeyDevelopmentSchema),
   generatedAt: z.string().optional(),
   trackerTitle: z.string().optional(),
 });
@@ -52,22 +52,22 @@ export async function generateMetadata(
   // Parse digest content
   const parsed = DigestContentSchema.safeParse(share.digest.content);
 
-  if (!parsed.success || parsed.data.stories.length === 0) {
+  if (!parsed.success || parsed.data.developments.length === 0) {
     return {
       title: "Shared Brief",
       description: "View shared news digest",
     };
   }
 
-  const firstStory = parsed.data.stories[0];
+  const firstDevelopment = parsed.data.developments[0];
   const trackerTitle = parsed.data.trackerTitle ?? "Shared Brief";
 
   return {
     title: trackerTitle,
-    description: firstStory.title,
+    description: firstDevelopment.title,
     openGraph: {
       title: trackerTitle,
-      description: firstStory.title,
+      description: firstDevelopment.title,
       type: "article",
     },
   };
@@ -209,10 +209,10 @@ export default async function SharePage(props: SharePageProps) {
           </p>
         </div>
 
-        {/* Story cards */}
+        {/* Development cards */}
         <div className="space-y-6">
-          {digestContent.stories.map((story) => (
-            <StoryCard key={story.id} story={story} asLink={false} />
+          {digestContent.developments.map((development) => (
+            <DevelopmentCard key={development.id} development={development} asLink={false} />
           ))}
         </div>
 

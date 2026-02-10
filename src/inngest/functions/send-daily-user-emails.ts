@@ -255,7 +255,7 @@ async function sendEmailToUser(
 
           return {
             trackerTitle: tracker.title,
-            stories: contentData.stories ?? [],
+            developments: contentData.developments ?? [],
             generatedAt: contentData.generatedAt ?? new Date().toISOString(),
           };
         }),

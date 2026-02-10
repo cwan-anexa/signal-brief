@@ -1,12 +1,12 @@
 /**
- * Auth Middleware Tests
- * Tests the middleware for route protection and session refresh
+ * Auth Proxy Tests
+ * Tests the proxy for route protection and session refresh
  */
 
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
 import { NextRequest, NextResponse } from "next/server";
 
-// Mock dependencies before importing middleware
+// Mock dependencies before importing proxy
 jest.mock("@supabase/ssr");
 jest.mock("@/lib/env", () => ({
   clientEnv: {
@@ -23,24 +23,24 @@ global.crypto = {
 
 import { createServerClient } from "@supabase/ssr";
 
-// Import middleware after mocks are set up
+// Import proxy after mocks are set up
 const mockCreateServerClient = createServerClient as jest.MockedFunction<
   typeof createServerClient
 >;
 
-// We'll dynamically import middleware in tests to ensure mocks are set up first
-let middleware: any;
+// We'll dynamically import proxy in tests to ensure mocks are set up first
+let proxy: any;
 let isProtectedPath: any;
 
-describe("Auth Middleware", () => {
+describe("Auth Proxy", () => {
   beforeEach(async () => {
     jest.clearAllMocks();
 
-    // Import middleware module fresh for each test
-    const middlewareModule = await import("../middleware");
-    middleware = middlewareModule.middleware;
+    // Import proxy module fresh for each test
+    const proxyModule = await import("../proxy");
+    proxy = proxyModule.proxy;
 
-    // Since isProtectedPath is not exported, we'll test it indirectly through middleware behavior
+    // Since isProtectedPath is not exported, we'll test it indirectly through proxy behavior
   });
 
   describe("Protected Path Detection", () => {
@@ -66,7 +66,7 @@ describe("Auth Middleware", () => {
           new URL(`http://localhost:3000${path}`)
         );
 
-        const response = await middleware(request);
+        const response = await proxy(request);
 
         // Should redirect to login because path is protected and user is null
         expect(response.status).toBe(307); // NextResponse.redirect status
@@ -91,7 +91,7 @@ describe("Auth Middleware", () => {
           new URL(`http://localhost:3000${path}/subpath/123`)
         );
 
-        const response = await middleware(request);
+        const response = await proxy(request);
 
         // Should redirect because subpaths are also protected
         expect(response.status).toBe(307);
@@ -118,7 +118,7 @@ describe("Auth Middleware", () => {
           new URL(`http://localhost:3000${path}`)
         );
 
-        const response = await middleware(request);
+        const response = await proxy(request);
 
         // Should NOT redirect - public paths are accessible
         expect(response.status).not.toBe(307);
@@ -143,7 +143,7 @@ describe("Auth Middleware", () => {
 
       const request = new NextRequest(new URL("http://localhost:3000/feed"));
 
-      const response = await middleware(request);
+      const response = await proxy(request);
 
       expect(response.status).toBe(307);
       const location = response.headers.get("location");
@@ -174,7 +174,7 @@ describe("Auth Middleware", () => {
 
       const request = new NextRequest(new URL("http://localhost:3000/feed"));
 
-      const response = await middleware(request);
+      const response = await proxy(request);
 
       // Should NOT redirect - user is authenticated
       expect(response.status).not.toBe(307);
@@ -197,7 +197,7 @@ describe("Auth Middleware", () => {
 
       const request = new NextRequest(new URL("http://localhost:3000/"));
 
-      await middleware(request);
+      await proxy(request);
 
       // getUser should be called even for public routes (session refresh)
       expect(mockGetUser).toHaveBeenCalledTimes(1);
@@ -221,7 +221,7 @@ describe("Auth Middleware", () => {
 
       const request = new NextRequest(new URL("http://localhost:3000/"));
 
-      await middleware(request);
+      await proxy(request);
 
       expect(mockCreateServerClient).toHaveBeenCalledWith(
         "https://test.supabase.co",
@@ -257,7 +257,7 @@ describe("Auth Middleware", () => {
       const request = new NextRequest(new URL("http://localhost:3000/"));
       request.cookies.set("session", "test-session-token");
 
-      await middleware(request);
+      await proxy(request);
 
       // Test that getAll returns request cookies
       const cookies = capturedCookieHandlers.getAll();
@@ -292,7 +292,7 @@ describe("Auth Middleware", () => {
 
       const request = new NextRequest(new URL("http://localhost:3000/"));
 
-      const response = await middleware(request);
+      const response = await proxy(request);
 
       // Simulate Supabase calling setAll to update cookies
       const cookiesToSet = [
@@ -345,7 +345,7 @@ describe("Auth Middleware", () => {
           new URL(`http://localhost:3000${path}`)
         );
 
-        const response = await middleware(request);
+        const response = await proxy(request);
 
         const location = response.headers.get("location");
         const expectedNext = encodeURIComponent(path);
@@ -372,7 +372,7 @@ describe("Auth Middleware", () => {
         new URL("http://localhost:3000/tracker")
       );
 
-      const response = await middleware(request);
+      const response = await proxy(request);
 
       const location = response.headers.get("location");
       expect(location).toContain("/login");
@@ -397,7 +397,7 @@ describe("Auth Middleware", () => {
 
       const request = new NextRequest(new URL("http://localhost:3000/feed"));
 
-      const response = await middleware(request);
+      const response = await proxy(request);
 
       // Even with error, should redirect unauthenticated users
       expect(response.status).toBe(307);
@@ -420,7 +420,7 @@ describe("Auth Middleware", () => {
 
       const request = new NextRequest(new URL("http://localhost:3000/"));
 
-      const response = await middleware(request);
+      const response = await proxy(request);
 
       expect(response).toBeDefined();
       expect(mockGetUser).toHaveBeenCalled();
@@ -444,7 +444,7 @@ describe("Auth Middleware", () => {
 
       const request = new NextRequest(new URL("http://localhost:3000/"));
 
-      const response = await middleware(request);
+      const response = await proxy(request);
 
       // Should set anonymous session cookie
       const anonCookie = response.cookies.get("anon_session");
@@ -479,7 +479,7 @@ describe("Auth Middleware", () => {
       const request = new NextRequest(new URL("http://localhost:3000/"));
       request.cookies.set("anon_session", existingSessionId);
 
-      const response = await middleware(request);
+      const response = await proxy(request);
 
       // Should NOT create new session - cookie should not be in response
       const anonCookie = response.cookies.get("anon_session");
@@ -512,7 +512,7 @@ describe("Auth Middleware", () => {
 
       const request = new NextRequest(new URL("http://localhost:3000/feed"));
 
-      const response = await middleware(request);
+      const response = await proxy(request);
 
       // Should NOT set anonymous session cookie for authenticated users
       // This prevents dual identity (user.id + anonSessionId existing simultaneously)
@@ -552,7 +552,7 @@ describe("Auth Middleware", () => {
           new URL(`http://localhost:3000${path}`)
         );
 
-        const response = await middleware(request);
+        const response = await proxy(request);
 
         // All paths should have anonymous session cookie set
         if (isPublic) {
@@ -583,7 +583,7 @@ describe("Auth Middleware", () => {
 
       const request = new NextRequest(new URL("http://localhost:3000/feed"));
 
-      const response = await middleware(request);
+      const response = await proxy(request);
 
       // Should redirect to login
       expect(response.status).toBe(307);
@@ -612,7 +612,7 @@ describe("Auth Middleware", () => {
         new URL("http://localhost:3000/api/digest")
       );
 
-      const response = await middleware(request);
+      const response = await proxy(request);
 
       // Rate limiter would use: user ? user.id : anonSessionId
       // In this case, user is null, so it would use anonSessionId

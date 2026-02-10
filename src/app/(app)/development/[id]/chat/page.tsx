@@ -1,6 +1,6 @@
-import { StoryChatContent } from "./StoryChatContent";
+import { DevelopmentChatContent } from "./DevelopmentChatContent";
 
-export default async function StoryChatPage({
+export default async function DevelopmentChatPage({
   params,
 }: {
   params: Promise<{ id: string }>;
@@ -10,7 +10,7 @@ export default async function StoryChatPage({
   return (
     <div className="container mx-auto px-4 py-8 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-3xl">
-        <StoryChatContent storyId={id} />
+        <DevelopmentChatContent developmentId={id} />
       </div>
     </div>
   );

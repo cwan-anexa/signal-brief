@@ -82,30 +82,78 @@ VALUES
     jsonb_build_object(
       'headline', 'AI Breakthroughs and Tech Innovations Dominate Headlines',
       'summary', 'Major developments in artificial intelligence continue to reshape the tech landscape, while new startup funding rounds signal strong investor confidence.',
-      'stories', jsonb_build_array(
+      'developments', jsonb_build_array(
         jsonb_build_object(
-          'id', 'story-tech-001',
+          'id', 'dev-tech-001',
           'title', 'OpenAI Announces GPT-5 with Enhanced Reasoning',
-          'summary', 'The latest model shows significant improvements in complex reasoning tasks and multimodal understanding.',
-          'sentiment', 'positive',
-          'relevance', 0.95,
-          'url', 'https://example.com/gpt5-announcement'
+          'bullets', jsonb_build_array(
+            'OpenAI releases GPT-5 with major improvements in reasoning',
+            'New model excels at complex multimodal tasks'
+          ),
+          'fullSummary', jsonb_build_array(
+            'The latest model shows significant improvements in complex reasoning tasks and multimodal understanding.',
+            'GPT-5 represents a major leap forward in AI capabilities.'
+          ),
+          'whyItMatters', jsonb_build_array(
+            'Advances AI capabilities for enterprise applications',
+            'Sets new benchmark for language model performance'
+          ),
+          'sources', jsonb_build_array(
+            jsonb_build_object(
+              'url', 'https://example.com/gpt5-announcement',
+              'title', 'OpenAI Announces GPT-5',
+              'publisher', 'TechCrunch'
+            )
+          ),
+          'sourceCount', 1
         ),
         jsonb_build_object(
-          'id', 'story-tech-002',
+          'id', 'dev-tech-002',
           'title', 'Quantum Computing Startup Raises $100M Series B',
-          'summary', 'Quantum innovations attract major venture capital as practical applications emerge.',
-          'sentiment', 'positive',
-          'relevance', 0.87,
-          'url', 'https://example.com/quantum-funding'
+          'bullets', jsonb_build_array(
+            'Quantum startup secures $100M in Series B funding',
+            'Practical applications emerging in multiple industries'
+          ),
+          'fullSummary', jsonb_build_array(
+            'Quantum innovations attract major venture capital as practical applications emerge.',
+            'The funding round signals growing investor confidence in quantum computing.'
+          ),
+          'whyItMatters', jsonb_build_array(
+            'Demonstrates growing commercial viability of quantum tech',
+            'Could accelerate practical quantum computing adoption'
+          ),
+          'sources', jsonb_build_array(
+            jsonb_build_object(
+              'url', 'https://example.com/quantum-funding',
+              'title', 'Quantum Startup Raises $100M',
+              'publisher', 'The Verge'
+            )
+          ),
+          'sourceCount', 1
         ),
         jsonb_build_object(
-          'id', 'story-tech-003',
+          'id', 'dev-tech-003',
           'title', 'Apple Vision Pro Sales Exceed Expectations',
-          'summary', 'Early adoption rates suggest strong demand for spatial computing devices.',
-          'sentiment', 'neutral',
-          'relevance', 0.82,
-          'url', 'https://example.com/vision-pro-sales'
+          'bullets', jsonb_build_array(
+            'Vision Pro early sales surpass analyst predictions',
+            'Strong demand for spatial computing devices'
+          ),
+          'fullSummary', jsonb_build_array(
+            'Early adoption rates suggest strong demand for spatial computing devices.',
+            'Apple Vision Pro is gaining traction faster than expected.'
+          ),
+          'whyItMatters', jsonb_build_array(
+            'Validates spatial computing as viable consumer market',
+            'May accelerate AR/VR industry development'
+          ),
+          'sources', jsonb_build_array(
+            jsonb_build_object(
+              'url', 'https://example.com/vision-pro-sales',
+              'title', 'Vision Pro Exceeds Expectations',
+              'publisher', 'Hacker News'
+            )
+          ),
+          'sourceCount', 1
         )
       )
     ),
@@ -128,14 +176,30 @@ VALUES
     jsonb_build_object(
       'headline', 'Tech Giants Face Regulatory Scrutiny',
       'summary', 'Antitrust concerns and privacy regulations dominate discussions in the tech sector.',
-      'stories', jsonb_build_array(
+      'developments', jsonb_build_array(
         jsonb_build_object(
-          'id', 'story-tech-004',
+          'id', 'dev-tech-004',
           'title', 'EU Proposes Stricter AI Regulations',
-          'summary', 'New framework aims to balance innovation with safety and privacy concerns.',
-          'sentiment', 'neutral',
-          'relevance', 0.91,
-          'url', 'https://example.com/eu-ai-regulations'
+          'bullets', jsonb_build_array(
+            'EU introduces comprehensive AI regulatory framework',
+            'Balances innovation with safety and privacy'
+          ),
+          'fullSummary', jsonb_build_array(
+            'New framework aims to balance innovation with safety and privacy concerns.',
+            'The regulations target high-risk AI applications.'
+          ),
+          'whyItMatters', jsonb_build_array(
+            'Sets global precedent for AI governance',
+            'May impact AI development strategies worldwide'
+          ),
+          'sources', jsonb_build_array(
+            jsonb_build_object(
+              'url', 'https://example.com/eu-ai-regulations',
+              'title', 'EU AI Regulations Announced',
+              'publisher', 'Reuters'
+            )
+          ),
+          'sourceCount', 1
         )
       )
     ),
@@ -156,22 +220,54 @@ VALUES
     jsonb_build_object(
       'headline', 'Markets Rally on Strong Economic Data',
       'summary', 'Positive employment figures and corporate earnings drive investor optimism.',
-      'stories', jsonb_build_array(
+      'developments', jsonb_build_array(
         jsonb_build_object(
-          'id', 'story-biz-001',
+          'id', 'dev-biz-001',
           'title', 'S&P 500 Reaches New All-Time High',
-          'summary', 'Broad market gains reflect confidence in economic recovery.',
-          'sentiment', 'positive',
-          'relevance', 0.93,
-          'url', 'https://example.com/sp500-ath'
+          'bullets', jsonb_build_array(
+            'S&P 500 hits record high on strong earnings',
+            'Broad market gains signal economic confidence'
+          ),
+          'fullSummary', jsonb_build_array(
+            'Broad market gains reflect confidence in economic recovery.',
+            'The rally is driven by strong corporate earnings and positive economic indicators.'
+          ),
+          'whyItMatters', jsonb_build_array(
+            'Signals robust economic recovery momentum',
+            'Boosts investor confidence in equity markets'
+          ),
+          'sources', jsonb_build_array(
+            jsonb_build_object(
+              'url', 'https://example.com/sp500-ath',
+              'title', 'S&P 500 Record High',
+              'publisher', 'Bloomberg'
+            )
+          ),
+          'sourceCount', 1
         ),
         jsonb_build_object(
-          'id', 'story-biz-002',
+          'id', 'dev-biz-002',
           'title', 'Fed Signals Potential Rate Cuts',
-          'summary', 'Central bank hints at monetary policy shift amid cooling inflation.',
-          'sentiment', 'positive',
-          'relevance', 0.88,
-          'url', 'https://example.com/fed-rates'
+          'bullets', jsonb_build_array(
+            'Federal Reserve hints at upcoming rate cuts',
+            'Monetary policy shift driven by cooling inflation'
+          ),
+          'fullSummary', jsonb_build_array(
+            'Central bank hints at monetary policy shift amid cooling inflation.',
+            'Fed officials suggest rates may be adjusted in coming months.'
+          ),
+          'whyItMatters', jsonb_build_array(
+            'Could stimulate economic growth and borrowing',
+            'May impact investment strategies across asset classes'
+          ),
+          'sources', jsonb_build_array(
+            jsonb_build_object(
+              'url', 'https://example.com/fed-rates',
+              'title', 'Fed Rate Cut Signals',
+              'publisher', 'WSJ'
+            )
+          ),
+          'sourceCount', 1
         )
       )
     ),
@@ -218,7 +314,7 @@ VALUES
 -- SHARES
 -- ============================================================================
 
-INSERT INTO shares (id, digest_id, share_token, story_id, created_by, expires_at, revoked_at, created_at)
+INSERT INTO shares (id, digest_id, share_token, development_id, created_by, expires_at, revoked_at, created_at)
 VALUES
   -- Full digest share (no expiration)
   (
@@ -232,12 +328,12 @@ VALUES
     now() - interval '2 hours'
   ),
 
-  -- Individual story share
+  -- Individual development share
   (
     '11111111-2222-3333-4444-555555555555',
     'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
-    'gpt5-story-share',
-    'story-tech-001',  -- Specific story
+    'gpt5-development-share',
+    'dev-tech-001',  -- Specific development
     NULL,
     NULL,
     NULL,

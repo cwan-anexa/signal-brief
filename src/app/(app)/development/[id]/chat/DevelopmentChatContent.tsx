@@ -6,9 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Link from "next/link";
 import { type DigestRequest } from "@/contracts/digest";
-import { type DigestStory } from "@/contracts/digest";
-import { generateMockDigest, findStoryById } from "@/lib/mockDigest";
-import { type TopicConfig, type Locale } from "@/contracts/news";
+import { type KeyDevelopment } from "@/contracts/digest";
 import { cn } from "@/lib/utils";
 
 interface Message {
@@ -18,12 +16,12 @@ interface Message {
   timestamp: Date;
 }
 
-interface StoryChatContentProps {
-  storyId: string;
+interface DevelopmentChatContentProps {
+  developmentId: string;
 }
 
-export function StoryChatContent({ storyId }: StoryChatContentProps) {
-  const [story, setStory] = useState<DigestStory | null>(null);
+export function DevelopmentChatContent({ developmentId }: DevelopmentChatContentProps) {
+  const [development, setDevelopment] = useState<KeyDevelopment | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -37,56 +35,62 @@ export function StoryChatContent({ storyId }: StoryChatContentProps) {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // Load story on mount
+  // Load development on mount
   useEffect(() => {
-    try {
-      const prefsData = localStorage.getItem("prefs");
-      if (!prefsData) {
-        setError("No preferences found. Please set up your feed first.");
+    async function loadDevelopment() {
+      try {
+        const prefsData = localStorage.getItem("prefs");
+        if (!prefsData) {
+          setError("No preferences found. Please set up your feed first.");
+          setIsInitializing(false);
+          return;
+        }
+
+        const preferences = JSON.parse(prefsData) as DigestRequest;
+
+        if (!preferences.topics || preferences.topics.length === 0) {
+          setError("Invalid preferences format.");
+          setIsInitializing(false);
+          return;
+        }
+
+        // Fetch the real digest from the API
+        const response = await fetch('/api/digest/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(preferences),
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to fetch digest');
+        }
+
+        const result = await response.json();
+
+        if (!result.success || !result.data) {
+          throw new Error(result.message || 'Failed to load digest');
+        }
+
+        const digest = result.data;
+        const foundDevelopment = digest.developments?.find((d: KeyDevelopment) => d.id === developmentId);
+
+        if (!foundDevelopment) {
+          setError("Development not found.");
+          setIsInitializing(false);
+          return;
+        }
+
+        setDevelopment(foundDevelopment);
+      } catch (err) {
+        console.error("Failed to load development:", err);
+        setError("Failed to load development. Please try again.");
+      } finally {
         setIsInitializing(false);
-        return;
       }
-
-      const preferences = JSON.parse(prefsData) as DigestRequest;
-
-      if (!preferences.topics || preferences.topics.length === 0) {
-        setError("Invalid preferences format.");
-        setIsInitializing(false);
-        return;
-      }
-
-      // Transform new format → TopicConfig[] for mock generator (temporary)
-      const localeString = `en-${preferences.locale.country}` as Locale;
-
-      const timeframeMap: Record<string, "1h" | "6h" | "24h" | "7d" | "30d"> = {
-        'today': '24h',
-        '24h': '24h',
-        '7d': '7d',
-      };
-
-      const topicConfigs: TopicConfig[] = preferences.topics.map(topic => ({
-        topic,
-        locale: localeString,
-        timeframe: timeframeMap[preferences.timeframe] || '24h',
-      }));
-
-      const digest = generateMockDigest(topicConfigs);
-      const foundStory = findStoryById(digest, storyId);
-
-      if (!foundStory) {
-        setError("Story not found.");
-        setIsInitializing(false);
-        return;
-      }
-
-      setStory(foundStory);
-    } catch (err) {
-      console.error("Failed to load story:", err);
-      setError("Failed to load story. Please try again.");
-    } finally {
-      setIsInitializing(false);
     }
-  }, [storyId]);
+
+    loadDevelopment();
+  }, [developmentId]);
 
   const handleSendMessage = async () => {
     const trimmedInput = input.trim();
@@ -109,7 +113,7 @@ export function StoryChatContent({ storyId }: StoryChatContentProps) {
       const assistantMessage: Message = {
         id: `assistant-${Date.now()}`,
         role: "assistant",
-        content: `I understand you're asking about "${trimmedInput}". This is a simulated response. In the full implementation, I would analyze the story "${story?.title}" and provide detailed answers based on the content and sources.`,
+        content: `I understand you're asking about "${trimmedInput}". This is a simulated response. In the full implementation, I would analyze the development "${development?.title}" and provide detailed answers based on the content and sources.`,
         timestamp: new Date(),
       };
 
@@ -134,27 +138,27 @@ export function StoryChatContent({ storyId }: StoryChatContentProps) {
         </CardHeader>
         <CardContent>
           <div className="flex items-center justify-center py-12">
-            <p className="text-muted-foreground">Loading story and chat...</p>
+            <p className="text-muted-foreground">Loading development and chat...</p>
           </div>
         </CardContent>
       </Card>
     );
   }
 
-  if (error || !story) {
+  if (error || !development) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="text-2xl">Story Not Found</CardTitle>
+          <CardTitle className="text-2xl">Development Not Found</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="text-muted-foreground">{error || "The story you're looking for doesn't exist."}</p>
+          <p className="text-muted-foreground">{error || "The development you're looking for doesn't exist."}</p>
           <div className="flex gap-2">
             <Link href="/feed">
               <Button variant="outline">Back to Feed</Button>
             </Link>
-            <Link href={`/story/${storyId}`}>
-              <Button variant="outline">View Story</Button>
+            <Link href={`/development/${developmentId}`}>
+              <Button variant="outline">View Development</Button>
             </Link>
           </div>
         </CardContent>
@@ -169,11 +173,11 @@ export function StoryChatContent({ storyId }: StoryChatContentProps) {
           <div className="flex items-start justify-between">
             <div className="flex-1">
               <CardTitle className="text-2xl">Ask Questions</CardTitle>
-              <CardDescription className="mt-1 line-clamp-1">{story.title}</CardDescription>
+              <CardDescription className="mt-1 line-clamp-1">{development.title}</CardDescription>
             </div>
-            <Link href={`/story/${storyId}`}>
+            <Link href={`/development/${developmentId}`}>
               <Button variant="ghost" size="sm">
-                Back to Story
+                Back to Development
               </Button>
             </Link>
           </div>
@@ -186,7 +190,7 @@ export function StoryChatContent({ storyId }: StoryChatContentProps) {
                 <div className="text-center">
                   <p className="text-lg font-medium text-muted-foreground">No messages yet</p>
                   <p className="mt-2 text-sm text-muted-foreground">
-                    Ask a question about this story to get started.
+                    Ask a question about this development to get started.
                   </p>
                 </div>
               </div>
@@ -248,7 +252,7 @@ export function StoryChatContent({ storyId }: StoryChatContentProps) {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyPress={handleKeyPress}
-              placeholder="Ask a question about this story..."
+              placeholder="Ask a question about this development..."
               disabled={isLoading}
               className="flex-1"
             />

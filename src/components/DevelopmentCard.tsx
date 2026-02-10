@@ -1,45 +1,59 @@
 import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { type DigestStory } from "@/contracts/digest";
+import { Badge } from "@/components/ui/badge";
+import { type KeyDevelopment } from "@/contracts/digest";
 import { cn } from "@/lib/utils";
 
-interface StoryCardProps {
-  story: DigestStory;
+interface DevelopmentCardProps {
+  development: KeyDevelopment;
   className?: string;
   asLink?: boolean;
 }
 
-export function StoryCard({ story, className, asLink = true }: StoryCardProps) {
-  const publishedDate = story.publishedAt ? new Date(story.publishedAt) : new Date();
+export function DevelopmentCard({ development, className, asLink = true }: DevelopmentCardProps) {
+  const publishedDate = development.publishedAt ? new Date(development.publishedAt) : new Date();
   const timeAgo = getTimeAgo(publishedDate);
 
   const cardContent = (
     <Card className="h-full">
-      {story.imageUrl && (
+      {development.imageUrl && (
         <div className="relative h-48 w-full overflow-hidden rounded-t-xl">
           <img
-            src={story.imageUrl}
-            alt={story.title}
+            src={development.imageUrl}
+            alt={development.title}
             className="h-full w-full object-cover"
           />
         </div>
       )}
       <CardHeader>
-        <CardTitle className="line-clamp-2">{story.title}</CardTitle>
+        <div className="flex items-start justify-between gap-2">
+          <CardTitle className="line-clamp-2 flex-1">{development.title}</CardTitle>
+          {development.sourceCount > 1 && (
+            <Badge variant="secondary" className="shrink-0 text-xs">
+              {development.sourceCount} sources
+            </Badge>
+          )}
+        </div>
         <CardDescription className="flex items-center justify-between">
-          <span>{story.sources[0]?.publisher ?? "Unknown Source"}</span>
+          <span>{development.sources[0]?.publisher ?? "Unknown Source"}</span>
           <span className="text-xs">{timeAgo}</span>
         </CardDescription>
       </CardHeader>
-      {story.summary && story.summary.length > 0 && (
+      {development.bullets && development.bullets.length > 0 && (
         <CardContent>
-          <p className="line-clamp-3 text-sm text-muted-foreground">{story.summary[0]}</p>
+          <ul className="space-y-1 text-sm text-muted-foreground">
+            {development.bullets.map((bullet, idx) => (
+              <li key={idx} className="line-clamp-1">
+                • {bullet}
+              </li>
+            ))}
+          </ul>
         </CardContent>
       )}
-      {story.topics && story.topics.length > 0 && (
+      {development.topics && development.topics.length > 0 && (
         <CardContent className="pt-0">
           <div className="flex flex-wrap gap-2">
-            {story.topics.map((topic) => (
+            {development.topics.map((topic) => (
               <span
                 key={topic}
                 className="rounded-full bg-primary/10 px-2 py-1 text-xs text-primary"
@@ -56,7 +70,7 @@ export function StoryCard({ story, className, asLink = true }: StoryCardProps) {
   if (asLink) {
     return (
       <Link
-        href={`/story/${story.id}`}
+        href={`/development/${development.id}`}
         className={cn("block transition-opacity hover:opacity-80", className)}
       >
         {cardContent}

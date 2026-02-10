@@ -1,13 +1,14 @@
 /**
- * Next.js Middleware - Auth Protection
+ * Next.js Proxy - Auth Protection & Route Redirects
  *
  * Runs on the Edge runtime before routes are processed.
  * - Refreshes Supabase auth session cookies
  * - Protects authenticated routes
  * - Redirects unauthenticated users to /login
+ * - Handles legacy route redirects (/story -> /development)
  *
  * Key Concepts:
- * - Middleware runs BEFORE your page/route handler
+ * - Proxy runs BEFORE your page/route handler
  * - Must use Edge-compatible APIs (no Node.js modules)
  * - Always call getUser() to refresh session cookies
  * - Return NextResponse with updated cookies
@@ -17,6 +18,7 @@
  * - /tracker - Story tracker
  * - /settings - User settings
  *
+ * @see https://nextjs.org/docs/app/api-reference/file-conventions/proxy
  * @see https://supabase.com/docs/guides/auth/server-side/creating-a-client?queryGroups=environment&environment=middleware
  */
 
@@ -38,12 +40,20 @@ function isProtectedPath(pathname: string): boolean {
   return PROTECTED_PATHS.some((path) => pathname.startsWith(path));
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
+  // Handle redirects from old /story routes to new /development routes
+  if (request.nextUrl.pathname.startsWith("/story/")) {
+    const newPathname = request.nextUrl.pathname.replace(/^\/story\//, "/development/");
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.pathname = newPathname;
+    return NextResponse.redirect(redirectUrl, { status: 308 }); // 308 Permanent Redirect
+  }
+
   let supabaseResponse = NextResponse.next({
     request,
   });
 
-  // Create Supabase client for middleware (Edge runtime)
+  // Create Supabase client for proxy (Edge runtime)
   // This is different from the server client - it uses request/response cookies
   const supabase = createServerClient<Database>(
     clientEnv.NEXT_PUBLIC_SUPABASE_URL!,
@@ -105,9 +115,9 @@ export async function middleware(request: NextRequest) {
 }
 
 /**
- * Middleware matcher configuration
+ * Proxy matcher configuration
  *
- * Runs middleware only for paths that need it.
+ * Runs proxy only for paths that need it.
  * Excludes static assets and internal Next.js routes for performance.
  *
  * Matcher patterns:

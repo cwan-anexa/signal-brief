@@ -2,14 +2,20 @@
  * OpenAI Structured Output Schema for Digest Generation
  *
  * This JSON Schema defines the expected output format for the AI model when
- * generating news digests. It MUST align 1:1 with the Zod DigestResponseSchema
- * in src/contracts/digest.ts to ensure all model outputs validate at runtime.
+ * generating news digests with clustered key developments. It MUST align 1:1
+ * with the Zod DigestResponseSchema in src/contracts/digest.ts to ensure all
+ * model outputs validate at runtime.
+ *
+ * Architecture: Development-centric briefs with intelligent source clustering
+ * - AI identifies 3-7 key developments (not individual articles)
+ * - Clusters related sources covering the same event/trend
+ * - Generates unified summaries with multiple citation levels
  *
  * Key principles:
  * - strict: true for predictable, contract-first outputs
  * - All required fields explicitly marked
  * - Optional fields (summary, cacheKey, publishedAt, etc.) excluded from required arrays
- * - Array constraints (minItems) match Zod validation rules
+ * - Array constraints (minItems, maxItems) match Zod validation rules
  *
  * Usage:
  * ```typescript
@@ -56,66 +62,90 @@ export const DIGEST_STRUCTURED_OUTPUT_SCHEMA = {
       },
 
       /**
-       * Array of news stories in the digest
-       * Must contain at least one story
+       * Array of key developments in the digest
+       * Each development may cluster multiple related sources
+       * Must contain at least one development
        */
-      stories: {
+      developments: {
         type: "array" as const,
-        description: "Array of news stories in the digest",
+        description: "Array of key developments (clustered news events)",
         items: {
           type: "object" as const,
           properties: {
             /**
-             * Unique identifier for the story
-             * Must be deterministic based on content
+             * Unique identifier for the development
+             * Must be deterministic based on content and sources
              */
             id: {
               type: "string" as const,
-              description: "Unique story identifier",
+              description: "Unique development identifier",
             },
 
             /**
-             * Story headline/title
+             * Development headline/title
+             * Describes the development itself, not any single article
              * Should be concise and attention-grabbing
              */
             title: {
               type: "string" as const,
-              description: "Story headline",
+              description: "Development headline (describes the event, not an article)",
             },
 
             /**
-             * Summary bullets explaining what happened
-             * Array of concise bullet points (1-2 sentences each)
+             * Preview bullets for feed card display
+             * Ultra-concise facts (max 15 words each)
+             * Focus on: what, who, when
+             * Array of 2-4 bullet points
              */
-            summary: {
+            bullets: {
               type: "array" as const,
-              description: "Summary bullets (what happened)",
+              description: "Preview bullets for feed card (2-4 bullets, max 15 words each)",
               items: {
                 type: "string" as const,
               },
-              minItems: 1,
+              minItems: 2,
+              maxItems: 4,
+            },
+
+            /**
+             * Full summary bullets for detail page
+             * Comprehensive coverage of the development
+             * Include details from ALL clustered sources
+             * Array of 3+ bullet points (1-2 sentences each)
+             */
+            fullSummary: {
+              type: "array" as const,
+              description: "Full summary bullets for detail page (3+ bullets, comprehensive)",
+              items: {
+                type: "string" as const,
+              },
+              minItems: 3,
             },
 
             /**
              * Why it matters bullets explaining significance/impact
-             * Array of concise bullet points focusing on implications
+             * Business/strategic implications
+             * Synthesize perspectives from multiple sources
+             * Array of 3+ bullet points
              */
             whyItMatters: {
               type: "array" as const,
-              description: "Why it matters bullets (significance)",
+              description: "Why it matters bullets (3+ bullets, significance/implications)",
               items: {
                 type: "string" as const,
               },
-              minItems: 1,
+              minItems: 3,
             },
 
             /**
              * Array of source citations
+             * Include ALL sources that discuss this development (1-5+ sources)
+             * More sources = higher confidence in clustering
              * Must include at least one source with valid URL
              */
             sources: {
               type: "array" as const,
-              description: "Array of news sources",
+              description: "Array of news sources (all sources covering this development)",
               items: {
                 type: "object" as const,
                 properties: {
@@ -154,6 +184,16 @@ export const DIGEST_STRUCTURED_OUTPUT_SCHEMA = {
             },
 
             /**
+             * Number of sources for this development
+             * Used for "Based on N sources" badge in UI
+             * Must match the length of sources array
+             */
+            sourceCount: {
+              type: "number" as const,
+              description: "Number of sources (must equal sources.length)",
+            },
+
+            /**
              * Publication timestamp (optional)
              * ISO 8601 datetime string with milliseconds (e.g., "2025-01-28T10:00:00.000Z")
              * IMPORTANT: Must match JavaScript Date.prototype.toISOString() format
@@ -186,7 +226,15 @@ export const DIGEST_STRUCTURED_OUTPUT_SCHEMA = {
               },
             },
           },
-          required: ["id", "title", "summary", "whyItMatters", "sources"],
+          required: [
+            "id",
+            "title",
+            "bullets",
+            "fullSummary",
+            "whyItMatters",
+            "sources",
+            "sourceCount",
+          ],
           additionalProperties: false,
         },
         minItems: 1,
@@ -295,7 +343,14 @@ export const DIGEST_STRUCTURED_OUTPUT_SCHEMA = {
         description: "Cache key (optional)",
       },
     },
-    required: ["id", "stories", "generatedAt", "topics", "locale", "timeframe"],
+    required: [
+      "id",
+      "developments",
+      "generatedAt",
+      "topics",
+      "locale",
+      "timeframe",
+    ],
     additionalProperties: false,
   },
 } as const;
@@ -320,7 +375,12 @@ export type DigestStructuredOutputSchema = typeof DIGEST_STRUCTURED_OUTPUT_SCHEM
  *    - Consider fallback to mock data in development
  *
  * 3. Common validation failures:
- *    - Empty arrays (summary, whyItMatters, sources must have minItems: 1)
+ *    - Empty or wrong-sized arrays:
+ *      - bullets: must have 2-4 items
+ *      - fullSummary: must have 3+ items
+ *      - whyItMatters: must have 3+ items
+ *      - sources: must have 1+ items
+ *    - sourceCount mismatch: must equal sources.length
  *    - Invalid URLs (sources.url, imageUrl must be valid URIs)
  *    - Invalid dates (generatedAt, publishedAt must be ISO 8601)
  *    - Invalid country code (must be 2-letter uppercase)
@@ -330,4 +390,9 @@ export type DigestStructuredOutputSchema = typeof DIGEST_STRUCTURED_OUTPUT_SCHEM
  *    - Generate sample output with model
  *    - Validate with both JSON Schema (pre-flight) and Zod (post-flight)
  *    - If validation fails, schema alignment is broken
+ *
+ * 5. Source clustering validation:
+ *    - Ensure sourceCount always equals sources.length
+ *    - Verify AI properly clusters related articles
+ *    - Check that development titles describe events, not individual articles
  */
