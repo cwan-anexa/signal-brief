@@ -1,0 +1,192 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import {
+  PreviewFlags,
+  getAllPreviewFlags,
+  setPreviewFlag,
+  isPreviewEnabled,
+  type PreviewFlagKey,
+} from "@/lib/preview/feature-flags";
+
+/**
+ * Developer toolbar for toggling preview feature flags
+ *
+ * Features:
+ * - Floating button (bottom-left) to open controls
+ * - Lists all feature flags with toggle checkboxes
+ * - Uses localStorage for local overrides (dev-only)
+ * - Only visible when NEXT_PUBLIC_ENABLE_PREVIEW=true and NODE_ENV=development
+ *
+ * Usage:
+ * Add to root layout (src/app/layout.tsx):
+ * ```tsx
+ * import { PreviewToolbar } from "@/components/preview/PreviewToolbar";
+ *
+ * export default function RootLayout({ children }) {
+ *   return (
+ *     <html>
+ *       <body>
+ *         {children}
+ *         <PreviewToolbar />
+ *       </body>
+ *     </html>
+ *   );
+ * }
+ * ```
+ */
+export function PreviewToolbar() {
+  const [isOpen, setIsOpen] = useState(false);
+  const [flags, setFlags] = useState<Record<PreviewFlagKey, boolean>>(
+    {} as any
+  );
+
+  useEffect(() => {
+    if (!isPreviewEnabled()) return;
+
+    // Load initial state
+    setFlags(getAllPreviewFlags());
+
+    // Listen for changes
+    const handleChange = () => {
+      setFlags(getAllPreviewFlags());
+    };
+
+    window.addEventListener("storage", handleChange);
+    window.addEventListener("preview-flag-change", handleChange);
+
+    return () => {
+      window.removeEventListener("storage", handleChange);
+      window.removeEventListener("preview-flag-change", handleChange);
+    };
+  }, []);
+
+  // Hide in production or if preview not enabled
+  if (!isPreviewEnabled()) return null;
+  if (process.env.NODE_ENV === "production") return null;
+
+  const toggleFlag = (key: PreviewFlagKey) => {
+    const newValue = !flags[key];
+    setPreviewFlag(key, newValue);
+    setFlags({ ...flags, [key]: newValue });
+
+    // Emit custom event for same-tab reactivity
+    window.dispatchEvent(new Event("preview-flag-change"));
+  };
+
+  const resetAll = () => {
+    Object.values(PreviewFlags).forEach((key) => {
+      setPreviewFlag(key, false);
+    });
+    window.location.reload();
+  };
+
+  const enabledCount = Object.values(flags).filter(Boolean).length;
+
+  return (
+    <>
+      {/* Toggle button */}
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="fixed bottom-4 left-4 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-purple-600 text-white shadow-lg transition-colors hover:bg-purple-700"
+        title="Preview Controls"
+        aria-label="Toggle preview controls"
+      >
+        {isOpen ? (
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            className="h-5 w-5"
+            viewBox="0 0 20 20"
+            fill="currentColor"
+          >
+            <path
+              fillRule="evenodd"
+              d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+              clipRule="evenodd"
+            />
+          </svg>
+        ) : (
+          <div className="relative">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              className="h-6 w-6"
+              viewBox="0 0 20 20"
+              fill="currentColor"
+            >
+              <path
+                fillRule="evenodd"
+                d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z"
+                clipRule="evenodd"
+              />
+            </svg>
+            {enabledCount > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold">
+                {enabledCount}
+              </span>
+            )}
+          </div>
+        )}
+      </button>
+
+      {/* Toolbar panel */}
+      {isOpen && (
+        <Card className="fixed bottom-20 left-4 z-50 max-h-[32rem] w-80 overflow-auto p-4 shadow-2xl">
+          <div className="mb-4 flex items-center justify-between">
+            <h3 className="text-lg font-bold">Preview Controls</h3>
+            <span className="rounded-full bg-purple-100 px-2 py-1 text-xs font-bold text-purple-700">
+              DEV ONLY
+            </span>
+          </div>
+
+          <div className="mb-4 rounded-md bg-yellow-50 p-3 text-xs text-yellow-800">
+            <p className="font-semibold">💡 Quick Tips:</p>
+            <ul className="mt-1 space-y-1 pl-4">
+              <li>
+                • URL param:{" "}
+                <code className="rounded bg-yellow-100 px-1">
+                  ?preview=flag_name
+                </code>
+              </li>
+              <li>• Changes persist across page refreshes</li>
+              <li>• Yellow PREVIEW badge shows when active</li>
+            </ul>
+          </div>
+
+          <div className="space-y-2">
+            {Object.entries(PreviewFlags).map(([name, key]) => (
+              <div
+                key={key}
+                className="flex items-center justify-between rounded-md p-3 transition-colors hover:bg-muted"
+              >
+                <label className="flex-1 cursor-pointer text-sm font-medium">
+                  {name.replace(/_/g, " ")}
+                </label>
+                <input
+                  type="checkbox"
+                  checked={flags[key] || false}
+                  onChange={() => toggleFlag(key)}
+                  className="h-4 w-4 cursor-pointer accent-purple-600"
+                />
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-4 space-y-2 border-t pt-4">
+            <Button
+              onClick={resetAll}
+              variant="outline"
+              className="w-full text-xs"
+            >
+              🔄 Reset All & Reload
+            </Button>
+            <p className="text-center text-xs text-muted-foreground">
+              Flags stored in localStorage
+            </p>
+          </div>
+        </Card>
+      )}
+    </>
+  );
+}

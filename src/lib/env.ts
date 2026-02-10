@@ -26,6 +26,13 @@ const clientEnvSchema = z.object({
   // NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: Publishable/anon key - safe for client, respects Row Level Security (RLS)
   NEXT_PUBLIC_SUPABASE_URL: z.string().url().optional(),
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().optional(),
+
+  // Preview System - Enable preview components from v0.dev
+  // Set to "true" in development to enable preview toolbar and feature flags
+  NEXT_PUBLIC_ENABLE_PREVIEW: z
+    .string()
+    .optional()
+    .transform((val) => val === "true"),
 });
 
 /**
@@ -91,6 +98,7 @@ export const clientEnv = clientEnvSchema.parse({
   NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  NEXT_PUBLIC_ENABLE_PREVIEW: process.env.NEXT_PUBLIC_ENABLE_PREVIEW,
 });
 
 /**
