@@ -1,26 +1,27 @@
 # Implementation Plan: Tier System & Freemium Model
 
-**Document Version:** 1.0
+**Document Version:** 2.0
 **Date:** February 10, 2026
-**Status:** Draft for Review
+**Status:** Clean Slate Implementation
 **Author:** UX Design Review
 
 ---
 
 ## Executive Summary
 
-This document outlines the implementation plan to transform the current MVP into a production-ready freemium SaaS with proper tier-based feature gating, Flex Credits system, automation scheduling, and conversion funnels.
+This document outlines the implementation plan to build a production-ready freemium SaaS with proper tier-based feature gating, Flex Credits system, automation scheduling, authentication, and conversion funnels.
 
-**Current State:** MVP has content generation and email delivery working, but zero tier enforcement and no business model.
+**Approach:** Clean slate implementation. No backwards compatibility needed—we can start the database fresh and change whatever is necessary.
 
 **Target State:** Functional freemium SaaS with:
+- Complete authentication system (Email/Password + Google OAuth with password recovery)
 - 4-tier system (Anonymous, Free, Starter, Pro, Business)
 - Flex Credits for usage metering
 - Automation slots as core paid value
 - Curated trackers for free tier value
 - Clear conversion levers throughout UX
 
-**Timeline:** 6-8 weeks across 3 phases
+**Timeline:** 4-6 weeks for complete implementation
 
 ---
 
@@ -46,34 +47,257 @@ This document outlines the implementation plan to transform the current MVP into
 
 ---
 
-## Phase 1: Foundation (Must Have for Launch)
+## Implementation Overview
 
-**Duration:** 2-3 weeks
-**Goal:** Make the tier system functional with basic automation
+### Section 1: Authentication System
+Complete email/password + OAuth authentication with password recovery
 
-### 1.1 Update Database Schema
+### Section 2: Database Schema
+Clean database schema with all tier-related tables
 
-**New fields in `profiles` table:**
+### Section 3: Flex Credits System
+Credit balance, transactions, reset logic, and UI components
+
+### Section 4: Tracker Management & Slots
+Tracker CRUD with slot assignment (daily/weekly/manual)
+
+### Section 5: Tier-Based Feature Gating
+Enforcement, upgrade prompts, and profile context
+
+### Section 6: Curated Trackers & Explore
+Free value through shared curated content and templates
+
+### Section 7: Pricing & Stripe Integration
+Payment processing and subscription management
+
+### Section 8: Settings & User Dashboard
+Account management, credits, email preferences
+
+---
+
+## Section 1: Authentication System
+
+### 1.1 Authentication Methods
+
+**Supported Methods:**
+- Google OAuth (SSO)
+- Email/Password with secure password requirements
+- Password recovery flow with secure tokens
+
+### 1.2 Password Requirements
+
+All password fields enforce:
+- Minimum 8 characters
+- At least 1 uppercase letter
+- At least 1 lowercase letter
+- At least 1 number
+- Optional: Special characters for "Strong" rating
+
+### 1.3 Password Reset Token System
+
+**Database Schema:**
+
 ```sql
-ALTER TABLE profiles ADD COLUMN IF NOT EXISTS
-  subscription_tier VARCHAR(20) DEFAULT 'free'
-    CHECK (subscription_tier IN ('free', 'starter', 'pro', 'business')),
-  flex_credits_remaining INTEGER DEFAULT 40,
-  flex_credits_monthly_allowance INTEGER DEFAULT 0,
-  daily_slots INTEGER DEFAULT 0,
-  weekly_slots INTEGER DEFAULT 0,
-  credits_reset_date TIMESTAMP,
-  history_retention_days INTEGER DEFAULT 14;
+CREATE TABLE password_reset_tokens (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  token VARCHAR(255) UNIQUE NOT NULL,
+  expires_at TIMESTAMP NOT NULL,
+  used_at TIMESTAMP,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE INDEX idx_password_reset_tokens_token ON password_reset_tokens(token);
+CREATE INDEX idx_password_reset_tokens_user_id ON password_reset_tokens(user_id);
+CREATE INDEX idx_password_reset_tokens_expires_at ON password_reset_tokens(expires_at);
 ```
 
-**New table: `credit_transactions`**
+### 1.4 Authentication Pages
+
+**Login Page** (`/login`):
+- Email/password form
+- Google OAuth button
+- "Forgot password?" link
+- "Don't have an account? Sign up" link
+- Contextual messages based on source (from=create, from=ask, etc.)
+
+**Signup Page** (`/signup`):
+- Email/password form with confirmation
+- Password strength indicator (weak/medium/strong)
+- Google OAuth button
+- Terms of Service acceptance
+- "Already have an account? Sign in" link
+
+**Forgot Password Page** (`/forgot-password`):
+- Email input
+- Send reset link button
+- Success state with instructions
+- Resend with 60-second cooldown
+- "Remember your password? Sign in" link
+
+**Reset Password Page** (`/reset-password?token=xxx`):
+- Token validation on load
+- New password input with strength indicator
+- Confirm password input
+- Success state with redirect to login
+- Invalid/expired token handling
+
+### 1.5 Authentication API Endpoints
+
+```typescript
+// POST /api/auth/signup
+// Body: { email, password }
+// Creates user account with free tier defaults
+
+// POST /api/auth/login
+// Body: { email, password }
+// Validates credentials and creates session
+
+// POST /api/auth/forgot-password
+// Body: { email }
+// Generates reset token and sends email
+
+// POST /api/auth/reset-password
+// Body: { token, new_password }
+// Validates token and updates password
+
+// GET /api/auth/verify-reset-token?token=xxx
+// Validates token without using it
+```
+
+### 1.6 Password Validation Utility
+
+```typescript
+// src/lib/auth/password-validation.ts
+export const PASSWORD_REQUIREMENTS = {
+  minLength: 8,
+  requireUppercase: true,
+  requireLowercase: true,
+  requireNumber: true,
+  requireSpecialChar: false,
+};
+
+export function validatePassword(password: string): {
+  valid: boolean;
+  strength: 'weak' | 'medium' | 'strong';
+  errors: string[];
+}
+```
+
+### 1.7 Password Reset Security
+
+```typescript
+// src/lib/auth/password-reset.ts
+import crypto from 'crypto';
+
+export function generateResetToken(): string {
+  return crypto.randomBytes(32).toString('hex');
+}
+
+export function getTokenExpiry(): Date {
+  const expiry = new Date();
+  expiry.setHours(expiry.getHours() + 1); // 1 hour
+  return expiry;
+}
+```
+
+### 1.8 Route Protection Middleware
+
+```typescript
+// src/middleware.ts
+const publicPaths = [
+  '/',
+  '/landing',
+  '/login',
+  '/signup',
+  '/forgot-password',
+  '/reset-password',
+  '/pricing',
+  '/explore',
+];
+
+// Redirect unauthenticated users trying to access app
+if (!session && !isPublicPath) {
+  const redirectUrl = new URL('/', req.url);
+  redirectUrl.searchParams.set('redirect', req.nextUrl.pathname);
+  return NextResponse.redirect(redirectUrl);
+}
+```
+
+### 1.9 Rate Limiting for Password Reset
+
+```typescript
+// Max 3 reset requests per 15 minutes per IP
+// Max 5 reset requests per hour per email
+// Prevents abuse and email enumeration
+```
+
+### 1.10 UI Components
+
+**Password Strength Indicator:**
+- Visual progress bar
+- Color coding (red/yellow/green)
+- Strength label (Weak/Medium/Strong)
+- Real-time feedback as user types
+
+**Components to Build:**
+- `src/components/PasswordInput.tsx` - Password field with show/hide toggle
+- `src/components/PasswordStrengthIndicator.tsx` - Strength visualization
+- `src/app/login/page.tsx` - Login page
+- `src/app/signup/page.tsx` - Signup page
+- `src/app/forgot-password/page.tsx` - Forgot password page
+- `src/app/reset-password/page.tsx` - Reset password page
+
+---
+
+## Section 2: Database Schema
+
+### 2.1 Profiles Table
+
+```sql
+CREATE TABLE profiles (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL UNIQUE REFERENCES auth.users(id) ON DELETE CASCADE,
+
+  -- Subscription & Tier
+  subscription_tier VARCHAR(20) DEFAULT 'free'
+    CHECK (subscription_tier IN ('free', 'starter', 'pro', 'business')),
+  stripe_customer_id VARCHAR(255),
+  stripe_subscription_id VARCHAR(255),
+
+  -- Flex Credits
+  flex_credits_remaining INTEGER DEFAULT 40,
+  flex_credits_monthly_allowance INTEGER DEFAULT 0,
+  credits_reset_date TIMESTAMP,
+
+  -- Automation Slots
+  daily_slots INTEGER DEFAULT 0,
+  weekly_slots INTEGER DEFAULT 0,
+
+  -- Email & History
+  email_delivery_enabled BOOLEAN DEFAULT false,
+  email_send_time VARCHAR(5) DEFAULT '07:00',
+  last_daily_email_sent_date DATE,
+  history_retention_days INTEGER DEFAULT 14,
+
+  created_at TIMESTAMP DEFAULT NOW(),
+  updated_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE INDEX idx_profiles_user_id ON profiles(user_id);
+CREATE INDEX idx_profiles_tier ON profiles(subscription_tier);
+CREATE INDEX idx_profiles_email_date ON profiles(last_daily_email_sent_date);
+```
+
+### 2.2 Credit Transactions Table
+
 ```sql
 CREATE TABLE credit_transactions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   amount INTEGER NOT NULL,
   action_type VARCHAR(50) NOT NULL
-    CHECK (action_type IN ('ask', 'manual_refresh', 'ask_live_web')),
+    CHECK (action_type IN ('ask', 'manual_refresh', 'ask_live_web', 'monthly_reset')),
   related_id UUID,
   metadata JSONB,
   created_at TIMESTAMP DEFAULT NOW()
@@ -83,7 +307,8 @@ CREATE INDEX idx_credit_transactions_user_id ON credit_transactions(user_id);
 CREATE INDEX idx_credit_transactions_created_at ON credit_transactions(created_at DESC);
 ```
 
-**New table: `automation_slots`**
+### 2.3 Automation Slots Table
+
 ```sql
 CREATE TABLE automation_slots (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -100,22 +325,127 @@ CREATE INDEX idx_automation_slots_user_tracker ON automation_slots(user_id, trac
 CREATE INDEX idx_automation_slots_active ON automation_slots(is_active, slot_type);
 ```
 
-**Data migration:**
+### 2.4 Curated Trackers Schema Updates
+
 ```sql
--- Migrate existing users to free tier
-UPDATE profiles
-SET subscription_tier = 'free',
-    flex_credits_remaining = 40,
-    flex_credits_monthly_allowance = 0,
-    daily_slots = 0,
-    weekly_slots = 0,
-    history_retention_days = 14
-WHERE subscription_tier IS NULL OR subscription_tier = 'free';
+-- Add curated tracker fields to existing trackers table
+ALTER TABLE trackers ADD COLUMN IF NOT EXISTS
+  is_curated BOOLEAN DEFAULT false,
+  generation_cadence VARCHAR(10) CHECK (generation_cadence IN ('daily', 'weekly')),
+  is_featured BOOLEAN DEFAULT false,
+  template_category VARCHAR(50),
+  template_outcome TEXT;
+
+-- User follows of curated trackers
+CREATE TABLE user_tracker_subscriptions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  tracker_id UUID NOT NULL REFERENCES trackers(id) ON DELETE CASCADE,
+  created_at TIMESTAMP DEFAULT NOW(),
+  UNIQUE(user_id, tracker_id)
+);
+
+CREATE INDEX idx_user_tracker_subscriptions_user ON user_tracker_subscriptions(user_id);
+CREATE INDEX idx_user_tracker_subscriptions_tracker ON user_tracker_subscriptions(tracker_id);
+
+-- Track clones from curated trackers
+CREATE TABLE user_tracker_clones (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  cloned_from_curated_tracker_id UUID NOT NULL REFERENCES trackers(id),
+  user_tracker_id UUID NOT NULL REFERENCES trackers(id) ON DELETE CASCADE,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE INDEX idx_user_tracker_clones_user ON user_tracker_clones(user_id);
+CREATE INDEX idx_user_tracker_clones_curated ON user_tracker_clones(cloned_from_curated_tracker_id);
 ```
 
-### 1.2 Implement Flex Credits System
+### 2.5 Seed Curated Trackers
 
-**API Endpoints:**
+```sql
+-- Insert 10-20 system-owned curated trackers
+INSERT INTO trackers (
+  owned_by_user_id,
+  title,
+  topics,
+  locale,
+  timeframe,
+  is_curated,
+  generation_cadence,
+  template_category,
+  template_outcome
+) VALUES
+  (NULL, 'AI & Machine Learning',
+   ARRAY['artificial intelligence', 'machine learning', 'AI breakthroughs'],
+   'en-US', '7d', true, 'weekly', 'Technology',
+   'Track AI breakthroughs and research developments'),
+
+  (NULL, 'Climate Tech & Clean Energy',
+   ARRAY['climate technology', 'clean energy', 'sustainability'],
+   'en-US', '7d', true, 'weekly', 'Climate',
+   'Monitor clean energy innovations and climate policy'),
+
+  (NULL, 'Competitor Pricing Changes',
+   ARRAY['competitor pricing', 'pricing announcements', 'discount strategies'],
+   'en-US', '7d', true, 'weekly', 'Competitive Intel',
+   'Track competitor pricing updates and promotions'),
+
+  (NULL, 'SaaS Market Trends',
+   ARRAY['SaaS market', 'B2B software', 'enterprise software'],
+   'en-US', '7d', true, 'weekly', 'Market Intelligence',
+   'Stay current on SaaS industry trends'),
+
+  (NULL, 'BC Housing Policy',
+   ARRAY['BC housing policy', 'Vancouver real estate', 'zoning changes'],
+   'en-CA', '7d', true, 'weekly', 'Regulation Watch',
+   'Monitor housing policy updates in BC'),
+
+  (NULL, 'Tech Layoffs & Hiring',
+   ARRAY['tech layoffs', 'hiring freezes', 'tech recruiting'],
+   'en-US', '7d', true, 'weekly', 'Job Market',
+   'Track tech industry employment trends'),
+
+  (NULL, 'Security Advisories',
+   ARRAY['security vulnerabilities', 'CVE', 'security patches'],
+   'en-US', '7d', true, 'weekly', 'Product Updates',
+   'Stay informed on critical security issues'),
+
+  (NULL, 'Startup Funding Rounds',
+   ARRAY['startup funding', 'venture capital', 'Series A'],
+   'en-US', '7d', true, 'weekly', 'Market Signals',
+   'Monitor startup investment activity');
+
+-- Mark featured trackers
+UPDATE trackers SET is_featured = true
+WHERE title IN ('AI & Machine Learning', 'Climate Tech & Clean Energy', 'Competitor Pricing Changes', 'SaaS Market Trends')
+  AND is_curated = true;
+```
+
+### 2.6 Profile Creation Trigger
+
+```sql
+-- Auto-create profile when new user signs up
+CREATE OR REPLACE FUNCTION create_profile_for_new_user()
+RETURNS TRIGGER AS $$
+BEGIN
+  INSERT INTO profiles (user_id, subscription_tier, flex_credits_remaining, daily_slots, weekly_slots)
+  VALUES (NEW.id, 'free', 40, 0, 0);
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER on_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW
+  EXECUTE FUNCTION create_profile_for_new_user();
+```
+
+---
+
+## Section 3: Flex Credits System
+
+### 3.1 Credit Balance API
 
 ```typescript
 // GET /api/credits/balance
@@ -126,7 +456,11 @@ WHERE subscription_tier IS NULL OR subscription_tier = 'free';
   resets_at: "2026-03-01T00:00:00Z",
   tier: "starter"
 }
+```
 
+### 3.2 Manual Digest Generation with Credits
+
+```typescript
 // POST /api/digest/generate-manual
 // Body: { tracker_id: UUID }
 // 1. Check if tracker belongs to user
@@ -137,7 +471,11 @@ WHERE subscription_tier IS NULL OR subscription_tier = 'free';
 // 6. Deduct actual cost (6-10 credits based on usage)
 // 7. Log transaction in credit_transactions
 // 8. Return { digest, credits_used, credits_remaining }
+```
 
+### 3.3 Credit Transactions API
+
+```typescript
 // GET /api/credits/transactions?limit=50&offset=0
 // Returns recent credit usage history with pagination
 {
@@ -153,26 +491,7 @@ WHERE subscription_tier IS NULL OR subscription_tier = 'free';
 }
 ```
 
-**UI Components:**
-
-```typescript
-// src/components/CreditBalance.tsx
-// Header component showing current credit balance
-// - Shows "X / Y credits" with progress bar
-// - Tooltip with reset date (paid tiers only)
-// - Free tier shows "X lifetime credits remaining"
-// - Click to view usage history
-
-// Usage in layout:
-<Header>
-  <Logo />
-  <Navigation />
-  <CreditBalance />
-  <UserMenu />
-</Header>
-```
-
-**Credit Reset Cron Job:**
+### 3.4 Credit Reset Cron Job
 
 ```typescript
 // src/inngest/functions/credit-reset.ts
@@ -185,7 +504,7 @@ WHERE subscription_tier IS NULL OR subscription_tier = 'free';
 
 export const creditResetCron = inngest.createFunction(
   { id: "credit-reset", name: "Reset monthly credits" },
-  { cron: "0 0 * * *" }, // Daily at midnight UTC
+  { cron: "0 0 * * *" },
   async ({ event, step }) => {
     const usersToReset = await step.run("find-users", async () => {
       return db.profiles.findMany({
@@ -220,11 +539,32 @@ export const creditResetCron = inngest.createFunction(
 );
 ```
 
-### 1.3 Build Tracker Management UI
+### 3.5 UI Components
 
-**Current Issue:** Feed page loads ONE set of preferences from localStorage (ephemeral, not saved)
+**Credit Balance Header Component:**
 
-**New Architecture:**
+```typescript
+// src/components/CreditBalance.tsx
+// Shows current credit balance in app header
+// - Shows "X / Y credits" with progress bar
+// - Tooltip with reset date (paid tiers only)
+// - Free tier shows "X lifetime credits remaining"
+// - Click to view usage history
+
+// Usage in layout:
+<Header>
+  <Logo />
+  <Navigation />
+  <CreditBalance />
+  <UserMenu />
+</Header>
+```
+
+---
+
+## Section 4: Tracker Management & Slots
+
+### 4.1 Tracker Management Page
 
 ```typescript
 // src/app/(app)/trackers/page.tsx
@@ -270,28 +610,7 @@ export default async function TrackersPage() {
 }
 ```
 
-**Tracker Card Component:**
-
-```typescript
-// src/components/TrackerCard.tsx
-interface TrackerCardProps {
-  tracker: Tracker;
-  slotType: 'daily' | 'weekly' | 'manual';
-  lastDigest?: Digest;
-  creditsRemaining?: number;
-}
-
-// Shows:
-// - Tracker name and topics
-// - Last generated date/status
-// - Slot badge ("Daily", "Weekly", "Manual Only")
-// - Actions:
-//   - View latest digest
-//   - Generate Now (manual only, shows credit cost)
-//   - Settings (reassign slot, edit, delete)
-```
-
-**API Endpoints:**
+### 4.2 Tracker API Endpoints
 
 ```typescript
 // GET /api/trackers
@@ -327,9 +646,53 @@ interface TrackerCardProps {
 // 3. Delete tracker (cascades to digests via foreign key)
 ```
 
-### 1.4 Implement Slot Assignment System
+### 4.3 Slot Assignment System
 
-**Slot Assignment UI:**
+```typescript
+// POST /api/trackers/[id]/schedule
+// Body: { slot_type: 'daily' | 'weekly' | 'manual' }
+// 1. Validate ownership
+// 2. If slot_type !== 'manual':
+//    a. Check tier allows slot_type
+//    b. Count current slots used
+//    c. Return error if at limit
+// 3. Delete existing automation_slots for this tracker
+// 4. If slot_type !== 'manual', create new automation_slot
+// 5. Return updated slot assignments
+
+Response:
+{
+  success: true,
+  slot_type: 'daily',
+  slots: {
+    daily: { used: 1, max: 1 },
+    weekly: { used: 3, max: 4 }
+  }
+}
+```
+
+### 4.4 Tracker Card Component
+
+```typescript
+// src/components/TrackerCard.tsx
+interface TrackerCardProps {
+  tracker: Tracker;
+  slotType: 'daily' | 'weekly' | 'manual';
+  lastDigest?: Digest;
+  creditsRemaining?: number;
+}
+
+// Shows:
+// - Tracker name and topics
+// - Last generated date/status
+// - Slot badge ("Daily", "Weekly", "Manual Only")
+// - Actions:
+//   - View latest digest
+//   - Generate Now (manual only, shows credit cost)
+//   - Settings (reassign slot, edit, delete)
+```
+
+### 4.5 Slot Assignment UI
 
 ```typescript
 // src/components/SlotAssignment.tsx
@@ -356,32 +719,7 @@ interface SlotAssignmentProps {
 // - Show "Upgrade to Pro for 5 daily briefings" (Starter user)
 ```
 
-**API Endpoint:**
-
-```typescript
-// POST /api/trackers/[id]/schedule
-// Body: { slot_type: 'daily' | 'weekly' | 'manual' }
-// 1. Validate ownership
-// 2. If slot_type !== 'manual':
-//    a. Check tier allows slot_type
-//    b. Count current slots used
-//    c. Return error if at limit
-// 3. Delete existing automation_slots for this tracker
-// 4. If slot_type !== 'manual', create new automation_slot
-// 5. Return updated slot assignments
-
-Response:
-{
-  success: true,
-  slot_type: 'daily',
-  slots: {
-    daily: { used: 1, max: 1 },
-    weekly: { used: 3, max: 4 }
-  }
-}
-```
-
-**Cron Job Updates:**
+### 4.6 Cron Job Updates
 
 ```typescript
 // src/inngest/functions/daily-cron.ts
@@ -421,442 +759,11 @@ export const dailyCron = inngest.createFunction(
 // Similar update for weekly cron (Monday 6 AM)
 ```
 
-### 1.5 Auth Gate for Anonymous Users
-
-**Middleware:**
-
-```typescript
-// src/middleware.ts
-import { createMiddlewareClient } from '@supabase/auth-helpers-nextjs';
-import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
-
-export async function middleware(req: NextRequest) {
-  const res = NextResponse.next();
-  const supabase = createMiddlewareClient({ req, res });
-  const { data: { session } } = await supabase.auth.getSession();
-
-  const publicPaths = [
-    '/',
-    '/landing',
-    '/login',
-    '/signup',
-    '/forgot-password',
-    '/reset-password',
-    '/pricing',
-    '/explore',
-  ];
-
-  const isPublicPath = publicPaths.some(path =>
-    req.nextUrl.pathname === path ||
-    req.nextUrl.pathname.startsWith('/share/')
-  );
-
-  // Redirect unauthenticated users trying to access app
-  if (!session && !isPublicPath) {
-    const redirectUrl = new URL('/', req.url);
-    redirectUrl.searchParams.set('redirect', req.nextUrl.pathname);
-    return NextResponse.redirect(redirectUrl);
-  }
-
-  return res;
-}
-
-export const config = {
-  matcher: [
-    '/((?!_next/static|_next/image|favicon.ico).*)',
-  ],
-};
-```
-
-**Landing Page:**
-
-```typescript
-// src/app/(marketing)/landing/page.tsx
-// Public marketing page for anonymous users
-
-export default function LandingPage() {
-  return (
-    <div>
-      <Hero
-        headline="Stay on top of what matters—without checking 20 tabs"
-        subheadline="Create trackers in plain English. Get daily or weekly briefings with cited sources."
-        primaryCTA={{ text: "Start Free", href: "/signup" }}
-        secondaryCTA={{ text: "See Examples", href: "/explore" }}
-      />
-
-      <HowItWorks steps={[
-        { title: "Create a tracker", example: "Competitor pricing changes in Canada" },
-        { title: "Get briefings", description: "daily or weekly digests with sources" },
-        { title: "Ask questions", example: "What changed? Who's impacted?" }
-      ]} />
-
-      <ValueProps items={[
-        "Competitive intel without manual monitoring",
-        "Policy/reg updates summarized with citations",
-        "Market signals in readable daily brief",
-        "Faster decisions with Ask grounded to sources"
-      ]} />
-
-      <Pricing highlightTier="starter" />
-
-      <FAQ />
-
-      <FinalCTA />
-    </div>
-  );
-}
-```
-
-**Authentication Flows:**
-
-```
-1. SIGNUP FLOW (New Users)
-Anonymous → Lands on / → Sees landing page → Clicks "Start Free"
-          → /signup
-          → Options:
-             a) Google OAuth → Auth callback → Create user
-             b) Email/Password → Enter email, password, confirm → Create user
-          → Supabase creates user with default profile:
-             - subscription_tier: 'free'
-             - flex_credits_remaining: 40
-             - daily_slots: 0
-             - weekly_slots: 0
-          → Redirect to /trackers (empty state)
-          → Prompt: "Create your first tracker"
-          → After creation: "Upgrade to Starter to schedule daily briefings"
-
-2. LOGIN FLOW (Existing Users)
-User → /login
-     → Options:
-        a) Google OAuth → Auth callback → Dashboard
-        b) Email/Password → Enter credentials → Validate → Dashboard
-        c) Forgot password? → /forgot-password (see flow 3)
-
-3. PASSWORD RESET FLOW
-User → /login → Click "Forgot password?"
-     → /forgot-password
-     → Enter email → Submit
-     → Server:
-        - Generate secure reset token (expires in 1 hour)
-        - Send email with reset link
-        - Store token in database with user_id and expiry
-     → User receives email
-     → Click reset link → /reset-password?token=xxx
-     → Server validates token:
-        - Token exists and not expired?
-        - Token not already used?
-     → If valid: Show password reset form
-        - Enter new password + confirm
-        - Submit → Update password in database
-        - Mark token as used
-        - Redirect to /login with success message
-     → If invalid/expired: Show error + link to request new reset
-```
-
-### 1.6 Authentication System Implementation
-
-**Purpose:** Implement email/password authentication alongside Google OAuth with password recovery functionality.
-
-#### Database Schema Updates
-
-**Add password reset tokens table:**
-
-```sql
-CREATE TABLE password_reset_tokens (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  token VARCHAR(255) UNIQUE NOT NULL,
-  expires_at TIMESTAMP NOT NULL,
-  used_at TIMESTAMP,
-  created_at TIMESTAMP DEFAULT NOW()
-);
-
-CREATE INDEX idx_password_reset_tokens_token ON password_reset_tokens(token);
-CREATE INDEX idx_password_reset_tokens_user_id ON password_reset_tokens(user_id);
-CREATE INDEX idx_password_reset_tokens_expires_at ON password_reset_tokens(expires_at);
-```
-
-#### API Endpoints
-
-```typescript
-// POST /api/auth/signup
-// Body: { email, password }
-// 1. Validate email format and password strength
-// 2. Check if email already exists
-// 3. Create user in Supabase Auth
-// 4. Create profile with free tier defaults
-// 5. Send welcome email (optional)
-// Returns: { success: true, user: { id, email } }
-
-// POST /api/auth/login
-// Body: { email, password }
-// 1. Validate credentials with Supabase Auth
-// 2. Create session
-// 3. Return session token
-// Returns: { success: true, session: { ... } }
-
-// POST /api/auth/forgot-password
-// Body: { email }
-// 1. Find user by email
-// 2. Generate secure random token (crypto.randomBytes)
-// 3. Store token with expiry (1 hour from now)
-// 4. Send email with reset link
-// 5. Always return success (prevent email enumeration)
-// Returns: { success: true, message: "Reset email sent if account exists" }
-
-// POST /api/auth/reset-password
-// Body: { token, new_password }
-// 1. Validate token exists and not expired
-// 2. Validate token not already used
-// 3. Validate new password strength
-// 4. Update user password in Supabase Auth
-// 5. Mark token as used
-// 6. Invalidate all existing sessions (optional)
-// Returns: { success: true, message: "Password reset successful" }
-
-// GET /api/auth/verify-reset-token?token=xxx
-// 1. Check if token exists
-// 2. Check if token is expired
-// 3. Check if token already used
-// Returns: { valid: true } or { valid: false, reason: 'expired' | 'used' | 'not_found' }
-```
-
-#### Password Requirements
-
-```typescript
-// src/lib/auth/password-validation.ts
-export const PASSWORD_REQUIREMENTS = {
-  minLength: 8,
-  requireUppercase: true,
-  requireLowercase: true,
-  requireNumber: true,
-  requireSpecialChar: false, // Optional for "Strong" rating
-};
-
-export function validatePassword(password: string): {
-  valid: boolean;
-  strength: 'weak' | 'medium' | 'strong';
-  errors: string[];
-} {
-  const errors: string[] = [];
-
-  if (password.length < PASSWORD_REQUIREMENTS.minLength) {
-    errors.push(`Password must be at least ${PASSWORD_REQUIREMENTS.minLength} characters`);
-  }
-
-  if (PASSWORD_REQUIREMENTS.requireUppercase && !/[A-Z]/.test(password)) {
-    errors.push('Password must include at least one uppercase letter');
-  }
-
-  if (PASSWORD_REQUIREMENTS.requireLowercase && !/[a-z]/.test(password)) {
-    errors.push('Password must include at least one lowercase letter');
-  }
-
-  if (PASSWORD_REQUIREMENTS.requireNumber && !/\d/.test(password)) {
-    errors.push('Password must include at least one number');
-  }
-
-  const hasSpecialChar = /[!@#$%^&*(),.?":{}|<>]/.test(password);
-  const strength =
-    password.length >= 8 && /[A-Z]/.test(password) && /[a-z]/.test(password) && /\d/.test(password)
-      ? hasSpecialChar
-        ? 'strong'
-        : 'medium'
-      : 'weak';
-
-  return {
-    valid: errors.length === 0,
-    strength,
-    errors,
-  };
-}
-```
-
-#### Reset Token Security
-
-```typescript
-// src/lib/auth/password-reset.ts
-import crypto from 'crypto';
-
-export function generateResetToken(): string {
-  return crypto.randomBytes(32).toString('hex');
-}
-
-export function getTokenExpiry(): Date {
-  const expiry = new Date();
-  expiry.setHours(expiry.getHours() + 1); // 1 hour from now
-  return expiry;
-}
-
-export async function createResetToken(userId: string): Promise<string> {
-  const token = generateResetToken();
-  const expiresAt = getTokenExpiry();
-
-  await db.passwordResetTokens.create({
-    data: {
-      user_id: userId,
-      token,
-      expires_at: expiresAt,
-    },
-  });
-
-  return token;
-}
-
-export async function validateResetToken(token: string): Promise<{
-  valid: boolean;
-  reason?: 'not_found' | 'expired' | 'already_used';
-  userId?: string;
-}> {
-  const resetToken = await db.passwordResetTokens.findUnique({
-    where: { token },
-  });
-
-  if (!resetToken) {
-    return { valid: false, reason: 'not_found' };
-  }
-
-  if (resetToken.used_at) {
-    return { valid: false, reason: 'already_used' };
-  }
-
-  if (new Date() > resetToken.expires_at) {
-    return { valid: false, reason: 'expired' };
-  }
-
-  return { valid: true, userId: resetToken.user_id };
-}
-```
-
-#### Email Templates
-
-```typescript
-// src/lib/email/templates/password-reset.tsx
-export function PasswordResetEmail({ resetLink, expiresInMinutes = 60 }: {
-  resetLink: string;
-  expiresInMinutes?: number;
-}) {
-  return (
-    <Html>
-      <Head />
-      <Body>
-        <Container>
-          <Heading>Reset Your Password</Heading>
-          <Text>
-            You requested to reset your password. Click the button below to set a new password.
-          </Text>
-          <Button href={resetLink}>Reset Password</Button>
-          <Text>
-            This link will expire in {expiresInMinutes} minutes.
-          </Text>
-          <Text>
-            If you didn't request this, you can safely ignore this email.
-          </Text>
-          <Hr />
-          <Text>
-            Or copy and paste this link into your browser:
-            <br />
-            {resetLink}
-          </Text>
-        </Container>
-      </Body>
-    </Html>
-  );
-}
-```
-
-#### Rate Limiting
-
-```typescript
-// Apply rate limiting to password reset endpoint
-// Max 3 reset requests per 15 minutes per IP
-// Max 5 reset requests per hour per email
-
-// src/app/api/auth/forgot-password/route.ts
-import { Ratelimit } from '@upstash/ratelimit';
-import { Redis } from '@upstash/redis';
-
-const redis = new Redis({
-  url: process.env.UPSTASH_REDIS_REST_URL!,
-  token: process.env.UPSTASH_REDIS_REST_TOKEN!,
-});
-
-const ipRatelimit = new Ratelimit({
-  redis,
-  limiter: Ratelimit.slidingWindow(3, '15 m'),
-  analytics: true,
-});
-
-const emailRatelimit = new Ratelimit({
-  redis,
-  limiter: Ratelimit.slidingWindow(5, '1 h'),
-  analytics: true,
-});
-
-export async function POST(req: Request) {
-  const { email } = await req.json();
-  const ip = req.headers.get('x-forwarded-for') || 'unknown';
-
-  // Check IP rate limit
-  const ipCheck = await ipRatelimit.limit(`reset_ip_${ip}`);
-  if (!ipCheck.success) {
-    return NextResponse.json(
-      { error: 'Too many requests. Please try again later.' },
-      { status: 429 }
-    );
-  }
-
-  // Check email rate limit
-  const emailCheck = await emailRatelimit.limit(`reset_email_${email}`);
-  if (!emailCheck.success) {
-    // Still return success to prevent email enumeration
-    return NextResponse.json({
-      success: true,
-      message: 'Reset email sent if account exists',
-    });
-  }
-
-  // ... rest of password reset logic
-}
-```
-
-#### Security Checklist
-
-- [ ] Passwords hashed with bcrypt (handled by Supabase Auth)
-- [ ] Reset tokens are cryptographically secure random bytes
-- [ ] Reset tokens expire in 1 hour
-- [ ] Reset tokens are single-use only
-- [ ] Rate limiting on reset requests (IP and email)
-- [ ] Email enumeration prevented (always show success)
-- [ ] HTTPS enforced in production
-- [ ] Password requirements enforced on client AND server
-- [ ] Tokens stored with indexes for fast lookup and cleanup
-- [ ] Old/expired tokens cleaned up via cron job (optional)
-
-#### Acceptance Criteria
-
-- [ ] Users can sign up with email/password
-- [ ] Users can sign up with Google OAuth
-- [ ] Users can log in with email/password
-- [ ] Users can log in with Google OAuth
-- [ ] Users can request password reset from login page
-- [ ] Reset email sent within 30 seconds
-- [ ] Reset link expires in 1 hour
-- [ ] Reset link is single-use only
-- [ ] Invalid/expired tokens show appropriate error
-- [ ] Password strength indicator works correctly
-- [ ] Password requirements enforced on submission
-- [ ] Rate limiting prevents abuse
-- [ ] No email enumeration vulnerability
-- [ ] All auth pages mobile-responsive
-- [ ] All auth pages accessible (WCAG AA)
-
 ---
 
-### 1.7 Tier-Based Feature Gating
+## Section 5: Tier-Based Feature Gating
 
-**Profile Context Provider:**
+### 5.1 Profile Context Provider
 
 ```typescript
 // src/contexts/ProfileContext.tsx
@@ -892,7 +799,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
 }
 ```
 
-**Feature Gates:**
+### 5.2 Upgrade Prompt Component
 
 ```typescript
 // src/components/UpgradePrompt.tsx
@@ -938,99 +845,59 @@ interface UpgradePromptProps {
 )}
 ```
 
-**Acceptance Criteria for Phase 1:**
+### 5.3 Server-Side Tier Enforcement
 
-**Authentication:**
-- [ ] Users can sign up with email/password
-- [ ] Users can sign up with Google OAuth
-- [ ] Users can log in with email/password
-- [ ] Users can log in with Google OAuth
-- [ ] Password reset flow works end-to-end
-- [ ] Reset tokens expire correctly
-- [ ] Rate limiting prevents abuse
+```typescript
+// src/lib/tier/limits.ts
+export const TIER_LIMITS = {
+  free: {
+    trackers_max: 1,
+    daily_slots: 0,
+    weekly_slots: 0,
+    credits_monthly: 0, // lifetime only
+    history_days: 14,
+  },
+  starter: {
+    trackers_max: 5,
+    daily_slots: 1,
+    weekly_slots: 4,
+    credits_monthly: 300,
+    history_days: 90,
+  },
+  pro: {
+    trackers_max: 25,
+    daily_slots: 5,
+    weekly_slots: 20,
+    credits_monthly: 1500,
+    history_days: 365,
+  },
+  business: {
+    trackers_max: 100,
+    daily_slots: 15,
+    weekly_slots: 85,
+    credits_monthly: 5000,
+    history_days: 730,
+  },
+};
 
-**Authorization & Gating:**
-- [ ] Anonymous users cannot access /trackers or /settings (redirected to /)
-- [ ] Anonymous users CAN access /explore (public)
-- [ ] After signup, users land on /trackers with 0 trackers
-- [ ] Free users can create 1 tracker maximum (blocked from 2nd with upgrade prompt)
-- [ ] Free users cannot assign trackers to daily/weekly slots (only "Manual Only")
+// Always validate on server before allowing actions
+export function canCreateTracker(profile: Profile, currentCount: number): boolean {
+  return currentCount < TIER_LIMITS[profile.subscription_tier].trackers_max;
+}
 
-**Credits & Generation:**
-- [ ] Clicking "Generate Now" checks credits >= 8 and shows cost
-- [ ] After manual generation, credits deduct correctly (40 → 32)
-- [ ] Credit balance displays in header
-- [ ] When credits = 0, "Generate Now" disabled with upgrade prompt
-
-**Automation:**
-- [ ] Paid users (after Stripe in Phase 2) can assign trackers to slots per tier limits
-- [ ] Daily/weekly cron jobs only generate for trackers in automation_slots (not all)
-- [ ] Email delivery only sends to paid tier users
-- [ ] All upgrade prompts show correct target tier and pricing
+export function canAssignSlot(profile: Profile, slotType: 'daily' | 'weekly', currentCount: number): boolean {
+  const limits = TIER_LIMITS[profile.subscription_tier];
+  return slotType === 'daily'
+    ? currentCount < limits.daily_slots
+    : currentCount < limits.weekly_slots;
+}
+```
 
 ---
 
-## Phase 2: Free Tier Value & Conversion
+## Section 6: Curated Trackers & Explore
 
-**Duration:** 2-3 weeks
-**Goal:** Give free users value to explore before asking them to pay
-
-### 2.1 Explore Section & Curated Trackers
-
-**Purpose:** Shared, read-only tracker "channels" that provide free value while teaching users how to craft their own trackers
-
-**Key Insight:** Curated trackers are generated ONCE per cadence (typically weekly) and shared across all users. This provides:
-- Free value boost with near-zero marginal cost
-- Tracker education (doubles as templates users can clone)
-- Maintains positioning: "The product is your custom automation, not categories"
-
-**Database Schema Updates:**
-
-```sql
--- Add curated tracker fields to trackers table
-ALTER TABLE trackers ADD COLUMN IF NOT EXISTS
-  is_curated BOOLEAN DEFAULT false,
-  generation_cadence VARCHAR(10) CHECK (generation_cadence IN ('daily', 'weekly')),
-  is_featured BOOLEAN DEFAULT false,
-  template_category VARCHAR(50),
-  template_outcome TEXT;
-
--- Create user_tracker_clones table
-CREATE TABLE user_tracker_clones (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  cloned_from_curated_tracker_id UUID NOT NULL REFERENCES trackers(id),
-  user_tracker_id UUID NOT NULL REFERENCES trackers(id) ON DELETE CASCADE,
-  created_at TIMESTAMP DEFAULT NOW()
-);
-
-CREATE INDEX idx_user_tracker_clones_user ON user_tracker_clones(user_id);
-CREATE INDEX idx_user_tracker_clones_curated ON user_tracker_clones(cloned_from_curated_tracker_id);
-```
-
-**Seed Curated Trackers:**
-
-```sql
--- Insert 10-20 system-owned curated trackers
-INSERT INTO trackers (owned_by_user_id, title, topics, locale, timeframe, is_curated, generation_cadence, template_category, template_outcome) VALUES
-  (NULL, 'AI & Machine Learning', ARRAY['artificial intelligence', 'machine learning', 'AI breakthroughs'], 'en-US', '7d', true, 'weekly', 'Technology', 'Track AI breakthroughs and research developments'),
-  (NULL, 'Climate Tech & Clean Energy', ARRAY['climate technology', 'clean energy', 'sustainability'], 'en-US', '7d', true, 'weekly', 'Climate', 'Monitor clean energy innovations and climate policy'),
-  (NULL, 'Competitor Pricing Changes', ARRAY['competitor pricing', 'pricing announcements', 'discount strategies'], 'en-US', '7d', true, 'weekly', 'Competitive Intel', 'Track competitor pricing updates and promotions'),
-  (NULL, 'SaaS Market Trends', ARRAY['SaaS market', 'B2B software', 'enterprise software'], 'en-US', '7d', true, 'weekly', 'Market Intelligence', 'Stay current on SaaS industry trends'),
-  (NULL, 'BC Housing Policy', ARRAY['BC housing policy', 'Vancouver real estate', 'zoning changes'], 'en-CA', '7d', true, 'weekly', 'Regulation Watch', 'Monitor housing policy updates in BC'),
-  (NULL, 'Tech Layoffs & Hiring', ARRAY['tech layoffs', 'hiring freezes', 'tech recruiting'], 'en-US', '7d', true, 'weekly', 'Job Market', 'Track tech industry employment trends'),
-  (NULL, 'Security Advisories', ARRAY['security vulnerabilities', 'CVE', 'security patches'], 'en-US', '7d', true, 'weekly', 'Product Updates', 'Stay informed on critical security issues'),
-  (NULL, 'Startup Funding Rounds', ARRAY['startup funding', 'venture capital', 'Series A'], 'en-US', '7d', true, 'weekly', 'Market Signals', 'Monitor startup investment activity'),
-  -- Add 10-12 more...
-  ;
-
--- Mark featured trackers
-UPDATE trackers SET is_featured = true
-WHERE title IN ('AI & Machine Learning', 'Climate Tech & Clean Energy', 'Competitor Pricing Changes', 'SaaS Market Trends')
-  AND is_curated = true;
-```
-
-**Explore Page:**
+### 6.1 Explore Page
 
 ```typescript
 // src/app/(app)/explore/page.tsx
@@ -1055,23 +922,9 @@ export default async function ExplorePage() {
     </div>
   );
 }
-
-// src/components/CuratedTrackerCard.tsx
-interface CuratedTrackerCardProps {
-  tracker: CuratedTracker;
-  latestDigest?: Digest;
-}
-
-// Card shows:
-// - Title + icon
-// - 1-line outcome/description
-// - Cadence badge ("Weekly")
-// - Last generated date
-// - [Preview Latest Brief] button
-// - [Use as My Tracker] button (primary CTA)
 ```
 
-**Curated Tracker Detail Page:**
+### 6.2 Curated Tracker Detail Page
 
 ```typescript
 // src/app/(app)/explore/[id]/page.tsx
@@ -1110,7 +963,7 @@ export default async function CuratedTrackerDetailPage({ params }: { params: { i
 }
 ```
 
-**Clone Flow:**
+### 6.3 Clone Tracker Flow
 
 ```typescript
 // src/components/CloneTrackerModal.tsx
@@ -1149,7 +1002,7 @@ async function handleClone() {
 }
 ```
 
-**API Endpoints:**
+### 6.4 Curated Tracker API Endpoints
 
 ```typescript
 // GET /api/explore/featured
@@ -1194,7 +1047,7 @@ async function handleClone() {
 // Returns: { answer, sources_used, credits_used, credits_remaining }
 ```
 
-**Weekly Cron for Curated Trackers:**
+### 6.5 Weekly Curated Cron Job
 
 ```typescript
 // src/inngest/functions/curated-cron.ts
@@ -1231,40 +1084,11 @@ export const curatedCron = inngest.createFunction(
 );
 ```
 
-### 2.2 Navigation Update
+---
 
-**Header Navigation:**
+## Section 7: Pricing & Stripe Integration
 
-```
-Before: Feed | Settings | Profile
-After:  Explore | My Trackers | Settings
-```
-
-```typescript
-// src/components/Navigation.tsx
-const NAV_ITEMS = [
-  { label: 'Explore', href: '/explore', icon: CompassIcon },
-  { label: 'My Trackers', href: '/trackers', icon: LayersIcon },
-  { label: 'Settings', href: '/settings', icon: SettingsIcon },
-];
-
-// Mobile: Bottom tab navigation
-// Desktop: Horizontal nav in header
-```
-
-**Route Rename:**
-
-```bash
-# Rename /feed to /trackers
-mv src/app/(app)/feed src/app/(app)/trackers
-
-# Update all internal links from /feed to /trackers
-# Update redirect in middleware if needed
-```
-
-### 2.3 Pricing Page
-
-**Purpose:** Clear tier comparison emphasizing automation as key differentiator
+### 7.1 Pricing Page
 
 ```typescript
 // src/app/(marketing)/pricing/page.tsx
@@ -1361,23 +1185,10 @@ export default async function PricingPage() {
 }
 ```
 
-**Pricing Copy (from tiering doc):**
+### 7.2 Stripe Setup
 
-- **Free:** "Try one tracker with lifetime credits" - "Generate real digests and ask questions. Upgrade for automation."
-- **Starter:** "Autopilot for your top priority" - "1 daily briefing + weekly tracking for the rest."
-- **Pro:** "Your daily research stack" - "5 daily briefings, 25 trackers, and deeper Ask."
-- **Business:** "Team intelligence at scale" - "More daily briefings, more trackers, and shared workflows."
+**Environment Variables:**
 
-### 2.4 Stripe Integration
-
-**Stripe Setup:**
-
-1. Create Stripe products:
-   - Starter: $7.99/month (recurring)
-   - Pro: $19.99/month (recurring)
-   - Business: $49.99/month (recurring)
-
-2. Store product IDs in environment variables:
 ```env
 STRIPE_SECRET_KEY=sk_live_...
 STRIPE_WEBHOOK_SECRET=whsec_...
@@ -1386,7 +1197,7 @@ STRIPE_PRO_PRICE_ID=price_...
 STRIPE_BUSINESS_PRICE_ID=price_...
 ```
 
-**API Endpoints:**
+### 7.3 Stripe Checkout Endpoint
 
 ```typescript
 // POST /api/stripe/create-checkout-session
@@ -1420,7 +1231,11 @@ export async function POST(req: Request) {
 
   return NextResponse.json({ url: session.url });
 }
+```
 
+### 7.4 Stripe Webhook Handler
+
+```typescript
 // POST /api/webhooks/stripe
 // Handles Stripe webhook events
 
@@ -1459,12 +1274,12 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
 
   // Update user's profile with new tier
   await db.profiles.update({
-    where: { id: user_id },
+    where: { user_id },
     data: {
       subscription_tier: tier,
       stripe_customer_id: session.customer as string,
       stripe_subscription_id: session.subscription as string,
-      ...getTierLimits(tier), // daily_slots, weekly_slots, credits, etc.
+      ...getTierLimits(tier),
       credits_reset_date: addMonths(new Date(), 1),
     },
   });
@@ -1505,9 +1320,11 @@ function getTierLimits(tier: string) {
 }
 ```
 
-### 2.5 Settings/Profile Page
+---
 
-**Purpose:** User dashboard for tier info, credit management, and preferences
+## Section 8: Settings & User Dashboard
+
+### 8.1 Settings Page
 
 ```typescript
 // src/app/(app)/settings/page.tsx
@@ -1573,7 +1390,7 @@ export default async function SettingsPage() {
 }
 ```
 
-**API Endpoints:**
+### 8.2 Profile API Endpoint
 
 ```typescript
 // GET /api/profile
@@ -1605,283 +1422,140 @@ export default async function SettingsPage() {
 // Returns updated profile
 ```
 
-**Acceptance Criteria for Phase 2:**
-
-- [ ] Navigation shows: Explore | My Trackers | Settings
-- [ ] /explore shows Featured Briefs with 10-20 curated trackers
-- [ ] Clicking curated tracker shows full digest (free to view, no credit cost)
-- [ ] "Ask About This Brief" deducts 1 credit correctly
-- [ ] "Use as My Tracker" opens clone modal with pre-filled prompt
-- [ ] Clone modal enforces tracker limits (blocks or offers replacement)
-- [ ] Clone modal enforces schedule limits (Free can only do Manual)
-- [ ] Cloned tracker appears in "My Trackers" and counts toward limit
-- [ ] Weekly cron generates curated digests (shared, not per-user)
-- [ ] Template categories and search work correctly
-- [ ] Pricing page shows 4 tiers with correct features and pricing
-- [ ] Clicking "Upgrade" initiates Stripe checkout
-- [ ] Successful payment updates tier and provisions slots/credits
-- [ ] Settings page displays tier, slots, credits, and preferences
-- [ ] Users can update email delivery preferences
-- [ ] Users can view credit usage history
-
 ---
 
-## Phase 3: Polish & Additional Features
+## Testing Strategy
 
-**Duration:** 1-2 weeks
-**Goal:** Complete the MVP experience with sharing and real chat
+### Authentication Testing
+- [ ] Email/password signup creates user with free tier
+- [ ] Google OAuth signup creates user with free tier
+- [ ] Login with email/password works
+- [ ] Login with Google OAuth works
+- [ ] Password reset request sends email
+- [ ] Password reset link validates correctly
+- [ ] Password reset link expires after 1 hour
+- [ ] Password reset link is single-use only
+- [ ] Rate limiting prevents password reset abuse
+- [ ] Invalid credentials show appropriate errors
+- [ ] All auth pages are mobile-responsive
+- [ ] All auth pages meet WCAG AA accessibility
 
-### 3.1 Share Feature
+### Tier System Testing
+- [ ] Free users can create 1 tracker maximum
+- [ ] Free users cannot assign trackers to daily/weekly slots
+- [ ] Paid users can create trackers up to tier limit
+- [ ] Paid users can assign trackers to slots per tier limits
+- [ ] Slot assignment enforces tier limits server-side
+- [ ] Manual generation checks credits >= 8
+- [ ] Manual generation deducts credits correctly
+- [ ] Credit balance displays correctly in header
+- [ ] Credit reset cron runs correctly for paid tiers
+- [ ] Free tier credits never reset (lifetime)
+- [ ] Upgrade prompts show correct tier and pricing
 
-**Implementation:**
+### Automation Testing
+- [ ] Daily cron only generates for trackers in automation_slots
+- [ ] Weekly cron only generates for trackers in automation_slots
+- [ ] Email delivery only sends to paid tier users
+- [ ] Curated trackers generate weekly
+- [ ] System-generated digests don't consume user credits
 
-```typescript
-// src/components/ShareButton.tsx
-// Triggers share modal
+### Curated Trackers Testing
+- [ ] Explore page shows featured curated trackers
+- [ ] Curated tracker detail page shows full digest
+- [ ] Ask on curated tracker deducts 1 credit
+- [ ] Clone enforces tracker limits (blocks or offers replacement)
+- [ ] Clone enforces schedule limits (Free can only do Manual)
+- [ ] Cloned tracker appears in "My Trackers"
+- [ ] Template categories filter correctly
 
-// src/components/ShareModal.tsx
-// Tabs: Short, Bullets, Markdown
-// Copy to clipboard for each format
-// "Create Shareable Link" button
-
-// POST /api/shares
-// Body: { digest_id, format: 'short' | 'bullets' | 'markdown' }
-// Creates share record with token
-// Returns: { token, url: `/share/${token}`, expires_at }
-
-// src/app/share/[token]/page.tsx
-// Public page (no auth required)
-// Fetches share record and digest
-// Displays digest in read-only view
-// CTA: "Create your own tracker"
-```
-
-### 3.2 Real Chat/Q&A
-
-**Implementation:**
-
-```typescript
-// POST /api/chat/ask
-// Body: { digest_id, story_id, question, conversation_history? }
-// 1. Check flex_credits_remaining >= 1
-// 2. Reserve 1 credit
-// 3. Call OpenAI with system prompt + story sources
-// 4. Deduct actual credit cost
-// 5. Log transaction
-// 6. Return { answer, sources_used, credits_used }
-
-// Optional: POST /api/chat/ask-live-web
-// Same as above but uses web_search tool (~10 credits)
-```
-
-**Acceptance Criteria for Phase 3:**
-
-- [ ] Share button opens modal with 3 format tabs
-- [ ] Each format can be copied to clipboard
-- [ ] "Create Link" generates shareable URL
-- [ ] Public /share/[token] page displays digest without auth
-- [ ] Ask feature uses real OpenAI API
-- [ ] Asking a question deducts 1 credit
-- [ ] Answers are grounded to story sources
-- [ ] Conversation history persists within session
-
----
-
-## Implementation Notes
-
-### Architecture Principles
-
-1. **Server-Side Validation** - Never trust client. Always validate tier limits on server.
-2. **Pessimistic Locking** - Check limits before allowing actions (fail-fast).
-3. **Optimistic Reservations** - Reserve credits before expensive operations, settle after.
-4. **Audit Trail** - Log all credit transactions for transparency and debugging.
-5. **Fail-Safe Defaults** - Default to most restrictive tier (Free) on errors.
-
-### Testing Strategy
-
-**Phase 1 Testing:**
-- [ ] Create test users for each tier (Free, Starter, Pro, Business)
-- [ ] Verify tier limits enforced in UI and API
-- [ ] Test credit deduction accuracy
-- [ ] Test slot assignment and cron job filtering
-- [ ] Test auth gate redirects
-- [ ] Test upgrade prompts show correct messaging
-
-**Phase 2 Testing:**
-- [ ] Verify curated tracker generation (weekly cron)
-- [ ] Test clone flow with various limit scenarios
-- [ ] Test Ask on curated briefs (credit deduction)
-- [ ] Test Stripe checkout flow (use test mode)
-- [ ] Verify tier provisioning after payment
-- [ ] Test settings page displays correct data
-
-**Phase 3 Testing:**
-- [ ] Test share link generation and expiry
-- [ ] Test public share page without auth
-- [ ] Test real chat with credit deduction
-- [ ] Load test curated tracker viewing (should scale well)
-
-### Performance Considerations
-
-1. **Curated Trackers** - Cache aggressively (weekly generation, read-heavy)
-2. **Credit Balance** - Cache per request, invalidate on transaction
-3. **Profile Context** - Fetch once per page load, cache in React context
-4. **Slot Queries** - Index on (user_id, is_active, slot_type)
-5. **Cron Jobs** - Use step functions for large fan-outs (Inngest handles this)
-
-### Security Considerations
-
-1. **Tier Bypass** - Always validate tier on server, never trust client state
-2. **Credit Manipulation** - Use database transactions for credit operations
-3. **Slot Overflow** - Check slot limits in transaction with row locking
-4. **Public Shares** - Rate limit public share endpoints (10 req/min per IP)
-5. **Stripe Webhooks** - Verify signature, use idempotency keys
-
----
-
-## Success Metrics
-
-### Phase 1 (Foundation)
-- [ ] 0 anonymous users accessing /trackers (auth gate working)
-- [ ] Free users hit tracker limit (conversion opportunity)
-- [ ] Manual generation credit deductions accurate (100%)
-- [ ] Cron jobs only generate for slotted trackers (not all)
-
-### Phase 2 (Conversion)
-- [ ] Free users view curated trackers (engagement)
-- [ ] Clone rate from curated → My Trackers (conversion funnel)
-- [ ] Free users hit limits after cloning (upgrade prompt shown)
-- [ ] Paid upgrades completed via Stripe (revenue)
-- [ ] Tier provisioning success rate (100%)
-
-### Phase 3 (Polish)
-- [ ] Share links created and clicked (virality)
-- [ ] Ask questions answered by real AI (feature adoption)
-- [ ] Credit usage per tier matches expectations (cost control)
+### Stripe Testing
+- [ ] Checkout session creates correctly
+- [ ] Successful payment updates tier
+- [ ] Successful payment provisions slots/credits
+- [ ] Webhook signature validation works
+- [ ] Subscription updates handled correctly
+- [ ] Subscription cancellation handled correctly
 
 ---
 
 ## File Reference
 
-### Critical New Files
-
-**Phase 1:**
-
-**Database Migrations:**
-- `migrations/001_add_tier_fields.sql`
-- `migrations/002_create_credit_transactions.sql`
-- `migrations/003_create_automation_slots.sql`
-- `migrations/004_create_password_reset_tokens.sql`
-
-**Auth Pages:**
-- `src/app/login/page.tsx` (updated with email/password)
-- `src/app/signup/page.tsx` (new)
-- `src/app/forgot-password/page.tsx` (new)
-- `src/app/reset-password/page.tsx` (new)
-
-**Auth API Endpoints:**
+### Authentication Files
+- `supabase/migrations/001_password_reset_tokens.sql`
+- `src/app/login/page.tsx`
+- `src/app/signup/page.tsx`
+- `src/app/forgot-password/page.tsx`
+- `src/app/reset-password/page.tsx`
 - `src/app/api/auth/signup/route.ts`
 - `src/app/api/auth/login/route.ts`
 - `src/app/api/auth/forgot-password/route.ts`
 - `src/app/api/auth/reset-password/route.ts`
 - `src/app/api/auth/verify-reset-token/route.ts`
-
-**Auth Utilities:**
 - `src/lib/auth/password-validation.ts`
 - `src/lib/auth/password-reset.ts`
 - `src/lib/email/templates/password-reset.tsx`
+- `src/components/PasswordInput.tsx`
+- `src/components/PasswordStrengthIndicator.tsx`
+- `src/middleware.ts` (updated with auth paths)
 
-**App Structure:**
-- `src/middleware.ts` (updated with new public paths)
-- `src/app/(marketing)/landing/page.tsx`
-- `src/app/(app)/trackers/page.tsx` (rename from feed)
+### Database Schema Files
+- `supabase/migrations/002_profiles_table.sql`
+- `supabase/migrations/003_credit_transactions.sql`
+- `supabase/migrations/004_automation_slots.sql`
+- `supabase/migrations/005_curated_trackers.sql`
+- `supabase/migrations/006_user_tracker_subscriptions.sql`
+- `supabase/migrations/007_seed_curated_trackers.sql`
 
-**API Endpoints:**
+### API Endpoints
 - `src/app/api/credits/balance/route.ts`
+- `src/app/api/credits/transactions/route.ts`
 - `src/app/api/digest/generate-manual/route.ts`
+- `src/app/api/trackers/route.ts`
+- `src/app/api/trackers/[id]/route.ts`
 - `src/app/api/trackers/[id]/schedule/route.ts`
-
-**Components:**
-- `src/components/CreditBalance.tsx`
-- `src/components/UpgradePrompt.tsx`
-- `src/components/PasswordStrengthIndicator.tsx` (new)
-
-**Contexts:**
-- `src/contexts/ProfileContext.tsx`
-
-**Background Jobs:**
-- `src/inngest/functions/credit-reset.ts`
-- `src/inngest/functions/cleanup-expired-tokens.ts` (optional)
-
-**Phase 2:**
-- `migrations/004_add_curated_tracker_fields.sql`
-- `migrations/005_create_user_tracker_clones.sql`
-- `migrations/006_seed_curated_trackers.sql`
-- `src/app/(app)/explore/page.tsx`
-- `src/app/(app)/explore/[id]/page.tsx`
-- `src/app/(marketing)/pricing/page.tsx`
-- `src/app/(app)/settings/page.tsx`
 - `src/app/api/explore/featured/route.ts`
+- `src/app/api/explore/templates/route.ts`
 - `src/app/api/explore/[id]/route.ts`
 - `src/app/api/explore/[id]/clone/route.ts`
 - `src/app/api/explore/[id]/ask/route.ts`
 - `src/app/api/stripe/create-checkout-session/route.ts`
 - `src/app/api/webhooks/stripe/route.ts`
 - `src/app/api/profile/route.ts`
+
+### Pages
+- `src/app/(marketing)/landing/page.tsx`
+- `src/app/(marketing)/pricing/page.tsx`
+- `src/app/(app)/trackers/page.tsx` (renamed from feed)
+- `src/app/(app)/explore/page.tsx`
+- `src/app/(app)/explore/[id]/page.tsx`
+- `src/app/(app)/settings/page.tsx`
+
+### Components
+- `src/components/CreditBalance.tsx`
+- `src/components/TrackerCard.tsx`
+- `src/components/SlotAssignment.tsx`
+- `src/components/UpgradePrompt.tsx`
 - `src/components/CuratedTrackerCard.tsx`
 - `src/components/CloneTrackerModal.tsx`
 - `src/components/PricingTable.tsx`
+- `src/contexts/ProfileContext.tsx`
+
+### Background Jobs
+- `src/inngest/functions/credit-reset.ts`
+- `src/inngest/functions/daily-cron.ts` (updated)
+- `src/inngest/functions/weekly-cron.ts` (updated)
 - `src/inngest/functions/curated-cron.ts`
 
-**Phase 3:**
-- `src/app/share/[token]/page.tsx`
-- `src/app/api/shares/route.ts`
-- `src/app/api/chat/ask/route.ts`
-- `src/components/ShareModal.tsx`
-- `migrations/007_create_chat_sessions.sql`
-
-### Files to Modify
-
-**Phase 1:**
-- `src/app/(app)/feed/*` → Rename to `src/app/(app)/trackers/*`
-- `src/inngest/functions/daily-cron.ts` - Update to query automation_slots
-- `src/inngest/functions/send-daily-user-emails.ts` - Check paid tiers only
-- `database/schema.sql` - Add new tables and fields
-- `src/lib/repositories/profile.ts` - Add tier query methods
-
-**Phase 2:**
-- `src/components/Navigation.tsx` - Add Explore tab
-- `src/app/layout.tsx` - Wrap with ProfileProvider
-- Update all `/feed` links to `/trackers`
+### Utilities
+- `src/lib/tier/limits.ts`
+- `src/lib/db/repositories/profile-repository.ts`
+- `src/lib/db/repositories/automation-slot-repository.ts`
+- `src/lib/db/repositories/credit-transaction-repository.ts`
 
 ---
 
-## Rollout Plan
-
-### Pre-Launch
-1. Deploy Phase 1 to staging
-2. Test with internal users (each tier)
-3. Fix critical bugs
-4. Deploy Phase 2 to staging
-5. Test Stripe in test mode
-6. Seed curated trackers
-
-### Launch
-1. Deploy Phase 1 + 2 to production
-2. Migrate existing users to Free tier (40 credits)
-3. Enable Stripe live mode
-4. Monitor error rates and performance
-5. Deploy Phase 3 one week later
-
-### Post-Launch
-1. Monitor conversion rates (Free → Paid)
-2. Track credit usage per tier
-3. Optimize curated tracker topics based on engagement
-4. Adjust tier limits if needed (see tiering doc section 8)
-
----
-
-## Appendix: Tier Limits Quick Reference
+## Tier Limits Quick Reference
 
 | Limit | Free | Starter | Pro | Business |
 |-------|------|---------|-----|----------|
@@ -1895,6 +1569,43 @@ export default async function SettingsPage() {
 
 ---
 
+## Success Criteria
+
+### Authentication
+- [ ] Users can sign up with email/password
+- [ ] Users can sign up with Google OAuth
+- [ ] Users can log in with email/password
+- [ ] Users can log in with Google OAuth
+- [ ] Password reset flow works end-to-end
+- [ ] Reset tokens expire correctly (1 hour)
+- [ ] Rate limiting prevents abuse
+- [ ] All auth pages are accessible (WCAG AA)
+
+### Tier Enforcement
+- [ ] Free users blocked from creating 2nd tracker
+- [ ] Free users cannot assign daily/weekly slots
+- [ ] Manual generation checks and deducts credits
+- [ ] Credit balance displays in header
+- [ ] When credits = 0, "Generate Now" disabled with upgrade prompt
+- [ ] Paid users can assign trackers to slots per tier limits
+- [ ] All upgrade prompts show correct target tier
+
+### Automation
+- [ ] Daily/weekly crons only generate for slotted trackers
+- [ ] Email delivery only sends to paid tier users
+- [ ] Curated trackers generate weekly
+- [ ] System-generated digests don't consume user credits
+
+### Conversion
+- [ ] Free users can view curated trackers
+- [ ] Clone enforces limits (replacement or upgrade)
+- [ ] Free users hit limits after cloning (upgrade prompt shown)
+- [ ] Paid upgrades complete via Stripe
+- [ ] Tier provisioning success rate 100%
+
+---
+
 ## Document History
 
-- **v1.0** (2026-02-10): Initial implementation plan based on UX design review
+- **v1.0** (2026-02-10): Initial implementation plan with phased rollout
+- **v2.0** (2026-02-10): Clean slate version with complete auth system, no backwards compatibility
