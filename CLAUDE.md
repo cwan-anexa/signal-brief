@@ -201,6 +201,23 @@ For deep technical context about the full production implementation:
   - Acceptance criteria and verification steps
   - **Use for**: Implementation planning, task execution
 
+### UX Design Documents
+
+For tier system, business model, and implementation planning:
+- **Implementation Plan**: `docs/design/ux/implementation-plan-tier-system.md`
+  - Complete 3-phase implementation roadmap for tier system
+  - Database migrations, API endpoints, UI components
+  - Flex Credits system, automation slots, curated trackers
+  - **Use for**: Implementing freemium model, tier enforcement, conversion funnels
+- **Tiering & Positioning**: `docs/design/ux/ai-intelligence-brief-tiering-positioning-v2.md`
+  - Tier structure (Free, Starter, Pro, Business)
+  - Flex Credits system mechanics
+  - Positioning strategy and marketing copy
+  - **Use for**: Understanding business model, pricing, tier limits
+- **UX Wireframes**: `docs/design/ux/ai-intelligence-brief-ux-wireframes-mvp.md`
+  - User flows, interaction patterns, responsive breakpoints
+  - **Use for**: UI implementation, accessibility requirements
+
 ### General Patterns
 
 For baseline context:
