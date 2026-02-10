@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { type DigestRequest, type DigestResponse } from "@/contracts/digest";
@@ -64,9 +64,17 @@ function ErrorState({ message, onRetry }: { message: string; onRetry: () => void
 export function FeedContent() {
   const [feedState, setFeedState] = useState<FeedState>({ status: 'idle' });
   const [retryTrigger, setRetryTrigger] = useState(0);
+  const isRequestInFlightRef = useRef(false);
 
   useEffect(() => {
     async function fetchDigest() {
+      // Prevent duplicate requests (React 19 dev mode double-execution)
+      if (isRequestInFlightRef.current) {
+        return;
+      }
+
+      isRequestInFlightRef.current = true;
+
       try {
         setFeedState({ status: 'loading' });
 
@@ -120,6 +128,9 @@ export function FeedContent() {
           status: 'error',
           message: error instanceof Error ? error.message : 'Failed to load digest'
         });
+      } finally {
+        // Reset flag when request completes (success or error)
+        isRequestInFlightRef.current = false;
       }
     }
 
