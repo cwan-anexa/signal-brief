@@ -50,7 +50,7 @@ describe("Generate Digest Inngest Function", () => {
         tracker_id: "tracker-456",
         run_date: "2026-01-30",
         status: "completed",
-        content: { stories: [] },
+        content: { developments: [] },
         sources: [],
         token_usage: 1000,
         created_at: "2026-01-30T10:00:00Z",
@@ -123,13 +123,15 @@ describe("Generate Digest Inngest Function", () => {
 
       const mockAiResponse = {
         id: "digest-ai-123",
-        stories: [
+        developments: [
           {
-            id: "story-1",
-            title: "Test Story",
-            summary: ["Summary point 1"],
-            whyItMatters: ["Why it matters 1"],
+            id: "dev-1",
+            title: "Test Development",
+            bullets: ["Bullet 1", "Bullet 2"],
+            fullSummary: ["Summary point 1", "Summary point 2", "Summary point 3"],
+            whyItMatters: ["Why it matters 1", "Why it matters 2", "Why it matters 3"],
             sources: [{ url: "https://example.com", title: "Source 1", publisher: "Example" }],
+            sourceCount: 1,
             publishedAt: "2026-01-30T08:00:00Z",
             imageUrl: undefined,
             topics: undefined,
@@ -146,11 +148,11 @@ describe("Generate Digest Inngest Function", () => {
         ...pendingDigest,
         status: "completed",
         content: {
-          stories: mockAiResponse.stories,
+          developments: mockAiResponse.developments,
           summary: mockAiResponse.summary,
           generatedAt: mockAiResponse.generatedAt,
         },
-        sources: mockAiResponse.stories.flatMap((s) => s.sources),
+        sources: mockAiResponse.developments.flatMap((d) => d.sources),
       };
 
       (digestRepo.findByTrackerAndDate as jest.Mock<any>).mockResolvedValue(pendingDigest);
@@ -327,13 +329,15 @@ describe("Generate Digest Inngest Function", () => {
 
       const mockAiResponse = {
         id: "digest-ai-456",
-        stories: [
+        developments: [
           {
-            id: "story-1",
+            id: "dev-1",
             title: "AI Breakthrough",
-            summary: ["Major AI advancement"],
-            whyItMatters: ["Could change industry"],
+            bullets: ["Major AI advancement", "Industry impact"],
+            fullSummary: ["Major AI advancement", "Could change industry", "Full details here"],
+            whyItMatters: ["Could change industry", "Sets new standard", "Impacts multiple sectors"],
             sources: [{ url: "https://ai.example.com", title: "AI News", publisher: "TechCo" }],
+            sourceCount: 1,
             publishedAt: "2026-01-30T08:00:00Z",
             imageUrl: "https://example.com/image.jpg",
             topics: ["AI"],
@@ -352,11 +356,11 @@ describe("Generate Digest Inngest Function", () => {
         run_date: "2026-01-30",
         status: "completed",
         content: {
-          stories: mockAiResponse.stories,
+          developments: mockAiResponse.developments,
           summary: mockAiResponse.summary,
           generatedAt: mockAiResponse.generatedAt,
         },
-        sources: mockAiResponse.stories.flatMap((s) => s.sources),
+        sources: mockAiResponse.developments.flatMap((d) => d.sources),
         token_usage: 0,
         created_at: "2026-01-30T10:30:00Z",
         updated_at: "2026-01-30T10:30:00Z",
