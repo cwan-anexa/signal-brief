@@ -3,6 +3,84 @@ import { withSentryConfig } from "@sentry/nextjs";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  async headers() {
+    const isProduction = process.env.NODE_ENV === "production";
+
+    // Security headers apply to all routes
+    const securityHeaders = [
+      // Prevent clickjacking - don't allow this site to be embedded in iframes
+      {
+        key: "X-Frame-Options",
+        value: "DENY",
+      },
+      // Alternative to X-Frame-Options (CSP-based)
+      {
+        key: "Content-Security-Policy",
+        value: [
+          // Default: only load resources from same origin
+          "default-src 'self'",
+          // Scripts: allow self + unsafe-inline (Next.js requires this for hydration)
+          // TODO: Move to nonce-based CSP for better security
+          "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+          // Styles: allow self + unsafe-inline (Tailwind CSS + Next.js)
+          "style-src 'self' 'unsafe-inline'",
+          // Images: allow HTTPS images + data URIs (for inline images)
+          "img-src 'self' https: data:",
+          // Fonts: allow self
+          "font-src 'self'",
+          // Connect (API calls): allow self + PostHog + Sentry
+          "connect-src 'self' https://us.i.posthog.com https://*.ingest.sentry.io https://*.sentry.io",
+          // Frame sources: block all iframes
+          "frame-src 'none'",
+          // Frame ancestors: don't allow this site to be embedded
+          "frame-ancestors 'none'",
+          // Base URI: restrict base tag to same origin
+          "base-uri 'self'",
+          // Form actions: only allow form submissions to same origin
+          "form-action 'self'",
+          // Upgrade insecure requests in production
+          ...(isProduction ? ["upgrade-insecure-requests"] : []),
+        ].join("; "),
+      },
+      // Prevent MIME type sniffing
+      {
+        key: "X-Content-Type-Options",
+        value: "nosniff",
+      },
+      // Control referrer information sent with requests
+      {
+        key: "Referrer-Policy",
+        value: "strict-origin-when-cross-origin",
+      },
+      // Disable unnecessary browser features
+      {
+        key: "Permissions-Policy",
+        value: [
+          "camera=()",
+          "microphone=()",
+          "geolocation=()",
+          "interest-cohort=()", // Disable FLoC
+        ].join(", "),
+      },
+    ];
+
+    // Only add HSTS in production (requires HTTPS)
+    if (isProduction) {
+      securityHeaders.push({
+        key: "Strict-Transport-Security",
+        // max-age: 1 year, include subdomains, preload-ready
+        value: "max-age=31536000; includeSubDomains; preload",
+      });
+    }
+
+    return [
+      {
+        // Apply security headers to all routes
+        source: "/:path*",
+        headers: securityHeaders,
+      },
+    ];
+  },
 };
 
 // Injected content via Sentry wizard below
