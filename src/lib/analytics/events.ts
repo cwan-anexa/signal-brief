@@ -71,7 +71,7 @@ export interface ShareCreatedProperties {
 export function trackBriefGenerated(
   properties: BriefGeneratedProperties
 ): void {
-  trackEvent(AnalyticsEvent.BRIEF_GENERATED, properties);
+  trackEvent(AnalyticsEvent.BRIEF_GENERATED, properties as unknown as Record<string, unknown>);
 }
 
 /**
@@ -90,5 +90,5 @@ export function trackBriefGenerated(
  * ```
  */
 export function trackShareCreated(properties: ShareCreatedProperties): void {
-  trackEvent(AnalyticsEvent.SHARE_CREATED, properties);
+  trackEvent(AnalyticsEvent.SHARE_CREATED, properties as unknown as Record<string, unknown>);
 }
