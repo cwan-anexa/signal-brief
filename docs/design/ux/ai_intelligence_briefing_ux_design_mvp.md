@@ -77,22 +77,26 @@ Get a new user to an "aha" moment in **under 2 minutes**:
 ```
 /                           Landing / Home (Public)
 ├── /pricing                Pricing & Plans (Public)
-├── /login                  Login / SSO
+│
+├── /login                  Login (Email/Password or Google SSO)
+├── /signup                 Sign Up (Create Account)
+├── /forgot-password        Forgot Password (Request Reset)
+├── /reset-password         Reset Password (Set New Password)
 ├── /auth/callback          OAuth Callback
 │
-├── /explore                Explore (Featured Briefs + Templates)
-│   └── /explore/[id]       Curated Tracker Detail + Clone
+├── /explore                Explore (Featured Briefs + Templates) [Public]
+│   └── /explore/[id]       Curated Tracker Detail + Clone [Public view, Login for actions]
 │
-├── /trackers               My Trackers (User's saved trackers)
-│   ├── /trackers/new       Create Tracker
+├── /trackers               My Trackers (User's saved trackers) [Auth Required]
+│   ├── /trackers/new       Create Tracker [Auth Required]
 │   │   ├── ?mode=guided    Guided SMB Setup
 │   │   └── ?mode=power     Power Pro Setup
-│   └── /trackers/[id]      Tracker Settings & Schedule
+│   └── /trackers/[id]      Tracker Settings & Schedule [Auth Required]
 │
-├── /digest/[id]            Digest Detail (Brief)
-├── /story/[id]             Story Detail + Ask
+├── /digest/[id]            Digest Detail (Brief) [Auth Required]
+├── /story/[id]             Story Detail + Ask [Auth Required]
 │
-├── /settings               User Settings
+├── /settings               User Settings [Auth Required]
 │   ├── ?tab=account        Account & Subscription
 │   ├── ?tab=credits        Flex Credits & Usage
 │   ├── ?tab=email          Email Delivery
@@ -140,7 +144,7 @@ Get a new user to an "aha" moment in **under 2 minutes**:
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│  Logo                                    [Try it now] [Sign in] │
+│  Logo                              [Browse Examples] [Sign in]  │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                 │
 │           Your daily business intelligence brief                │
@@ -149,7 +153,7 @@ Get a new user to an "aha" moment in **under 2 minutes**:
 │     Tell us what to monitor. We'll summarize what changed,      │
 │           why it matters, and where it came from.               │
 │                                                                 │
-│              [Try it now]  [Sign in to save]                    │
+│              [Start Free]  [Browse Examples]                    │
 │                                                                 │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                 │
@@ -158,17 +162,20 @@ Get a new user to an "aha" moment in **under 2 minutes**:
 │   ┌─────────────────────┐   ┌─────────────────────┐             │
 │   │   I run a business  │   │     I'm a pro       │             │
 │   │   (simple setup)    │   │   (advanced setup)  │             │
+│   │   [Start Free]      │   │   [Start Free]      │             │
 │   └─────────────────────┘   └─────────────────────┘             │
 │                                                                 │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                 │
-│   Or start with a template:                                     │
+│   Or browse live examples:                                      │
 │                                                                 │
 │   ┌───────────────┐ ┌───────────────┐ ┌───────────────┐         │
-│   │ Competitor    │ │ Market        │ │ Account       │         │
-│   │ Moves         │ │ Opportunities │ │ Signals       │         │
-│   │               │ │ & Risks       │ │               │         │
+│   │ AI & ML       │ │ Climate Tech  │ │ Competitor    │         │
+│   │ Breakthroughs │ │ Innovations   │ │ Intelligence  │         │
+│   │ [View →]      │ │ [View →]      │ │ [View →]      │         │
 │   └───────────────┘ └───────────────┘ └───────────────┘         │
+│                                                                 │
+│   See what automated briefs look like before creating yours     │
 │                                                                 │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                 │
@@ -202,11 +209,9 @@ Get a new user to an "aha" moment in **under 2 minutes**:
 
 ---
 
-### 4.2 Anonymous Try Flow
+### 4.2 Anonymous Browse & Login Flow
 
-**URL:** `/try`
-
-**Objective:** Deliver immediate value while controlling cost/abuse.
+**Objective:** Show value through curated examples, then require sign-up for custom creation or interactions.
 
 #### State Diagram
 
@@ -215,70 +220,176 @@ Get a new user to an "aha" moment in **under 2 minutes**:
                     │   Landing   │
                     │   Page      │
                     └──────┬──────┘
-                           │ Click "Try it now" or template
+                           │
+                ┌──────────┴──────────┐
+                │                     │
+                ▼                     ▼
+         ┌─────────────┐       ┌─────────────┐
+         │   Browse    │       │   Create    │
+         │   Explore   │       │   Tracker   │
+         └──────┬──────┘       └──────┬──────┘
+                │                     │
+                │ View curated        │ Configure
+                │ digest              │ tracker
+                ▼                     │
+         ┌─────────────┐              │
+         │   Curated   │              │
+         │   Digest    │              │
+         │   Detail    │              │
+         └──────┬──────┘              │
+                │                     │
+    Try to Ask  │ Try to Clone        │ Try to Generate
+                │                     │
+                └──────────┬──────────┘
                            ▼
                     ┌─────────────┐
-                    │   Template  │
-                    │   Selected  │
+                    │   Login     │
+                    │   Required  │
+                    │   Modal     │
                     └──────┬──────┘
-                           │ Enter prompt
+                           │ Sign in/up
                            ▼
                     ┌─────────────┐
-                    │   Prompt    │
-                    │   Entered   │
-                    └──────┬──────┘
-                           │ Click "Generate"
-                           ▼
-                    ┌─────────────┐
-           ┌────────│   CAPTCHA   │────────┐
-           │        │   Check     │        │
-           │        └─────────────┘        │
-           │ Pass                          │ Fail
-           ▼                               ▼
-    ┌─────────────┐                 ┌─────────────┐
-    │  Generating │                 │   CAPTCHA   │
-    │  (loading)  │                 │   Error     │
-    └──────┬──────┘                 └─────────────┘
-           │                               │
-           │ Success                       │ Retry
-           ▼                               │
-    ┌─────────────┐                        │
-    │   Digest    │◄───────────────────────┘
-    │   View      │
-    └──────┬──────┘
-           │ Click "Save tracker"
-           ▼
-    ┌─────────────┐
-    │   Login     │
-    │   Page      │
-    └─────────────┘
+                    │   Perform   │
+                    │   Action    │
+                    └─────────────┘
 ```
 
-#### Loading States
+#### Anonymous User Capabilities
+
+| Action | Allowed? | Notes |
+|--------|----------|-------|
+| Browse Explore | ✅ Yes | View all curated trackers |
+| View curated digests | ✅ Yes | Read full digest content |
+| Configure tracker | ✅ Yes | Go through guided/power setup |
+| Generate custom digest | 🔒 Login Required | Shows login modal |
+| Ask questions | 🔒 Login Required | Shows login modal |
+| Clone curated tracker | 🔒 Login Required | Shows login modal |
+| Share links | 🔒 Login Required | Shows login modal |
+
+#### Login Required Modal
 
 ```
 ┌─────────────────────────────────────────┐
+│  Sign in to continue                [×] │
+├─────────────────────────────────────────┤
 │                                         │
-│         ⏳ Generating your brief...     │
+│  Create your own tracker and get        │
+│  automated daily briefs.                │
 │                                         │
-│    Finding the most relevant sources... │
+│  ┌───────────────────────────────────┐  │
+│  │   Continue with Google            │  │
+│  └───────────────────────────────────┘  │
 │                                         │
-│    [Progress indicator - indeterminate] │
+│  ──────────── or ────────────────────   │
+│                                         │
+│  [Sign in with email] [Create account]  │
+│                                         │
+│  ────────────────────────────────────   │
+│                                         │
+│  Free account includes:                 │
+│  • 1 custom tracker                     │
+│  • 40 lifetime Flex Credits             │
+│  • Browse all curated briefs            │
 │                                         │
 └─────────────────────────────────────────┘
 ```
 
-#### Error States
+#### Contextual Login Prompts
 
-| Error | Display |
-|-------|---------|
-| CAPTCHA failed | "Please complete the CAPTCHA to continue" + retry |
-| Rate limit | "You've reached today's free try limit. Sign in to save trackers and get more runs." |
-| Generation failed | "Something went wrong. Try again." + retry button |
+**When trying to Generate custom digest:**
+> "Sign in to generate your custom brief. Your tracker configuration will be saved."
+
+**When trying to Ask on curated digest:**
+> "Sign in to ask questions about this brief. Free account includes 40 credits."
+
+**When trying to Clone curated tracker:**
+> "Sign in to save this as your custom tracker. You can edit and schedule it."
+
+**When trying to Share:**
+> "Sign in to create shareable links for your team."
 
 ---
 
-### 4.3 Login Page
+### 4.3 Authentication Flow Overview
+
+**Objective:** Provide multiple authentication paths with password recovery.
+
+#### Complete Authentication Flow Diagram
+
+```
+                    ┌─────────────┐
+                    │   Landing   │
+                    │   Page      │
+                    └──────┬──────┘
+                           │
+                ┌──────────┴──────────┐
+                │                     │
+                ▼                     ▼
+         ┌─────────────┐       ┌─────────────┐
+         │   Login     │       │   Sign Up   │
+         │   Page      │       │   Page      │
+         └──────┬──────┘       └──────┬──────┘
+                │                     │
+       ┌────────┼────────┐            │
+       │        │        │            │
+       ▼        ▼        ▼            ▼
+    Google   Email/   Forgot      Google
+    SSO      Password Password    SSO
+       │        │        │            │
+       │        │        ▼            │
+       │        │  ┌─────────────┐    │
+       │        │  │   Forgot    │    │
+       │        │  │   Password  │    │
+       │        │  │   Page      │    │
+       │        │  └──────┬──────┘    │
+       │        │         │           │
+       │        │         │ Email sent│
+       │        │         ▼           │
+       │        │  ┌─────────────┐    │
+       │        │  │   Email     │    │
+       │        │  │   Client    │    │
+       │        │  └──────┬──────┘    │
+       │        │         │           │
+       │        │         │ Click link│
+       │        │         ▼           │
+       │        │  ┌─────────────┐    │
+       │        │  │   Reset     │    │
+       │        │  │   Password  │    │
+       │        │  │   Page      │    │
+       │        │  └──────┬──────┘    │
+       │        │         │           │
+       └────────┴─────────┴───────────┘
+                │
+                │ Success
+                ▼
+         ┌─────────────┐
+         │  Dashboard  │
+         │  or         │
+         │  Intended   │
+         │  Action     │
+         └─────────────┘
+```
+
+#### Authentication Methods Comparison
+
+| Method | Speed | Security | Use Case |
+|--------|-------|----------|----------|
+| Google SSO | Fastest | High | Quick conversion, existing Google users |
+| Email/Password | Medium | Medium-High | Users who prefer traditional auth |
+
+#### Password Requirements
+
+All password fields across the application enforce:
+- Minimum 8 characters
+- At least 1 uppercase letter
+- At least 1 lowercase letter
+- At least 1 number
+- Optional: Special characters for "Strong" rating
+
+---
+
+### 4.3.1 Login Page
 
 **URL:** `/login`
 
@@ -298,18 +409,387 @@ Get a new user to an "aha" moment in **under 2 minutes**:
 │   │   Continue with Google          │   │
 │   └─────────────────────────────────┘   │
 │                                         │
+│   ──────────── or ────────────────────  │
+│                                         │
+│   Email                                 │
 │   ┌─────────────────────────────────┐   │
-│   │   Continue with Facebook        │   │
+│   │ you@example.com                 │   │
+│   └─────────────────────────────────┘   │
+│                                         │
+│   Password                              │
+│   ┌─────────────────────────────────┐   │
+│   │ ••••••••••••                    │   │
+│   └─────────────────────────────────┘   │
+│                                         │
+│   [Forgot password?]                    │
+│                                         │
+│   ┌─────────────────────────────────┐   │
+│   │        Sign in                  │   │
 │   └─────────────────────────────────┘   │
 │                                         │
 │   ────────────────────────────────────  │
 │                                         │
-│   [If from anon try:]                   │
-│   We'll save your tracker after         │
-│   you sign in.                          │
+│   Don't have an account? [Sign up]     │
+│                                         │
+│   ────────────────────────────────────  │
+│                                         │
+│   [Contextual message based on source:] │
+│                                         │
+│   • From tracker creation:              │
+│     "We'll save your tracker after      │
+│     you sign in."                       │
+│                                         │
+│   • From Ask attempt:                   │
+│     "Sign in to ask questions.          │
+│     Free account includes 40 credits."  │
+│                                         │
+│   • From Clone attempt:                 │
+│     "Sign in to save this as your       │
+│     custom tracker."                    │
 │                                         │
 └─────────────────────────────────────────┘
 ```
+
+#### States
+
+| State | Trigger | Display |
+|-------|---------|---------|
+| Default | Page load | All fields empty |
+| Validation error | Submit with empty fields | Inline errors |
+| Wrong credentials | Invalid email/password | "Invalid email or password" error |
+| Google SSO loading | Click Google button | Button loading state |
+| Form submitting | Click Sign in | Button loading state |
+| OAuth error | Provider error | Error message + retry |
+| Success | Auth complete | Redirect to intended destination |
+
+#### Query Parameters
+
+| Parameter | Value | Display Message |
+|-----------|-------|-----------------|
+| `?from=create` | Tracker creation | "We'll save your tracker after you sign in." |
+| `?from=ask` | Ask question | "Sign in to ask questions. Free account includes 40 credits." |
+| `?from=clone` | Clone tracker | "Sign in to save this as your custom tracker." |
+| `?from=share` | Share action | "Sign in to create shareable links." |
+| None | Direct | Default benefits message |
+
+#### Validation Rules
+
+| Field | Rules |
+|-------|-------|
+| Email | Required, valid email format |
+| Password | Required, minimum 8 characters |
+
+#### Error Messages
+
+| Error | Message |
+|-------|---------|
+| Empty email | "Email is required" |
+| Invalid email format | "Please enter a valid email address" |
+| Empty password | "Password is required" |
+| Wrong credentials | "Invalid email or password. Please try again." |
+| Account not found | "No account found with this email. [Sign up instead?]" |
+| OAuth error | "Unable to sign in with Google. Please try again." |
+
+---
+
+### 4.3.2 Signup Page (NEW)
+
+**URL:** `/signup`
+
+**Objective:** Allow users to create accounts with email/password or Google SSO.
+
+#### Layout
+
+```
+┌─────────────────────────────────────────┐
+│                                         │
+│          Create your free account       │
+│                                         │
+│    1 tracker • 40 lifetime credits      │
+│         • Access to curated briefs      │
+│                                         │
+│   ┌─────────────────────────────────┐   │
+│   │   Continue with Google          │   │
+│   └─────────────────────────────────┘   │
+│                                         │
+│   ──────────── or ────────────────────  │
+│                                         │
+│   Email                                 │
+│   ┌─────────────────────────────────┐   │
+│   │ you@example.com                 │   │
+│   └─────────────────────────────────┘   │
+│                                         │
+│   Password                              │
+│   ┌─────────────────────────────────┐   │
+│   │ ••••••••••••                    │   │
+│   └─────────────────────────────────┘   │
+│   Must be at least 8 characters         │
+│                                         │
+│   Confirm Password                      │
+│   ┌─────────────────────────────────┐   │
+│   │ ••••••••••••                    │   │
+│   └─────────────────────────────────┘   │
+│                                         │
+│   ┌─────────────────────────────────┐   │
+│   │      Create account             │   │
+│   └─────────────────────────────────┘   │
+│                                         │
+│   By signing up, you agree to our       │
+│   [Terms of Service] and [Privacy       │
+│   Policy].                              │
+│                                         │
+│   ────────────────────────────────────  │
+│                                         │
+│   Already have an account? [Sign in]   │
+│                                         │
+└─────────────────────────────────────────┘
+```
+
+#### States
+
+| State | Trigger | Display |
+|-------|---------|---------|
+| Default | Page load | All fields empty |
+| Password typing | User types in password | Show/hide password toggle icon |
+| Password strength | Password input | Strength indicator (weak/medium/strong) |
+| Password mismatch | Confirm password doesn't match | "Passwords do not match" error |
+| Email exists | Email already registered | "This email is already registered. [Sign in instead?]" |
+| Validation error | Submit with errors | Inline errors on fields |
+| Google SSO loading | Click Google button | Button loading state |
+| Form submitting | Click Create account | Button loading state |
+| Success | Account created | Redirect to dashboard or email verification |
+
+#### Validation Rules
+
+| Field | Rules |
+|-------|-------|
+| Email | Required, valid email format, not already registered |
+| Password | Required, minimum 8 characters, at least 1 number, 1 uppercase, 1 lowercase |
+| Confirm Password | Required, must match password |
+
+#### Password Strength Indicator
+
+```
+┌─────────────────────────────────────┐
+│ Password                            │
+│ ┌───────────────────────────────┐   │
+│ │ MyP@ssw0rd                    │   │
+│ └───────────────────────────────┘   │
+│ ▓▓▓▓▓▓▓▓▓▓░░░░░ Strong              │
+└─────────────────────────────────────┘
+```
+
+| Strength | Criteria |
+|----------|----------|
+| Weak | < 8 characters or no special characters |
+| Medium | 8+ characters, mixed case |
+| Strong | 8+ characters, mixed case, numbers, special characters |
+
+#### Error Messages
+
+| Error | Message |
+|-------|---------|
+| Empty email | "Email is required" |
+| Invalid email format | "Please enter a valid email address" |
+| Email already exists | "This email is already registered. [Sign in instead?]" |
+| Empty password | "Password is required" |
+| Password too short | "Password must be at least 8 characters" |
+| Password too weak | "Password must include uppercase, lowercase, and numbers" |
+| Empty confirm password | "Please confirm your password" |
+| Passwords don't match | "Passwords do not match" |
+| Terms not accepted | "You must agree to the Terms of Service" |
+| OAuth error | "Unable to sign up with Google. Please try again." |
+
+---
+
+### 4.3.3 Forgot Password Page (NEW)
+
+**URL:** `/forgot-password`
+
+**Objective:** Allow users to request a password reset link.
+
+#### Layout (Initial State)
+
+```
+┌─────────────────────────────────────────┐
+│                                         │
+│           Reset your password           │
+│                                         │
+│   Enter your email address and we'll    │
+│   send you a link to reset your         │
+│   password.                             │
+│                                         │
+│   Email                                 │
+│   ┌─────────────────────────────────┐   │
+│   │ you@example.com                 │   │
+│   └─────────────────────────────────┘   │
+│                                         │
+│   ┌─────────────────────────────────┐   │
+│   │      Send reset link            │   │
+│   └─────────────────────────────────┘   │
+│                                         │
+│   ────────────────────────────────────  │
+│                                         │
+│   Remember your password? [Sign in]    │
+│                                         │
+└─────────────────────────────────────────┘
+```
+
+#### Layout (Success State)
+
+```
+┌─────────────────────────────────────────┐
+│                                         │
+│               ✓ Check your email        │
+│                                         │
+│   We've sent a password reset link to:  │
+│                                         │
+│          you@example.com                │
+│                                         │
+│   The link will expire in 1 hour.       │
+│                                         │
+│   Didn't receive the email?             │
+│   • Check your spam folder              │
+│   • [Resend reset link]                 │
+│                                         │
+│   ────────────────────────────────────  │
+│                                         │
+│   [← Back to sign in]                   │
+│                                         │
+└─────────────────────────────────────────┘
+```
+
+#### States
+
+| State | Trigger | Display |
+|-------|---------|---------|
+| Default | Page load | Show email input form |
+| Validation error | Submit with invalid email | "Please enter a valid email address" |
+| Submitting | Click Send | Button loading state |
+| Success | Email sent | Show success message with email address |
+| Email not found | Account doesn't exist | Still show success (security best practice) |
+| Rate limited | Too many requests | "Please wait 5 minutes before requesting another reset link" |
+| Resend cooldown | Click Resend too soon | "Please wait 60 seconds before resending" |
+
+#### Validation Rules
+
+| Field | Rules |
+|-------|-------|
+| Email | Required, valid email format |
+
+#### Security Notes
+- Always show success message even if email doesn't exist (prevents email enumeration)
+- Rate limit: Max 3 requests per 15 minutes per IP
+- Reset tokens expire in 1 hour
+- Resend cooldown: 60 seconds
+
+---
+
+### 4.3.4 Reset Password Page (NEW)
+
+**URL:** `/reset-password?token=xxx`
+
+**Objective:** Allow users to set a new password using a valid reset token.
+
+#### Layout (Valid Token)
+
+```
+┌─────────────────────────────────────────┐
+│                                         │
+│           Set a new password            │
+│                                         │
+│   Create a strong password for your     │
+│   account.                              │
+│                                         │
+│   New Password                          │
+│   ┌─────────────────────────────────┐   │
+│   │ ••••••••••••                    │   │
+│   └─────────────────────────────────┘   │
+│   Must be at least 8 characters         │
+│                                         │
+│   Confirm New Password                  │
+│   ┌─────────────────────────────────┐   │
+│   │ ••••••••••••                    │   │
+│   └─────────────────────────────────┘   │
+│                                         │
+│   ┌─────────────────────────────────┐   │
+│   │      Reset password             │   │
+│   └─────────────────────────────────┘   │
+│                                         │
+└─────────────────────────────────────────┘
+```
+
+#### Layout (Token Invalid/Expired)
+
+```
+┌─────────────────────────────────────────┐
+│                                         │
+│            ⚠ Link expired               │
+│                                         │
+│   This password reset link has          │
+│   expired or is invalid.                │
+│                                         │
+│   Reset links are valid for 1 hour.     │
+│                                         │
+│   ┌─────────────────────────────────┐   │
+│   │   Request a new reset link      │   │
+│   └─────────────────────────────────┘   │
+│                                         │
+│   ────────────────────────────────────  │
+│                                         │
+│   [← Back to sign in]                   │
+│                                         │
+└─────────────────────────────────────────┘
+```
+
+#### Layout (Success State)
+
+```
+┌─────────────────────────────────────────┐
+│                                         │
+│         ✓ Password reset successful     │
+│                                         │
+│   Your password has been reset.         │
+│   You can now sign in with your new     │
+│   password.                             │
+│                                         │
+│   ┌─────────────────────────────────┐   │
+│   │      Continue to sign in        │   │
+│   └─────────────────────────────────┘   │
+│                                         │
+└─────────────────────────────────────────┘
+```
+
+#### States
+
+| State | Trigger | Display |
+|-------|---------|---------|
+| Loading | Page load | Validate token |
+| Valid token | Token valid | Show password reset form |
+| Invalid token | Token invalid/expired | Show error message |
+| Validation error | Submit with errors | Inline field errors |
+| Submitting | Click Reset | Button loading state |
+| Success | Password reset | Show success message |
+| Token used | Token already used | Show expired message |
+
+#### Validation Rules
+
+| Field | Rules |
+|-------|-------|
+| New Password | Required, minimum 8 characters, at least 1 number, 1 uppercase, 1 lowercase |
+| Confirm Password | Required, must match new password |
+
+#### Error Messages
+
+| Error | Message |
+|-------|---------|
+| Empty password | "Password is required" |
+| Password too short | "Password must be at least 8 characters" |
+| Password too weak | "Password must include uppercase, lowercase, and numbers" |
+| Passwords don't match | "Passwords do not match" |
+| Token expired | "This reset link has expired. Please request a new one." |
+| Token invalid | "This reset link is invalid. Please request a new one." |
+| Token already used | "This reset link has already been used. Please request a new one." |
 
 ---
 
@@ -701,11 +1181,11 @@ Get a new user to an "aha" moment in **under 2 minutes**:
 
 ### 4.9 Explore Page (NEW)
 
-**URL:** `/explore`
+**URL:** `/explore` (Public - no login required to view)
 
 **Objective:** Provide free value through curated trackers while teaching users how to craft their own trackers. Maintains positioning: "The product is custom automation, not categories."
 
-#### Layout (Desktop)
+#### Layout (Desktop - Logged In)
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -725,7 +1205,7 @@ Get a new user to an "aha" moment in **under 2 minutes**:
 │   │ │ breakthroughs│ │ innovations  │ │ changes      │       │ │
 │   │ │ Weekly       │ │ Weekly       │ │ Weekly       │       │ │
 │   │ │              │ │              │ │              │       │ │
-│   │ │ [Preview]    │ │ [Preview]    │ │ [Preview]    │       │ │
+│   │ │ [View →]     │ │ [View →]     │ │ [View →]     │       │ │
 │   │ │ [Use as My Tracker]  [Use as My Tracker] [...]  │       │ │
 │   │ └──────────────┘ └──────────────┘ └──────────────┘       │ │
 │   └───────────────────────────────────────────────────────────┘ │
@@ -738,9 +1218,38 @@ Get a new user to an "aha" moment in **under 2 minutes**:
 │   │ competitor   │ │ housing      │ │ advisories   │           │
 │   │ pricing...   │ │ policy...    │ │ and CVEs...  │           │
 │   │ Weekly       │ │ Weekly       │ │ Weekly       │           │
-│   │ [Preview]    │ │ [Preview]    │ │ [Preview]    │           │
+│   │ [View →]     │ │ [View →]     │ │ [View →]     │           │
 │   │ [Use Template] [Use Template] [Use Template]     │           │
 │   └──────────────┘ └──────────────┘ └──────────────┘           │
+│                                                                 │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+#### Layout (Desktop - Anonymous)
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  Logo                                   [Start Free] [Sign in]  │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                 │
+│   Explore Live Examples                                         │
+│   See what automated briefs look like. Sign in to create yours. │
+│                                                                 │
+│   ┌───────────────────────────────────────────────────────────┐ │
+│   │ Featured This Week                                        │ │
+│   │                                                           │ │
+│   │ ┌──────────────┐ ┌──────────────┐ ┌──────────────┐       │ │
+│   │ │ 🤖           │ │ 🌱           │ │ 🏢           │       │ │
+│   │ │ AI & ML      │ │ Climate Tech │ │ Competitor   │       │ │
+│   │ │ Track AI     │ │ Monitor      │ │ Track pricing│       │ │
+│   │ │ breakthroughs│ │ innovations  │ │ changes      │       │ │
+│   │ │ Weekly       │ │ Weekly       │ │ Weekly       │       │ │
+│   │ │              │ │              │ │              │       │ │
+│   │ │ [View →]     │ │ [View →]     │ │ [View →]     │       │ │
+│   │ └──────────────┘ └──────────────┘ └──────────────┘       │ │
+│   └───────────────────────────────────────────────────────────┘ │
+│                                                                 │
+│   Ready to create your own?                [Start Free →]       │
 │                                                                 │
 └─────────────────────────────────────────────────────────────────┘
 ```
@@ -751,10 +1260,15 @@ Get a new user to an "aha" moment in **under 2 minutes**:
   - Title (1-2 words)
   - 1-line outcome description
   - Cadence badge ("Weekly")
-  - "Preview" button → navigate to detail page
-  - "Use as My Tracker" button → open clone modal (primary CTA)
+  - "View →" button → navigate to detail page (public)
+  - "Use as My Tracker" button (logged in only) → open clone modal
 
-- **Viewing is free** - No credit cost to view curated digests
+- **Anonymous users can:**
+  - ✅ Browse all curated trackers
+  - ✅ View full digest content (read-only)
+  - 🔒 Cannot Ask questions (login required)
+  - 🔒 Cannot Clone trackers (login required)
+
 - **Search/filter** by category (Competitive Intel, Regulation Watch, etc.)
 - **Empty state** (if no featured):
   - "Check back soon for featured briefs"
@@ -764,11 +1278,11 @@ Get a new user to an "aha" moment in **under 2 minutes**:
 
 ### 4.10 Curated Tracker Detail & Clone Flow (NEW)
 
-**URL:** `/explore/[id]`
+**URL:** `/explore/[id]` (Public - no login required to view)
 
-**Objective:** Show full curated digest, allow Ask (with credits), and provide clone-to-own flow
+**Objective:** Show full curated digest, allow Ask (with credits, login required), and provide clone-to-own flow (login required)
 
-#### Layout
+#### Layout (Logged In)
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -811,6 +1325,53 @@ Get a new user to an "aha" moment in **under 2 minutes**:
 │   └─────────────────────────────────────────────────────────┘   │
 │                                                                 │
 │   Or [Use as My Tracker] to create your own version             │
+│                                                                 │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+#### Layout (Anonymous)
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  Logo                                   [Start Free] [Sign in]  │
+├─────────────────────────────────────────────────────────────────┤
+│  ← Back to Explore                                              │
+│                                                                 │
+│   🤖 AI & Machine Learning (Curated)                            │
+│   Weekly briefing on AI breakthroughs                           │
+│                                                                 │
+│   [Start Free to Save as Your Tracker] ← Primary CTA            │
+│                                                                 │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                 │
+│   Latest Brief (Feb 3, 2026)                                    │
+│   Summarized from 15 sources                                    │
+│                                                                 │
+│   ┌─────────────────────────────────────────────────────────┐   │
+│   │ [StoryCards - full digest content, free to view]       │   │
+│   │                                                         │   │
+│   │ • OpenAI announces GPT-5 with reasoning capabilities    │   │
+│   │ • Anthropic releases Claude 3.5 Opus                    │   │
+│   │ • Google DeepMind achieves breakthrough in protein...   │   │
+│   │                                                         │   │
+│   └─────────────────────────────────────────────────────────┘   │
+│                                                                 │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                 │
+│   Want to Ask Questions About This Brief?                       │
+│                                                                 │
+│   ┌─────────────────────────────────────────────────────────┐   │
+│   │  Sign in to ask questions like:                         │   │
+│   │  • "What changed this week?"                            │   │
+│   │  • "Who's affected by these developments?"              │   │
+│   │  • "What's the likely business impact?"                 │   │
+│   │                                                         │   │
+│   │  Free account includes 40 credits for questions.        │   │
+│   │                                                         │   │
+│   │  [Start Free] [Sign in]                                 │   │
+│   └─────────────────────────────────────────────────────────┘   │
+│                                                                 │
+│   Or [Start Free] to save this as your custom tracker           │
 │                                                                 │
 └─────────────────────────────────────────────────────────────────┘
 ```
@@ -864,11 +1425,15 @@ Get a new user to an "aha" moment in **under 2 minutes**:
 - No replacement needed (higher limits)
 
 #### Key Behaviors
-- **Free to view** curated digest (no credit cost)
-- **Ask costs 1 credit** (uses cached evidence from curated digest)
+- **Free to view** curated digest (no credit cost, no login required)
+- **Ask requires login** - Anonymous users see teaser with sign-up CTA
+- **Ask costs 1 credit** for logged-in users (uses cached evidence from curated digest)
+- **Clone requires login** - "Use as My Tracker" button shows login modal for anonymous users
 - **Clone enforces tier limits** (tracker count, schedule availability)
 - **Example questions** educate users on Ask feature
-- **Use as My Tracker** is primary conversion CTA
+- **Primary conversion CTAs:**
+  - Anonymous: "Start Free" → Sign up
+  - Logged in: "Use as My Tracker" → Clone modal
 
 ---
 
@@ -1050,6 +1615,8 @@ Get a new user to an "aha" moment in **under 2 minutes**:
 
 ## 5. Create Tracker Wizard
 
+**Note:** Anonymous users can configure trackers but must sign in before generation.
+
 ### Mode Selection
 
 ```
@@ -1162,6 +1729,11 @@ Delivery: Daily email
 [← Back] [Create tracker & generate first brief →]
 ```
 
+**Note:** If user is anonymous, clicking "Create tracker & generate first brief" will:
+1. Save tracker configuration to session/localStorage
+2. Show login modal
+3. After successful login, create tracker and start generation
+
 ### Power Pro Flow
 
 ```
@@ -1202,6 +1774,11 @@ Cadence:
 ○ Daily (recommended)
 ○ Weekly
 ```
+
+**Note:** If user is anonymous, clicking "Create tracker & generate first brief" will:
+1. Save tracker configuration to session/localStorage
+2. Show login modal
+3. After successful login, create tracker and start generation
 
 ---
 

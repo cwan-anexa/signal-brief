@@ -26,12 +26,13 @@ This is a comprehensive component/states checklist for each screen. Use it to cr
 | Component | Required | Notes |
 |-----------|----------|-------|
 | Header with logo | Yes | Links to landing |
-| "Try it now" CTA (primary) | Yes | Routes to `/try` |
-| "Sign in" CTA (secondary) | Yes | Routes to `/login` |
+| "Start Free" CTA (primary) | Yes | Routes to `/login` or signup |
+| "Browse Examples" CTA (secondary) | Yes | Routes to `/explore` |
+| "Sign in" CTA (tertiary) | Yes | Routes to `/login` |
 | Hero headline | Yes | See microcopy |
 | Value proposition subhead | Yes | 1-2 sentences |
-| Persona selector cards | Yes | "I run a business" / "I'm a pro" |
-| Template tiles (3) | Yes | Competitor Moves, Market Risks, Account Signals |
+| Persona selector cards | Yes | "I run a business" / "I'm a pro" with "Start Free" CTAs |
+| Example tracker tiles (3) | Yes | AI & ML, Climate Tech, Competitor Intel - link to `/explore/[id]` |
 | Sample StoryCard preview | Yes | Static mock |
 | "Ask" preview | Optional | Static screenshot/GIF |
 | Footer (privacy, terms) | Yes | Minimal |
@@ -56,53 +57,52 @@ This is a comprehensive component/states checklist for each screen. Use it to cr
 
 ---
 
-## 2. Try (Anonymous) - Template + Prompt
+## 2. Anonymous Browse & Login Flow
 
-**URL:** `/try`
-**Primary Objective:** Get to a real brief with one input field.
+**Primary Objective:** Show value through curated examples, then require sign-up for custom creation or interactions.
 
-### Components
+### Anonymous User Capabilities
+
+| Action | Allowed? | Component |
+|--------|----------|-----------|
+| Browse Explore page | ✅ Yes | Public route |
+| View curated digests | ✅ Yes | Read-only access |
+| Configure tracker (wizard) | ✅ Yes | Collect preferences, show login before generate |
+| Generate custom digest | 🔒 Login Required | Login modal |
+| Ask questions | 🔒 Login Required | Login modal or teaser |
+| Clone curated tracker | 🔒 Login Required | Login modal |
+| Share links | 🔒 Login Required | Login modal |
+
+### Login Required Modal Components
 
 | Component | Required | Notes |
 |-----------|----------|-------|
-| Back to landing link | Yes | Top left |
-| Template selector | Yes | Preselected if clicked from landing |
-| Prompt input (multiline) | Yes | Single textarea |
-| Example chips | Yes | Template-specific, clickable |
-| CAPTCHA widget | Yes | Cloudflare Turnstile |
-| "Generate brief" CTA | Yes | Primary button |
-| Trust note | Yes | "Sources included" |
-| Loading overlay | Yes | During generation |
+| Modal header | Yes | "Sign in to continue" + close |
+| Contextual message | Yes | Based on action attempted |
+| Google SSO button | Yes | Primary auth method |
+| Facebook SSO button | Yes | Secondary auth method |
+| Free tier benefits | Yes | Bullet list of what's included |
 
-### States
+### Contextual Messages
 
-| State | Trigger | Display |
-|-------|---------|---------|
-| Empty | Initial | Prompt blank, example chips visible |
-| Prompt entered | User types | Enable generate button |
-| CAPTCHA challenge | Click generate | Show CAPTCHA widget |
-| Loading | CAPTCHA passed | Spinner + progress text |
-| Error: CAPTCHA failed | Invalid CAPTCHA | Error message + retry |
-| Error: Rate limit | Quota exceeded | Limit message + sign-in CTA |
-| Error: Generation failed | API error | Retry button |
-| Success | Generation complete | Navigate to digest detail |
-
-### Loading Copy Rotation
-1. "Generating your brief..."
-2. "Finding the most relevant sources..."
-3. "Summarizing what changed..."
+| Source | Message |
+|--------|---------|
+| Tracker creation | "Sign in to generate your custom brief. Your tracker configuration will be saved." |
+| Ask attempt | "Sign in to ask questions about this brief. Free account includes 40 credits." |
+| Clone attempt | "Sign in to save this as your custom tracker. You can edit and schedule it." |
+| Share attempt | "Sign in to create shareable links for your team." |
 
 ### Responsive Notes
-- **Mobile:** Full-width input, bottom-sticky generate button
+- **Mobile:** Bottom sheet modal instead of centered dialog
 
 ### Accessibility
-- Label associated with textarea
-- CAPTCHA accessible alternative available
-- Error messages announced to screen readers
+- Modal traps focus
+- Close on Escape
+- SSO buttons keyboard accessible
 
 ---
 
-## 3. Login / SSO
+## 3. Login Page
 
 **URL:** `/login`
 **Primary Objective:** Minimal friction conversion.
@@ -114,24 +114,239 @@ This is a comprehensive component/states checklist for each screen. Use it to cr
 | Title | Yes | "Sign in to continue" |
 | Supporting copy | Yes | Benefits of signing in |
 | Google SSO button | Yes | "Continue with Google" |
-| Facebook SSO button | Yes | "Continue with Facebook" |
-| Anon save note | Conditional | Only if coming from anon try |
+| Divider | Yes | "or" text |
+| Email input | Yes | Type: email |
+| Password input | Yes | Type: password, with show/hide toggle |
+| Forgot password link | Yes | Routes to `/forgot-password` |
+| Sign in button | Yes | Primary CTA |
+| Sign up link | Yes | "Don't have an account? Sign up" |
+| Contextual message | Conditional | Based on query parameter |
+
+### Query Parameters & Messages
+
+| Parameter | Display Message |
+|-----------|-----------------|
+| `?from=create` | "We'll save your tracker after you sign in." |
+| `?from=ask` | "Sign in to ask questions. Free account includes 40 credits." |
+| `?from=clone` | "Sign in to save this as your custom tracker." |
+| `?from=share` | "Sign in to create shareable links." |
+| None | Default benefits message |
 
 ### States
 
 | State | Trigger | Display |
 |-------|---------|---------|
-| Default | Page load | SSO buttons visible |
-| From anon try | Query param | Show "save tracker" note |
-| OAuth loading | Click SSO | Button loading state |
+| Default | Page load | All fields empty |
+| Validation error | Submit with empty fields | Inline field errors |
+| Wrong credentials | Invalid email/password | "Invalid email or password" error |
+| Account not found | Email not registered | "No account found. Sign up instead?" |
+| Google SSO loading | Click Google button | Button loading state |
+| Form submitting | Click Sign in | Button loading state |
 | OAuth error | Provider error | Error message + retry |
+| Success | Auth complete | Redirect to intended destination |
+
+### Validation Rules
+
+| Field | Rules |
+|-------|-------|
+| Email | Required, valid email format |
+| Password | Required, minimum 8 characters |
 
 ### Responsive Notes
-- **Mobile:** Full-width buttons, centered layout
+- **Mobile:** Full-width inputs and buttons, centered layout
 
 ### Accessibility
-- Buttons have descriptive labels
-- Loading state announced
+- Form labels associated with inputs
+- Password show/hide button keyboard accessible
+- Error messages announced to screen readers
+- Loading states announced
+
+---
+
+## 3.1 Sign Up Page (NEW)
+
+**URL:** `/signup`
+**Primary Objective:** Create new user accounts with email/password or Google SSO.
+
+### Components
+
+| Component | Required | Notes |
+|-----------|----------|-------|
+| Title | Yes | "Create your free account" |
+| Benefits list | Yes | Bullet list of free tier benefits |
+| Google SSO button | Yes | "Continue with Google" |
+| Divider | Yes | "or" text |
+| Email input | Yes | Type: email |
+| Password input | Yes | Type: password, with show/hide toggle |
+| Password strength indicator | Yes | Visual bar (weak/medium/strong) |
+| Confirm password input | Yes | Type: password, with show/hide toggle |
+| Terms acceptance text | Yes | "By signing up, you agree to..." |
+| Create account button | Yes | Primary CTA |
+| Sign in link | Yes | "Already have an account? Sign in" |
+
+### States
+
+| State | Trigger | Display |
+|-------|---------|---------|
+| Default | Page load | All fields empty |
+| Password typing | User types password | Update strength indicator |
+| Password mismatch | Confirm doesn't match | "Passwords do not match" error |
+| Email exists | Email already registered | "Email already registered. Sign in instead?" |
+| Validation error | Submit with errors | Inline field errors |
+| Google SSO loading | Click Google button | Button loading state |
+| Form submitting | Click Create account | Button loading state |
+| Success | Account created | Redirect to dashboard |
+
+### Validation Rules
+
+| Field | Rules |
+|-------|-------|
+| Email | Required, valid email format, not already registered |
+| Password | Required, min 8 chars, 1 uppercase, 1 lowercase, 1 number |
+| Confirm Password | Required, must match password |
+
+### Password Strength Indicator
+
+| Strength | Criteria | Color |
+|----------|----------|-------|
+| Weak | < 8 characters or no mixed case | Red |
+| Medium | 8+ characters, mixed case | Yellow |
+| Strong | 8+ characters, mixed case, numbers, special chars | Green |
+
+### Responsive Notes
+- **Mobile:** Full-width inputs and buttons, centered layout
+- **Mobile:** Stack password and strength indicator vertically
+
+### Accessibility
+- Form labels associated with inputs
+- Password show/hide button keyboard accessible
+- Strength indicator has aria-live announcement
+- Error messages announced to screen readers
+- Terms links keyboard accessible
+
+---
+
+## 3.2 Forgot Password Page (NEW)
+
+**URL:** `/forgot-password`
+**Primary Objective:** Allow users to request password reset link.
+
+### Components (Initial State)
+
+| Component | Required | Notes |
+|-----------|----------|-------|
+| Title | Yes | "Reset your password" |
+| Instructions | Yes | Explain what will happen |
+| Email input | Yes | Type: email |
+| Send reset link button | Yes | Primary CTA |
+| Sign in link | Yes | "Remember your password? Sign in" |
+
+### Components (Success State)
+
+| Component | Required | Notes |
+|-----------|----------|-------|
+| Success icon | Yes | Checkmark |
+| Title | Yes | "Check your email" |
+| Email display | Yes | Show email address sent to |
+| Expiry notice | Yes | "Link expires in 1 hour" |
+| Troubleshooting | Yes | Check spam, resend link |
+| Resend button | Yes | With cooldown timer |
+| Back to sign in link | Yes | Navigate to login |
+
+### States
+
+| State | Trigger | Display |
+|-------|---------|---------|
+| Default | Page load | Show email input form |
+| Validation error | Invalid email | "Please enter a valid email" |
+| Submitting | Click Send | Button loading state |
+| Success | Email sent | Show success message |
+| Rate limited | Too many requests | "Please wait 5 minutes" |
+| Resend cooldown | Click Resend too soon | "Please wait 60 seconds" |
+
+### Validation Rules
+
+| Field | Rules |
+|-------|-------|
+| Email | Required, valid email format |
+
+### Security Notes
+- Always show success even if email doesn't exist
+- Rate limit: Max 3 requests per 15 minutes per IP
+- Resend cooldown: 60 seconds
+
+### Responsive Notes
+- **Mobile:** Full-width input and button
+
+### Accessibility
+- Email input has label
+- Success message announced to screen readers
+- Resend button disabled state announced
+
+---
+
+## 3.3 Reset Password Page (NEW)
+
+**URL:** `/reset-password?token=xxx`
+**Primary Objective:** Set new password using valid reset token.
+
+### Components (Valid Token)
+
+| Component | Required | Notes |
+|-----------|----------|-------|
+| Title | Yes | "Set a new password" |
+| Instructions | Yes | "Create a strong password" |
+| New password input | Yes | Type: password, with show/hide toggle |
+| Password strength indicator | Yes | Visual bar (weak/medium/strong) |
+| Confirm password input | Yes | Type: password, with show/hide toggle |
+| Reset password button | Yes | Primary CTA |
+
+### Components (Invalid/Expired Token)
+
+| Component | Required | Notes |
+|-----------|----------|-------|
+| Warning icon | Yes | Alert symbol |
+| Title | Yes | "Link expired" |
+| Explanation | Yes | Why link is invalid |
+| Request new link button | Yes | Navigate to forgot password |
+| Sign in link | Yes | Navigate to login |
+
+### Components (Success State)
+
+| Component | Required | Notes |
+|-----------|----------|-------|
+| Success icon | Yes | Checkmark |
+| Title | Yes | "Password reset successful" |
+| Confirmation text | Yes | "You can now sign in" |
+| Continue button | Yes | Navigate to login |
+
+### States
+
+| State | Trigger | Display |
+|-------|---------|---------|
+| Loading | Page load | Validate token |
+| Valid token | Token valid | Show password form |
+| Invalid token | Token invalid/expired | Show error message |
+| Validation error | Submit with errors | Inline field errors |
+| Submitting | Click Reset | Button loading state |
+| Success | Password reset | Show success message |
+| Token used | Already used | Show expired message |
+
+### Validation Rules
+
+| Field | Rules |
+|-------|-------|
+| New Password | Required, min 8 chars, 1 uppercase, 1 lowercase, 1 number |
+| Confirm Password | Required, must match new password |
+
+### Responsive Notes
+- **Mobile:** Full-width inputs and buttons
+
+### Accessibility
+- Form labels associated with inputs
+- Password show/hide buttons keyboard accessible
+- Strength indicator announced
+- Success/error states announced to screen readers
 
 ---
 
@@ -270,6 +485,8 @@ This is a comprehensive component/states checklist for each screen. Use it to cr
 **URL:** `/tracker/new`
 **Primary Objective:** Choose the right setup path.
 
+**Note:** Anonymous users can access this page and configure trackers, but must sign in before generation.
+
 ### Components
 
 | Component | Required | Notes |
@@ -301,6 +518,8 @@ This is a comprehensive component/states checklist for each screen. Use it to cr
 
 **URL:** `/tracker/new?mode=guided`
 **Primary Objective:** Done-for-me setup ending with first brief + email enabled.
+
+**Note:** Anonymous users can complete all steps, but clicking "Create tracker & generate first brief" will show login modal. After login, tracker configuration is saved and generation starts.
 
 ### Step 1: Business Basics
 
@@ -374,6 +593,8 @@ This is a comprehensive component/states checklist for each screen. Use it to cr
 
 **URL:** `/tracker/new?mode=power`
 **Primary Objective:** Fast creation with optional refiners.
+
+**Note:** Anonymous users can enter prompt and configure options, but clicking "Create tracker & generate first brief" will show login modal. After login, tracker configuration is saved and generation starts.
 
 ### Components
 
