@@ -16,6 +16,7 @@ import { getOrGenerateDigest } from "@/lib/services/digest-service";
 import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import { DatabaseError } from "@/lib/db/repositories/tracker-repository";
 import { getActor } from "@/lib/auth/get-user";
+import { setSentryRequestContext, captureException } from "@/lib/monitoring/sentry";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -89,11 +90,28 @@ export async function POST(request: NextRequest) {
     path: request.nextUrl.pathname,
   });
 
+  // Set Sentry context for error tracking
+  setSentryRequestContext({
+    requestId,
+    path: request.nextUrl.pathname,
+    method: request.method,
+  });
+
   log.info({}, "request_received");
 
   try {
     // Get actor (authenticated user or anonymous)
     const actor = await getActor();
+
+    // Update Sentry user context if authenticated
+    if (actor.actorType === "user") {
+      setSentryRequestContext({
+        requestId,
+        path: request.nextUrl.pathname,
+        method: request.method,
+        userId: actor.userId,
+      });
+    }
 
     // Log actor identity (for monitoring and debugging)
     log.info(
@@ -207,6 +225,12 @@ export async function POST(request: NextRequest) {
       createSuccessResponse(validatedResponse.data, requestId)
     );
   } catch (error) {
+    // Capture error in Sentry for all error types
+    captureException(error, {
+      feature: "digest_generation",
+      endpoint: "/api/digest/generate",
+    });
+
     // Handle database errors
     if (error instanceof DatabaseError) {
       log.error(

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createSuccessResponse, generateRequestId } from "@/lib/api-response";
 import { createLogger } from "@/lib/logging/logger";
 import { clientEnv, serverEnv } from "@/lib/env";
+import { setSentryRequestContext, captureException } from "@/lib/monitoring/sentry";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,13 @@ export async function GET(request: NextRequest) {
     requestId,
     method: request.method,
     path: request.nextUrl.pathname,
+  });
+
+  // Set Sentry context for error tracking
+  setSentryRequestContext({
+    requestId,
+    path: request.nextUrl.pathname,
+    method: request.method,
   });
 
   log.info({}, "request_received");
@@ -47,6 +55,12 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(createSuccessResponse(payload, requestId));
   } catch (error) {
+    // Capture error in Sentry
+    captureException(error, {
+      feature: "health_check",
+      endpoint: "/api/health",
+    });
+
     log.error(error, {}, "request_failed");
 
     return NextResponse.json(
