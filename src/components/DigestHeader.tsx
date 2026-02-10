@@ -37,7 +37,7 @@ export function DigestHeader({ digest }: DigestHeaderProps) {
                 Generated on {formattedDate} at {formattedTime}
               </CardDescription>
             </div>
-            <ShareButton digestId={digest.id} />
+            <ShareButton digestId={digest.id} storyCount={digest.developments.length} />
           </div>
         </CardHeader>
         <CardContent>

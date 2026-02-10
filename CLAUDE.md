@@ -107,6 +107,53 @@ Real digest generation with OpenAI Responses API. When extending:
 - Never allow user content to become tool instructions
 - Tier-based rate limiting enforced at API level
 
+## Monitoring & Analytics
+
+### Error Tracking (Sentry - M7.1)
+- **Purpose**: Track errors, crashes, and performance issues
+- **Question**: "What broke?"
+- **Location**: `src/lib/monitoring/sentry.ts`
+- **Usage**: Automatic error capture + manual `captureException()`
+- **Docs**: Check Sentry dashboard for error details
+
+### Product Analytics (PostHog - M7.2)
+- **Purpose**: Track user behavior and feature adoption
+- **Question**: "What are users doing?"
+- **Location**: `src/lib/analytics/`
+- **Usage**: Import typed event helpers from `@/lib/analytics`
+- **Docs**: `docs/technical/POSTHOG_SETUP.md`
+
+**Current Events Tracked:**
+- `brief_generated`: After successful digest generation (src/app/(app)/feed/FeedContent.tsx)
+- `share_created`: After share link creation (src/components/ShareButton.tsx)
+
+**Analytics Principles:**
+- **Privacy-first**: No PII (emails, names, free-form text)
+- **Type-safe**: TypeScript interfaces for event properties
+- **SSR-safe**: Graceful degradation on server-side
+- **Client-only**: All tracking happens in browser (no server-side tracking)
+
+**Adding New Events:**
+1. Define event type and properties interface in `src/lib/analytics/events.ts`
+2. Create typed helper function (e.g., `trackOnboardingCompleted()`)
+3. Export from `src/lib/analytics/index.ts`
+4. Use in component after successful action
+
+**Example:**
+```typescript
+import { trackBriefGenerated } from "@/lib/analytics";
+
+// After successful digest generation
+trackBriefGenerated({
+  tracker_id: digest.trackerId,
+  digest_id: digest.id,
+  story_count: digest.developments.length,
+  locale: "en-US",
+  timeframe: "24h",
+  source_count: 10,
+});
+```
+
 ## Engineering Task Workflow
 
 When asked to perform an engineering task, follow this workflow:

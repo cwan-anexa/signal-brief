@@ -176,6 +176,7 @@ export async function POST(request: NextRequest) {
 
     const digestResponse: DigestResponse = {
       id: result.digest.id,
+      trackerId: tracker.id,
       developments: content?.developments ?? [],
       generatedAt: content?.generatedAt ?? result.digest.created_at,
       topics,

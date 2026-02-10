@@ -7,6 +7,7 @@ import { type DigestRequest, type DigestResponse } from "@/contracts/digest";
 import { postJson } from "@/lib/api/client";
 import { EmptyState } from "./EmptyState";
 import { DigestView } from "./DigestView";
+import { trackBriefGenerated } from "@/lib/analytics";
 
 type FeedState =
   | { status: 'idle' }
@@ -91,6 +92,26 @@ export function FeedContent() {
 
         if (result.success) {
           setFeedState({ status: 'success', digest: result.data });
+
+          // Track successful digest generation
+          try {
+            if (result.data.trackerId) {
+              trackBriefGenerated({
+                tracker_id: result.data.trackerId,
+                digest_id: result.data.id,
+                story_count: result.data.developments.length,
+                locale: `${result.data.locale.country}-${result.data.locale.region ?? 'US'}`,
+                timeframe: result.data.timeframe,
+                source_count: result.data.developments.reduce(
+                  (acc, dev) => acc + dev.sourceCount,
+                  0
+                ),
+              });
+            }
+          } catch (error) {
+            // Don't let tracking errors break the UI
+            console.warn('[Analytics] Failed to track brief_generated:', error);
+          }
         } else {
           setFeedState({ status: 'error', message: result.message });
         }
