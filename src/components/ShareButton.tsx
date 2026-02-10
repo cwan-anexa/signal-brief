@@ -10,9 +10,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Share2, Check, Copy, ExternalLink } from "lucide-react";
+import { trackShareCreated } from "@/lib/analytics";
 
 interface ShareButtonProps {
   digestId: string;
+  storyCount: number;
   variant?: "default" | "outline" | "ghost";
   size?: "default" | "sm" | "lg" | "icon";
 }
@@ -23,7 +25,7 @@ interface ShareState {
   errorMessage?: string;
 }
 
-export function ShareButton({ digestId, variant = "outline", size = "default" }: ShareButtonProps) {
+export function ShareButton({ digestId, storyCount, variant = "outline", size = "default" }: ShareButtonProps) {
   const [shareState, setShareState] = useState<ShareState>({ status: "idle" });
   const [dialogOpen, setDialogOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -45,6 +47,13 @@ export function ShareButton({ digestId, variant = "outline", size = "default" }:
         setShareState({
           status: "success",
           shareUrl: result.data.url,
+        });
+
+        // Track successful share creation
+        trackShareCreated({
+          digest_id: digestId,
+          share_token: result.data.token,
+          story_count: storyCount,
         });
       } else {
         setShareState({

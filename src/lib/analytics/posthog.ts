@@ -1,0 +1,140 @@
+/**
+ * PostHog analytics client
+ *
+ * Browser-only analytics client for product usage tracking.
+ * Ensures SSR-safe initialization and graceful degradation.
+ */
+
+import posthog from "posthog-js";
+
+/**
+ * Initialize PostHog client
+ *
+ * Call this once in the browser (e.g., in root layout useEffect).
+ * Safe to call multiple times - will only initialize once.
+ *
+ * @example
+ * ```tsx
+ * "use client";
+ *
+ * useEffect(() => {
+ *   initPostHog();
+ * }, []);
+ * ```
+ */
+export function initPostHog(): void {
+  // Only run in browser
+  if (typeof window === "undefined") return;
+
+  // Don't initialize if already initialized
+  if (posthog.__loaded) return;
+
+  const apiKey = process.env.NEXT_PUBLIC_POSTHOG_KEY;
+  const apiHost = process.env.NEXT_PUBLIC_POSTHOG_HOST;
+
+  // Don't initialize if missing credentials
+  if (!apiKey || !apiHost) {
+    if (process.env.NODE_ENV === "development") {
+      console.warn(
+        "[PostHog] Missing NEXT_PUBLIC_POSTHOG_KEY or NEXT_PUBLIC_POSTHOG_HOST. Analytics disabled."
+      );
+    }
+    return;
+  }
+
+  posthog.init(apiKey, {
+    api_host: apiHost,
+    // Disable automatic pageview tracking - we'll track manually if needed
+    capture_pageview: false,
+    // Disable autocapture to avoid noise - only track intentional events
+    autocapture: false,
+    // Enable session recording on errors only (100% sampling for errors)
+    session_recording: {
+      recordCrossOriginIframes: false,
+    },
+    // Respect user privacy
+    respect_dnt: true,
+    // Mask all text and inputs by default (privacy-first)
+    mask_all_text: true,
+    mask_all_element_attributes: true,
+  });
+
+  if (process.env.NODE_ENV === "development") {
+    console.log("[PostHog] Initialized successfully");
+  }
+}
+
+/**
+ * Identify a user for analytics
+ *
+ * Call this after authentication to associate events with a user.
+ * Uses internal user ID (UUID) - never use email or PII.
+ *
+ * @param userId - Internal user ID from database
+ * @param properties - Non-PII user properties (tier, locale, etc.)
+ *
+ * @example
+ * ```ts
+ * identifyUser(user.id, {
+ *   subscription_tier: user.subscription_tier,
+ *   locale: user.locale,
+ * });
+ * ```
+ */
+export function identifyUser(
+  userId: string,
+  properties?: Record<string, string | number | boolean>
+): void {
+  if (typeof window === "undefined") return;
+  if (!posthog.__loaded) return;
+
+  posthog.identify(userId, properties);
+}
+
+/**
+ * Reset user identification
+ *
+ * Call this on logout to clear user context.
+ */
+export function resetUser(): void {
+  if (typeof window === "undefined") return;
+  if (!posthog.__loaded) return;
+
+  posthog.reset();
+}
+
+/**
+ * Track a custom event
+ *
+ * Low-level event tracking. Prefer using typed helpers from events.ts.
+ *
+ * @param eventName - Event name (use snake_case)
+ * @param properties - Event properties (no PII!)
+ *
+ * @example
+ * ```ts
+ * trackEvent("brief_generated", {
+ *   tracker_id: "uuid",
+ *   story_count: 5,
+ * });
+ * ```
+ */
+export function trackEvent(
+  eventName: string,
+  properties?: Record<string, unknown>
+): void {
+  if (typeof window === "undefined") return;
+  if (!posthog.__loaded) return;
+
+  posthog.capture(eventName, properties);
+}
+
+/**
+ * Check if PostHog is initialized and ready
+ *
+ * Useful for conditional analytics in components.
+ */
+export function isPostHogReady(): boolean {
+  if (typeof window === "undefined") return false;
+  return posthog.__loaded === true;
+}

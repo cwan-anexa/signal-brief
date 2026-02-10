@@ -156,6 +156,7 @@ const TopicSchema = z.string().min(1);
 export const DigestResponseSchema = z
   .object({
     id: z.string().min(1, "Digest ID cannot be empty"),
+    trackerId: z.string().min(1, "Tracker ID cannot be empty").optional(),
     developments: z
       .array(KeyDevelopmentSchema)
       .min(1, "At least one development is required"),
