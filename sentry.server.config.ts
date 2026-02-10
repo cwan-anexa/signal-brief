@@ -7,6 +7,7 @@ Sentry.init({
   environment: process.env.NODE_ENV,
 
   // Adjust this value in production, or use tracesSampler for greater control
+  // Start low to avoid burning through quota
   tracesSampleRate: 0.1,
 
   // Setting this option to true will print useful information to the console while you're setting up Sentry.
