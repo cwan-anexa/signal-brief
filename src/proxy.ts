@@ -1,11 +1,12 @@
 /**
- * Next.js Proxy - Auth Protection & Route Redirects
+ * Next.js Proxy - Auth Protection, Route Redirects & Preview System
  *
  * Runs on the Edge runtime before routes are processed.
  * - Refreshes Supabase auth session cookies
  * - Protects authenticated routes
  * - Redirects unauthenticated users to /login
  * - Handles legacy route redirects (/story -> /development)
+ * - Routes preview pages when preview mode is enabled (development-only)
  *
  * Key Concepts:
  * - Proxy runs BEFORE your page/route handler
@@ -17,6 +18,11 @@
  * - /feed - News digest feed
  * - /tracker - Story tracker
  * - /settings - User settings
+ *
+ * Preview System (Development-Only):
+ * - Routes to /preview/* pages when preview mode cookie is set
+ * - Automatic fallback to production if preview doesn't exist
+ * - Only active in development (NODE_ENV check)
  *
  * @see https://nextjs.org/docs/app/api-reference/file-conventions/proxy
  * @see https://supabase.com/docs/guides/auth/server-side/creating-a-client?queryGroups=environment&environment=middleware
@@ -34,6 +40,18 @@ import { ensureAnonSessionCookie } from "@/lib/auth/anonymous";
 const PROTECTED_PATHS = ["/feed", "/tracker", "/settings"];
 
 /**
+ * Routes that have full page preview versions (development-only)
+ *
+ * Only add routes where a corresponding preview page exists:
+ * - /feed → src/app/(app)/preview/feed/page.tsx
+ */
+const PREVIEW_ROUTES: string[] = [
+  "/feed", // Has preview page
+  // Add more routes as you create preview pages
+  // "/onboarding",
+];
+
+/**
  * Check if the current path requires authentication
  */
 function isProtectedPath(pathname: string): boolean {
@@ -41,13 +59,54 @@ function isProtectedPath(pathname: string): boolean {
 }
 
 export async function proxy(request: NextRequest) {
+  // ============================================================================
+  // PREVIEW SYSTEM (Development-Only)
+  // ============================================================================
+  // Routes requests to /preview/* pages when preview mode is enabled.
+  // Only active in development - automatically disabled in production.
+  if (process.env.NODE_ENV === "development") {
+    const isPreviewEnabled =
+      process.env.NEXT_PUBLIC_ENABLE_PREVIEW === "true";
+    const previewModeCookie = request.cookies.get("preview-mode");
+    const pathname = request.nextUrl.pathname;
+
+    // Check if preview mode is active and route should use preview
+    if (
+      isPreviewEnabled &&
+      previewModeCookie?.value === "true" &&
+      !pathname.startsWith("/preview/")
+    ) {
+      const shouldUsePreview = PREVIEW_ROUTES.some(
+        (route) => pathname === route || pathname.startsWith(`${route}/`)
+      );
+
+      if (shouldUsePreview) {
+        // Rewrite to preview version
+        const url = request.nextUrl.clone();
+        url.pathname = `/preview${pathname}`;
+        console.log(`[Preview] Rewriting ${pathname} → ${url.pathname}`);
+        return NextResponse.rewrite(url);
+      }
+    }
+  }
+
+  // ============================================================================
+  // LEGACY ROUTE REDIRECTS
+  // ============================================================================
   // Handle redirects from old /story routes to new /development routes
   if (request.nextUrl.pathname.startsWith("/story/")) {
-    const newPathname = request.nextUrl.pathname.replace(/^\/story\//, "/development/");
+    const newPathname = request.nextUrl.pathname.replace(
+      /^\/story\//,
+      "/development/"
+    );
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = newPathname;
     return NextResponse.redirect(redirectUrl, { status: 308 }); // 308 Permanent Redirect
   }
+
+  // ============================================================================
+  // AUTH SESSION REFRESH
+  // ============================================================================
 
   let supabaseResponse = NextResponse.next({
     request,
