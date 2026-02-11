@@ -8,6 +8,9 @@ import {
   getAllPreviewFlags,
   setPreviewFlag,
   isPreviewEnabled,
+  isPreviewModeEnabled,
+  enablePreviewMode,
+  disablePreviewMode,
   type PreviewFlagKey,
 } from "@/lib/preview/feature-flags";
 
@@ -39,6 +42,7 @@ import {
  */
 export function PreviewToolbar() {
   const [isOpen, setIsOpen] = useState(false);
+  const [previewModeActive, setPreviewModeActive] = useState(false);
   const [flags, setFlags] = useState<Record<PreviewFlagKey, boolean>>(
     {} as any
   );
@@ -47,10 +51,12 @@ export function PreviewToolbar() {
     if (!isPreviewEnabled()) return;
 
     // Load initial state
+    setPreviewModeActive(isPreviewModeEnabled());
     setFlags(getAllPreviewFlags());
 
     // Listen for changes
     const handleChange = () => {
+      setPreviewModeActive(isPreviewModeEnabled());
       setFlags(getAllPreviewFlags());
     };
 
@@ -67,6 +73,16 @@ export function PreviewToolbar() {
   if (!isPreviewEnabled()) return null;
   if (process.env.NODE_ENV === "production") return null;
 
+  const togglePreviewMode = (enabled: boolean) => {
+    if (enabled) {
+      enablePreviewMode();
+    } else {
+      disablePreviewMode();
+    }
+    // Reload to apply middleware routing
+    window.location.reload();
+  };
+
   const toggleFlag = (key: PreviewFlagKey) => {
     const newValue = !flags[key];
     setPreviewFlag(key, newValue);
@@ -77,13 +93,17 @@ export function PreviewToolbar() {
   };
 
   const resetAll = () => {
+    // Reset component flags
     Object.values(PreviewFlags).forEach((key) => {
       setPreviewFlag(key, false);
     });
+    // Disable preview mode
+    disablePreviewMode();
     window.location.reload();
   };
 
-  const enabledCount = Object.values(flags).filter(Boolean).length;
+  const enabledFlagCount = Object.values(flags).filter(Boolean).length;
+  const totalActiveCount = enabledFlagCount + (previewModeActive ? 1 : 0);
 
   return (
     <>
@@ -121,9 +141,9 @@ export function PreviewToolbar() {
                 clipRule="evenodd"
               />
             </svg>
-            {enabledCount > 0 && (
+            {totalActiveCount > 0 && (
               <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold">
-                {enabledCount}
+                {totalActiveCount}
               </span>
             )}
           </div>
@@ -141,20 +161,48 @@ export function PreviewToolbar() {
           </div>
 
           <div className="mb-4 rounded-md bg-yellow-50 p-3 text-xs text-yellow-800">
-            <p className="font-semibold">💡 Quick Tips:</p>
+            <p className="font-semibold">💡 Preview System:</p>
             <ul className="mt-1 space-y-1 pl-4">
               <li>
-                • URL param:{" "}
-                <code className="rounded bg-yellow-100 px-1">
-                  ?preview=flag_name
-                </code>
+                • <strong>Page-level:</strong> Routes to /preview/* pages
               </li>
-              <li>• Changes persist across page refreshes</li>
-              <li>• Yellow PREVIEW badge shows when active</li>
+              <li>
+                • <strong>Component-level:</strong> Swaps individual components
+              </li>
+              <li>• Changes persist across refreshes</li>
             </ul>
           </div>
 
-          <div className="space-y-2">
+          {/* MASTER TOGGLE - Page-level routing */}
+          <div className="mb-4 rounded-lg border-2 border-purple-300 bg-purple-50 p-3">
+            <div className="mb-2 flex items-center justify-between">
+              <div>
+                <div className="font-semibold text-purple-900">
+                  Preview Mode
+                </div>
+                <div className="text-xs text-purple-700">
+                  Routes to /preview/* pages
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={previewModeActive}
+                onChange={(e) => togglePreviewMode(e.target.checked)}
+                className="h-5 w-5 cursor-pointer accent-purple-600"
+              />
+            </div>
+            {previewModeActive && (
+              <div className="mt-2 rounded bg-purple-100 px-2 py-1 text-xs text-purple-800">
+                ✓ Full page previews active
+              </div>
+            )}
+          </div>
+
+          {/* COMPONENT FLAGS - Component-level toggles */}
+          <div className="mb-2 text-sm font-semibold text-muted-foreground">
+            Component Flags
+          </div>
+          <div className="mb-4 space-y-2">
             {Object.entries(PreviewFlags).map(([name, key]) => (
               <div
                 key={key}
