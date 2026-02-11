@@ -98,10 +98,8 @@ const tiers: Tier[] = [
 
 export function PricingTable({ currentTier }: PricingTableProps) {
   const handleCTAClick = async (tier: Tier) => {
-    if (!tier.ctaHref) return;
-
-    // For paid tiers, create checkout session via API
-    if (tier.tierKey !== "free" && tier.tierKey !== "business") {
+    // For paid tiers (starter/pro), create checkout session via API
+    if (tier.tierKey === "starter" || tier.tierKey === "pro") {
       try {
         const response = await fetch("/api/stripe/create-checkout-session", {
           method: "POST",
@@ -123,7 +121,7 @@ export function PricingTable({ currentTier }: PricingTableProps) {
         console.error("Error creating checkout session:", error);
         alert("Failed to start checkout. Please try again.");
       }
-    } else {
+    } else if (tier.ctaHref) {
       // For free tier or contact sales, navigate normally
       window.location.href = tier.ctaHref;
     }
