@@ -16,6 +16,13 @@
 
 import { getSupabaseServerClient } from "@/lib/db/client";
 import type { Tables, TablesInsert, TablesUpdate } from "@/lib/db/client";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/db/types";
+import { canCreateTracker as checkTrackerLimit, TIER_LIMITS } from "@/lib/tier/limits";
+import type { SubscriptionTier } from "@/lib/tier/limits";
+import { getTrackerSlot } from "./automation-slot-repository";
+
+type AutomationSlot = Database["public"]["Tables"]["automation_slots"]["Row"];
 
 /**
  * Tracker row type from database
@@ -350,4 +357,153 @@ export async function count(userId?: string | null): Promise<number> {
   }
 
   return totalCount ?? 0;
+}
+
+/**
+ * Extended tracker type with automation slot
+ */
+export type TrackerWithSlot = Tracker & {
+  slot: AutomationSlot | null;
+};
+
+/**
+ * Get trackers with their automation slot assignments
+ *
+ * @param supabase - Supabase client
+ * @param userId - User UUID
+ * @returns Array of trackers with slot information
+ * @throws {DatabaseError} If query fails
+ *
+ * @example
+ * ```ts
+ * const trackers = await getTrackersWithSlots(supabase, "user-uuid");
+ * trackers.forEach(({ tracker, slot }) => {
+ *   console.log(tracker.title, slot?.slot_type ?? 'manual');
+ * });
+ * ```
+ */
+export async function getTrackersWithSlots(
+  supabase: SupabaseClient<Database>,
+  userId: string
+): Promise<TrackerWithSlot[]> {
+  // Get all user trackers
+  const { data: trackers, error } = await supabase
+    .from("trackers")
+    .select("*")
+    .eq("owner_user_id", userId)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    throw new DatabaseError(
+      `Failed to get trackers with slots: ${error.message}`,
+      error.code,
+      error.details,
+      error.hint
+    );
+  }
+
+  if (!trackers || trackers.length === 0) {
+    return [];
+  }
+
+  // Get all slots for this user
+  const { data: slots, error: slotsError } = await supabase
+    .from("automation_slots")
+    .select("*")
+    .eq("user_id", userId);
+
+  if (slotsError) {
+    throw new DatabaseError(
+      `Failed to get slots: ${slotsError.message}`,
+      slotsError.code,
+      slotsError.details,
+      slotsError.hint
+    );
+  }
+
+  // Create a map of tracker_id -> slot for efficient lookup
+  const slotMap = new Map<string, AutomationSlot>();
+  (slots ?? []).forEach((slot) => {
+    slotMap.set(slot.tracker_id, slot);
+  });
+
+  // Combine trackers with their slots
+  return trackers.map((tracker) => ({
+    ...tracker,
+    slot: slotMap.get(tracker.id) ?? null,
+  }));
+}
+
+/**
+ * Check if user can create more trackers based on tier limits
+ *
+ * @param supabase - Supabase client
+ * @param userId - User UUID
+ * @returns Object with allowed status, reason, and counts
+ * @throws {DatabaseError} If query fails
+ *
+ * @example
+ * ```ts
+ * const check = await canCreateTracker(supabase, "user-uuid");
+ * if (!check.allowed) {
+ *   console.log(check.reason); // "Tracker limit reached (1/1)"
+ * }
+ * ```
+ */
+export async function canCreateTrackerCheck(
+  supabase: SupabaseClient<Database>,
+  userId: string
+): Promise<{
+  allowed: boolean;
+  reason?: string;
+  currentCount: number;
+  maxAllowed: number;
+  tier: SubscriptionTier;
+}> {
+  // Get user's tier
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("subscription_tier")
+    .eq("user_id", userId)
+    .single();
+
+  if (profileError || !profile) {
+    throw new DatabaseError(
+      `Failed to get user profile: ${profileError?.message ?? "Unknown error"}`,
+      profileError?.code,
+      profileError?.details,
+      profileError?.hint
+    );
+  }
+
+  const tier = profile.subscription_tier as SubscriptionTier;
+  const limits = TIER_LIMITS[tier];
+
+  // Count user's current trackers
+  const { count: currentCount, error: countError } = await supabase
+    .from("trackers")
+    .select("id", { count: "exact", head: true })
+    .eq("owner_user_id", userId);
+
+  if (countError) {
+    throw new DatabaseError(
+      `Failed to count trackers: ${countError.message}`,
+      countError.code,
+      countError.details,
+      countError.hint
+    );
+  }
+
+  const trackerCount = currentCount ?? 0;
+  const allowed = checkTrackerLimit(tier, trackerCount);
+
+  return {
+    allowed,
+    reason: allowed
+      ? undefined
+      : `Tracker limit reached (${trackerCount}/${limits.trackers_max}). Upgrade to create more.`,
+    currentCount: trackerCount,
+    maxAllowed: limits.trackers_max,
+    tier,
+  };
 }
