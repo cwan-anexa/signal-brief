@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -10,24 +10,31 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
+import { PasswordInput } from "@/components/ui/password-input";
 import { AlertCircle } from "lucide-react";
 import { createBrowserClient } from "@/lib/supabase/browser";
 import { clientEnv } from "@/lib/env";
+import Link from "next/link";
 
 /**
  * Login Form Component
  *
- * Handles OAuth authentication with Google and Facebook.
+ * Handles authentication with email/password and OAuth (Google, Facebook).
  * Wrapped in Suspense boundary by parent to handle useSearchParams().
  */
 export default function LoginForm() {
   const [loadingProvider, setLoadingProvider] = useState<
-    "google" | "facebook" | null
+    "google" | "facebook" | "email" | null
   >(null);
   const [error, setError] = useState<string | null>(null);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const searchParams = useSearchParams();
+  const router = useRouter();
 
   // Check for error from OAuth callback
   useEffect(() => {
@@ -36,6 +43,33 @@ export default function LoginForm() {
       setError(decodeURIComponent(errorParam));
     }
   }, [searchParams]);
+
+  const handleEmailLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoadingProvider("email");
+    setError(null);
+
+    try {
+      const supabase = createBrowserClient();
+
+      const { error: authError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (authError) {
+        throw authError;
+      }
+
+      // Successful login - redirect to feed
+      router.push("/feed");
+    } catch (err) {
+      const errorMessage =
+        err instanceof Error ? err.message : "An unexpected error occurred";
+      setError(errorMessage);
+      setLoadingProvider(null);
+    }
+  };
 
   const handleSocialLogin = async (provider: "google" | "facebook") => {
     setLoadingProvider(provider);
@@ -88,6 +122,70 @@ export default function LoginForm() {
           </Alert>
         )}
 
+        {/* Email/Password Form */}
+        <form onSubmit={handleEmailLogin} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="email">Email</Label>
+            <Input
+              id="email"
+              type="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              disabled={loadingProvider !== null}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="password">Password</Label>
+              <Link
+                href="/forgot-password"
+                className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+              >
+                Forgot password?
+              </Link>
+            </div>
+            <PasswordInput
+              id="password"
+              placeholder="Enter your password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              disabled={loadingProvider !== null}
+            />
+          </div>
+
+          <Button
+            type="submit"
+            className="w-full"
+            disabled={loadingProvider !== null}
+          >
+            {loadingProvider === "email" ? (
+              <>
+                <Spinner className="mr-2 size-4" />
+                Signing in...
+              </>
+            ) : (
+              "Sign in with Email"
+            )}
+          </Button>
+        </form>
+
+        {/* Divider */}
+        <div className="relative">
+          <div className="absolute inset-0 flex items-center">
+            <div className="w-full border-t border-border" />
+          </div>
+          <div className="relative flex justify-center text-xs uppercase">
+            <span className="bg-card px-2 text-muted-foreground">
+              Or continue with
+            </span>
+          </div>
+        </div>
+
+        {/* OAuth Buttons */}
         <div className="space-y-3">
           <Button
             variant="outline"
@@ -159,6 +257,17 @@ export default function LoginForm() {
             )}
           </Button>
         </div>
+
+        {/* Sign Up Link */}
+        <p className="text-center text-sm text-muted-foreground">
+          Don&apos;t have an account?{" "}
+          <Link
+            href="/signup"
+            className="font-medium text-foreground hover:underline"
+          >
+            Sign up
+          </Link>
+        </p>
       </CardContent>
     </Card>
   );
