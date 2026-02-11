@@ -18,7 +18,7 @@ import { Spinner } from "@/components/ui/spinner";
  * 1. User clicks "Continue with Google/Facebook"
  * 2. Redirects to OAuth provider
  * 3. After auth, provider redirects to /auth/callback
- * 4. Callback handler sets session and redirects to /feed
+ * 4. Callback handler sets session and redirects to /trackers
  */
 export default function LoginPage() {
   return (

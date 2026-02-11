@@ -14,7 +14,7 @@ import { deleteAnonSessionCookie } from "@/lib/auth/anonymous";
  * 1. User clicks "Sign in with Google" on /login
  * 2. OAuth provider authenticates user and redirects to this route
  * 3. We exchange the auth code for a session
- * 4. Set session cookie and redirect to /feed
+ * 4. Set session cookie and redirect to /trackers
  *
  * Error handling:
  * - OAuth provider errors: error_description query param
@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
     if (!error) {
       // Success - delete anonymous session cookie to prevent dual identity
       // Only authenticated user.id should be used for rate limiting after login
-      const response = NextResponse.redirect(`${origin}/feed`);
+      const response = NextResponse.redirect(`${origin}/trackers`);
       deleteAnonSessionCookie(response);
       return response;
     }

@@ -126,7 +126,7 @@ export function ensureAnonSessionCookie(
  * @example
  * ```typescript
  * // In OAuth callback route after successful login
- * const response = NextResponse.redirect(`${origin}/feed`);
+ * const response = NextResponse.redirect(`${origin}/trackers`);
  * deleteAnonSessionCookie(response);
  * return response;
  * ```

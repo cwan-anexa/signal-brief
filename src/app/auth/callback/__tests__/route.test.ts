@@ -33,7 +33,7 @@ describe("GET /auth/callback", () => {
     });
   });
 
-  it("should redirect to /feed on successful code exchange", async () => {
+  it("should redirect to /trackers on successful code exchange", async () => {
     // Mock successful code exchange
     mockExchangeCodeForSession.mockResolvedValue({
       data: { session: { access_token: "token123" } },
@@ -51,7 +51,7 @@ describe("GET /auth/callback", () => {
     expect(mockExchangeCodeForSession).toHaveBeenCalledWith("valid-code");
     expect(response.status).toBe(307); // Temporary redirect
     expect(response.headers.get("location")).toBe(
-      "http://localhost:3000/feed"
+      "http://localhost:3000/trackers"
     );
   });
 
@@ -151,7 +151,7 @@ describe("GET /auth/callback", () => {
 
     const response = await GET(request);
 
-    expect(response.headers.get("location")).toBe("https://example.com/feed");
+    expect(response.headers.get("location")).toBe("https://example.com/trackers");
   });
 
   it("should handle code exchange errors with complex error objects", async () => {
@@ -198,7 +198,7 @@ describe("GET /auth/callback", () => {
       // Verify successful redirect
       expect(response.status).toBe(307);
       expect(response.headers.get("location")).toBe(
-        "http://localhost:3000/feed"
+        "http://localhost:3000/trackers"
       );
 
       // Verify anonymous session cookie is deleted
