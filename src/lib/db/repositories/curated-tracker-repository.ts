@@ -14,7 +14,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/db/types";
 import { DatabaseError } from "./tracker-repository";
-import { canCreateTrackerCheck } from "./tracker-repository";
+import * as trackerRepo from "./tracker-repository";
 import type { Tables, TablesInsert } from "@/lib/db/client";
 
 type Tracker = Database["public"]["Tables"]["trackers"]["Row"];
@@ -350,7 +350,7 @@ export async function cloneCuratedTracker(
   }
 
   // 2. Check tier limits
-  const limitCheck = await canCreateTrackerCheck(supabase, userId);
+  const limitCheck = await trackerRepo.canCreateTrackerCheck(supabase, userId);
 
   // If at limit and no replacement specified, throw error
   if (!limitCheck.allowed && !customizations?.replaceTrackerId) {

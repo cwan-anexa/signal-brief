@@ -15,8 +15,11 @@ import * as trackerRepo from "../tracker-repository";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/db/types";
 
-// Mock tracker-repository
-jest.mock("../tracker-repository");
+// Mock tracker-repository with default mock implementation
+jest.mock("../tracker-repository", () => ({
+  ...jest.requireActual("../tracker-repository"),
+  canCreateTrackerCheck: jest.fn(),
+}));
 
 // Mock Supabase client
 const createMockSupabase = () => {
@@ -487,27 +490,41 @@ describe("cloneCuratedTracker", () => {
       settings: {},
     };
 
-    (trackerRepo.canCreateTrackerCheck as jest.Mock).mockResolvedValue({
-      allowed: false,
-      reason: "Tracker limit reached",
-      currentCount: 1,
-      maxAllowed: 1,
-      tier: "free",
+    // Mock canCreateTrackerCheck to return limit reached regardless of parameters
+    (trackerRepo.canCreateTrackerCheck as jest.Mock).mockImplementation(
+      async () => ({
+        allowed: false,
+        reason: "Tracker limit reached",
+        currentCount: 1,
+        maxAllowed: 1,
+        tier: "free",
+      })
+    );
+
+    // Mock the Supabase query to fetch the curated tracker
+    (mockSupabase.from as jest.Mock).mockImplementation((table: string) => {
+      if (table === "trackers") {
+        return {
+          select: jest.fn().mockReturnValue({
+            eq: jest.fn().mockReturnThis(),
+            single: jest.fn().mockResolvedValue({
+              data: mockCuratedTracker,
+              error: null,
+            }),
+          }),
+        };
+      }
+
+      // Should not reach insert since we're at limit
+      return {
+        insert: jest.fn(),
+      };
     });
 
-    (mockSupabase.from as jest.Mock).mockReturnValue({
-      select: jest.fn().mockReturnValue({
-        eq: jest.fn().mockReturnThis(),
-        single: jest.fn().mockResolvedValue({
-          data: mockCuratedTracker,
-          error: null,
-        }),
-      }),
-    });
-
+    // Expect DatabaseError to be thrown when at limit without replacement
     await expect(
       cloneCuratedTracker(mockSupabase, "user-123", "curated-1")
-    ).rejects.toThrow();
+    ).rejects.toThrow("Tracker limit reached");
   });
 
   it("should replace tracker when at limit", async () => {
