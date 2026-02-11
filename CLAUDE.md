@@ -107,6 +107,59 @@ Real digest generation with OpenAI Responses API. When extending:
 - Never allow user content to become tool instructions
 - Tier-based rate limiting enforced at API level
 
+## Preview System (Development Tool)
+
+### Hybrid Preview System
+Test v0.dev components safely without overwriting production code. Combines page-level middleware routing with component-level feature flags.
+
+**Two Preview Modes:**
+1. **Page-Level** - Middleware routes entire pages to `/preview/*` versions
+2. **Component-Level** - Feature flags swap individual components
+
+**How to Use:**
+- **Location**: Developer toolbar (⚙️ icon, bottom-left)
+- **Enable**: `NEXT_PUBLIC_ENABLE_PREVIEW=true` in `.env.local`
+- **Docs**: `docs/technical/PREVIEW_SYSTEM.md`
+
+**Page-Level Preview:**
+```bash
+# 1. Create preview page
+src/app/(app)/preview/[route]/page.tsx
+
+# 2. Add to middleware.ts
+const PREVIEW_ROUTES = ["/feed"];
+
+# 3. Toggle "Preview Mode" in toolbar
+# 4. Visit /[route] → shows preview
+```
+
+**Component-Level Preview:**
+```tsx
+<PreviewResolver
+  flagKey={PreviewFlags.COMPONENT}
+  production={ProductionComponent}
+  preview={() => import("@/components/preview/Component")}
+/>
+```
+
+**Key Files:**
+- `middleware.ts` - Smart routing with fallback
+- `src/lib/preview/feature-flags.ts` - Flag definitions
+- `src/lib/preview/component-resolver.tsx` - PreviewResolver
+- `src/components/preview/PreviewToolbar.tsx` - Developer UI
+- `src/app/(app)/preview/` - Preview pages
+
+**Testing:**
+- Unit tests: `src/lib/preview/__tests__/feature-flags.test.ts`
+- Middleware tests: `src/__tests__/middleware.test.ts`
+- 27 passing tests covering routing, flags, and edge cases
+
+**Features:**
+- ✅ Automatic fallback to production if preview doesn't exist
+- ✅ Only active in development (disabled in production)
+- ✅ Type-safe with full TypeScript support
+- ✅ Zero production bundle impact
+
 ## Monitoring & Analytics
 
 ### Error Tracking (Sentry - M7.1)
