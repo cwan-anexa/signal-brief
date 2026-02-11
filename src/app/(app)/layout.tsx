@@ -20,10 +20,10 @@ export default function AppLayout({
               Onboarding
             </Link>
             <Link
-              href="/feed"
+              href="/trackers"
               className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
-              Feed
+              Trackers
             </Link>
           </nav>
         </div>

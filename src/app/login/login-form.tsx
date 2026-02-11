@@ -61,8 +61,8 @@ export default function LoginForm() {
         throw authError;
       }
 
-      // Successful login - redirect to feed
-      router.push("/feed");
+      // Successful login - redirect to trackers
+      router.push("/trackers");
     } catch (err) {
       const errorMessage =
         err instanceof Error ? err.message : "An unexpected error occurred";

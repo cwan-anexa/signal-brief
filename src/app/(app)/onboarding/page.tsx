@@ -122,8 +122,8 @@ export default function OnboardingPage() {
     try {
       localStorage.setItem("prefs", JSON.stringify(result.data));
 
-      // Navigate to feed
-      router.push("/feed");
+      // Navigate to trackers
+      router.push("/trackers");
     } catch (error) {
       console.error("Failed to save preferences:", error);
       setErrors({ 0: "Failed to save preferences. Please try again." });
