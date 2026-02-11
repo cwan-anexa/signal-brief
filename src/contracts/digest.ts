@@ -63,13 +63,13 @@ export type DigestRequest = z.infer<typeof DigestRequestSchema>;
 
 /**
  * Source schema for a news source
- * URL is required and must be valid, title and publisher are optional
+ * URL is required and must be valid, title and publisher are optional/nullable
  */
 export const SourceSchema = z
   .object({
     url: z.string().url("Source URL must be a valid URL"),
-    title: z.string().min(1).optional(),
-    publisher: z.string().min(1).optional(),
+    title: z.string().min(1).nullish(),
+    publisher: z.string().min(1).nullish(),
   })
   .strict();
 
@@ -128,18 +128,18 @@ export type KeyDevelopment = z.infer<typeof KeyDevelopmentSchema>;
  * Timeframe schema for digest generation
  * Re-export from request schema for use in response
  */
-const TimeframeResponseSchema = z.enum(["today", "24h", "7d"]);
+const TimeframeResponseSchema = z.enum(["today", "this-week", "this-month"]);
 
 /**
- * Locale schema with country (required) and optional region/city/timezone
+ * Locale schema with country (required) and optional/nullable region/city/timezone
  * Re-export from request schema for use in response
  */
 const LocaleResponseSchema = z
   .object({
     country: z.string().length(2),
-    region: z.string().min(1).optional(),
-    city: z.string().min(1).optional(),
-    timezone: z.string().min(1).optional(),
+    region: z.string().min(1).nullish(),
+    city: z.string().min(1).nullish(),
+    timezone: z.string().min(1).nullish(),
   })
   .strict();
 
@@ -160,15 +160,7 @@ export const DigestResponseSchema = z
     developments: z
       .array(KeyDevelopmentSchema)
       .min(1, "At least one development is required"),
-    generatedAt: z
-      .string()
-      .refine(
-        (val) => {
-          const parsed = Date.parse(val);
-          return !isNaN(parsed) && new Date(parsed).toISOString() === val;
-        },
-        { message: "generatedAt must be a valid ISO 8601 datetime string" }
-      ),
+    generatedAt: z.string().datetime(),
     topics: z.array(TopicSchema).min(1, "At least one topic is required"),
     locale: LocaleResponseSchema,
     timeframe: TimeframeResponseSchema,
