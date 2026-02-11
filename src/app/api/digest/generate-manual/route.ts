@@ -155,34 +155,29 @@ export async function POST(request: NextRequest) {
       "credits_deducted"
     );
 
-    // 6. Generate digest (force regeneration by passing forceRegenerate flag)
-    // Extract settings from tracker
-    const settings = tracker.settings as {
-      topics: string[];
-      locale: string;
-      timeframe: string;
-      maxStories: number;
-    };
+    // 6. Generate digest
+    // Note: For manual refresh, we use current date to force regeneration
+    const runDate = new Date().toISOString().split("T")[0]; // YYYY-MM-DD
 
-    const [country, region] = settings.locale.split("-");
+    const result = await getOrGenerateDigest({
+      trackerId: tracker_id,
+      runDate,
+      requestId,
+    });
 
-    const digest = await getOrGenerateDigest(
+    log.info(
       {
-        topics: settings.topics,
-        locale: { country: country as "en", region: region || "US" },
-        timeframe: settings.timeframe as "24h" | "7d" | "30d",
-        maxStories: settings.maxStories || 10,
+        digest_id: result.digest.id,
+        cache_hit: result.cacheHit,
       },
-      tracker_id,
-      true // forceRegenerate = true for manual refresh
+      "manual_generation_success"
     );
-
-    log.info({ digest_id: digest.id }, "manual_generation_success");
 
     // 7. Return success with new balance
     return NextResponse.json({
       success: true,
-      digest_id: digest.id,
+      digest_id: result.digest.id,
+      cache_hit: result.cacheHit,
       credits_remaining: deductionResult.new_balance,
       credits_deducted: requiredCredits,
     });

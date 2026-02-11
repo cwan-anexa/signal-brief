@@ -39,7 +39,7 @@ export async function creditResetHandler({ step }: { step: any }) {
   const paidUsers = await step.run("get-paid-users", async () => {
     log.info({}, "fetching_paid_users");
 
-    const supabase = await createServerClient();
+    const supabase = createServerClient();
 
     const { data, error } = await supabase
       .from("profiles")
@@ -74,7 +74,7 @@ export async function creditResetHandler({ step }: { step: any }) {
 
   // Step 3: Reset credits for each user
   const results = await step.run("reset-credits", async () => {
-    const supabase = await createServerClient();
+    const supabase = createServerClient();
     let successCount = 0;
     let failureCount = 0;
 
