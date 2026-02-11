@@ -28,8 +28,8 @@ const nextConfig: NextConfig = {
           "img-src 'self' https: data:",
           // Fonts: allow self
           "font-src 'self'",
-          // Connect (API calls): allow self + PostHog + Sentry
-          "connect-src 'self' https://us.i.posthog.com https://*.ingest.sentry.io https://*.sentry.io",
+          // Connect (API calls): allow self + PostHog + Sentry + local Supabase (dev only)
+          `connect-src 'self' ${isProduction ? "" : "http://127.0.0.1:54321"} https://us.i.posthog.com https://*.ingest.sentry.io https://*.sentry.io`,
           // Frame sources: block all iframes
           "frame-src 'none'",
           // Frame ancestors: don't allow this site to be embedded
