@@ -16,7 +16,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { CloneTrackerModal } from "@/components/explore/CloneTrackerModal";
 import type { Database } from "@/lib/db/types";
 import type { SubscriptionTier } from "@/lib/tier/limits";
-import { createClientClient } from "@/lib/supabase/client";
+import { createBrowserClient } from "@/lib/supabase/browser";
 
 type Tracker = Database["public"]["Tables"]["trackers"]["Row"];
 type Digest = Database["public"]["Tables"]["digests"]["Row"];
@@ -61,7 +61,7 @@ export function CuratedTrackerDetail({
         setLatestDigest(data.data.latestDigest);
 
         // Check authentication for clone functionality
-        const supabase = createClientClient();
+        const supabase = createBrowserClient();
         const {
           data: { user },
         } = await supabase.auth.getUser();

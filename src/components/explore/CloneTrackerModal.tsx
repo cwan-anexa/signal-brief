@@ -21,13 +21,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select } from "@/components/ui/select";
 import { TIER_LIMITS, type SubscriptionTier } from "@/lib/tier/limits";
 import type { Database } from "@/lib/db/types";
 import Link from "next/link";
@@ -146,17 +140,16 @@ export function CloneTrackerModal({
                   To clone this tracker, select one to replace:
                 </p>
 
-                <Select onValueChange={setReplaceTrackerId}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select tracker to replace" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {userTrackers.map((t) => (
-                      <SelectItem key={t.id} value={t.id}>
-                        {t.title}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
+                <Select
+                  value={replaceTrackerId ?? ""}
+                  onChange={(e) => setReplaceTrackerId(e.target.value || undefined)}
+                >
+                  <option value="">Select tracker to replace</option>
+                  {userTrackers.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.title}
+                    </option>
+                  ))}
                 </Select>
 
                 <p className="text-xs">

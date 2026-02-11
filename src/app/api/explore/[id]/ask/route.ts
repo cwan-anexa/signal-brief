@@ -47,11 +47,11 @@ interface RouteContext {
  */
 export async function POST(
   request: NextRequest,
-  context: RouteContext
+  routeContext: RouteContext
 ) {
   try {
     const supabase = await createServerClient();
-    const { id } = await context.params;
+    const { id } = await routeContext.params;
 
     // Check authentication
     const {
