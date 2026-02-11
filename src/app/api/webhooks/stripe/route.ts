@@ -57,6 +57,11 @@ export async function POST(req: NextRequest) {
         await handleCheckoutCompleted(event.data.object);
         break;
 
+      case "customer.subscription.created":
+        // Subscription created - provision tier
+        await handleSubscriptionCreated(event.data.object);
+        break;
+
       case "customer.subscription.updated":
         await handleSubscriptionUpdated(event.data.object);
         break;
@@ -134,6 +139,96 @@ async function handleCheckoutCompleted(
   }
 
   console.log(`[stripe-webhook] Successfully provisioned ${tier} for user ${user_id}`);
+}
+
+/**
+ * Handle subscription creation
+ * Fallback for when checkout.session.completed is missed
+ */
+async function handleSubscriptionCreated(
+  subscription: Stripe.Subscription
+): Promise<void> {
+  const customerId = subscription.customer as string;
+  const subscriptionId = subscription.id;
+
+  console.log(
+    `[stripe-webhook] Processing subscription.created for customer ${customerId}`
+  );
+
+  // Get the price ID and map to tier
+  const priceId = subscription.items.data[0]?.price.id;
+  if (!priceId) {
+    console.error(
+      "[stripe-webhook] No price ID found in subscription:",
+      subscriptionId
+    );
+    return;
+  }
+
+  let tier: "starter" | "pro" | "business" | null = null;
+  if (priceId === process.env.STRIPE_STARTER_PRICE_ID) {
+    tier = "starter";
+  } else if (priceId === process.env.STRIPE_PRO_PRICE_ID) {
+    tier = "pro";
+  } else if (priceId === process.env.STRIPE_BUSINESS_PRICE_ID) {
+    tier = "business";
+  }
+
+  if (!tier) {
+    console.error("[stripe-webhook] Unknown price ID:", priceId);
+    return;
+  }
+
+  // Find user by Stripe customer ID
+  const supabase = await createServerClient();
+  const { data: profile, error: fetchError } = await supabase
+    .from("profiles")
+    .select("user_id")
+    .eq("stripe_customer_id", customerId)
+    .single();
+
+  // If profile not found by customer_id, this might be a new subscription
+  // Try to find by checking metadata (if available)
+  if (fetchError || !profile) {
+    console.log(
+      "[stripe-webhook] Profile not found by customer_id, may need manual linking"
+    );
+    return;
+  }
+
+  const limits = getTierLimits(tier);
+
+  console.log(
+    `[stripe-webhook] Provisioning ${tier} for user ${profile.user_id} via subscription.created`
+  );
+
+  // Update profile with subscription details
+  const { error: updateError } = await supabase
+    .from("profiles")
+    .update({
+      subscription_tier: tier,
+      stripe_customer_id: customerId,
+      stripe_subscription_id: subscriptionId,
+      daily_slots: limits.daily_slots,
+      weekly_slots: limits.weekly_slots,
+      flex_credits_remaining: limits.flex_credits_remaining,
+      flex_credits_monthly_allowance: limits.flex_credits_monthly_allowance,
+      history_retention_days: limits.history_retention_days,
+      credits_reset_date: getNextResetDate().toISOString(),
+    })
+    .eq("user_id", profile.user_id);
+
+  if (updateError) {
+    console.error(
+      "[stripe-webhook] Failed to update profile:",
+      updateError.message
+    );
+    throw updateError;
+  }
+
+  console.log(
+    `[stripe-webhook] Successfully provisioned ${tier} for user ${profile.user_id}`
+  );
 }
 
 /**
