@@ -9,29 +9,15 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/db/types";
+import type { Database, Json } from "@/lib/db/types";
 import type { CreditAction } from "@/lib/tier/limits";
 import { CREDIT_COSTS } from "@/lib/tier/limits";
 
-// TODO: These types will be available after Phase 1 migrations are applied
-// and database types are regenerated. For now, we define them manually.
-type CreditTransaction = {
-  id: string;
-  user_id: string;
-  amount: number;
-  action_type: string;
-  related_id: string | null;
-  metadata: Record<string, unknown> | null;
-  created_at: string;
-};
-
-type CreditTransactionInsert = {
-  user_id: string;
-  amount: number;
-  action_type: string;
-  related_id?: string | null;
-  metadata?: Record<string, unknown> | null;
-};
+// Use generated database types
+type CreditTransaction = Database["public"]["Tables"]["credit_transactions"]["Row"];
+type CreditTransactionInsert = Database["public"]["Tables"]["credit_transactions"]["Insert"];
+type Profile = Database["public"]["Tables"]["profiles"]["Row"];
+type ProfileUpdate = Database["public"]["Tables"]["profiles"]["Update"];
 
 export interface CreditBalance {
   remaining: number;
@@ -59,7 +45,6 @@ export async function getCreditBalance(
   supabase: SupabaseClient<Database>,
   userId: string
 ): Promise<CreditBalance | null> {
-  // Note: After Phase 1 migrations, profiles table has these new columns
   const { data, error } = await supabase
     .from("profiles")
     .select("flex_credits_remaining, flex_credits_monthly_allowance, credits_reset_date")
@@ -71,12 +56,10 @@ export async function getCreditBalance(
     return null;
   }
 
-  // Type assertion: these fields exist after Phase 1 migrations
-  const profileData = data as any;
   return {
-    remaining: profileData.flex_credits_remaining ?? 0,
-    monthly_allowance: profileData.flex_credits_monthly_allowance ?? 0,
-    reset_date: profileData.credits_reset_date,
+    remaining: data.flex_credits_remaining ?? 0,
+    monthly_allowance: data.flex_credits_monthly_allowance ?? 0,
+    reset_date: data.credits_reset_date,
   };
 }
 
@@ -122,9 +105,13 @@ export async function deductCredits(
   // 2. Deduct credits (atomic operation)
   const newBalance = balance.remaining - cost;
 
-  const { error: updateError } = await (supabase as any)
+  const profileUpdate: ProfileUpdate = {
+    flex_credits_remaining: newBalance,
+  };
+
+  const { error: updateError } = await supabase
     .from("profiles")
-    .update({ flex_credits_remaining: newBalance })
+    .update(profileUpdate)
     .eq("id", userId);
 
   if (updateError) {
@@ -142,11 +129,11 @@ export async function deductCredits(
     user_id: userId,
     amount: -cost,
     action_type: action,
-    related_id: relatedId,
-    metadata: metadata ? (metadata as any) : null,
+    related_id: relatedId ?? null,
+    metadata: (metadata as Json) ?? null,
   };
 
-  const { data: txData, error: txError } = await (supabase as any)
+  const { data: txData, error: txError } = await supabase
     .from("credit_transactions")
     .insert(transaction)
     .select("id")
@@ -184,9 +171,13 @@ export async function addCredits(
   // 2. Add credits
   const newBalance = balance.remaining + amount;
 
-  const { error: updateError } = await (supabase as any)
+  const profileUpdate: ProfileUpdate = {
+    flex_credits_remaining: newBalance,
+  };
+
+  const { error: updateError } = await supabase
     .from("profiles")
-    .update({ flex_credits_remaining: newBalance })
+    .update(profileUpdate)
     .eq("id", userId);
 
   if (updateError) {
@@ -199,10 +190,10 @@ export async function addCredits(
     user_id: userId,
     amount,
     action_type: actionType,
-    metadata: metadata ? (metadata as any) : null,
+    metadata: (metadata as Json) ?? null,
   };
 
-  const { error: txError } = await (supabase as any)
+  const { error: txError } = await supabase
     .from("credit_transactions")
     .insert(transaction);
 
@@ -224,7 +215,7 @@ export async function getTransactionHistory(
   const { limit = 20, offset = 0, action_type } = options;
 
   // Build query
-  let query = (supabase as any)
+  let query = supabase
     .from("credit_transactions")
     .select("*", { count: "exact" })
     .eq("user_id", userId)
@@ -271,25 +262,24 @@ export async function resetMonthlyCredits(
     return false;
   }
 
-  // Type assertion: these fields exist after Phase 1 migrations
-  const profileData = profile as any;
-
   // Skip free tier (they don't get monthly resets)
-  if (profileData.subscription_tier === "free") {
+  if (profile.subscription_tier === "free") {
     return true;
   }
 
-  const monthlyAllowance = profileData.flex_credits_monthly_allowance ?? 0;
+  const monthlyAllowance = profile.flex_credits_monthly_allowance ?? 0;
 
   // Reset credits to monthly allowance
-  const { error: updateError } = await (supabase as any)
+  const profileUpdate: ProfileUpdate = {
+    flex_credits_remaining: monthlyAllowance,
+    credits_reset_date: new Date(
+      new Date().setMonth(new Date().getMonth() + 1)
+    ).toISOString(),
+  };
+
+  const { error: updateError } = await supabase
     .from("profiles")
-    .update({
-      flex_credits_remaining: monthlyAllowance,
-      credits_reset_date: new Date(
-        new Date().setMonth(new Date().getMonth() + 1)
-      ).toISOString(),
-    })
+    .update(profileUpdate)
     .eq("id", userId);
 
   if (updateError) {
@@ -304,10 +294,10 @@ export async function resetMonthlyCredits(
     action_type: "monthly_reset",
     metadata: {
       reset_date: new Date().toISOString(),
-    } as any,
+    },
   };
 
-  const { error: txError } = await (supabase as any)
+  const { error: txError } = await supabase
     .from("credit_transactions")
     .insert(transaction);
 

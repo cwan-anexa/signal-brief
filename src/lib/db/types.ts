@@ -34,6 +34,74 @@ export type Database = {
   }
   public: {
     Tables: {
+      automation_slots: {
+        Row: {
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          slot_type: string
+          tracker_id: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          slot_type: string
+          tracker_id: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          slot_type?: string
+          tracker_id?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_slots_tracker_id_fkey"
+            columns: ["tracker_id"]
+            isOneToOne: false
+            referencedRelation: "trackers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      credit_transactions: {
+        Row: {
+          action_type: string
+          amount: number
+          created_at: string | null
+          id: string
+          metadata: Json | null
+          related_id: string | null
+          user_id: string
+        }
+        Insert: {
+          action_type: string
+          amount: number
+          created_at?: string | null
+          id?: string
+          metadata?: Json | null
+          related_id?: string | null
+          user_id: string
+        }
+        Update: {
+          action_type?: string
+          amount?: number
+          created_at?: string | null
+          id?: string
+          metadata?: Json | null
+          related_id?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       digests: {
         Row: {
           content: Json | null
@@ -84,30 +152,57 @@ export type Database = {
       profiles: {
         Row: {
           created_at: string
+          credits_reset_date: string | null
+          daily_slots: number | null
           email_delivery_enabled: boolean
+          email_send_time: string | null
+          flex_credits_monthly_allowance: number | null
+          flex_credits_remaining: number | null
+          history_retention_days: number | null
           id: string
           last_daily_email_sent_date: string | null
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
           subscription_tier: string
           updated_at: string
           user_id: string
+          weekly_slots: number | null
         }
         Insert: {
           created_at?: string
+          credits_reset_date?: string | null
+          daily_slots?: number | null
           email_delivery_enabled?: boolean
+          email_send_time?: string | null
+          flex_credits_monthly_allowance?: number | null
+          flex_credits_remaining?: number | null
+          history_retention_days?: number | null
           id?: string
           last_daily_email_sent_date?: string | null
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
           subscription_tier?: string
           updated_at?: string
           user_id: string
+          weekly_slots?: number | null
         }
         Update: {
           created_at?: string
+          credits_reset_date?: string | null
+          daily_slots?: number | null
           email_delivery_enabled?: boolean
+          email_send_time?: string | null
+          flex_credits_monthly_allowance?: number | null
+          flex_credits_remaining?: number | null
+          history_retention_days?: number | null
           id?: string
           last_daily_email_sent_date?: string | null
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
           subscription_tier?: string
           updated_at?: string
           user_id?: string
+          weekly_slots?: number | null
         }
         Relationships: []
       }
@@ -115,32 +210,32 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string | null
+          development_id: string | null
           digest_id: string
           expires_at: string | null
           id: string
           revoked_at: string | null
           share_token: string
-          story_id: string | null
         }
         Insert: {
           created_at?: string
           created_by?: string | null
+          development_id?: string | null
           digest_id: string
           expires_at?: string | null
           id?: string
           revoked_at?: string | null
           share_token: string
-          story_id?: string | null
         }
         Update: {
           created_at?: string
           created_by?: string | null
+          development_id?: string | null
           digest_id?: string
           expires_at?: string | null
           id?: string
           revoked_at?: string | null
           share_token?: string
-          story_id?: string | null
         }
         Relationships: [
           {
@@ -156,10 +251,15 @@ export type Database = {
         Row: {
           created_at: string
           description: string | null
+          generation_cadence: string | null
           id: string
           is_active: boolean
+          is_curated: boolean | null
+          is_featured: boolean | null
           owner_user_id: string | null
           settings: Json
+          template_category: string | null
+          template_outcome: string | null
           template_type: string
           title: string
           updated_at: string
@@ -167,10 +267,15 @@ export type Database = {
         Insert: {
           created_at?: string
           description?: string | null
+          generation_cadence?: string | null
           id?: string
           is_active?: boolean
+          is_curated?: boolean | null
+          is_featured?: boolean | null
           owner_user_id?: string | null
           settings?: Json
+          template_category?: string | null
+          template_outcome?: string | null
           template_type?: string
           title: string
           updated_at?: string
@@ -178,15 +283,59 @@ export type Database = {
         Update: {
           created_at?: string
           description?: string | null
+          generation_cadence?: string | null
           id?: string
           is_active?: boolean
+          is_curated?: boolean | null
+          is_featured?: boolean | null
           owner_user_id?: string | null
           settings?: Json
+          template_category?: string | null
+          template_outcome?: string | null
           template_type?: string
           title?: string
           updated_at?: string
         }
         Relationships: []
+      }
+      user_tracker_clones: {
+        Row: {
+          cloned_from_curated_tracker_id: string
+          created_at: string | null
+          id: string
+          user_id: string
+          user_tracker_id: string
+        }
+        Insert: {
+          cloned_from_curated_tracker_id: string
+          created_at?: string | null
+          id?: string
+          user_id: string
+          user_tracker_id: string
+        }
+        Update: {
+          cloned_from_curated_tracker_id?: string
+          created_at?: string | null
+          id?: string
+          user_id?: string
+          user_tracker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_tracker_clones_cloned_from_curated_tracker_id_fkey"
+            columns: ["cloned_from_curated_tracker_id"]
+            isOneToOne: false
+            referencedRelation: "trackers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_tracker_clones_user_tracker_id_fkey"
+            columns: ["user_tracker_id"]
+            isOneToOne: false
+            referencedRelation: "trackers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_tracker_subscriptions: {
         Row: {

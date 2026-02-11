@@ -240,7 +240,7 @@ export async function POST(request: NextRequest) {
     const share = await shareRepo.create({
       digestId,
       createdBy,
-      storyId: storyId ?? null,
+      developmentId: storyId ?? null,
     });
 
     log.info(

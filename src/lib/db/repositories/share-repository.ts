@@ -103,14 +103,14 @@ export function calculateExpiry(isAuthenticated: boolean): string {
  * const share = await create({
  *   digestId: "digest-uuid",
  *   createdBy: "user-uuid",
- *   storyId: null,
+ *   developmentId: null,
  * });
  *
  * // Anonymous user share
  * const anonShare = await create({
  *   digestId: "digest-uuid",
  *   createdBy: null,
- *   storyId: "story-123",
+ *   developmentId: "dev-123",
  * });
  * ```
  */
@@ -118,7 +118,7 @@ export async function create(
   params: {
     digestId: string;
     createdBy: string | null;
-    storyId?: string | null;
+    developmentId?: string | null;
   },
   maxRetries = 2
 ): Promise<Share> {
@@ -136,7 +136,7 @@ export async function create(
       share_token: token,
       digest_id: params.digestId,
       created_by: params.createdBy,
-      story_id: params.storyId ?? null,
+      development_id: params.developmentId ?? null,
       expires_at: expiresAt,
     };
 

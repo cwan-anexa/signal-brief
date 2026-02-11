@@ -127,15 +127,16 @@ async function main() {
       throw new Error("Content should be object, got string!");
     }
 
-    const content = updated.content as any;
+    // Type assertion for JSONB content - we know the structure from our insert
+    const content = updated.content as Record<string, unknown>;
     console.log(`  Content is object: ${typeof content === "object"}`);
     console.log(`  Headline: "${content.headline}"`);
-    console.log(`  Stories count: ${content.stories?.length}`);
-    console.log(`  First story title: "${content.stories?.[0]?.title}"`);
+    console.log(`  Stories count: ${(content.stories as unknown[])?.length}`);
+    console.log(`  First story title: "${(content.stories as Record<string, unknown>[])?.[0]?.title}"`);
 
-    const sources = updated.sources as any;
+    const sources = updated.sources as unknown[];
     console.log(`  Sources is array: ${Array.isArray(sources)}`);
-    console.log(`  First source: "${sources?.[0]?.name}"\n`);
+    console.log(`  First source: "${(sources?.[0] as Record<string, unknown>)?.name}"\n`);
 
     // Test 4: FindByTrackerAndDate
     console.log("✓ Test 4: FindByTrackerAndDate");
