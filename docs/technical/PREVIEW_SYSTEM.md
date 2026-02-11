@@ -1,19 +1,37 @@
-# Preview System Quick Start
+# Preview System - Hybrid Approach
 
 ## Overview
 
-The preview system allows you to safely test v0.dev components without overwriting production code. It uses localStorage-based feature flags for instant toggling during development.
+The preview system combines **middleware-based page routing** with **component-level feature flags** to give you maximum flexibility when testing v0.dev components.
 
-## Why Use This?
+### Two Preview Modes
 
-✅ **Safe experimentation** - Test v0 components without touching production
-✅ **Instant comparison** - Toggle between old and new with one click
-✅ **Zero risk** - Preview code never affects production builds
-✅ **No external dependencies** - Works offline with localStorage
+1. **Page-Level Previews** (Middleware Routing)
+   - Routes entire pages to `/preview/*` versions
+   - Controlled by cookie (`preview-mode=true`)
+   - Perfect for complete page redesigns from v0
+   - Automatic fallback to production if preview doesn't exist
 
-## 5-Minute Setup
+2. **Component-Level Previews** (Feature Flags)
+   - Swaps individual components within a page
+   - Controlled by localStorage flags
+   - Perfect for testing specific UI elements
+   - Works alongside page-level previews
 
-### 1. Enable Preview Mode
+### Benefits
+
+✅ **Flexible** - Choose page OR component level previews
+✅ **Safe** - No risk to production code
+✅ **Instant toggle** - Switch between versions with one click
+✅ **Automatic fallback** - Production served if preview missing
+✅ **Offline-first** - No external dependencies
+✅ **Type-safe** - Full TypeScript support
+
+---
+
+## Quick Start
+
+### 1. Enable Preview System
 
 Already done! Check `.env.local`:
 ```bash
@@ -26,41 +44,130 @@ NEXT_PUBLIC_ENABLE_PREVIEW=true
 pnpm dev
 ```
 
-### 3. Find the Toolbar
+### 3. Open Developer Toolbar
 
-Look for the **gear icon** (⚙️) in the bottom-left corner. Click it to open preview controls.
+Look for the **gear icon** (⚙️) in bottom-left corner.
 
-### 4. Test It Out
+### 4. Choose Your Approach
 
-Open any page and look for the toolbar. The badge shows how many preview flags are currently enabled.
+**For full page redesigns:**
+- Toggle "Preview Mode" ON in toolbar
+- Creates preview pages at `src/app/(app)/preview/*`
 
-## Basic Workflow
+**For component testing:**
+- Use individual component flags
+- Works in production OR preview pages
 
-### A. Drop in v0 Component
+---
 
-1. **Export component from v0.dev**
-2. **Save to** `src/components/preview/YourComponent.tsx`
-3. **Ensure it exports** the component:
-   ```tsx
-   export function YourComponent(props) {
-     // ... v0 generated code
-   }
-   ```
+## Page-Level Previews (Middleware)
 
-### B. Add Feature Flag
+### How It Works
+
+```
+┌──────────────────────────────────────────┐
+│ Preview Mode ON (cookie set)            │
+├──────────────────────────────────────────┤
+│ /feed  →  Middleware  →  /preview/feed  │
+│                                           │
+│ Preview Mode OFF                          │
+│ /feed  →  Production /feed                │
+└──────────────────────────────────────────┘
+```
+
+### Usage
+
+#### Step 1: Create Preview Page
+
+```bash
+src/app/(app)/preview/feed/page.tsx
+```
+
+```tsx
+// Export your v0 page component
+export { V0FeedPage as default } from "@/components/preview/FeedPage";
+```
+
+#### Step 2: Add to Middleware Routes
+
+Edit `middleware.ts`:
+
+```typescript
+const PREVIEW_ROUTES = [
+  "/feed",        // Now has preview version
+  "/onboarding",  // Add more as needed
+];
+```
+
+#### Step 3: Enable Preview Mode
+
+**Option A: Toolbar**
+- Click gear icon → Toggle "Preview Mode"
+- Page reloads, `/feed` now shows preview
+
+**Option B: URL**
+```
+http://localhost:3000/feed?preview-mode=on
+```
+
+**Option C: Console**
+```javascript
+document.cookie = "preview-mode=true; path=/";
+location.reload();
+```
+
+#### Step 4: Test & Compare
+
+- **ON:** `/feed` → `src/app/(app)/preview/feed/page.tsx`
+- **OFF:** `/feed` → `src/app/(app)/feed/page.tsx`
+
+Same URL, different page!
+
+### Automatic Fallback
+
+If preview page doesn't exist, serves production:
+
+```
+Preview Mode: ON
+Route: /development
+Result: Serves production (no preview exists) ✅
+```
+
+---
+
+## Component-Level Previews (Feature Flags)
+
+### How It Works
+
+```tsx
+// Production page decides which version to render
+<PreviewResolver
+  flagKey="preview_feed_content"
+  production={ProductionComponent}
+  preview={() => import("@/components/preview/Component")}
+/>
+```
+
+### Usage
+
+#### Step 1: Add Feature Flag
 
 Edit `src/lib/preview/feature-flags.ts`:
 
 ```typescript
 export const PreviewFlags = {
-  // ... existing flags
-  YOUR_COMPONENT: "preview_your_component", // Add this line
+  // Existing flags...
+  YOUR_COMPONENT: "preview_your_component",
 } as const;
 ```
 
-### C. Wire It Up
+#### Step 2: Save v0 Component
 
-In your page/component:
+```bash
+src/components/preview/YourComponent.tsx
+```
+
+#### Step 3: Wire Up in Page
 
 ```tsx
 import { PreviewResolver } from "@/lib/preview/component-resolver";
@@ -78,238 +185,373 @@ export default function MyPage() {
 }
 ```
 
-### D. Enable & Test
+#### Step 4: Enable Flag
 
-**Option 1: Use Toolbar**
-- Click gear icon (⚙️)
-- Find your component flag
-- Toggle it on
-- See yellow "PREVIEW" badge
+**Option A: Toolbar**
+- Click gear → Enable component flag
 
-**Option 2: Use URL**
+**Option B: URL**
 ```
-http://localhost:3000/your-page?preview=preview_your_component
+?preview=preview_your_component
 ```
 
-**Option 3: Use Console**
+**Option C: Console**
 ```javascript
-localStorage.setItem('preview_flag_preview_your_component', 'true')
-location.reload()
+localStorage.setItem('preview_flag_preview_your_component', 'true');
+location.reload();
 ```
 
-### E. Compare Versions
+---
 
-Toggle the flag on/off in the toolbar to compare:
-- **ON** = Preview version (v0 component)
-- **OFF** = Production version (current code)
+## Hybrid Approach (Mix Both)
 
-## Real Example
+You can combine both approaches!
 
-Let's say you want to preview a new feed design from v0:
+### Example: Preview Page with Component Toggles
 
-### 1. Add Flag
-```typescript
-// src/lib/preview/feature-flags.ts
-export const PreviewFlags = {
-  FEED_CONTENT: "preview_feed_content",
-  // ... rest
-} as const;
-```
-
-### 2. Save v0 Component
-```
-src/components/preview/FeedContent.tsx  ← Paste v0 code here
-```
-
-### 3. Wire Up
 ```tsx
-// src/app/(app)/feed/page.tsx
+// src/app/(app)/preview/feed/page.tsx
+
 import { PreviewResolver } from "@/lib/preview/component-resolver";
 import { PreviewFlags } from "@/lib/preview/feature-flags";
-import { FeedContent } from "./FeedContent"; // Production version
+import { FeedHeader } from "../feed/FeedHeader";
+import { V0FeedContent } from "@/components/preview/FeedContent";
 
-export default function FeedPage() {
+export default function PreviewFeedPage() {
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div>
+      {/* Header: Toggle between prod and preview */}
       <PreviewResolver
-        flagKey={PreviewFlags.FEED_CONTENT}
-        production={FeedContent}
-        preview={() => import("@/components/preview/FeedContent")}
+        flagKey={PreviewFlags.FEED_HEADER}
+        production={FeedHeader}
+        preview={() => import("@/components/preview/FeedHeader")}
+      />
+
+      {/* Content: Always use v0 version */}
+      <V0FeedContent />
+    </div>
+  );
+}
+```
+
+**Result:**
+- Page-level: Entire `/feed` routes to preview page
+- Component-level: Can toggle header within preview page
+
+---
+
+## Developer Toolbar
+
+### Master Toggle (Page-Level)
+
+```
+┌──────────────────────────────────┐
+│ ✓ Preview Mode                   │
+│ Routes to /preview/* pages       │
+└──────────────────────────────────┘
+```
+
+Enables middleware routing for all pages in `PREVIEW_ROUTES`.
+
+### Component Flags (Component-Level)
+
+```
+┌──────────────────────────────────┐
+│ Component Flags                  │
+│ □ FEED PAGE                      │
+│ ☑ FEED CONTENT                   │
+│ □ DEVELOPMENT CARD               │
+└──────────────────────────────────┘
+```
+
+Individual toggles for component-level previews.
+
+### Badge Counter
+
+Shows total active previews:
+- Preview Mode ON = +1
+- Each enabled component flag = +1
+
+---
+
+## Decision Tree
+
+```
+Do you need to test...
+│
+├─ Complete page redesign from v0?
+│  → Use Page-Level Preview
+│  → Create page in src/app/(app)/preview/
+│  → Add route to middleware
+│  → Toggle "Preview Mode"
+│
+├─ Single component or UI element?
+│  → Use Component-Level Preview
+│  → Save to src/components/preview/
+│  → Use PreviewResolver
+│  → Toggle component flag
+│
+└─ Mix of both?
+   → Use Hybrid Approach
+   → Preview page + component toggles
+```
+
+---
+
+## File Locations
+
+```
+Project Root/
+├── middleware.ts                    # Routing logic
+├── src/
+│   ├── lib/preview/
+│   │   ├── feature-flags.ts        # Flag definitions
+│   │   ├── component-resolver.tsx  # PreviewResolver
+│   │   └── README.md               # Detailed docs
+│   │
+│   ├── components/preview/
+│   │   ├── PreviewToolbar.tsx     # Developer UI
+│   │   └── [v0-components]/       # Your v0 exports
+│   │
+│   └── app/(app)/preview/
+│       ├── layout.tsx              # Preview banner
+│       └── [pages]/                # Full page previews
+│
+└── docs/technical/
+    └── PREVIEW_SYSTEM.md           # This file
+```
+
+---
+
+## Migration to Production
+
+### Page-Level Preview → Production
+
+```bash
+# 1. Verify it works
+pnpm tsc --noEmit
+pnpm build
+
+# 2. Move page to production location
+mv src/app/(app)/preview/feed/page.tsx src/app/(app)/feed/page.tsx
+
+# 3. Remove from middleware routes
+# Edit middleware.ts - remove "/feed" from PREVIEW_ROUTES
+
+# 4. Commit
+git add -A
+git commit -m "Migrate feed page from preview to production"
+```
+
+### Component-Level Preview → Production
+
+```bash
+# 1. Move component
+mv src/components/preview/FeedContent.tsx src/app/(app)/feed/FeedContent.tsx
+
+# 2. Remove PreviewResolver wrapper
+# Edit page - replace <PreviewResolver> with direct component
+
+# 3. Remove flag (optional)
+# Edit feature-flags.ts - remove or comment out flag
+
+# 4. Commit
+git add -A
+git commit -m "Migrate FeedContent from preview to production"
+```
+
+---
+
+## Testing
+
+### Run Preview System Tests
+
+```bash
+# All preview tests
+pnpm test src/lib/preview src/__tests__/middleware
+
+# Feature flags only
+pnpm test src/lib/preview/__tests__/feature-flags.test.ts
+
+# Middleware only
+pnpm test src/__tests__/middleware.test.ts
+```
+
+### Manual Testing Checklist
+
+- [ ] Type check passes (`pnpm tsc --noEmit`)
+- [ ] Build succeeds (`pnpm build`)
+- [ ] Toolbar appears in development
+- [ ] Preview mode toggle works (page reload)
+- [ ] Component flags toggle without reload
+- [ ] Production pages work with preview OFF
+- [ ] Preview pages show with preview ON
+- [ ] Fallback works (access route not in PREVIEW_ROUTES)
+- [ ] Banner shows on preview pages
+
+---
+
+## Troubleshooting
+
+### Toolbar Not Showing?
+
+✅ Check `NEXT_PUBLIC_ENABLE_PREVIEW=true` in `.env.local`
+✅ Restart dev server
+✅ Only visible in development (never production)
+✅ Look in bottom-left corner
+
+### Preview Mode Not Routing?
+
+✅ Check cookie is set: `document.cookie` should contain `preview-mode=true`
+✅ Route must be in `PREVIEW_ROUTES` array in `middleware.ts`
+✅ Preview page must exist at `src/app/(app)/preview/[route]/page.tsx`
+✅ Check middleware console logs
+
+### Component Flag Not Working?
+
+✅ Check localStorage: `localStorage.getItem('preview_flag_your_flag')`
+✅ Flag must be defined in `PreviewFlags` enum
+✅ Component must use `PreviewResolver` or `usePreviewFlag` hook
+✅ Preview component must exist
+
+### Build Failing?
+
+✅ Run `pnpm tsc --noEmit` to find type errors
+✅ Check preview components have correct imports
+✅ Verify `middleware.ts` is at project root (not in `src/`)
+✅ Check Next.js version supports middleware
+
+---
+
+## Examples
+
+### Example 1: Full Page from v0
+
+```bash
+# 1. Create preview page
+mkdir -p src/app/\(app\)/preview/feed
+echo 'export { V0Feed as default } from "@/components/preview/FeedPage";' > src/app/\(app\)/preview/feed/page.tsx
+
+# 2. Save v0 component
+# Paste v0 code into src/components/preview/FeedPage.tsx
+
+# 3. Add to middleware
+# Edit middleware.ts: PREVIEW_ROUTES = ["/feed"]
+
+# 4. Enable
+# Toolbar → Preview Mode ON
+
+# 5. Visit /feed (shows preview)
+```
+
+### Example 2: Component Within Production Page
+
+```tsx
+// src/app/(app)/development/[id]/page.tsx
+
+import { PreviewResolver } from "@/lib/preview/component-resolver";
+import { PreviewFlags } from "@/lib/preview/feature-flags";
+import { DevelopmentCard } from "./DevelopmentCard";
+
+export default async function DevelopmentPage({ params }: Props) {
+  const data = await fetchData(params.id);
+
+  return (
+    <div>
+      <PreviewResolver
+        flagKey={PreviewFlags.DEVELOPMENT_CARD}
+        production={DevelopmentCard}
+        preview={() => import("@/components/preview/DevelopmentCard")}
+        props={{ data }}
       />
     </div>
   );
 }
 ```
 
-### 4. Test
-- Open `http://localhost:3000/feed`
-- Click toolbar → Enable "FEED_CONTENT"
-- See yellow "PREVIEW" badge
-- Toggle on/off to compare
-
-## Migration to Production
-
-When you're ready to ship the preview version:
-
-### 1. Verify It Works
-```bash
-pnpm tsc --noEmit  # No type errors
-pnpm build         # Builds successfully
-```
-
-### 2. Replace Production File
-```bash
-# Backup old version (optional)
-cp src/app/(app)/feed/FeedContent.tsx src/app/(app)/feed/FeedContent.backup.tsx
-
-# Move preview to production
-mv src/components/preview/FeedContent.tsx src/app/(app)/feed/FeedContent.tsx
-```
-
-### 3. Remove Resolver Wrapper
-```tsx
-// Before
-<PreviewResolver
-  flagKey={PreviewFlags.FEED_CONTENT}
-  production={FeedContent}
-  preview={() => import("@/components/preview/FeedContent")}
-/>
-
-// After
-<FeedContent />
-```
-
-### 4. Clean Up
-- Delete backup file if no longer needed
-- Remove flag from `PreviewFlags` enum (optional)
-- Commit changes
-
-## Toolbar Features
-
-**Gear Icon (⚙️)** - Bottom-left corner
-- **Badge** - Shows count of enabled flags
-- **Quick Tips** - Usage instructions
-- **Flag List** - All available preview flags
-- **Reset Button** - Disable all flags and reload
-
-**Tips:**
-- Flags persist across page refreshes (stored in localStorage)
-- Changes sync across browser tabs
-- Yellow "PREVIEW" badge shows on active preview components
-
-## File Locations
-
-```
-src/
-├── lib/preview/
-│   ├── feature-flags.ts          # Add your flags here
-│   ├── component-resolver.tsx    # PreviewResolver component
-│   └── README.md                 # Detailed documentation
-│
-├── components/preview/
-│   ├── PreviewToolbar.tsx        # The gear icon toolbar
-│   ├── ExampleComponent.tsx      # Sample preview component
-│   └── [YourComponents.tsx]      # Your v0 components go here
-│
-└── app/layout.tsx                # Toolbar is added here
-```
-
-## Troubleshooting
-
-### Toolbar Not Showing?
-- ✅ Check `NEXT_PUBLIC_ENABLE_PREVIEW=true` in `.env.local`
-- ✅ Restart dev server: `pnpm dev`
-- ✅ Look in bottom-left corner
-- ✅ Only visible in development (never production)
-
-### Preview Not Loading?
-- ✅ Enable flag in toolbar
-- ✅ Check browser console for errors
-- ✅ Verify preview component file exists
-- ✅ Check import path is correct
-
-### Build Failing?
-- ✅ Run `pnpm tsc --noEmit` to find type errors
-- ✅ Check preview component syntax
-- ✅ Verify all imports are correct
-
-## Advanced Usage
-
-### Pass Props to Preview
-```tsx
-<PreviewResolver
-  flagKey={PreviewFlags.YOUR_COMPONENT}
-  production={ProductionComponent}
-  preview={() => import("@/components/preview/YourComponent")}
-  props={{ title: "Hello", count: 42 }}
-/>
-```
-
-### Custom Loading State
-```tsx
-<PreviewResolver
-  flagKey={PreviewFlags.YOUR_COMPONENT}
-  production={ProductionComponent}
-  preview={() => import("@/components/preview/YourComponent")}
-  fallback={<div className="animate-pulse">Loading preview...</div>}
-/>
-```
-
-### HOC Pattern
-```tsx
-const MyComponentWithPreview = withPreview(
-  PreviewFlags.MY_COMPONENT,
-  MyComponent,
-  () => import("@/components/preview/MyComponent")
-);
-
-export default function MyPage() {
-  return <MyComponentWithPreview />;
-}
-```
+---
 
 ## Best Practices
 
-1. **Keep preview isolated** - Don't import preview code in production files
-2. **Match interfaces** - Ensure preview component accepts same props as production
-3. **Test both versions** - Toggle flag multiple times to verify
-4. **Clean up** - Delete preview files after successful migration
-5. **Document changes** - Add comments explaining what changed
+1. **Choose the right level**
+   - Full page redesign → Page-level
+   - Component tweaks → Component-level
+   - Major refactor → Hybrid
 
-## Security
+2. **Keep preview isolated**
+   - Never import preview code in production
+   - Use dynamic imports in PreviewResolver
 
-- ✅ Development-only (automatically disabled in production)
-- ✅ No server-side code (client-side only)
-- ✅ localStorage is browser-local (not shared across devices)
-- ✅ No sensitive data in preview components
+3. **Document your previews**
+   - Add comments explaining what changed
+   - Note dependencies and breaking changes
+
+4. **Test thoroughly**
+   - Toggle on/off multiple times
+   - Test edge cases and error states
+   - Verify production still works
+
+5. **Clean up after migration**
+   - Delete preview files
+   - Remove flags from enum
+   - Update middleware routes
+
+---
+
+## Advanced Topics
+
+### Sharing Previews with Team
+
+**Page-level:**
+1. Ensure everyone has `NEXT_PUBLIC_ENABLE_PREVIEW=true`
+2. Share URL: "Visit /feed with preview mode ON"
+3. They toggle preview mode in toolbar
+
+**Component-level:**
+```
+Share URL with flag:
+http://localhost:3000/feed?preview=preview_feed_content
+```
+
+### CI/CD Integration
+
+Preview system is development-only:
+```typescript
+// Middleware automatically skips in production
+if (process.env.NODE_ENV !== "development") {
+  return NextResponse.next();
+}
+```
+
+No special CI configuration needed!
+
+### Performance
+
+- Preview components use lazy loading (`React.lazy`)
+- Only loaded when flag is enabled
+- Zero production bundle impact
+- Middleware has minimal overhead
+
+---
 
 ## Learn More
 
-- **Full Documentation:** `src/lib/preview/README.md`
-- **Example Component:** `src/components/preview/ExampleComponent.tsx`
+- **Detailed Docs:** `src/lib/preview/README.md`
 - **Type Definitions:** `src/lib/preview/feature-flags.ts`
+- **Middleware Code:** `middleware.ts`
+- **Example Components:** `src/components/preview/ExampleComponent.tsx`
 
-## Quick Reference
-
-| Action | Command |
-|--------|---------|
-| Enable preview mode | Set `NEXT_PUBLIC_ENABLE_PREVIEW=true` in `.env.local` |
-| Open toolbar | Click gear icon (⚙️) bottom-left |
-| Add flag | Edit `PreviewFlags` in `feature-flags.ts` |
-| Save v0 component | `src/components/preview/YourComponent.tsx` |
-| Enable via URL | `?preview=flag_name` |
-| Reset all flags | Click "Reset All & Reload" in toolbar |
-| Type check | `pnpm tsc --noEmit` |
-| Build test | `pnpm build` |
+---
 
 ## Support
 
 If you encounter issues:
-1. Check this guide first
-2. Read `src/lib/preview/README.md` for detailed docs
+1. Check this guide
+2. Read `src/lib/preview/README.md`
 3. Check browser console for errors
-4. Verify all file paths and imports
+4. Verify file paths and imports
+5. Run tests to identify issues
 
 ---
 
-**Ready to start?** Just drop your v0 component into `src/components/preview/` and follow steps A-E above! 🚀
+**Ready to start?** Choose page-level or component-level and follow the steps above! 🚀

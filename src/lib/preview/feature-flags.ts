@@ -18,6 +18,7 @@ export const PreviewFlags = {
 export type PreviewFlagKey = (typeof PreviewFlags)[keyof typeof PreviewFlags];
 
 const STORAGE_PREFIX = "preview_flag_";
+const PREVIEW_MODE_COOKIE = "preview-mode";
 
 /**
  * Check if preview mode is enabled globally
@@ -27,6 +28,40 @@ const STORAGE_PREFIX = "preview_flag_";
  */
 export function isPreviewEnabled(): boolean {
   return clientEnv.NEXT_PUBLIC_ENABLE_PREVIEW === true;
+}
+
+/**
+ * Check if page-level preview mode is enabled (via cookie)
+ *
+ * When enabled, middleware routes requests to /preview/* pages
+ * @returns true if preview mode cookie is set
+ */
+export function isPreviewModeEnabled(): boolean {
+  if (typeof document === "undefined") return false;
+  return document.cookie
+    .split("; ")
+    .find((row) => row.startsWith(`${PREVIEW_MODE_COOKIE}=`))
+    ?.split("=")[1] === "true";
+}
+
+/**
+ * Enable page-level preview mode
+ *
+ * Sets cookie to route all requests to /preview/* pages via middleware
+ */
+export function enablePreviewMode(): void {
+  if (typeof document === "undefined") return;
+  document.cookie = `${PREVIEW_MODE_COOKIE}=true; path=/; max-age=86400`; // 24 hours
+}
+
+/**
+ * Disable page-level preview mode
+ *
+ * Removes cookie to serve production pages
+ */
+export function disablePreviewMode(): void {
+  if (typeof document === "undefined") return;
+  document.cookie = `${PREVIEW_MODE_COOKIE}=; path=/; max-age=0`; // Delete cookie
 }
 
 /**
