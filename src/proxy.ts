@@ -37,7 +37,22 @@ import { ensureAnonSessionCookie } from "@/lib/auth/anonymous";
 /**
  * Protected route paths that require authentication
  */
-const PROTECTED_PATHS = ["/feed", "/tracker", "/settings"];
+const PROTECTED_PATHS = ["/feed", "/tracker", "/settings", "/onboarding"];
+
+/**
+ * Public routes (no authentication required)
+ *
+ * Auth pages:
+ * - /login - Email/password and OAuth login
+ * - /signup - User registration
+ * - /forgot-password - Password reset request
+ * - /reset-password - Set new password
+ *
+ * Other public routes:
+ * - / - Landing page
+ * - /pricing - Pricing page
+ * - /about, /terms, /privacy - Marketing pages
+ */
 
 /**
  * Routes that have full page preview versions (development-only)
