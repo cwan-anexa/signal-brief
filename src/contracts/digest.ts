@@ -65,7 +65,7 @@ export type DigestRequest = z.infer<typeof DigestRequestSchema>;
  * Source schema for a news source
  * URL is required and must be valid, title and publisher are optional
  */
-const SourceSchema = z
+export const SourceSchema = z
   .object({
     url: z.string().url("Source URL must be a valid URL"),
     title: z.string().min(1).optional(),
