@@ -139,7 +139,11 @@ export async function POST(request: NextRequest) {
     );
 
     if (!deductionResult.success) {
-      log.error({ error: deductionResult.error }, "credit_deduction_failed");
+      log.error(
+        new Error(deductionResult.error || "Credit deduction failed"),
+        {},
+        "credit_deduction_failed"
+      );
       return NextResponse.json(
         { error: deductionResult.error || "Failed to deduct credits" },
         { status: 500 }
@@ -182,7 +186,7 @@ export async function POST(request: NextRequest) {
       credits_deducted: requiredCredits,
     });
   } catch (error) {
-    log.error({ error }, "manual_generation_error");
+    log.error(error, {}, "manual_generation_error");
     return NextResponse.json(
       { error: "Failed to generate digest" },
       { status: 500 }

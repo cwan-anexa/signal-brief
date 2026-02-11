@@ -39,7 +39,7 @@ export async function creditResetHandler({ step }: { step: any }) {
   const paidUsers = await step.run("get-paid-users", async () => {
     log.info({}, "fetching_paid_users");
 
-    const supabase = createServerClient();
+    const supabase = await createServerClient();
 
     const { data, error } = await supabase
       .from("profiles")
@@ -47,7 +47,7 @@ export async function creditResetHandler({ step }: { step: any }) {
       .in("subscription_tier", ["starter", "pro", "business"]);
 
     if (error) {
-      log.error({ error }, "failed_to_fetch_paid_users");
+      log.error(error, {}, "failed_to_fetch_paid_users");
       throw new Error(`Failed to fetch paid users: ${error.message}`);
     }
 
@@ -74,7 +74,7 @@ export async function creditResetHandler({ step }: { step: any }) {
 
   // Step 3: Reset credits for each user
   const results = await step.run("reset-credits", async () => {
-    const supabase = createServerClient();
+    const supabase = await createServerClient();
     let successCount = 0;
     let failureCount = 0;
 
@@ -94,17 +94,15 @@ export async function creditResetHandler({ step }: { step: any }) {
           );
         } else {
           failureCount++;
-          log.error({ userId: user.id }, "failed_to_reset_user_credits");
+          log.error(
+            new Error("Failed to reset user credits"),
+            { userId: user.id },
+            "failed_to_reset_user_credits"
+          );
         }
       } catch (error) {
         failureCount++;
-        log.error(
-          {
-            userId: user.id,
-            error,
-          },
-          "error_resetting_user_credits"
-        );
+        log.error(error, { userId: user.id }, "error_resetting_user_credits");
       }
     }
 
