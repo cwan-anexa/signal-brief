@@ -126,9 +126,9 @@ export type KeyDevelopment = z.infer<typeof KeyDevelopmentSchema>;
 
 /**
  * Timeframe schema for digest generation
- * Re-export from request schema for use in response
+ * Same as request schema - uses numeric durations for flexibility
  */
-const TimeframeResponseSchema = z.enum(["today", "this-week", "this-month"]);
+const TimeframeResponseSchema = z.enum(["today", "24h", "7d"]);
 
 /**
  * Locale schema with country (required) and optional/nullable region/city/timezone

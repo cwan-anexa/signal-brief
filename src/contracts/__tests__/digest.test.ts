@@ -313,7 +313,7 @@ describe("Digest Contracts", () => {
     });
 
     it("validates timeframe enum", () => {
-      const validTimeframes = ["today", "this-week", "this-month"] as const;
+      const validTimeframes = ["today", "24h", "7d"] as const;
 
       validTimeframes.forEach((timeframe) => {
         const digest = { ...validDigest, timeframe };
