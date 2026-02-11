@@ -24,6 +24,7 @@ import { generateDigest, type GenerateDigestInput } from "@/lib/ai/generate-dige
 import { createLogger } from "@/lib/logging/logger";
 import type { DigestResponse } from "@/contracts/digest";
 import { AiError } from "@/lib/ai/errors";
+import { getSupabaseServerClient } from "@/lib/db/client";
 
 /**
  * Input parameters for getOrGenerateDigest
@@ -140,7 +141,8 @@ export async function getOrGenerateDigest(
   );
 
   // Step 3: Load tracker configuration
-  const tracker = await trackerRepo.findById(trackerId);
+  const supabase = getSupabaseServerClient();
+  const tracker = await trackerRepo.findById(supabase, trackerId);
 
   if (!tracker) {
     const error = new Error(`Tracker not found: ${trackerId}`);

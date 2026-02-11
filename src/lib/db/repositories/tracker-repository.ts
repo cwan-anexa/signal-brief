@@ -10,11 +10,11 @@
  * - Error normalization (Supabase errors → app errors)
  * - Returns null for "not found" cases
  * - Throws DatabaseError for unexpected failures
+ * - All functions accept SupabaseClient as first parameter for consistency
  *
  * @see https://supabase.com/docs/reference/javascript/select
  */
 
-import { getSupabaseServerClient } from "@/lib/db/client";
 import type { Tables, TablesInsert, TablesUpdate } from "@/lib/db/client";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/db/types";
@@ -58,13 +58,15 @@ export class DatabaseError extends Error {
 /**
  * Create a new tracker
  *
+ * @param supabase - Supabase client
  * @param tracker - Tracker data to insert
  * @returns Created tracker with generated ID and timestamps
  * @throws {DatabaseError} If creation fails
  *
  * @example
  * ```ts
- * const tracker = await create({
+ * const supabase = await createServerClient();
+ * const tracker = await create(supabase, {
  *   title: "Tech News",
  *   description: "Latest technology updates",
  *   template_type: "daily_digest",
@@ -74,9 +76,10 @@ export class DatabaseError extends Error {
  * console.log(tracker.id); // Generated UUID
  * ```
  */
-export async function create(tracker: TrackerInsert): Promise<Tracker> {
-  const supabase = getSupabaseServerClient();
-
+export async function create(
+  supabase: SupabaseClient<Database>,
+  tracker: TrackerInsert
+): Promise<Tracker> {
   const { data, error } = await supabase
     .from("trackers")
     .insert(tracker)
@@ -102,13 +105,15 @@ export async function create(tracker: TrackerInsert): Promise<Tracker> {
 /**
  * Find a tracker by ID
  *
+ * @param supabase - Supabase client
  * @param id - Tracker UUID
  * @returns Tracker if found, null otherwise
  * @throws {DatabaseError} If query fails (not for "not found")
  *
  * @example
  * ```ts
- * const tracker = await findById("123e4567-e89b-12d3-a456-426614174000");
+ * const supabase = await createServerClient();
+ * const tracker = await findById(supabase, "123e4567-e89b-12d3-a456-426614174000");
  * if (tracker) {
  *   console.log(tracker.title);
  * } else {
@@ -116,9 +121,10 @@ export async function create(tracker: TrackerInsert): Promise<Tracker> {
  * }
  * ```
  */
-export async function findById(id: string): Promise<Tracker | null> {
-  const supabase = getSupabaseServerClient();
-
+export async function findById(
+  supabase: SupabaseClient<Database>,
+  id: string
+): Promise<Tracker | null> {
   const { data, error } = await supabase
     .from("trackers")
     .select("*")
@@ -146,24 +152,25 @@ export async function findById(id: string): Promise<Tracker | null> {
 /**
  * Find all trackers for a user
  *
+ * @param supabase - Supabase client
  * @param userId - User UUID (or null for unauthenticated trackers)
  * @returns Array of trackers (empty if none found)
  * @throws {DatabaseError} If query fails
  *
  * @example
  * ```ts
+ * const supabase = await createServerClient();
  * // Find user's trackers
- * const userTrackers = await findByUserId("user-uuid");
+ * const userTrackers = await findByUserId(supabase, "user-uuid");
  *
  * // Find unauthenticated trackers (during development)
- * const publicTrackers = await findByUserId(null);
+ * const publicTrackers = await findByUserId(supabase, null);
  * ```
  */
 export async function findByUserId(
+  supabase: SupabaseClient<Database>,
   userId: string | null
 ): Promise<Tracker[]> {
-  const supabase = getSupabaseServerClient();
-
   const query = supabase.from("trackers").select("*").order("created_at", {
     ascending: false,
   });
@@ -188,22 +195,25 @@ export async function findByUserId(
 /**
  * Find all active trackers (optionally for a specific user)
  *
+ * @param supabase - Supabase client
  * @param userId - Optional user UUID to filter by
  * @returns Array of active trackers
  * @throws {DatabaseError} If query fails
  *
  * @example
  * ```ts
+ * const supabase = await createServerClient();
  * // All active trackers
- * const activeTrackers = await findActive();
+ * const activeTrackers = await findActive(supabase);
  *
  * // User's active trackers only
- * const userActiveTrackers = await findActive("user-uuid");
+ * const userActiveTrackers = await findActive(supabase, "user-uuid");
  * ```
  */
-export async function findActive(userId?: string): Promise<Tracker[]> {
-  const supabase = getSupabaseServerClient();
-
+export async function findActive(
+  supabase: SupabaseClient<Database>,
+  userId?: string
+): Promise<Tracker[]> {
   let query = supabase
     .from("trackers")
     .select("*")
@@ -231,6 +241,7 @@ export async function findActive(userId?: string): Promise<Tracker[]> {
 /**
  * Update a tracker
  *
+ * @param supabase - Supabase client
  * @param id - Tracker UUID
  * @param updates - Partial tracker data to update
  * @returns Updated tracker, or null if not found
@@ -238,7 +249,8 @@ export async function findActive(userId?: string): Promise<Tracker[]> {
  *
  * @example
  * ```ts
- * const updated = await update("tracker-id", {
+ * const supabase = await createServerClient();
+ * const updated = await update(supabase, "tracker-id", {
  *   title: "New Title",
  *   is_active: false,
  * });
@@ -251,11 +263,10 @@ export async function findActive(userId?: string): Promise<Tracker[]> {
  * ```
  */
 export async function update(
+  supabase: SupabaseClient<Database>,
   id: string,
   updates: TrackerUpdate
 ): Promise<Tracker | null> {
-  const supabase = getSupabaseServerClient();
-
   const { data, error } = await supabase
     .from("trackers")
     .update(updates)
@@ -283,13 +294,15 @@ export async function update(
 /**
  * Delete a tracker (and all related digests/shares via CASCADE)
  *
+ * @param supabase - Supabase client
  * @param id - Tracker UUID
  * @returns true if deleted, false if not found
  * @throws {DatabaseError} If deletion fails
  *
  * @example
  * ```ts
- * const deleted = await deleteTracker("tracker-id");
+ * const supabase = await createServerClient();
+ * const deleted = await deleteTracker(supabase, "tracker-id");
  * if (deleted) {
  *   console.log("Tracker deleted");
  * } else {
@@ -297,9 +310,10 @@ export async function update(
  * }
  * ```
  */
-export async function deleteTracker(id: string): Promise<boolean> {
-  const supabase = getSupabaseServerClient();
-
+export async function deleteTracker(
+  supabase: SupabaseClient<Database>,
+  id: string
+): Promise<boolean> {
   const { error, count } = await supabase
     .from("trackers")
     .delete({ count: "exact" })
@@ -321,20 +335,23 @@ export async function deleteTracker(id: string): Promise<boolean> {
 /**
  * Count total trackers (optionally for a specific user)
  *
+ * @param supabase - Supabase client
  * @param userId - Optional user UUID to filter by (can be null for unauthenticated trackers)
  * @returns Total count of trackers
  * @throws {DatabaseError} If count fails
  *
  * @example
  * ```ts
- * const total = await count();
- * const userTotal = await count("user-uuid");
- * const unauthenticatedTotal = await count(null);
+ * const supabase = await createServerClient();
+ * const total = await count(supabase);
+ * const userTotal = await count(supabase, "user-uuid");
+ * const unauthenticatedTotal = await count(supabase, null);
  * ```
  */
-export async function count(userId?: string | null): Promise<number> {
-  const supabase = getSupabaseServerClient();
-
+export async function count(
+  supabase: SupabaseClient<Database>,
+  userId?: string | null
+): Promise<number> {
   let query = supabase
     .from("trackers")
     .select("id", { count: "exact", head: true });

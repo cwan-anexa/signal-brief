@@ -19,6 +19,7 @@ import * as digestRepo from "@/lib/db/repositories/digest-repository";
 import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import { DatabaseError } from "@/lib/db/repositories/tracker-repository";
 import * as rateLimit from "@/lib/rate-limit";
+import { createServerClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -165,7 +166,8 @@ export async function POST(request: NextRequest) {
     }
 
     // Validate ownership: users can only share digests from their own trackers
-    const tracker = await trackerRepo.findById(digest.tracker_id);
+    const supabase = await createServerClient();
+    const tracker = await trackerRepo.findById(supabase, digest.tracker_id);
 
     if (!tracker) {
       log.error(

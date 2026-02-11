@@ -25,16 +25,20 @@ config({ path: resolve(process.cwd(), ".env.local") });
 import * as digestService from "@/lib/services/digest-service";
 import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import * as digestRepo from "@/lib/db/repositories/digest-repository";
+import { getSupabaseServerClient } from "@/lib/db/client";
 
 async function main() {
   console.log("🔍 Testing Digest Service (Cache-First Logic)...\n");
+
+  // Create Supabase client
+  const supabase = getSupabaseServerClient();
 
   let testTrackerId: string | undefined;
 
   try {
     // Setup: Create a test tracker
     console.log("Setup: Creating test tracker...");
-    const tracker = await trackerRepo.create({
+    const tracker = await trackerRepo.create(supabase, {
       title: "Test Tracker for Cache",
       description: "Testing cache-first logic",
       template_type: "daily_digest",
@@ -202,7 +206,7 @@ async function main() {
     console.log("✓ Test 8: Error handling - inactive tracker");
 
     // Deactivate tracker
-    await trackerRepo.update(tracker.id, { is_active: false });
+    await trackerRepo.update(supabase,tracker.id, { is_active: false });
 
     console.log("  Attempting to generate digest for inactive tracker...");
     try {
@@ -221,7 +225,7 @@ async function main() {
     }
 
     // Re-activate for cleanup
-    await trackerRepo.update(tracker.id, { is_active: true });
+    await trackerRepo.update(supabase,tracker.id, { is_active: true });
 
     console.log("✅ All tests passed!\n");
     console.log("Cache-First Logic Verified:");
@@ -246,7 +250,7 @@ async function main() {
     if (testTrackerId) {
       console.log("\nCleaning up test tracker...");
       try {
-        await trackerRepo.deleteTracker(testTrackerId);
+        await trackerRepo.deleteTracker(supabase,testTrackerId);
         console.log("Cleanup successful");
       } catch (cleanupError) {
         console.error("Cleanup failed:", cleanupError);

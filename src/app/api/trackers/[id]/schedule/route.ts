@@ -72,7 +72,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const { id: trackerId } = await context.params;
 
     // Verify tracker exists and ownership
-    const tracker = await findById(trackerId);
+    const tracker = await findById(supabase, trackerId);
 
     if (!tracker) {
       return NextResponse.json(

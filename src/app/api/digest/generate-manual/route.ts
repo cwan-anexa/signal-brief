@@ -85,7 +85,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 3. Verify tracker ownership
-    const tracker = await trackerRepo.findById(tracker_id);
+    const tracker = await trackerRepo.findById(supabase, tracker_id);
     if (!tracker) {
       return NextResponse.json(
         { error: "Tracker not found" },

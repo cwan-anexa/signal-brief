@@ -23,9 +23,13 @@ config({ path: resolve(process.cwd(), ".env.local") });
 
 import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import type { TrackerInsert } from "@/lib/db/repositories/tracker-repository";
+import { getSupabaseServerClient } from "@/lib/db/client";
 
 async function main() {
   console.log("🔍 Testing Tracker Repository...\n");
+
+  // Create Supabase client
+  const supabase = getSupabaseServerClient();
 
   let createdTrackerId: string | undefined;
 
@@ -46,7 +50,7 @@ async function main() {
       owner_user_id: null, // No auth yet
     };
 
-    const created = await trackerRepo.create(newTracker);
+    const created = await trackerRepo.create(supabase, newTracker);
     createdTrackerId = created.id;
 
     console.log(`  Created tracker: "${created.title}" (${created.id})`);
@@ -57,7 +61,7 @@ async function main() {
 
     // Test 2: Find by ID
     console.log("✓ Test 2: Find tracker by ID");
-    const foundById = await trackerRepo.findById(created.id);
+    const foundById = await trackerRepo.findById(supabase,created.id);
 
     if (!foundById) {
       throw new Error("Tracker not found after creation!");
@@ -68,7 +72,7 @@ async function main() {
 
     // Test 3: Find by non-existent ID (should return null)
     console.log("✓ Test 3: Find tracker by non-existent ID");
-    const notFound = await trackerRepo.findById(
+    const notFound = await trackerRepo.findById(supabase,
       "00000000-0000-0000-0000-000000000000"
     );
 
@@ -80,7 +84,7 @@ async function main() {
 
     // Test 4: Find by user ID (null for pre-auth)
     console.log("✓ Test 4: Find trackers by user ID");
-    const userTrackers = await trackerRepo.findByUserId(null);
+    const userTrackers = await trackerRepo.findByUserId(supabase,null);
 
     console.log(`  Found ${userTrackers.length} trackers for user_id=null`);
     const titles = userTrackers
@@ -91,7 +95,7 @@ async function main() {
 
     // Test 5: Find active trackers
     console.log("✓ Test 5: Find active trackers");
-    const activeTrackers = await trackerRepo.findActive();
+    const activeTrackers = await trackerRepo.findActive(supabase,);
 
     console.log(`  Found ${activeTrackers.length} active trackers`);
     console.log(
@@ -100,7 +104,7 @@ async function main() {
 
     // Test 6: Update tracker
     console.log("✓ Test 6: Update tracker");
-    const updated = await trackerRepo.update(created.id, {
+    const updated = await trackerRepo.update(supabase,created.id, {
       title: "Updated Test Tracker",
       description: "Modified by test script",
       is_active: false,
@@ -119,7 +123,7 @@ async function main() {
 
     // Test 7: Update non-existent tracker (should return null)
     console.log("✓ Test 7: Update non-existent tracker");
-    const notUpdated = await trackerRepo.update(
+    const notUpdated = await trackerRepo.update(supabase,
       "00000000-0000-0000-0000-000000000000",
       { title: "Should not work" }
     );
@@ -132,15 +136,15 @@ async function main() {
 
     // Test 8: Count trackers
     console.log("✓ Test 8: Count trackers");
-    const totalCount = await trackerRepo.count();
-    const userCount = await trackerRepo.count(null);
+    const totalCount = await trackerRepo.count(supabase);
+    const userCount = await trackerRepo.count(supabase, null);
 
     console.log(`  Total trackers: ${totalCount}`);
     console.log(`  Trackers for user_id=null: ${userCount}\n`);
 
     // Test 9: Delete tracker
     console.log("✓ Test 9: Delete tracker");
-    const deleted = await trackerRepo.deleteTracker(created.id);
+    const deleted = await trackerRepo.deleteTracker(supabase,created.id);
 
     if (!deleted) {
       throw new Error("Delete returned false!");
@@ -149,7 +153,7 @@ async function main() {
     console.log("  Tracker deleted successfully");
 
     // Verify deletion
-    const shouldBeNull = await trackerRepo.findById(created.id);
+    const shouldBeNull = await trackerRepo.findById(supabase,created.id);
     if (shouldBeNull !== null) {
       throw new Error("Tracker still exists after deletion!");
     }
@@ -158,7 +162,7 @@ async function main() {
 
     // Test 10: Delete non-existent tracker (should return false)
     console.log("✓ Test 10: Delete non-existent tracker");
-    const notDeleted = await trackerRepo.deleteTracker(
+    const notDeleted = await trackerRepo.deleteTracker(supabase,
       "00000000-0000-0000-0000-000000000000"
     );
 
@@ -187,7 +191,7 @@ async function main() {
     if (createdTrackerId) {
       console.log("\nCleaning up test tracker...");
       try {
-        await trackerRepo.deleteTracker(createdTrackerId);
+        await trackerRepo.deleteTracker(supabase,createdTrackerId);
         console.log("Cleanup successful");
       } catch (cleanupError) {
         console.error("Cleanup failed:", cleanupError);

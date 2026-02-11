@@ -23,6 +23,7 @@ import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import { generateDigest, type GenerateDigestInput } from "@/lib/ai/generate-digest";
 import { createLogger } from "@/lib/logging/logger";
 import { NonRetriableError } from "inngest";
+import { getSupabaseServerClient } from "@/lib/db/client";
 
 /**
  * Event payload schema for digest/generate.requested
@@ -118,7 +119,8 @@ export async function generateDigestHandler({ event, step }: { event: any; step:
         "loading_tracker_configuration"
       );
 
-      const trackerData = await trackerRepo.findById(trackerId);
+      const supabase = getSupabaseServerClient();
+      const trackerData = await trackerRepo.findById(supabase, trackerId);
 
       if (!trackerData) {
         const error = new Error(`Tracker not found: ${trackerId}`);

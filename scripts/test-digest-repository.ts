@@ -25,10 +25,14 @@ config({ path: resolve(process.cwd(), ".env.local") });
 
 import * as digestRepo from "@/lib/db/repositories/digest-repository";
 import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
+import { getSupabaseServerClient } from "@/lib/db/client";
 import type { DigestInsert } from "@/lib/db/repositories/digest-repository";
 
 async function main() {
   console.log("🔍 Testing Digest Repository...\n");
+
+  // Create Supabase client
+  const supabase = getSupabaseServerClient();
 
   let testTrackerId: string | undefined;
   let testDigestId: string | undefined;
@@ -36,7 +40,7 @@ async function main() {
   try {
     // Setup: Create a test tracker
     console.log("Setup: Creating test tracker...");
-    const tracker = await trackerRepo.create({
+    const tracker = await trackerRepo.create(supabase, {
       title: "Test Tracker for Digests",
       description: "Used for digest repository tests",
       template_type: "daily_digest",
@@ -290,7 +294,7 @@ async function main() {
     if (testTrackerId) {
       console.log("\nCleaning up test tracker...");
       try {
-        await trackerRepo.deleteTracker(testTrackerId);
+        await trackerRepo.deleteTracker(supabase,testTrackerId);
         console.log("Cleanup successful");
       } catch (cleanupError) {
         console.error("Cleanup failed:", cleanupError);

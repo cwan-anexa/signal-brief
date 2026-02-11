@@ -54,7 +54,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     const { id } = await context.params;
 
     // Verify tracker exists and ownership
-    const tracker = await findById(id);
+    const tracker = await findById(supabase, id);
 
     if (!tracker) {
       return NextResponse.json(
@@ -71,7 +71,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     }
 
     // Delete tracker (cascades to slots via FK)
-    await deleteTracker(id);
+    await deleteTracker(supabase, id);
 
     return new NextResponse(null, { status: 204 });
   } catch (error) {
@@ -126,7 +126,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     const { id } = await context.params;
 
     // Verify tracker exists and ownership
-    const tracker = await findById(id);
+    const tracker = await findById(supabase, id);
 
     if (!tracker) {
       return NextResponse.json(
@@ -163,7 +163,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     }
 
     // Update tracker
-    const updatedTracker = await update(id, updates);
+    const updatedTracker = await update(supabase, id, updates);
 
     if (!updatedTracker) {
       return NextResponse.json(

@@ -184,7 +184,7 @@ async function sendEmailToUser(
 
     // Step 2: Find user's active trackers
     // Custom trackers (owner_user_id = userId) + followed curated trackers
-    const customTrackers = await trackerRepo.findActive(userId);
+    const customTrackers = await trackerRepo.findActive(supabase, userId);
     const followedTrackerIds = await subscriptionRepo.findSubscribedTrackerIds(userId);
 
     if (customTrackers.length === 0 && followedTrackerIds.length === 0) {
@@ -214,7 +214,7 @@ async function sendEmailToUser(
       allTrackerIds.map(async (trackerId) => {
         const digest = await digestRepo.findByTrackerAndDate(trackerId, todayDate);
         if (digest?.status === "completed") {
-          const tracker = await trackerRepo.findById(trackerId);
+          const tracker = await trackerRepo.findById(supabase, trackerId);
           if (tracker) {
             return { tracker, digest };
           }

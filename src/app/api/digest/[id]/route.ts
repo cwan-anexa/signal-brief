@@ -13,6 +13,7 @@ import * as digestRepo from "@/lib/db/repositories/digest-repository";
 import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import { DatabaseError } from "@/lib/db/repositories/tracker-repository";
 import { getActor } from "@/lib/auth/get-user";
+import { createServerClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,9 @@ export async function GET(
   log.info({}, "request_received");
 
   try {
+    // Create Supabase client
+    const supabase = await createServerClient();
+
     // Get actor (authenticated user or anonymous)
     const actor = await getActor();
 
@@ -69,7 +73,7 @@ export async function GET(
     }
 
     // Get tracker to reconstruct topics/locale/timeframe
-    const tracker = await trackerRepo.findById(digest.tracker_id);
+    const tracker = await trackerRepo.findById(supabase, digest.tracker_id);
 
     if (!tracker) {
       log.error(

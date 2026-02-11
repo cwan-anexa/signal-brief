@@ -179,7 +179,7 @@ export async function POST(request: NextRequest) {
       generation_cadence: null,
     };
 
-    const tracker = await createTracker(trackerData);
+    const tracker = await createTracker(supabase, trackerData);
 
     return NextResponse.json(
       {

@@ -17,6 +17,7 @@ import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import { DatabaseError } from "@/lib/db/repositories/tracker-repository";
 import { getActor } from "@/lib/auth/get-user";
 import { setSentryRequestContext, captureException } from "@/lib/monitoring/sentry";
+import { createServerClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -33,6 +34,7 @@ export const maxDuration = 60; // Increased for AI generation
  * - Allows cache hits across sessions for same settings
  */
 async function findOrCreateTracker(
+  supabase: any,
   topics: string[],
   locale: DigestRequest["locale"],
   timeframe: DigestRequest["timeframe"],
@@ -49,7 +51,7 @@ async function findOrCreateTracker(
   // Try to find existing tracker with same title for this user
   // For authenticated users: search their trackers
   // For anonymous users: search unowned trackers
-  const allTrackers = await trackerRepo.findByUserId(userId);
+  const allTrackers = await trackerRepo.findByUserId(supabase, userId);
   const existing = allTrackers.find((t) => t.title === title);
 
   if (existing) {
@@ -57,7 +59,7 @@ async function findOrCreateTracker(
   }
 
   // Create new tracker with ownership
-  return trackerRepo.create({
+  return trackerRepo.create(supabase, {
     title,
     description: `Tracking ${topics.join(", ")}`,
     template_type: "daily_digest",
@@ -100,6 +102,9 @@ export async function POST(request: NextRequest) {
   log.info({}, "request_received");
 
   try {
+    // Create Supabase client
+    const supabase = await createServerClient();
+
     // Get actor (authenticated user or anonymous)
     const actor = await getActor();
 
@@ -153,7 +158,7 @@ export async function POST(request: NextRequest) {
     const userId = actor.actorType === "user" ? actor.userId : null;
 
     // Step 1: Find or create tracker for these settings
-    const tracker = await findOrCreateTracker(topics, locale, timeframe, maxStories, userId);
+    const tracker = await findOrCreateTracker(supabase, topics, locale, timeframe, maxStories, userId);
 
     log.info(
       {
