@@ -1,0 +1,95 @@
+import { createServerClient } from "@/lib/supabase/server";
+import { PricingTable } from "@/components/PricingTable";
+
+export const metadata = {
+  title: "Pricing - News Aggregator",
+  description: "Choose your plan. Start free. Upgrade for automation.",
+};
+
+export default async function PricingPage() {
+  // Get current user and tier if logged in
+  const supabase = await createServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  let currentTier: string | null = null;
+  if (user) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("subscription_tier")
+      .eq("user_id", user.id)
+      .single();
+
+    currentTier = profile?.subscription_tier || null;
+  }
+
+  return (
+    <div className="min-h-screen bg-white">
+      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+        {/* Header */}
+        <div className="text-center">
+          <h1 className="text-4xl font-bold tracking-tight text-gray-900 sm:text-5xl">
+            Choose Your Plan
+          </h1>
+          <p className="mt-4 text-xl text-gray-600">
+            Start free. Upgrade for automation.
+          </p>
+        </div>
+
+        {/* Pricing Table */}
+        <div className="mt-16">
+          <PricingTable currentTier={currentTier} />
+        </div>
+
+        {/* FAQ Section */}
+        <div className="mt-24">
+          <h2 className="text-center text-3xl font-bold text-gray-900">
+            Frequently Asked Questions
+          </h2>
+          <dl className="mx-auto mt-12 max-w-3xl space-y-8">
+            <div>
+              <dt className="text-lg font-semibold text-gray-900">
+                What are Flex Credits?
+              </dt>
+              <dd className="mt-2 text-gray-600">
+                Flex Credits are currency for manual actions like asking questions
+                (~1 credit) or manual refresh (~8 credits). Free tier gets 40
+                lifetime credits, paid tiers get monthly allowances.
+              </dd>
+            </div>
+            <div>
+              <dt className="text-lg font-semibold text-gray-900">
+                What's the difference between daily and weekly briefings?
+              </dt>
+              <dd className="mt-2 text-gray-600">
+                Automation slots let you set trackers to generate automatically
+                without consuming credits. Daily briefings run every morning,
+                weekly briefings run once per week.
+              </dd>
+            </div>
+            <div>
+              <dt className="text-lg font-semibold text-gray-900">
+                Can I cancel anytime?
+              </dt>
+              <dd className="mt-2 text-gray-600">
+                Yes, you can cancel your subscription at any time. You'll retain
+                access to paid features until the end of your billing period.
+              </dd>
+            </div>
+            <div>
+              <dt className="text-lg font-semibold text-gray-900">
+                Can I upgrade or downgrade my plan?
+              </dt>
+              <dd className="mt-2 text-gray-600">
+                Yes, you can change your plan at any time. Upgrades take effect
+                immediately, downgrades take effect at the end of your current
+                billing period.
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </div>
+  );
+}
