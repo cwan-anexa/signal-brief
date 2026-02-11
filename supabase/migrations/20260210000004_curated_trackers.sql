@@ -18,18 +18,10 @@ create index if not exists idx_trackers_curated on trackers(is_curated, is_featu
 create index if not exists idx_trackers_template_category on trackers(template_category) where is_curated = true;
 
 -- 4. User follows/subscriptions of curated trackers
-create table user_tracker_subscriptions (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users(id) on delete cascade,
-  tracker_id uuid not null references trackers(id) on delete cascade,
-  created_at timestamptz default now(),
-
-  -- User can only follow a curated tracker once
-  unique(user_id, tracker_id)
-);
-
-create index idx_user_tracker_subscriptions_user on user_tracker_subscriptions(user_id);
-create index idx_user_tracker_subscriptions_tracker on user_tracker_subscriptions(tracker_id);
+-- Table already exists from migration 20260201120001, so we skip creation
+-- Just ensure indexes exist
+create index if not exists idx_user_tracker_subscriptions_user on user_tracker_subscriptions(user_id);
+create index if not exists idx_user_tracker_subscriptions_tracker on user_tracker_subscriptions(tracker_id);
 
 -- 5. Track clones from curated trackers
 create table user_tracker_clones (
