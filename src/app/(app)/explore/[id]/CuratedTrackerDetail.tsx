@@ -14,6 +14,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { CloneTrackerModal } from "@/components/explore/CloneTrackerModal";
+import { FollowButton } from "@/components/FollowButton";
+import { ShareButton } from "@/components/ShareButton";
 import type { Database } from "@/lib/db/types";
 import type { SubscriptionTier } from "@/lib/tier/limits";
 import { createBrowserClient } from "@/lib/supabase/browser";
@@ -181,19 +183,28 @@ export function CuratedTrackerDetail({
             </p>
           </div>
 
-          {isAuthenticated ? (
-            <CloneTrackerModal
-              tracker={tracker}
-              userTier={userTier}
-              currentTrackerCount={currentTrackerCount}
-              userTrackers={userTrackers}
-              onClone={handleClone}
-            />
-          ) : (
-            <Button asChild>
-              <Link href="/auth/sign-in">Sign in to Clone</Link>
-            </Button>
-          )}
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <FollowButton trackerId={trackerId} />
+            {latestDigest && (
+              <ShareButton
+                digestId={latestDigest.id}
+                storyCount={digestContent?.developments?.length ?? 0}
+              />
+            )}
+            {isAuthenticated ? (
+              <CloneTrackerModal
+                tracker={tracker}
+                userTier={userTier}
+                currentTrackerCount={currentTrackerCount}
+                userTrackers={userTrackers}
+                onClone={handleClone}
+              />
+            ) : (
+              <Button asChild>
+                <Link href="/auth/sign-in">Sign in to Clone</Link>
+              </Button>
+            )}
+          </div>
         </div>
       </div>
 
