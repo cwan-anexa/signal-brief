@@ -140,11 +140,14 @@ The service role client fix needs verification:
 - [ ] Test webhook flow end-to-end (Phase 5 verification)
 - [ ] Add error handling for Stripe API failures
 - [ ] Add retry logic for failed webhook events
+- [ ] when user upgrade mid cycle, what should we do with token? should we add them together? 
+
 
 ### Medium Priority
 - [ ] Remove test endpoints (`/api/test-auth`, `/api/test-upgrade`) before production
 - [ ] Add webhook event logging to database (audit trail)
 - [ ] Implement customer portal for plan changes
+- [ ] make stripe keys and other env keys not optional. In staging/production failure to access those keys should fail tests and deployment
 
 ### Low Priority
 - [ ] Add metrics/analytics for conversion funnel

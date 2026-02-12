@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createServerClient } from "@/lib/supabase/server";
-import { stripe } from "@/lib/stripe/client";
+import { stripe, isStripeConfigured } from "@/lib/stripe/client";
 
 /**
  * Success response schema
@@ -44,6 +44,19 @@ export async function POST(
   req: NextRequest
 ): Promise<NextResponse<PortalSuccess | PortalError>> {
   const requestId = crypto.randomUUID();
+
+  // Check if Stripe is configured
+  if (!isStripeConfigured()) {
+    return NextResponse.json(
+      {
+        success: false,
+        code: "SERVICE_UNAVAILABLE",
+        message: "Payment processing is not available at this time",
+        requestId,
+      },
+      { status: 503 }
+    );
+  }
 
   try {
     // Verify user is authenticated

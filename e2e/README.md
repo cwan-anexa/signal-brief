@@ -77,9 +77,59 @@ e2e/
 │   ├── database.ts    # Database query helpers
 │   └── stripe.ts      # Stripe webhook simulation
 └── *.spec.ts          # Test files
+    ├── smoke.spec.ts           # Basic smoke tests
+    ├── auth.spec.ts            # Authentication flows
+    ├── onboarding.spec.ts      # Onboarding flow
+    ├── trackers.spec.ts        # Tracker management
+    └── stripe-integration.spec.ts  # Stripe integration
 ```
 
 ## Test Coverage
+
+### Authentication (`auth.spec.ts`)
+
+**Signup:**
+- ✅ Create new account with email/password
+- ✅ Show error for weak password
+- ✅ Show error for duplicate email
+- ✅ Redirect to onboarding after signup
+- ✅ Auto-create profile with free tier defaults
+
+**Login:**
+- ✅ Login with valid credentials
+- ✅ Show error for invalid credentials
+- ✅ Redirect to trackers after login
+
+**Navigation:**
+- ✅ Navigate between login and signup pages
+
+### Onboarding (`onboarding.spec.ts`)
+
+**Topic Configuration:**
+- ✅ Complete onboarding with topics
+- ✅ Save preferences to localStorage
+- ✅ Require at least one topic
+- ✅ Enforce 50 character limit on topics
+- ✅ Allow changing locale and timeframe
+- ✅ Clear error when user starts typing
+- ✅ Work with only one topic filled
+
+### Tracker Management (`trackers.spec.ts`)
+
+**Tracker Display:**
+- ✅ Display trackers page
+- ✅ Show empty state when no trackers exist
+- ✅ Display tracker limits card
+- ✅ Show loading state while fetching trackers
+- ✅ Handle API errors gracefully
+- ✅ Display tracker card when trackers exist
+
+**Tracker Operations:**
+- ✅ Navigate to create tracker page
+- ✅ Delete tracker with confirmation
+
+**Slot Assignment:**
+- ✅ Display slot information for trackers
 
 ### Stripe Integration (`stripe-integration.spec.ts`)
 
@@ -106,6 +156,13 @@ e2e/
 **Feature Gating:**
 - ✅ Free tier sees upgrade prompts
 - ✅ Paid tier has full access
+
+### Smoke Tests (`smoke.spec.ts`)
+
+**Basic Functionality:**
+- ✅ App loads successfully
+- ✅ Login page is accessible
+- ✅ Pricing page is accessible
 
 ## How It Works
 
@@ -287,6 +344,21 @@ GitHub Actions example:
 - Complex multi-step flows
 
 Aim for 80% fast tests, 20% comprehensive UI tests.
+
+## Future Test Coverage (Phase 6+)
+
+The following test suites will be added as features are implemented:
+
+- **Explore & Curated Trackers** (Phase 6)
+  - Browse curated tracker catalog
+  - Follow/unfollow curated trackers
+  - Clone curated trackers to custom
+  - Tier-based access to curated trackers
+
+- **Email Delivery** (Phase 7)
+  - Daily digest email bundling
+  - Email delivery preferences
+  - Email opt-in/opt-out flows
 
 ## Reference
 

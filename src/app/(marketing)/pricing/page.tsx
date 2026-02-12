@@ -6,6 +6,9 @@ export const metadata = {
   description: "Choose your plan. Start free. Upgrade for automation.",
 };
 
+// Force dynamic rendering to check user authentication state
+export const dynamic = "force-dynamic";
+
 export default async function PricingPage() {
   // Get current user and tier if logged in
   const supabase = await createServerClient();

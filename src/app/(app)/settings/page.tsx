@@ -9,6 +9,9 @@ export const metadata = {
   description: "Manage your account settings and subscription",
 };
 
+// Force dynamic rendering since this page requires authentication
+export const dynamic = "force-dynamic";
+
 export default async function SettingsPage() {
   const supabase = await createServerClient();
 

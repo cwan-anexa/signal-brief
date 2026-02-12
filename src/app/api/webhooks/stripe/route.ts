@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
-import { stripe, getTierLimits, getNextResetDate } from "@/lib/stripe/client";
+import { stripe, getTierLimits, getNextResetDate, isStripeConfigured } from "@/lib/stripe/client";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 
 /**
@@ -19,6 +19,14 @@ import { createServiceRoleClient } from "@/lib/supabase/server";
  */
 export async function POST(req: NextRequest) {
   const requestId = crypto.randomUUID();
+
+  // Check if Stripe is configured
+  if (!isStripeConfigured()) {
+    return NextResponse.json(
+      { error: "Stripe webhooks not configured" },
+      { status: 503 }
+    );
+  }
 
   try {
     // Get raw body for signature verification

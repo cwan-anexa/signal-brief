@@ -116,3 +116,90 @@ export async function waitForProfileState(
 
   return null;
 }
+
+/**
+ * Create a tracker for testing
+ * Uses service role to bypass RLS
+ */
+export async function createTracker(
+  userId: string,
+  data: {
+    title: string;
+    description?: string;
+    settings: any;
+    template_type: string;
+  }
+) {
+  const supabase = getSupabaseAdmin();
+
+  const { data: tracker, error } = await supabase
+    .from("trackers")
+    .insert({
+      owner_user_id: userId,
+      title: data.title,
+      description: data.description ?? null,
+      settings: data.settings,
+      template_type: data.template_type,
+      is_active: true,
+      is_curated: false,
+      generation_cadence: null,
+    })
+    .select()
+    .single();
+
+  if (error) {
+    throw new Error(`Failed to create tracker: ${error.message}`);
+  }
+
+  return tracker;
+}
+
+/**
+ * Delete a tracker by ID
+ */
+export async function deleteTracker(trackerId: string): Promise<void> {
+  const supabase = getSupabaseAdmin();
+
+  const { error } = await supabase
+    .from("trackers")
+    .delete()
+    .eq("id", trackerId);
+
+  if (error) {
+    throw new Error(`Failed to delete tracker: ${error.message}`);
+  }
+}
+
+/**
+ * Get trackers for a user
+ */
+export async function getTrackers(userId: string) {
+  const supabase = getSupabaseAdmin();
+
+  const { data, error } = await supabase
+    .from("trackers")
+    .select("*")
+    .eq("owner_user_id", userId);
+
+  if (error) {
+    throw new Error(`Failed to get trackers: ${error.message}`);
+  }
+
+  return data;
+}
+
+/**
+ * Delete all trackers for a user (cleanup)
+ */
+export async function deleteAllTrackers(userId: string): Promise<void> {
+  const supabase = getSupabaseAdmin();
+
+  const { error } = await supabase
+    .from("trackers")
+    .delete()
+    .eq("owner_user_id", userId);
+
+  if (error) {
+    console.warn(`Failed to delete trackers for ${userId}:`, error.message);
+  }
+}
