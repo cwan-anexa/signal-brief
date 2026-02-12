@@ -85,9 +85,9 @@ describe("FollowButton", () => {
           select: jest.fn().mockReturnValue({
             eq: jest.fn().mockReturnValue({
               eq: jest.fn().mockReturnValue({
-                single: jest.fn().mockResolvedValue({
+                maybeSingle: jest.fn().mockResolvedValue({
                   data: null,
-                  error: { code: "PGRST116" }, // No rows found
+                  error: null,
                 }),
               }),
             }),
@@ -123,7 +123,7 @@ describe("FollowButton", () => {
           select: jest.fn().mockReturnValue({
             eq: jest.fn().mockReturnValue({
               eq: jest.fn().mockReturnValue({
-                single: jest.fn().mockResolvedValue({
+                maybeSingle: jest.fn().mockResolvedValue({
                   data: { id: "subscription_123" },
                   error: null,
                 }),

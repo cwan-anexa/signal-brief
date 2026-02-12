@@ -22,6 +22,7 @@ interface ShareButtonProps {
 interface ShareState {
   status: "idle" | "loading" | "success" | "error";
   shareUrl?: string;
+  expiresAt?: string;
   errorMessage?: string;
 }
 
@@ -47,6 +48,7 @@ export function ShareButton({ digestId, storyCount, variant = "outline", size = 
         setShareState({
           status: "success",
           shareUrl: result.data.url,
+          expiresAt: result.data.expiresAt,
         });
 
         // Track successful share creation
@@ -94,6 +96,15 @@ export function ShareButton({ digestId, storyCount, variant = "outline", size = 
       setShareState({ status: "idle" });
       setCopied(false);
     }, 300);
+  }
+
+  function calculateDaysRemaining(expiresAt?: string): number {
+    if (!expiresAt) return 7;
+    const now = new Date();
+    const expiry = new Date(expiresAt);
+    const diffMs = expiry.getTime() - now.getTime();
+    const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+    return diffDays > 0 ? diffDays : 0;
   }
 
   return (
@@ -159,7 +170,7 @@ export function ShareButton({ digestId, storyCount, variant = "outline", size = 
               </div>
 
               <p className="text-xs text-muted-foreground text-center">
-                This link will expire in 7 days
+                This link will expire in {calculateDaysRemaining(shareState.expiresAt)} days
               </p>
             </div>
           )}

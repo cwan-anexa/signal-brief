@@ -28,6 +28,7 @@ export function FollowButton({
 }: FollowButtonProps) {
   const router = useRouter();
   const [followState, setFollowState] = useState<FollowState>("idle");
+  const [isRequestInFlight, setIsRequestInFlight] = useState(false);
   const [isHovering, setIsHovering] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,7 +56,7 @@ export function FollowButton({
           .select("id")
           .eq("user_id", user.id)
           .eq("tracker_id", trackerId)
-          .single();
+          .maybeSingle();
 
         setFollowState(subscription ? "following" : "not-following");
       } catch (err) {
@@ -68,6 +69,8 @@ export function FollowButton({
   }, [trackerId]);
 
   async function handleFollow() {
+    if (isRequestInFlight) return;
+
     // If not authenticated, redirect to sign in
     if (!isAuthenticated) {
       router.push("/auth/sign-in");
@@ -81,15 +84,21 @@ export function FollowButton({
     const previousState = followState;
     const isCurrentlyFollowing = followState === "following";
     setFollowState("loading");
+    setIsRequestInFlight(true);
 
     try {
       const endpoint = `/api/explore/${trackerId}/follow`;
       const method = isCurrentlyFollowing ? "DELETE" : "POST";
 
       const response = await fetch(endpoint, { method });
+
+      if (!response.ok) {
+        throw new Error(`Failed to update follow status: ${response.status}`);
+      }
+
       const result = await response.json();
 
-      if (!response.ok || !result.success) {
+      if (!result.success) {
         throw new Error(result.error || "Failed to update follow status");
       }
 
@@ -111,9 +120,11 @@ export function FollowButton({
           trackTrackerFollowed(trackingData);
         }
       }
+      setIsRequestInFlight(false);
     } catch (err) {
       // Rollback on error
       setFollowState(previousState);
+      setIsRequestInFlight(false);
       const errorMessage =
         err instanceof Error ? err.message : "Failed to update follow status";
       setError(errorMessage);
@@ -126,11 +137,15 @@ export function FollowButton({
   // Determine button text and icon
   const isFollowing = followState === "following";
   const isLoading = followState === "loading";
+  const isIdle = followState === "idle";
 
   let buttonText = "Follow";
   let buttonIcon = <Plus className="h-4 w-4" />;
 
-  if (isLoading) {
+  if (isIdle) {
+    buttonText = "Loading...";
+    buttonIcon = <Loader2 className="h-4 w-4 animate-spin" />;
+  } else if (isLoading) {
     buttonText = isFollowing ? "Unfollowing..." : "Following...";
     buttonIcon = <Loader2 className="h-4 w-4 animate-spin" />;
   } else if (isFollowing) {
@@ -142,7 +157,7 @@ export function FollowButton({
     <div className="relative">
       <Button
         onClick={handleFollow}
-        disabled={isLoading}
+        disabled={isLoading || isIdle || isRequestInFlight}
         variant={isFollowing && !isHovering ? "default" : variant}
         size={size}
         onMouseEnter={() => setIsHovering(true)}

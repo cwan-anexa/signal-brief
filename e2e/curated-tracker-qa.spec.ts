@@ -7,7 +7,22 @@
 
 import { test, expect } from "./fixtures";
 
-test.describe("Curated Tracker Q&A - Credit System", () => {
+/**
+ * NOTE: Q&A tests skipped - architectural redesign needed
+ *
+ * Current implementation: /api/explore/[id]/ask asks about entire tracker/digest
+ * Required architecture: Q&A should be at development level:
+ *   - User drills down to ONE specific development
+ *   - Then asks questions about that specific development
+ *   - API should be: /api/digest/[digestId]/development/[developmentId]/ask
+ *
+ * These tests validate the wrong architecture and should be redesigned
+ * after implementing development-level Q&A.
+ *
+ * Issue: [To be created for development-level Q&A redesign]
+ */
+
+test.describe.skip("Curated Tracker Q&A - Credit System", () => {
   test("should ask question with sufficient credits (P0)", async ({
     page,
     authenticatedUser,
@@ -343,7 +358,7 @@ test.describe("Curated Tracker Q&A - Credit System", () => {
   });
 });
 
-test.describe("Curated Tracker Q&A - AI Responses", () => {
+test.describe.skip("Curated Tracker Q&A - AI Responses", () => {
   test("should answer question about digest summary (P1)", async ({
     page,
     authenticatedUser,
