@@ -88,6 +88,7 @@ export async function POST(request: NextRequest) {
     );
 
     // Check rate limit BEFORE doing any work
+    // Get tier once and reuse to avoid redundant DB calls
     const rateLimitStatus = await rateLimit.checkRateLimit(actor);
 
     if (rateLimitStatus.exceeded) {
@@ -183,14 +184,21 @@ export async function POST(request: NextRequest) {
 
     // Authorization logic
     if (actor.actorType === "user") {
-      // Authenticated users can only share their own digests
-      if (tracker.owner_user_id !== actor.userId) {
+      // Authenticated users can share:
+      // 1. Their own trackers (owner_user_id === actor.userId)
+      // 2. Curated trackers (owner_user_id === null AND is_curated === true)
+      const canShare =
+        tracker.owner_user_id === actor.userId ||
+        (tracker.owner_user_id === null && tracker.is_curated === true);
+
+      if (!canShare) {
         log.warn(
           {
             actorId: actor.userId,
             digestId,
             trackerId: tracker.id,
             trackerOwner: tracker.owner_user_id,
+            isCurated: tracker.is_curated,
           },
           "unauthorized_share_attempt"
         );
@@ -198,7 +206,8 @@ export async function POST(request: NextRequest) {
         const errorResponse: ShareApiError = {
           success: false,
           code: "FORBIDDEN",
-          message: "You can only create shares for digests from your own trackers",
+          message:
+            "You can only create shares for your own trackers or curated trackers",
           requestId,
           details: {
             digestId,
@@ -209,14 +218,16 @@ export async function POST(request: NextRequest) {
         return NextResponse.json(errorResponse, { status: 403 });
       }
     } else {
-      // Anonymous users can only share digests from anonymous trackers
-      if (tracker.owner_user_id !== null) {
+      // Anonymous users can only share curated trackers
+      // (owner_user_id === null AND is_curated === true)
+      if (tracker.owner_user_id !== null || tracker.is_curated !== true) {
         log.warn(
           {
             anonId: actor.anonId,
             digestId,
             trackerId: tracker.id,
             trackerOwner: tracker.owner_user_id,
+            isCurated: tracker.is_curated,
           },
           "unauthorized_anon_share_attempt"
         );
@@ -224,7 +235,7 @@ export async function POST(request: NextRequest) {
         const errorResponse: ShareApiError = {
           success: false,
           code: "FORBIDDEN",
-          message: "You can only create shares for digests you created",
+          message: "You can only create shares for curated trackers",
           requestId,
           details: {
             digestId,
@@ -258,10 +269,17 @@ export async function POST(request: NextRequest) {
     );
 
     // Record rate limit attempt AFTER successful creation
-    await rateLimit.recordAttempt(actor);
+    // Pass tier from earlier checkRateLimit to avoid redundant DB query
+    rateLimit.recordAttempt(actor, rateLimitStatus.tier);
 
-    // Get updated rate limit status
-    const updatedRateLimitStatus = await rateLimit.checkRateLimit(actor);
+    // Calculate updated usage (no DB query needed)
+    // For unlimited tiers, don't increment used count
+    const updatedUsed =
+      rateLimitStatus.limit === -1 ? 0 : rateLimitStatus.used + 1;
+    const updatedRemaining =
+      rateLimitStatus.limit === -1
+        ? -1
+        : Math.max(0, rateLimitStatus.limit - updatedUsed);
 
     // Build response
     const shareUrl = buildShareUrl(share.share_token);
@@ -271,9 +289,9 @@ export async function POST(request: NextRequest) {
       token: share.share_token,
       expiresAt: share.expires_at ?? new Date().toISOString(),
       rateLimit: {
-        used: updatedRateLimitStatus.used,
-        limit: updatedRateLimitStatus.limit,
-        remaining: updatedRateLimitStatus.remaining,
+        used: updatedUsed,
+        limit: rateLimitStatus.limit,
+        remaining: updatedRemaining,
       },
     };
 
@@ -306,8 +324,8 @@ export async function POST(request: NextRequest) {
         shareToken: share.share_token,
         url: shareUrl,
         expiresAt: share.expires_at,
-        rateLimitUsed: updatedRateLimitStatus.used,
-        rateLimitRemaining: updatedRateLimitStatus.remaining,
+        rateLimitUsed: updatedUsed,
+        rateLimitRemaining: updatedRemaining,
       },
       "share_request_succeeded"
     );

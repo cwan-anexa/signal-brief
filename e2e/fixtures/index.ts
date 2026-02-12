@@ -14,6 +14,7 @@ import {
 } from "../helpers/auth";
 import * as database from "../helpers/database";
 import * as stripe from "../helpers/stripe";
+import { PostHogFixture, setupPostHogMock } from "./posthog";
 
 interface TestFixtures {
   // Authenticated user (auto-login before each test)
@@ -27,6 +28,9 @@ interface TestFixtures {
 
   // Base URL for API calls
   baseURL: string;
+
+  // PostHog analytics mock
+  posthog: PostHogFixture;
 }
 
 /**
@@ -63,6 +67,13 @@ export const test = base.extend<TestFixtures>({
   // Base URL from config
   baseURL: async ({ baseURL }, use) => {
     await use(baseURL || "http://localhost:3000");
+  },
+
+  // PostHog analytics mock
+  // Automatically injects mock before page loads
+  posthog: async ({ page }, use) => {
+    const fixture = await setupPostHogMock(page);
+    await use(fixture);
   },
 });
 

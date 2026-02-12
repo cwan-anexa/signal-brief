@@ -19,7 +19,7 @@ export async function getProfile(userId: string): Promise<Profile | null> {
     .from("profiles")
     .select("*")
     .eq("user_id", userId)
-    .single();
+    .maybeSingle(); // Use maybeSingle to avoid throwing on not found
 
   if (error) {
     console.warn(`Failed to get profile for ${userId}:`, error.message);
@@ -201,5 +201,342 @@ export async function deleteAllTrackers(userId: string): Promise<void> {
 
   if (error) {
     console.warn(`Failed to delete trackers for ${userId}:`, error.message);
+  }
+}
+
+/**
+ * Create a curated tracker with optional digest
+ */
+export async function createCuratedTracker(data: {
+  title: string;
+  description?: string;
+  settings: any;
+  template_type: string;
+  template_category?: string;
+  template_outcome?: string;
+  is_featured?: boolean;
+  createDigest?: boolean;
+}) {
+  const supabase = getSupabaseAdmin();
+
+  // Create curated tracker (no owner)
+  const { data: tracker, error } = await supabase
+    .from("trackers")
+    .insert({
+      title: data.title,
+      description: data.description ?? null,
+      settings: data.settings,
+      template_type: data.template_type,
+      template_category: data.template_category ?? null,
+      template_outcome: data.template_outcome ?? null,
+      is_active: true,
+      is_curated: true,
+      is_featured: data.is_featured ?? false,
+      owner_user_id: null, // Curated trackers have no owner
+      generation_cadence: "daily",
+    })
+    .select()
+    .single();
+
+  if (error) {
+    throw new Error(`Failed to create curated tracker: ${error.message}`);
+  }
+
+  // Optionally create a digest
+  let digest = null;
+  if (data.createDigest) {
+    digest = await createDigestForTracker(tracker.id);
+  }
+
+  return { tracker, digest };
+}
+
+/**
+ * Create a digest for a tracker
+ */
+export async function createDigestForTracker(
+  trackerId: string,
+  options: {
+    status?: "pending" | "completed" | "failed";
+    run_date?: string;
+    content?: any;
+  } = {}
+) {
+  const supabase = getSupabaseAdmin();
+
+  const {
+    status = "completed",
+    run_date = new Date().toISOString().split("T")[0],
+    content = {
+      title: "Test Digest",
+      summary: "This is a test digest",
+      developments: [
+        {
+          id: "dev-1",
+          title: "Test Development",
+          bullets: ["Key point 1", "Key point 2"],
+          summary: ["Summary point 1", "Summary point 2"],
+          whyItMatters: ["Why it matters 1"],
+          relevance_score: 0.9,
+          sources: [],
+        },
+      ],
+    },
+  } = options;
+
+  const { data: digest, error } = await supabase
+    .from("digests")
+    .insert({
+      tracker_id: trackerId,
+      status,
+      run_date,
+      content,
+      sources: [],
+      token_usage: 0,
+    })
+    .select()
+    .single();
+
+  if (error) {
+    throw new Error(`Failed to create digest: ${error.message}`);
+  }
+
+  return digest;
+}
+
+/**
+ * Follow a curated tracker (idempotent)
+ */
+export async function followTracker(
+  userId: string,
+  trackerId: string
+): Promise<void> {
+  const supabase = getSupabaseAdmin();
+
+  // Check if already following
+  const { data: existing } = await supabase
+    .from("user_tracker_subscriptions")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("tracker_id", trackerId)
+    .maybeSingle();
+
+  if (existing) {
+    return; // Already following, idempotent
+  }
+
+  const { error } = await supabase
+    .from("user_tracker_subscriptions")
+    .insert({
+      user_id: userId,
+      tracker_id: trackerId,
+    });
+
+  if (error) {
+    throw new Error(`Failed to follow tracker: ${error.message}`);
+  }
+}
+
+/**
+ * Unfollow a tracker (idempotent)
+ */
+export async function unfollowTracker(
+  userId: string,
+  trackerId: string
+): Promise<void> {
+  const supabase = getSupabaseAdmin();
+
+  const { error } = await supabase
+    .from("user_tracker_subscriptions")
+    .delete()
+    .eq("user_id", userId)
+    .eq("tracker_id", trackerId);
+
+  if (error) {
+    throw new Error(`Failed to unfollow tracker: ${error.message}`);
+  }
+}
+
+/**
+ * Check if a subscription exists
+ */
+export async function getSubscription(
+  userId: string,
+  trackerId: string
+): Promise<Database["public"]["Tables"]["user_tracker_subscriptions"]["Row"] | null> {
+  const supabase = getSupabaseAdmin();
+
+  const { data, error } = await supabase
+    .from("user_tracker_subscriptions")
+    .select("*")
+    .eq("user_id", userId)
+    .eq("tracker_id", trackerId)
+    .maybeSingle();
+
+  if (error) {
+    return null;
+  }
+
+  return data;
+}
+
+/**
+ * Get user's credit balance
+ */
+export async function getCreditBalance(userId: string): Promise<number | null> {
+  const profile = await getProfile(userId);
+  return profile?.flex_credits_remaining ?? null;
+}
+
+/**
+ * Set credit balance for test setup
+ */
+export async function setCreditBalance(
+  userId: string,
+  credits: number
+): Promise<void> {
+  await updateProfile(userId, {
+    flex_credits_remaining: credits,
+  });
+}
+
+/**
+ * Get user's automation slot usage
+ */
+export async function getAutomationSlots(userId: string) {
+  const supabase = getSupabaseAdmin();
+
+  const { data, error } = await supabase
+    .from("automation_slots")
+    .select("*")
+    .eq("user_id", userId)
+    .eq("is_active", true);
+
+  if (error) {
+    throw new Error(`Failed to get automation slots: ${error.message}`);
+  }
+
+  return data;
+}
+
+/**
+ * Assign tracker to automation slot
+ */
+export async function assignSlot(
+  userId: string,
+  trackerId: string,
+  slotType: "daily" | "weekly"
+): Promise<void> {
+  const supabase = getSupabaseAdmin();
+
+  const { error } = await supabase.from("automation_slots").insert({
+    user_id: userId,
+    tracker_id: trackerId,
+    slot_type: slotType,
+    is_active: true,
+  });
+
+  if (error) {
+    throw new Error(`Failed to assign slot: ${error.message}`);
+  }
+}
+
+/**
+ * Create multiple trackers for limit testing
+ */
+export async function createTrackersBulk(
+  userId: string,
+  count: number,
+  baseData: {
+    titlePrefix?: string;
+    template_type?: string;
+    settings?: any;
+  } = {}
+) {
+  const {
+    titlePrefix = "Test Tracker",
+    template_type = "general_news",
+    settings = { topics: ["test"] },
+  } = baseData;
+
+  const trackers = [];
+
+  for (let i = 0; i < count; i++) {
+    const tracker = await createTracker(userId, {
+      title: `${titlePrefix} ${i + 1}`,
+      settings,
+      template_type,
+    });
+    trackers.push(tracker);
+  }
+
+  return trackers;
+}
+
+/**
+ * Create a share link for a digest
+ */
+export async function createShare(
+  digestId: string,
+  createdBy: string | null = null,
+  developmentId: string | null = null
+) {
+  const supabase = getSupabaseAdmin();
+
+  // Generate a secure token
+  const token = Array.from({ length: 21 }, () =>
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-".charAt(
+      Math.floor(Math.random() * 64)
+    )
+  ).join("");
+
+  const expiresAt = new Date();
+  expiresAt.setDate(expiresAt.getDate() + (createdBy ? 30 : 7));
+
+  const { data: share, error } = await supabase
+    .from("shares")
+    .insert({
+      share_token: token,
+      digest_id: digestId,
+      created_by: createdBy,
+      development_id: developmentId,
+      expires_at: expiresAt.toISOString(),
+    })
+    .select()
+    .single();
+
+  if (error) {
+    throw new Error(`Failed to create share: ${error.message}`);
+  }
+
+  return share;
+}
+
+/**
+ * Revoke a share link
+ */
+export async function revokeShare(shareId: string): Promise<void> {
+  const supabase = getSupabaseAdmin();
+
+  const { error } = await supabase
+    .from("shares")
+    .update({ revoked_at: new Date().toISOString() })
+    .eq("id", shareId);
+
+  if (error) {
+    throw new Error(`Failed to revoke share: ${error.message}`);
+  }
+}
+
+/**
+ * Delete a share link (cleanup)
+ */
+export async function deleteShare(shareId: string): Promise<void> {
+  const supabase = getSupabaseAdmin();
+
+  const { error } = await supabase.from("shares").delete().eq("id", shareId);
+
+  if (error) {
+    throw new Error(`Failed to delete share: ${error.message}`);
   }
 }

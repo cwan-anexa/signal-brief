@@ -25,7 +25,7 @@ import Link from "next/link";
  * Signup Form Component
  *
  * Handles user registration with email/password and OAuth.
- * Profile is auto-created via database trigger with free tier defaults.
+ * Profile is created atomically with user via /api/auth/signup endpoint.
  */
 export default function SignupForm() {
   const [loadingProvider, setLoadingProvider] = useState<
@@ -58,23 +58,31 @@ export default function SignupForm() {
     }
 
     try {
-      const supabase = createBrowserClient();
-
-      const { error: authError } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          emailRedirectTo: `${
-            clientEnv.NEXT_PUBLIC_APP_URL || window.location.origin
-          }/auth/callback`,
-        },
+      // Step 1: Create user server-side (atomic with profile)
+      const response = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
       });
 
-      if (authError) {
-        throw authError;
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || "Signup failed");
       }
 
-      // Successful signup - redirect to onboarding
+      // Step 2: Sign in with newly created credentials
+      const supabase = createBrowserClient();
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (signInError) {
+        throw signInError;
+      }
+
+      // Profile is GUARANTEED to exist now - no race condition
       router.push("/onboarding");
     } catch (err) {
       const errorMessage =

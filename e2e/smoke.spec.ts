@@ -8,14 +8,15 @@ import { test, expect } from "@playwright/test";
 
 test.describe("Smoke Tests", () => {
   test("app loads successfully", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "networkidle" });
 
     // Verify the page loaded
     await expect(page).toHaveTitle(/News Aggregator|Intelligence/i);
   });
 
   test("login page is accessible", async ({ page }) => {
-    await page.goto("/login");
+    await page.goto("/login", { waitUntil: "networkidle" });
+    await page.waitForSelector('input[id="email"]', { timeout: 10000 });
 
     // Verify login form elements exist
     await expect(page.getByRole("textbox", { name: /email/i })).toBeVisible();
@@ -23,7 +24,7 @@ test.describe("Smoke Tests", () => {
   });
 
   test("pricing page is accessible", async ({ page }) => {
-    await page.goto("/pricing");
+    await page.goto("/pricing", { waitUntil: "networkidle" });
 
     // Verify at least one pricing tier is visible
     await expect(

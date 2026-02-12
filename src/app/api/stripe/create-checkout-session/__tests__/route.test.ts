@@ -24,6 +24,7 @@ jest.mock("@/lib/stripe/client", () => ({
     pro: "price_pro_test",
     business: "price_business_test",
   },
+  isStripeConfigured: jest.fn(() => true),
 }));
 
 const mockCreateServerClient = createServerClient as jest.MockedFunction<

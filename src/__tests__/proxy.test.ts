@@ -44,8 +44,8 @@ describe("Auth Proxy", () => {
   });
 
   describe("Protected Path Detection", () => {
-    const protectedPaths = ["/feed", "/tracker", "/settings"];
-    const publicPaths = ["/", "/login", "/onboarding", "/api/health"];
+    const protectedPaths = ["/feed", "/tracker", "/settings", "/onboarding"];
+    const publicPaths = ["/", "/login", "/api/health"];
 
     protectedPaths.forEach((path) => {
       it(`should identify ${path} as a protected path`, async () => {

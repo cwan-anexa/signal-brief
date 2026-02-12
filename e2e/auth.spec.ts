@@ -35,7 +35,7 @@ test.describe("Authentication", () => {
         await page.getByRole("button", { name: /create account/i }).click();
 
         // Should redirect to onboarding - increase timeout for Supabase auth
-        await page.waitForURL("/onboarding", { timeout: 15000 });
+        await page.waitForURL("/onboarding", { timeout: 30000 });
 
         // Verify onboarding page loaded - wait for the heading
         await expect(
@@ -92,7 +92,7 @@ test.describe("Authentication", () => {
 
         // Should show error about duplicate email
         await expect(
-          page.getByText(/user already registered/i)
+          page.getByText(/A user with this email address has already been registered/i)
         ).toBeVisible({ timeout: 5000 });
       } finally {
         await auth.deleteTestUser(existingUser.id);

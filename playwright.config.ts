@@ -31,6 +31,9 @@ export default defineConfig({
   // Opt out of parallel tests on CI
   workers: process.env.CI ? 1 : undefined,
 
+  // Test timeout (60 seconds per test, increased for Supabase operations)
+  timeout: 60000,
+
   // Reporter to use
   reporter: [
     ["html"],
@@ -80,7 +83,7 @@ export default defineConfig({
 
   // Run your local dev server before starting the tests
   webServer: {
-    command: "pnpm dev",
+    command: "pnpm build && pnpm start",
     url: "http://localhost:3000",
     reuseExistingServer: !process.env.CI,
     timeout: 120000, // 2 minutes for Next.js to start
