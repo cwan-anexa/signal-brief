@@ -31,6 +31,9 @@ export default defineConfig({
   // Opt out of parallel tests on CI
   workers: process.env.CI ? 1 : undefined,
 
+  // Test timeout (60 seconds per test, increased for Supabase operations)
+  timeout: 60000,
+
   // Reporter to use
   reporter: [
     ["html"],

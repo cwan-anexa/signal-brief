@@ -40,7 +40,7 @@ test.describe("Automation Slots - Tier Limits", () => {
 
     // Click schedule button to open slot assignment dialog
     const scheduleButton = page
-      .getByRole("button", { name: /schedule/i })
+      .getByRole("button", { name: /change schedule/i })
       .first();
     await scheduleButton.click();
 
@@ -54,12 +54,12 @@ test.describe("Automation Slots - Tier Limits", () => {
     const dailyOption = page.getByText("Daily").first();
     await expect(dailyOption).toBeVisible();
 
-    // Check that upgrade prompts are shown
+    // Check that upgrade prompts are shown (they're in Alert components)
     await expect(
-      page.getByText(/Daily slot limit reached/i).first()
+      page.locator("text=/Daily slot limit reached/i")
     ).toBeVisible();
     await expect(
-      page.getByText(/Weekly slot limit reached/i).first()
+      page.locator("text=/Weekly slot limit reached/i")
     ).toBeVisible();
 
     // Verify manual option is available and selected by default
@@ -104,7 +104,7 @@ test.describe("Automation Slots - Tier Limits", () => {
 
     // Open slot assignment dialog
     const scheduleButton = page
-      .getByRole("button", { name: /schedule/i })
+      .getByRole("button", { name: /change schedule/i })
       .first();
     await scheduleButton.click();
 
@@ -148,8 +148,9 @@ test.describe("Automation Slots - Tier Limits", () => {
     });
 
     // Try to assign second tracker to daily slot
-    const scheduleButtons = page.getByRole("button", { name: /schedule/i });
-    await scheduleButtons.last().click();
+    // Tracker 2 should be the first card (sorted by creation time, descending)
+    const scheduleButtons2 = page.getByRole("button", { name: /change schedule/i });
+    await scheduleButtons2.first().click();
 
     // Wait for dialog
     await expect(page.getByRole("dialog")).toBeVisible();
@@ -159,7 +160,7 @@ test.describe("Automation Slots - Tier Limits", () => {
 
     // Verify daily option is disabled with upgrade message
     await expect(
-      page.getByText(/Daily slot limit reached/i).first()
+      page.locator("text=/Daily slot limit reached/i")
     ).toBeVisible();
   });
 
@@ -198,14 +199,11 @@ test.describe("Automation Slots - Tier Limits", () => {
     });
 
     // Open slot assignment
-    await page.getByRole("button", { name: /schedule/i }).first().click();
+    await page.getByRole("button", { name: /change schedule/i }).first().click();
     await expect(page.getByRole("dialog")).toBeVisible();
 
     // Verify weekly slot shows 0/4 available
-    const weeklySlotText = page.getByText(/weekly/i).filter({
-      has: page.locator('text=/0\\/4 slots used/i'),
-    });
-    await expect(weeklySlotText.first()).toBeVisible();
+    await expect(page.getByText(/0\/4 slots used/i).first()).toBeVisible();
 
     // Select weekly option
     const weeklyOption = page.locator("button:has-text('Weekly')").first();
@@ -266,7 +264,7 @@ test.describe("Automation Slots - Tier Limits", () => {
     await expect(page.getByText("Daily").first()).toBeVisible();
 
     // Open slot assignment
-    await page.getByRole("button", { name: /schedule/i }).first().click();
+    await page.getByRole("button", { name: /change schedule/i }).first().click();
     await expect(page.getByRole("dialog")).toBeVisible();
 
     // Verify current slot is daily (should show 1/1 used)
@@ -284,7 +282,7 @@ test.describe("Automation Slots - Tier Limits", () => {
     await expect(page.getByText("Weekly").first()).toBeVisible();
 
     // Open dialog again to verify slot counts updated
-    await page.getByRole("button", { name: /schedule/i }).first().click();
+    await page.getByRole("button", { name: /change schedule/i }).first().click();
     await expect(page.getByRole("dialog")).toBeVisible();
 
     // Daily should now show 0/1
@@ -379,14 +377,9 @@ test.describe("Automation Slots - Pro Tier", () => {
     });
 
     // Try to assign to daily slot (should fail)
-    // Find the schedule button for "Extra Tracker"
-    const extraTrackerCard = page.locator("text=Extra Tracker").first();
-    const scheduleButton = extraTrackerCard
-      .locator("..")
-      .locator("..")
-      .getByRole("button", { name: /schedule/i })
-      .first();
-    await scheduleButton.click();
+    // Extra Tracker should be first in the list (newest)
+    const scheduleButtons = page.getByRole("button", { name: /change schedule/i });
+    await scheduleButtons.first().click();
 
     // Wait for dialog
     await expect(page.getByRole("dialog")).toBeVisible();
@@ -396,7 +389,7 @@ test.describe("Automation Slots - Pro Tier", () => {
 
     // Verify daily option is disabled
     await expect(
-      page.getByText(/Daily slot limit reached/i).first()
+      page.locator("text=/Daily slot limit reached/i")
     ).toBeVisible();
 
     // Try to assign via API (should fail)
@@ -459,9 +452,9 @@ test.describe("Automation Slots - Pro Tier", () => {
       timeout: 5000,
     });
 
-    // Open slot assignment for second tracker
-    const scheduleButtons = page.getByRole("button", { name: /schedule/i });
-    await scheduleButtons.last().click();
+    // Open slot assignment for second tracker (newest, so first in list)
+    const scheduleButtons = page.getByRole("button", { name: /change schedule/i });
+    await scheduleButtons.first().click();
 
     // Wait for dialog
     await expect(page.getByRole("dialog")).toBeVisible();
@@ -470,12 +463,13 @@ test.describe("Automation Slots - Pro Tier", () => {
     await expect(page.getByText(/1\/1 slots used/i).first()).toBeVisible();
 
     // Verify upgrade prompt is shown
-    const upgradeMessage = page.getByText(/Daily slot limit reached/i).first();
-    await expect(upgradeMessage).toBeVisible();
+    await expect(
+      page.locator("text=/Daily slot limit reached/i")
+    ).toBeVisible();
 
     // Verify the upgrade message mentions upgrading
     await expect(
-      page.getByText(/upgrade to get more slots/i).first()
+      page.locator("text=/upgrade to get more slots/i")
     ).toBeVisible();
 
     // Verify daily option is disabled (visually)
@@ -540,7 +534,7 @@ test.describe("Automation Slots - UI/UX", () => {
     });
 
     // Open slot assignment
-    const scheduleButtons = page.getByRole("button", { name: /schedule/i });
+    const scheduleButtons = page.getByRole("button", { name: /change schedule/i });
     await scheduleButtons.first().click();
 
     // Wait for dialog
@@ -610,7 +604,7 @@ test.describe("Automation Slots - UI/UX", () => {
     await expect(page.getByText("Daily").first()).toBeVisible();
 
     // Open slot assignment
-    await page.getByRole("button", { name: /schedule/i }).first().click();
+    await page.getByRole("button", { name: /change schedule/i }).first().click();
     await expect(page.getByRole("dialog")).toBeVisible();
 
     // Verify daily slot is occupied (1/1)
@@ -636,7 +630,7 @@ test.describe("Automation Slots - UI/UX", () => {
     expect(slots).toHaveLength(0);
 
     // Open dialog again to verify slot was freed
-    await page.getByRole("button", { name: /schedule/i }).first().click();
+    await page.getByRole("button", { name: /change schedule/i }).first().click();
     await expect(page.getByRole("dialog")).toBeVisible();
 
     // Daily should now show 0/1 (available again)
