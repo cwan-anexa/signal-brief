@@ -149,11 +149,11 @@ export function CuratedTrackerDetail({
         tracker_title: tracker.title,
         category: tracker.template_category ?? "Uncategorized",
         schedule: clonedTracker.schedule ?? "manual",
-        customized_title: (data.title && data.title !== tracker.title) ?? false,
-        customized_topics:
-          (data.topics &&
-            JSON.stringify(data.topics) !== JSON.stringify(defaultTopics)) ??
-          false,
+        customized_title: !!(data.title && data.title !== tracker.title),
+        customized_topics: !!(
+          data.topics &&
+          JSON.stringify(data.topics) !== JSON.stringify(defaultTopics)
+        ),
         is_replacement: !!data.replaceTrackerId,
       });
 

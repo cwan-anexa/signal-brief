@@ -100,15 +100,10 @@ export function ExploreContent() {
         setCategories(templatesData.data.categories);
         setTrackers(templatesData.data.trackers);
 
-        // Get user info and followed count for analytics
-        const supabase = createBrowserClient();
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-
+        // Track page view with followed count
         let followedCount = 0;
         if (user) {
-          // Get count of followed trackers
+          // Get count of followed trackers for analytics
           const { count } = await supabase
             .from("user_tracker_subscriptions")
             .select("*", { count: "exact", head: true })
@@ -117,7 +112,6 @@ export function ExploreContent() {
           followedCount = count ?? 0;
         }
 
-        // Track page view
         trackExplorePageViewed({
           user_id: user?.id,
           is_authenticated: !!user,
