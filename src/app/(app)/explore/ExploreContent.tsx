@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 import { CuratedTrackerCard } from "@/components/explore/CuratedTrackerCard";
 import { FollowedTrackerCard } from "@/components/explore/FollowedTrackerCard";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { trackExplorePageViewed } from "@/lib/analytics";
 import { createBrowserClient } from "@/lib/supabase/browser";
 import type { Database } from "@/lib/db/types";
 
@@ -98,6 +99,24 @@ export function ExploreContent() {
         const templatesData = await templatesRes.json();
         setCategories(templatesData.data.categories);
         setTrackers(templatesData.data.trackers);
+
+        // Track page view with followed count
+        let followedCount = 0;
+        if (user) {
+          // Get count of followed trackers for analytics
+          const { count } = await supabase
+            .from("user_tracker_subscriptions")
+            .select("*", { count: "exact", head: true })
+            .eq("user_id", user.id);
+
+          followedCount = count ?? 0;
+        }
+
+        trackExplorePageViewed({
+          user_id: user?.id,
+          is_authenticated: !!user,
+          followed_count: followedCount,
+        });
       } catch (err) {
         console.error("Error fetching explore data:", err);
         setError(err instanceof Error ? err.message : "An error occurred");

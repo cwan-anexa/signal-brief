@@ -14,6 +14,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { CloneTrackerModal } from "@/components/explore/CloneTrackerModal";
+import { FollowButton } from "@/components/FollowButton";
+import { ShareButton } from "@/components/ShareButton";
+import { trackCuratedTrackerViewed, trackTrackerCloned } from "@/lib/analytics";
 import type { Database } from "@/lib/db/types";
 import type { SubscriptionTier } from "@/lib/tier/limits";
 import { createBrowserClient } from "@/lib/supabase/browser";
@@ -41,6 +44,7 @@ export function CuratedTrackerDetail({
   const [userTier, setUserTier] = useState<SubscriptionTier>("free");
   const [currentTrackerCount, setCurrentTrackerCount] = useState(0);
   const [userTrackers, setUserTrackers] = useState<Tracker[]>([]);
+  const [isFollowing, setIsFollowing] = useState(false);
 
   useEffect(() => {
     async function fetchData() {
@@ -66,6 +70,8 @@ export function CuratedTrackerDetail({
           data: { user },
         } = await supabase.auth.getUser();
 
+        let userIsFollowing = false;
+
         if (user) {
           setIsAuthenticated(true);
 
@@ -77,7 +83,27 @@ export function CuratedTrackerDetail({
             setCurrentTrackerCount(trackersData.data.limits.used);
             setUserTrackers(trackersData.data.trackers);
           }
+
+          // Check if user is following this tracker
+          const { data: subscription } = await supabase
+            .from("user_tracker_subscriptions")
+            .select("id")
+            .eq("user_id", user.id)
+            .eq("tracker_id", trackerId)
+            .single();
+
+          userIsFollowing = !!subscription;
+          setIsFollowing(userIsFollowing);
         }
+
+        // Track curated tracker view
+        trackCuratedTrackerViewed({
+          tracker_id: data.data.tracker.id,
+          tracker_title: data.data.tracker.title,
+          category: data.data.tracker.template_category ?? "Uncategorized",
+          is_followed: userIsFollowing,
+          has_digest: !!data.data.latestDigest,
+        });
       } catch (err) {
         console.error("Error fetching tracker details:", err);
         setError(err instanceof Error ? err.message : "An error occurred");
@@ -94,6 +120,8 @@ export function CuratedTrackerDetail({
     topics?: string[];
     replaceTrackerId?: string;
   }) => {
+    if (!tracker) return;
+
     try {
       const res = await fetch(`/api/explore/${trackerId}/clone`, {
         method: "POST",
@@ -109,9 +137,28 @@ export function CuratedTrackerDetail({
       }
 
       const result = await res.json();
+      const clonedTracker = result.data.tracker;
+
+      // Get default topics for comparison
+      const settings = tracker.settings as { topics?: string[] };
+      const defaultTopics = settings.topics ?? [];
+
+      // Track clone action
+      trackTrackerCloned({
+        tracker_id: tracker.id,
+        tracker_title: tracker.title,
+        category: tracker.template_category ?? "Uncategorized",
+        schedule: clonedTracker.schedule ?? "manual",
+        customized_title: !!(data.title && data.title !== tracker.title),
+        customized_topics: !!(
+          data.topics &&
+          JSON.stringify(data.topics) !== JSON.stringify(defaultTopics)
+        ),
+        is_replacement: !!data.replaceTrackerId,
+      });
 
       // Redirect to the new tracker
-      router.push(`/trackers/${result.data.tracker.id}`);
+      router.push(`/trackers/${clonedTracker.id}`);
     } catch (err) {
       console.error("Error cloning tracker:", err);
       throw err;
@@ -181,19 +228,33 @@ export function CuratedTrackerDetail({
             </p>
           </div>
 
-          {isAuthenticated ? (
-            <CloneTrackerModal
-              tracker={tracker}
-              userTier={userTier}
-              currentTrackerCount={currentTrackerCount}
-              userTrackers={userTrackers}
-              onClone={handleClone}
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <FollowButton
+              trackerId={trackerId}
+              trackerTitle={tracker.title}
+              trackerCategory={tracker.template_category ?? "Uncategorized"}
+              source="detail_page"
             />
-          ) : (
-            <Button asChild>
-              <Link href="/auth/sign-in">Sign in to Clone</Link>
-            </Button>
-          )}
+            {latestDigest && (
+              <ShareButton
+                digestId={latestDigest.id}
+                storyCount={digestContent?.developments?.length ?? 0}
+              />
+            )}
+            {isAuthenticated ? (
+              <CloneTrackerModal
+                tracker={tracker}
+                userTier={userTier}
+                currentTrackerCount={currentTrackerCount}
+                userTrackers={userTrackers}
+                onClone={handleClone}
+              />
+            ) : (
+              <Button asChild>
+                <Link href="/auth/sign-in">Sign in to Clone</Link>
+              </Button>
+            )}
+          </div>
         </div>
       </div>
 
