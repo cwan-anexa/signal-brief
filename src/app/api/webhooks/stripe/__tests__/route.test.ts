@@ -5,7 +5,7 @@
  */
 
 import { POST } from "../route";
-import { createServerClient } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/supabase/server";
 import { stripe } from "@/lib/stripe/client";
 import { NextRequest } from "next/server";
 import Stripe from "stripe";
@@ -22,8 +22,8 @@ jest.mock("@/lib/stripe/client", () => ({
   getNextResetDate: jest.fn(),
 }));
 
-const mockCreateServerClient = createServerClient as jest.MockedFunction<
-  typeof createServerClient
+const mockCreateServiceRoleClient = createServiceRoleClient as jest.MockedFunction<
+  typeof createServiceRoleClient
 >;
 
 const mockConstructEvent = stripe.webhooks
@@ -88,7 +88,7 @@ describe("POST /api/webhooks/stripe", () => {
         eq: jest.fn().mockResolvedValue({ error: null }),
       } as any;
 
-      mockCreateServerClient.mockResolvedValue(mockSupabase);
+      mockCreateServiceRoleClient.mockReturnValue(mockSupabase);
 
       mockGetTierLimits.mockReturnValue({
         daily_slots: 1,
@@ -191,7 +191,7 @@ describe("POST /api/webhooks/stripe", () => {
         update: jest.fn().mockReturnThis(),
       } as any;
 
-      mockCreateServerClient.mockResolvedValue(mockSupabase);
+      mockCreateServiceRoleClient.mockReturnValue(mockSupabase);
 
       mockGetTierLimits.mockReturnValue({
         daily_slots: 5,
@@ -263,7 +263,7 @@ describe("POST /api/webhooks/stripe", () => {
         update: jest.fn().mockReturnThis(),
       } as any;
 
-      mockCreateServerClient.mockResolvedValue(mockSupabase);
+      mockCreateServiceRoleClient.mockReturnValue(mockSupabase);
 
       const event: Stripe.Event = {
         id: "evt_test",
