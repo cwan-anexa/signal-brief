@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createServerClient } from "@/lib/supabase/server";
+import { createServerClient, createServiceRoleClient } from "@/lib/supabase/server";
 import { getTierLimits, getNextResetDate } from "@/lib/stripe/client";
 
 /**
@@ -32,8 +32,9 @@ export async function GET(request: Request) {
 
     console.log(`[test-upgrade] Upgrading user ${user.id} to ${tier}`, limits);
 
-    // Update profile
-    const { data: updated, error: updateError } = await supabase
+    // Update profile using service role client (bypasses RLS)
+    const serviceSupabase = createServiceRoleClient();
+    const { data: updated, error: updateError } = await serviceSupabase
       .from("profiles")
       .update({
         subscription_tier: tier,

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import { stripe, getTierLimits, getNextResetDate } from "@/lib/stripe/client";
-import { createServerClient } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/supabase/server";
 
 /**
  * POST /api/webhooks/stripe
@@ -57,11 +57,6 @@ export async function POST(req: NextRequest) {
         await handleCheckoutCompleted(event.data.object);
         break;
 
-      case "customer.subscription.created":
-        // Subscription created - provision tier
-        await handleSubscriptionCreated(event.data.object);
-        break;
-
       case "customer.subscription.updated":
         await handleSubscriptionUpdated(event.data.object);
         break;
@@ -108,101 +103,26 @@ async function handleCheckoutCompleted(
   const tierKey = tier as "starter" | "pro" | "business";
   const limits = getTierLimits(tierKey);
 
+  // Extract Stripe IDs (can be string or object)
+  const customerId = typeof session.customer === "string"
+    ? session.customer
+    : session.customer?.id;
+  const subscriptionId = typeof session.subscription === "string"
+    ? session.subscription
+    : session.subscription?.id;
+
   console.log(
     `[stripe-webhook] Provisioning ${tier} for user ${user_id}`,
-    limits
+    {
+      limits,
+      customerId,
+      subscriptionId,
+      sessionId: session.id,
+    }
   );
 
   // Update user profile with new tier and Stripe IDs
-  const supabase = await createServerClient();
-  const { error: updateError } = await supabase
-    .from("profiles")
-    .update({
-      subscription_tier: tier,
-      stripe_customer_id: session.customer as string,
-      stripe_subscription_id: session.subscription as string,
-      daily_slots: limits.daily_slots,
-      weekly_slots: limits.weekly_slots,
-      flex_credits_remaining: limits.flex_credits_remaining,
-      flex_credits_monthly_allowance: limits.flex_credits_monthly_allowance,
-      history_retention_days: limits.history_retention_days,
-      credits_reset_date: getNextResetDate().toISOString(),
-    })
-    .eq("user_id", user_id);
-
-  if (updateError) {
-    console.error(
-      "[stripe-webhook] Failed to update profile:",
-      updateError.message
-    );
-    throw updateError;
-  }
-
-  console.log(`[stripe-webhook] Successfully provisioned ${tier} for user ${user_id}`);
-}
-
-/**
- * Handle subscription creation
- * Fallback for when checkout.session.completed is missed
- */
-async function handleSubscriptionCreated(
-  subscription: Stripe.Subscription
-): Promise<void> {
-  const customerId = subscription.customer as string;
-  const subscriptionId = subscription.id;
-
-  console.log(
-    `[stripe-webhook] Processing subscription.created for customer ${customerId}`
-  );
-
-  // Get the price ID and map to tier
-  const priceId = subscription.items.data[0]?.price.id;
-  if (!priceId) {
-    console.error(
-      "[stripe-webhook] No price ID found in subscription:",
-      subscriptionId
-    );
-    return;
-  }
-
-  let tier: "starter" | "pro" | "business" | null = null;
-  if (priceId === process.env.STRIPE_STARTER_PRICE_ID) {
-    tier = "starter";
-  } else if (priceId === process.env.STRIPE_PRO_PRICE_ID) {
-    tier = "pro";
-  } else if (priceId === process.env.STRIPE_BUSINESS_PRICE_ID) {
-    tier = "business";
-  }
-
-  if (!tier) {
-    console.error("[stripe-webhook] Unknown price ID:", priceId);
-    return;
-  }
-
-  // Find user by Stripe customer ID
-  const supabase = await createServerClient();
-  const { data: profile, error: fetchError } = await supabase
-    .from("profiles")
-    .select("user_id")
-    .eq("stripe_customer_id", customerId)
-    .single();
-
-  // If profile not found by customer_id, this might be a new subscription
-  // Try to find by checking metadata (if available)
-  if (fetchError || !profile) {
-    console.log(
-      "[stripe-webhook] Profile not found by customer_id, may need manual linking"
-    );
-    return;
-  }
-
-  const limits = getTierLimits(tier);
-
-  console.log(
-    `[stripe-webhook] Provisioning ${tier} for user ${profile.user_id} via subscription.created`
-  );
-
-  // Update profile with subscription details
+  const supabase = createServiceRoleClient();
   const { error: updateError } = await supabase
     .from("profiles")
     .update({
@@ -216,19 +136,18 @@ async function handleSubscriptionCreated(
       history_retention_days: limits.history_retention_days,
       credits_reset_date: getNextResetDate().toISOString(),
     })
-    .eq("user_id", profile.user_id);
+    .eq("user_id", user_id);
 
   if (updateError) {
     console.error(
       "[stripe-webhook] Failed to update profile:",
-      updateError.message
+      updateError.message,
+      updateError
     );
     throw updateError;
   }
 
-  console.log(
-    `[stripe-webhook] Successfully provisioned ${tier} for user ${profile.user_id}`
-  );
+  console.log(`[stripe-webhook] Successfully provisioned ${tier} for user ${user_id}`);
 }
 
 /**
@@ -237,10 +156,12 @@ async function handleSubscriptionCreated(
 async function handleSubscriptionUpdated(
   subscription: Stripe.Subscription
 ): Promise<void> {
-  const customerId = subscription.customer as string;
+  const customerId = typeof subscription.customer === "string"
+    ? subscription.customer
+    : subscription.customer.id;
 
   // Find user by Stripe customer ID
-  const supabase = await createServerClient();
+  const supabase = createServiceRoleClient();
   const { data: profile, error: fetchError } = await supabase
     .from("profiles")
     .select("user_id, subscription_tier")
@@ -327,10 +248,12 @@ async function handleSubscriptionUpdated(
 async function handleSubscriptionDeleted(
   subscription: Stripe.Subscription
 ): Promise<void> {
-  const customerId = subscription.customer as string;
+  const customerId = typeof subscription.customer === "string"
+    ? subscription.customer
+    : subscription.customer.id;
 
   // Find user by Stripe customer ID
-  const supabase = await createServerClient();
+  const supabase = createServiceRoleClient();
   const { data: profile, error: fetchError } = await supabase
     .from("profiles")
     .select("user_id")

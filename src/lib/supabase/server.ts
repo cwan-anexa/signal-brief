@@ -97,3 +97,56 @@ export async function createServerClient() {
     },
   });
 }
+
+/**
+ * Create a Supabase client with service role access (bypasses RLS)
+ *
+ * ⚠️ SECURITY WARNING: This client has FULL admin access and bypasses all RLS policies.
+ * Only use for:
+ * - Webhooks (Stripe, etc.) that need to update user data without a session
+ * - Admin operations that explicitly need to bypass RLS
+ * - Background jobs/cron tasks
+ *
+ * ❌ NEVER use this for user-facing operations or expose it to client code!
+ *
+ * @returns Typed Supabase client with service role privileges
+ * @throws Error if SUPABASE_SECRET_KEY is not set
+ *
+ * @example
+ * ```ts
+ * // ✅ Stripe Webhook
+ * import { createServiceRoleClient } from "@/lib/supabase/server"
+ *
+ * export async function POST(req: Request) {
+ *   const supabase = createServiceRoleClient()
+ *   await supabase.from("profiles").update({ tier: "pro" }).eq("user_id", userId)
+ * }
+ * ```
+ */
+export function createServiceRoleClient() {
+  const supabaseUrl = clientEnv.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseServiceKey = process.env.SUPABASE_SECRET_KEY;
+
+  if (!supabaseUrl) {
+    throw new Error(
+      "NEXT_PUBLIC_SUPABASE_URL is not set. Please check your .env.local file."
+    );
+  }
+
+  if (!supabaseServiceKey) {
+    throw new Error(
+      "SUPABASE_SECRET_KEY is not set. Please check your .env.local file."
+    );
+  }
+
+  return createClient<Database>(supabaseUrl, supabaseServiceKey, {
+    cookies: {
+      getAll() {
+        return [];
+      },
+      setAll() {
+        // Service role client doesn't need cookies
+      },
+    },
+  });
+}
