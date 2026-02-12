@@ -12,7 +12,7 @@ export const PreviewFlags = {
   FEED_PAGE: "preview_feed_page",
   FEED_CONTENT: "preview_feed_content",
   DEVELOPMENT_CARD: "preview_development_card",
-  ONBOARDING_PAGE: "preview_onboarding_page",
+  TRACKER_CREATE_PAGE: "preview_tracker_create_page",
 } as const;
 
 export type PreviewFlagKey = (typeof PreviewFlags)[keyof typeof PreviewFlags];

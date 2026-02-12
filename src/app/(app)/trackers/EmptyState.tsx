@@ -15,10 +15,10 @@ export function EmptyState() {
       <Card className="border-muted">
         <CardContent className="flex flex-col items-center justify-center py-12 text-center">
           <p className="mb-4 text-sm text-muted-foreground">
-            No preferences found. Complete onboarding to get started with personalized news digests.
+            No trackers found. Create your first tracker to get started with personalized news digests.
           </p>
           <Button asChild>
-            <Link href="/onboarding">Get Started</Link>
+            <Link href="/tracker/create">Create Your First Tracker</Link>
           </Button>
         </CardContent>
       </Card>

@@ -14,10 +14,10 @@ export default function AppLayout({
           </Link>
           <nav className="flex items-center space-x-4">
             <Link
-              href="/onboarding"
+              href="/tracker/create"
               className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
-              Onboarding
+              Create Tracker
             </Link>
             <Link
               href="/trackers"
