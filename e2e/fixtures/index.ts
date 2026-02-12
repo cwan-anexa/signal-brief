@@ -1,0 +1,69 @@
+/**
+ * Playwright Test Fixtures
+ *
+ * Reusable fixtures for E2E tests including authenticated users,
+ * database helpers, and Stripe utilities.
+ */
+
+import { test as base } from "@playwright/test";
+import {
+  createTestUser,
+  deleteTestUser,
+  loginViaAPI,
+  type TestUser,
+} from "../helpers/auth";
+import * as database from "../helpers/database";
+import * as stripe from "../helpers/stripe";
+
+interface TestFixtures {
+  // Authenticated user (auto-login before each test)
+  authenticatedUser: TestUser;
+
+  // Database helpers
+  db: typeof database;
+
+  // Stripe helpers
+  stripeHelpers: typeof stripe;
+
+  // Base URL for API calls
+  baseURL: string;
+}
+
+/**
+ * Extended test with custom fixtures
+ */
+export const test = base.extend<TestFixtures>({
+  // Authenticated user fixture
+  // Creates a new test user and logs them in before each test
+  authenticatedUser: async ({ page }, use) => {
+    const user = await createTestUser();
+
+    try {
+      // Login via API (faster than UI)
+      await loginViaAPI(page, user.email, user.password);
+
+      // Make user available to test
+      await use(user);
+    } finally {
+      // Cleanup: delete test user after test
+      await deleteTestUser(user.id);
+    }
+  },
+
+  // Database helpers
+  db: async ({}, use) => {
+    await use(database);
+  },
+
+  // Stripe helpers
+  stripeHelpers: async ({}, use) => {
+    await use(stripe);
+  },
+
+  // Base URL from config
+  baseURL: async ({ baseURL }, use) => {
+    await use(baseURL || "http://localhost:3000");
+  },
+});
+
+export { expect } from "@playwright/test";
