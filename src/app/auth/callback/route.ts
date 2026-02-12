@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { createServerClient } from "@/lib/supabase/server";
+import {
+  createServerClient,
+  createServiceRoleClient,
+} from "@/lib/supabase/server";
 import { deleteAnonSessionCookie } from "@/lib/auth/anonymous";
 
 /**
@@ -42,6 +45,48 @@ export async function GET(request: NextRequest) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
 
     if (!error) {
+      // Get authenticated user
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!user) {
+        return NextResponse.redirect(
+          `${origin}/login?error=${encodeURIComponent("No user found")}`
+        );
+      }
+
+      // Check if profile exists (for existing OAuth users)
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      // Create profile if missing (new OAuth signup)
+      if (!profile) {
+        const serviceSupabase = createServiceRoleClient();
+        const { error: profileError } = await serviceSupabase
+          .from("profiles")
+          .insert({
+            user_id: user.id,
+            subscription_tier: "free",
+            flex_credits_remaining: 40,
+            flex_credits_monthly_allowance: 0,
+            daily_slots: 0,
+            weekly_slots: 0,
+            history_retention_days: 14,
+            email_delivery_enabled: false,
+          });
+
+        if (profileError) {
+          console.error("Failed to create profile for OAuth user:", profileError);
+          return NextResponse.redirect(
+            `${origin}/login?error=${encodeURIComponent("Profile creation failed")}`
+          );
+        }
+      }
+
       // Success - delete anonymous session cookie to prevent dual identity
       // Only authenticated user.id should be used for rate limiting after login
       const response = NextResponse.redirect(`${origin}/trackers`);

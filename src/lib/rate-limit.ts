@@ -54,6 +54,16 @@ interface RateLimitEntry {
 const rateLimitStore = new Map<string, RateLimitEntry>();
 
 /**
+ * Request-scoped cache for subscription tier lookups
+ * Prevents redundant database calls within the same request
+ */
+interface TierCacheEntry {
+  tier: RateLimitTier;
+  timestamp: number;
+}
+const tierCache = new Map<string, TierCacheEntry>();
+
+/**
  * Get current date in YYYY-MM-DD format (UTC)
  *
  * @returns Date string
@@ -88,6 +98,7 @@ export function buildKey(actor: Actor): string {
  * For anonymous users, uses anonymous tier.
  *
  * @param actor - The actor making the request
+ * @param useCache - Whether to use request-scoped cache (default: true)
  * @returns Rate limit tier
  *
  * @example
@@ -99,9 +110,20 @@ export function buildKey(actor: Actor): string {
  * // { daily: 20 } or { daily: -1 } depending on subscription
  * ```
  */
-export async function getRateLimitTier(actor: Actor): Promise<RateLimitTier> {
+export async function getRateLimitTier(
+  actor: Actor,
+  useCache = true
+): Promise<RateLimitTier> {
   if (actor.actorType === "anon") {
     return SHARE_RATE_LIMITS.anonymous;
+  }
+
+  // Check cache first (1-second TTL for request scope)
+  if (useCache) {
+    const cached = tierCache.get(actor.userId);
+    if (cached && Date.now() - cached.timestamp < 1000) {
+      return cached.tier;
+    }
   }
 
   // Get subscription tier for authenticated users
@@ -109,7 +131,12 @@ export async function getRateLimitTier(actor: Actor): Promise<RateLimitTier> {
     actor.userId
   );
 
-  return SHARE_RATE_LIMITS[subscriptionTier];
+  const tier = SHARE_RATE_LIMITS[subscriptionTier];
+
+  // Cache the result
+  tierCache.set(actor.userId, { tier, timestamp: Date.now() });
+
+  return tier;
 }
 
 /**
@@ -119,7 +146,7 @@ export async function getRateLimitTier(actor: Actor): Promise<RateLimitTier> {
  * Does NOT increment the counter (use recordAttempt for that).
  *
  * @param actor - The actor making the request
- * @returns Rate limit status
+ * @returns Rate limit status with tier information
  *
  * @example
  * ```ts
@@ -138,6 +165,7 @@ export async function checkRateLimit(actor: Actor): Promise<{
   used: number;
   limit: number;
   remaining: number;
+  tier: RateLimitTier;
 }> {
   const tier = await getRateLimitTier(actor);
 
@@ -148,6 +176,7 @@ export async function checkRateLimit(actor: Actor): Promise<{
       used: 0,
       limit: -1,
       remaining: -1,
+      tier,
     };
   }
 
@@ -162,6 +191,7 @@ export async function checkRateLimit(actor: Actor): Promise<{
       used: 0,
       limit: tier.daily,
       remaining: tier.daily,
+      tier,
     };
   }
 
@@ -174,6 +204,7 @@ export async function checkRateLimit(actor: Actor): Promise<{
     used: entry.count,
     limit: tier.daily,
     remaining,
+    tier,
   };
 }
 
@@ -184,6 +215,7 @@ export async function checkRateLimit(actor: Actor): Promise<{
  * Call this AFTER successfully performing the action.
  *
  * @param actor - The actor making the request
+ * @param tier - The rate limit tier (pass from checkRateLimit to avoid redundant DB calls)
  *
  * @example
  * ```ts
@@ -196,13 +228,11 @@ export async function checkRateLimit(actor: Actor): Promise<{
  * // Perform action
  * await createShare({ ... });
  *
- * // Record the attempt
- * await recordAttempt(actor);
+ * // Record the attempt (pass tier to avoid redundant DB query)
+ * recordAttempt(actor, status.tier);
  * ```
  */
-export async function recordAttempt(actor: Actor): Promise<void> {
-  const tier = await getRateLimitTier(actor);
-
+export function recordAttempt(actor: Actor, tier: RateLimitTier): void {
   // Don't record for unlimited tier
   if (tier.daily === -1) {
     return;

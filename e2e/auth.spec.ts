@@ -92,7 +92,7 @@ test.describe("Authentication", () => {
 
         // Should show error about duplicate email
         await expect(
-          page.getByText(/user already registered/i)
+          page.getByText(/A user with this email address has already been registered/i)
         ).toBeVisible({ timeout: 5000 });
       } finally {
         await auth.deleteTestUser(existingUser.id);

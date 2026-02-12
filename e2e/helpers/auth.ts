@@ -33,7 +33,7 @@ export interface TestUser {
 
 /**
  * Create a test user with a unique email
- * Uses service role to bypass RLS for test setup
+ * Uses atomic signup endpoint to ensure profile creation
  */
 export async function createTestUser(
   emailPrefix: string = "test"
@@ -42,18 +42,23 @@ export async function createTestUser(
   const email = `${emailPrefix}+${timestamp}@test.com`;
   const password = "TestPassword123!";
 
-  const { data, error } = await supabaseAdmin.auth.admin.createUser({
-    email,
-    password,
-    email_confirm: true, // Skip email verification for tests
+  // Call our atomic signup endpoint
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const response = await fetch(`${siteUrl}/api/auth/signup`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
   });
 
-  if (error) {
-    throw new Error(`Failed to create test user: ${error.message}`);
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(`Failed to create test user: ${error.error}`);
   }
 
+  const { userId } = await response.json();
+
   return {
-    id: data.user.id,
+    id: userId,
     email,
     password,
   };
@@ -134,8 +139,8 @@ export async function loginViaAPI(
     }
   );
 
-  // Wait a moment for session to be established
-  await page.waitForTimeout(500);
+  // Profile is guaranteed to exist after atomic signup endpoint
+  // No artificial delay needed
 }
 
 /**

@@ -19,7 +19,7 @@ export async function getProfile(userId: string): Promise<Profile | null> {
     .from("profiles")
     .select("*")
     .eq("user_id", userId)
-    .single();
+    .maybeSingle(); // Use maybeSingle to avoid throwing on not found
 
   if (error) {
     console.warn(`Failed to get profile for ${userId}:`, error.message);
@@ -319,7 +319,7 @@ export async function followTracker(
     .select("id")
     .eq("user_id", userId)
     .eq("tracker_id", trackerId)
-    .single();
+    .maybeSingle();
 
   if (existing) {
     return; // Already following, idempotent
@@ -371,7 +371,7 @@ export async function getSubscription(
     .select("*")
     .eq("user_id", userId)
     .eq("tracker_id", trackerId)
-    .single();
+    .maybeSingle();
 
   if (error) {
     return null;
