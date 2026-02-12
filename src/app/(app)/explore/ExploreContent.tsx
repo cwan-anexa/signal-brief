@@ -4,13 +4,16 @@
  * ExploreContent Component
  *
  * Client component for explore page that fetches and displays:
+ * - User's followed trackers (if authenticated)
  * - Featured trackers
  * - Template library organized by category
  */
 
 import { useEffect, useState } from "react";
 import { CuratedTrackerCard } from "@/components/explore/CuratedTrackerCard";
+import { FollowedTrackerCard } from "@/components/explore/FollowedTrackerCard";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { createBrowserClient } from "@/lib/supabase/browser";
 import type { Database } from "@/lib/db/types";
 
 type Tracker = Database["public"]["Tables"]["trackers"]["Row"];
@@ -25,17 +28,59 @@ interface FeaturedTracker {
   } | null;
 }
 
+interface FollowedTracker {
+  id: string;
+  title: string;
+  description: string;
+  template_type: string | null;
+  template_category: string | null;
+  template_outcome: string | null;
+  settings: Record<string, unknown>;
+  created_at: string;
+  latestDigest: {
+    id: string;
+    generatedAt: string;
+    summary: string;
+    developmentCount: number;
+  } | null;
+}
+
 export function ExploreContent() {
+  const [followed, setFollowed] = useState<FollowedTracker[]>([]);
   const [featured, setFeatured] = useState<FeaturedTracker[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [trackers, setTrackers] = useState<Tracker[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     async function fetchData() {
       try {
         setLoading(true);
+
+        // Check authentication
+        const supabase = createBrowserClient();
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        setIsAuthenticated(!!user);
+
+        // Fetch followed trackers if authenticated
+        if (user) {
+          try {
+            const followedRes = await fetch("/api/explore/followed");
+            if (followedRes.ok) {
+              const followedData = await followedRes.json();
+              if (followedData.success) {
+                setFollowed(followedData.data.trackers);
+              }
+            }
+          } catch (err) {
+            console.error("Error fetching followed trackers:", err);
+            // Don't block the page if followed trackers fail to load
+          }
+        }
 
         // Fetch featured trackers
         const featuredRes = await fetch("/api/explore/featured");
@@ -89,6 +134,27 @@ export function ExploreContent() {
           Browse curated news trackers or clone templates to create your own
         </p>
       </section>
+
+      {/* Followed trackers (authenticated users only) */}
+      {isAuthenticated && (
+        <section className="space-y-6">
+          <h2 className="text-2xl font-bold">Your Followed Trackers</h2>
+          {followed.length === 0 ? (
+            <div className="rounded-lg border border-dashed p-8 text-center">
+              <p className="text-muted-foreground">
+                You haven&apos;t followed any trackers yet. Explore featured
+                trackers below to get started.
+              </p>
+            </div>
+          ) : (
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {followed.map((tracker) => (
+                <FollowedTrackerCard key={tracker.id} tracker={tracker} />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Featured trackers */}
       {featured.length > 0 && (

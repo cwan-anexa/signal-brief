@@ -6,17 +6,20 @@
 
 import { GET as getFeatured } from "../featured/route";
 import { GET as getTemplates } from "../templates/route";
+import { GET as getFollowed } from "../followed/route";
 import { GET as getTrackerDetail } from "../[id]/route";
 import { POST as cloneTracker } from "../[id]/clone/route";
 import { POST as askQuestion } from "../[id]/ask/route";
 import { createServerClient } from "@/lib/supabase/server";
 import * as curatedRepo from "@/lib/db/repositories/curated-tracker-repository";
 import * as creditRepo from "@/lib/db/repositories/credit-repository";
+import * as subscriptionRepo from "@/lib/db/repositories/user-tracker-subscription-repository";
 
 // Mock dependencies
 jest.mock("@/lib/supabase/server");
 jest.mock("@/lib/db/repositories/curated-tracker-repository");
 jest.mock("@/lib/db/repositories/credit-repository");
+jest.mock("@/lib/db/repositories/user-tracker-subscription-repository");
 jest.mock("@/lib/ai/client", () => ({
   openai: {
     chat: {
@@ -553,5 +556,237 @@ describe("POST /api/explore/[id]/ask", () => {
 
     expect(response.status).toBe(400);
     expect(data.success).toBe(false);
+  });
+});
+
+describe("GET /api/explore/followed", () => {
+  it("should return followed trackers with digests for authenticated user", async () => {
+    const mockUser = { id: "user-123" };
+    const mockSupabase = {
+      auth: {
+        getUser: jest.fn().mockResolvedValue({
+          data: { user: mockUser },
+          error: null,
+        }),
+      },
+      from: jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnValue({
+          in: jest.fn().mockReturnValue({
+            eq: jest.fn().mockReturnValue({
+              order: jest.fn().mockResolvedValue({
+                data: [
+                  {
+                    id: "tracker-1",
+                    title: "Followed Tracker 1",
+                    description: "Description 1",
+                    template_type: "industry",
+                    template_category: "Technology",
+                    template_outcome: "Track tech news",
+                    settings: { topics: ["AI", "ML"] },
+                    created_at: "2026-01-01T00:00:00Z",
+                    is_curated: true,
+                  },
+                  {
+                    id: "tracker-2",
+                    title: "Followed Tracker 2",
+                    description: "Description 2",
+                    template_type: "topic",
+                    template_category: "Business",
+                    template_outcome: "Track business news",
+                    settings: { topics: ["Finance"] },
+                    created_at: "2026-01-02T00:00:00Z",
+                    is_curated: true,
+                  },
+                ],
+                error: null,
+              }),
+            }),
+          }),
+        }),
+      }),
+    } as any;
+
+    mockCreateServerClient.mockResolvedValue(mockSupabase);
+
+    (subscriptionRepo.findSubscribedTrackerIds as jest.Mock).mockResolvedValue([
+      "tracker-1",
+      "tracker-2",
+    ]);
+
+    // Mock digest query
+    mockSupabase.from = jest.fn().mockImplementation((table: string) => {
+      if (table === "digests") {
+        return {
+          select: jest.fn().mockReturnValue({
+            in: jest.fn().mockReturnValue({
+              eq: jest.fn().mockReturnValue({
+                order: jest.fn().mockResolvedValue({
+                  data: [
+                    {
+                      id: "digest-1",
+                      tracker_id: "tracker-1",
+                      created_at: "2026-02-11T00:00:00Z",
+                      content: {
+                        summary: "Test summary 1",
+                        developments: [{ id: "dev-1" }, { id: "dev-2" }],
+                      },
+                      status: "completed",
+                    },
+                  ],
+                  error: null,
+                }),
+              }),
+            }),
+          }),
+        };
+      }
+      // Return trackers query
+      return {
+        select: jest.fn().mockReturnValue({
+          in: jest.fn().mockReturnValue({
+            eq: jest.fn().mockReturnValue({
+              order: jest.fn().mockResolvedValue({
+                data: [
+                  {
+                    id: "tracker-1",
+                    title: "Followed Tracker 1",
+                    description: "Description 1",
+                    template_type: "industry",
+                    template_category: "Technology",
+                    template_outcome: "Track tech news",
+                    settings: { topics: ["AI", "ML"] },
+                    created_at: "2026-01-01T00:00:00Z",
+                    is_curated: true,
+                  },
+                ],
+                error: null,
+              }),
+            }),
+          }),
+        }),
+      };
+    });
+
+    const response = await getFollowed();
+    const data = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(data.success).toBe(true);
+    expect(data.data.trackers).toHaveLength(1);
+    expect(data.data.trackers[0].title).toBe("Followed Tracker 1");
+    expect(data.data.trackers[0].latestDigest).toBeTruthy();
+    expect(data.data.trackers[0].latestDigest.summary).toBe("Test summary 1");
+    expect(data.data.trackers[0].latestDigest.developmentCount).toBe(2);
+  });
+
+  it("should return empty array when user has no followed trackers", async () => {
+    const mockSupabase = {
+      auth: {
+        getUser: jest.fn().mockResolvedValue({
+          data: { user: { id: "user-123" } },
+          error: null,
+        }),
+      },
+    } as any;
+
+    mockCreateServerClient.mockResolvedValue(mockSupabase);
+
+    (subscriptionRepo.findSubscribedTrackerIds as jest.Mock).mockResolvedValue(
+      []
+    );
+
+    const response = await getFollowed();
+    const data = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(data.success).toBe(true);
+    expect(data.data.trackers).toHaveLength(0);
+  });
+
+  it("should return 401 for unauthenticated user", async () => {
+    const mockSupabase = {
+      auth: {
+        getUser: jest.fn().mockResolvedValue({
+          data: { user: null },
+          error: { message: "Not authenticated" },
+        }),
+      },
+    } as any;
+
+    mockCreateServerClient.mockResolvedValue(mockSupabase);
+
+    const response = await getFollowed();
+    const data = await response.json();
+
+    expect(response.status).toBe(401);
+    expect(data.success).toBe(false);
+    expect(data.error).toBe("Unauthorized");
+  });
+
+  it("should handle trackers without digests", async () => {
+    const mockUser = { id: "user-123" };
+    const mockSupabase = {
+      auth: {
+        getUser: jest.fn().mockResolvedValue({
+          data: { user: mockUser },
+          error: null,
+        }),
+      },
+      from: jest.fn().mockImplementation((table: string) => {
+        if (table === "digests") {
+          return {
+            select: jest.fn().mockReturnValue({
+              in: jest.fn().mockReturnValue({
+                eq: jest.fn().mockReturnValue({
+                  order: jest.fn().mockResolvedValue({
+                    data: [],
+                    error: null,
+                  }),
+                }),
+              }),
+            }),
+          };
+        }
+        // Return trackers query
+        return {
+          select: jest.fn().mockReturnValue({
+            in: jest.fn().mockReturnValue({
+              eq: jest.fn().mockReturnValue({
+                order: jest.fn().mockResolvedValue({
+                  data: [
+                    {
+                      id: "tracker-1",
+                      title: "Followed Tracker",
+                      description: "Description",
+                      template_type: "industry",
+                      template_category: "Technology",
+                      template_outcome: "Track tech news",
+                      settings: { topics: ["AI"] },
+                      created_at: "2026-01-01T00:00:00Z",
+                      is_curated: true,
+                    },
+                  ],
+                  error: null,
+                }),
+              }),
+            }),
+          }),
+        };
+      }),
+    } as any;
+
+    mockCreateServerClient.mockResolvedValue(mockSupabase);
+
+    (subscriptionRepo.findSubscribedTrackerIds as jest.Mock).mockResolvedValue([
+      "tracker-1",
+    ]);
+
+    const response = await getFollowed();
+    const data = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(data.success).toBe(true);
+    expect(data.data.trackers).toHaveLength(1);
+    expect(data.data.trackers[0].latestDigest).toBeNull();
   });
 });

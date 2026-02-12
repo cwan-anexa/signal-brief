@@ -46,8 +46,17 @@ export {
 export {
   trackBriefGenerated,
   trackShareCreated,
+  trackExplorePageViewed,
+  trackCuratedTrackerViewed,
+  trackTrackerFollowed,
+  trackTrackerUnfollowed,
+  trackTrackerCloned,
   AnalyticsEvent,
   type AnalyticsEventName,
   type BriefGeneratedProperties,
   type ShareCreatedProperties,
+  type ExplorePageViewedProperties,
+  type CuratedTrackerViewedProperties,
+  type TrackerFollowProperties,
+  type TrackerClonedProperties,
 } from "./events";
