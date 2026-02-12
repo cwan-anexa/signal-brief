@@ -43,67 +43,13 @@ async function navigateToTrackerDetail(
   await page.waitForLoadState("networkidle");
 }
 
-/**
- * Helper: Wait for PostHog script to load (analytics tracking)
- */
-async function waitForPostHog(page: Page): Promise<void> {
-  // Wait for PostHog to be initialized
-  await page.waitForFunction(
-    () => {
-      return (
-        typeof window !== "undefined" &&
-        // @ts-ignore
-        window.posthog?.__loaded === true
-      );
-    },
-    { timeout: 5000 }
-  ).catch(() => {
-    // PostHog may not be available in test environment - gracefully continue
-    console.log("[Test] PostHog not loaded - analytics tests will be skipped");
-  });
-}
-
-/**
- * Helper: Capture PostHog events during test execution
- */
-async function capturePostHogEvents(page: Page): Promise<string[]> {
-  const events: string[] = [];
-
-  // Intercept PostHog capture calls
-  await page.addInitScript(() => {
-    // @ts-ignore
-    window.__posthogEvents = [];
-    // @ts-ignore
-    const originalCapture = window.posthog?.capture;
-    if (originalCapture) {
-      // @ts-ignore
-      window.posthog.capture = function (eventName: string, properties: any) {
-        // @ts-ignore
-        window.__posthogEvents.push({ eventName, properties });
-        return originalCapture.call(this, eventName, properties);
-      };
-    }
-  });
-
-  return events;
-}
-
-/**
- * Helper: Get captured PostHog events
- */
-async function getPostHogEvents(page: Page): Promise<any[]> {
-  return page.evaluate(() => {
-    // @ts-ignore
-    return window.__posthogEvents || [];
-  });
-}
-
 test.describe("Follow/Unfollow Operations", () => {
   test.describe("P0: Core Follow/Unfollow from Detail Page", () => {
     test("should follow tracker from detail page", async ({
       page,
       authenticatedUser,
       db,
+      posthog,
     }) => {
       // Setup: Create a curated tracker with digest
       const { tracker } = await db.createCuratedTracker({
@@ -114,9 +60,6 @@ test.describe("Follow/Unfollow Operations", () => {
         template_category: "Technology",
         createDigest: true,
       });
-
-      // Setup PostHog event tracking
-      await capturePostHogEvents(page);
 
       // Navigate to tracker detail page
       await navigateToTrackerDetail(page, tracker.id);
@@ -134,7 +77,9 @@ test.describe("Follow/Unfollow Operations", () => {
       ).toBeVisible({ timeout: 3000 });
 
       // Wait for API call to complete
-      await page.waitForTimeout(1000);
+      await page.waitForResponse(res =>
+        res.url().includes(`/api/explore/${tracker.id}/follow`) && res.status() === 200
+      );
 
       // Verify database: subscription should exist
       const subscription = await db.getSubscription(
@@ -146,18 +91,12 @@ test.describe("Follow/Unfollow Operations", () => {
       expect(subscription?.tracker_id).toBe(tracker.id);
 
       // Verify analytics event was tracked
-      await waitForPostHog(page);
-      const events = await getPostHogEvents(page);
-      const followEvent = events.find((e) => e.eventName === "tracker_followed");
-
-      if (followEvent) {
-        expect(followEvent.properties).toMatchObject({
-          tracker_id: tracker.id,
-          tracker_title: tracker.title,
-          category: tracker.template_category,
-          source: "detail_page",
-        });
-      }
+      await posthog.assertEvent("tracker_followed", {
+        tracker_id: tracker.id,
+        tracker_title: tracker.title,
+        category: tracker.template_category,
+        source: "detail_page",
+      });
 
       // Cleanup
       await db.deleteTracker(tracker.id);
@@ -167,6 +106,7 @@ test.describe("Follow/Unfollow Operations", () => {
       page,
       authenticatedUser,
       db,
+      posthog,
     }) => {
       // Setup: Create a curated tracker and follow it
       const { tracker } = await db.createCuratedTracker({
@@ -180,14 +120,8 @@ test.describe("Follow/Unfollow Operations", () => {
 
       await db.followTracker(authenticatedUser.id, tracker.id);
 
-      // Setup PostHog event tracking
-      await capturePostHogEvents(page);
-
       // Navigate to tracker detail page
       await navigateToTrackerDetail(page, tracker.id);
-
-      // Wait for initial state to load
-      await page.waitForTimeout(1000);
 
       // Verify initial state: "Following" button should be visible
       const followingButton = page.getByRole("button", {
@@ -210,7 +144,9 @@ test.describe("Follow/Unfollow Operations", () => {
       ).toBeVisible({ timeout: 3000 });
 
       // Wait for API call to complete
-      await page.waitForTimeout(1000);
+      await page.waitForResponse(res =>
+        res.url().includes(`/api/explore/${tracker.id}/follow`) && res.status() === 200
+      );
 
       // Verify database: subscription should be deleted
       const subscription = await db.getSubscription(
@@ -220,20 +156,12 @@ test.describe("Follow/Unfollow Operations", () => {
       expect(subscription).toBeNull();
 
       // Verify analytics event was tracked
-      await waitForPostHog(page);
-      const events = await getPostHogEvents(page);
-      const unfollowEvent = events.find(
-        (e) => e.eventName === "tracker_unfollowed"
-      );
-
-      if (unfollowEvent) {
-        expect(unfollowEvent.properties).toMatchObject({
-          tracker_id: tracker.id,
-          tracker_title: tracker.title,
-          category: tracker.template_category,
-          source: "detail_page",
-        });
-      }
+      await posthog.assertEvent("tracker_unfollowed", {
+        tracker_id: tracker.id,
+        tracker_title: tracker.title,
+        category: tracker.template_category,
+        source: "detail_page",
+      });
 
       // Cleanup
       await db.deleteTracker(tracker.id);
@@ -259,9 +187,6 @@ test.describe("Follow/Unfollow Operations", () => {
       // Navigate to tracker detail page
       await navigateToTrackerDetail(page, tracker.id);
 
-      // Wait for initial state
-      await page.waitForTimeout(1000);
-
       // Verify "Following" button is shown
       await expect(
         page.getByRole("button", { name: /following/i })
@@ -272,13 +197,18 @@ test.describe("Follow/Unfollow Operations", () => {
       await button.hover();
       await button.click(); // Unfollow
 
-      await page.waitForTimeout(500);
+      // Wait for unfollow API call
+      await page.waitForResponse(res =>
+        res.url().includes(`/api/explore/${tracker.id}/follow`) && res.status() === 200
+      );
 
       // Follow again
       await page.getByRole("button", { name: /^follow$/i }).click();
 
-      // Wait for completion
-      await page.waitForTimeout(1000);
+      // Wait for follow API call
+      await page.waitForResponse(res =>
+        res.url().includes(`/api/explore/${tracker.id}/follow`) && res.status() === 201
+      );
 
       // Verify no errors occurred
       await expect(page.getByText(/error/i)).not.toBeVisible();
@@ -365,9 +295,6 @@ test.describe("Follow/Unfollow Operations", () => {
       // Navigate to tracker detail
       await navigateToTrackerDetail(page, tracker.id);
 
-      // Wait for page to load
-      await page.waitForTimeout(1000);
-
       // Click follow button
       const followButton = page.getByRole("button", { name: /follow/i });
       await followButton.click();
@@ -402,9 +329,6 @@ test.describe("Follow/Unfollow Operations", () => {
       // Navigate to tracker detail page
       await navigateToTrackerDetail(page, tracker.id);
 
-      // Wait for initial state
-      await page.waitForTimeout(1000);
-
       // Intercept API call and force 500 error
       await page.route(`**/api/explore/${tracker.id}/follow`, (route) => {
         route.fulfill({
@@ -431,7 +355,7 @@ test.describe("Follow/Unfollow Operations", () => {
         page.getByRole("button", { name: /^follow$/i })
       ).toBeVisible({ timeout: 2000 });
 
-      // Wait for error to auto-dismiss (5 seconds)
+      // Wait for error to auto-dismiss (5 seconds) - this is a UI timeout, not network
       await page.waitForTimeout(6000);
 
       // Verify error message is gone
@@ -449,6 +373,7 @@ test.describe("Follow/Unfollow Operations", () => {
       page,
       authenticatedUser,
       db,
+      posthog,
     }) => {
       // Setup: Create multiple curated trackers and follow them
       const tracker1 = await db.createCuratedTracker({
@@ -473,9 +398,6 @@ test.describe("Follow/Unfollow Operations", () => {
       await db.followTracker(authenticatedUser.id, tracker1.tracker.id);
       await db.followTracker(authenticatedUser.id, tracker2.tracker.id);
 
-      // Setup PostHog event tracking
-      await capturePostHogEvents(page);
-
       // Navigate to explore page
       await page.goto("/explore");
       await page.waitForLoadState("networkidle");
@@ -485,7 +407,6 @@ test.describe("Follow/Unfollow Operations", () => {
 
       // Navigate to first tracker's detail page
       await page.goto(`/explore/${tracker1.tracker.id}`);
-      await page.waitForTimeout(1000);
 
       // Unfollow from the detail page (simulating unfollow from list)
       const followingButton = page.getByRole("button", {
@@ -494,15 +415,13 @@ test.describe("Follow/Unfollow Operations", () => {
       await followingButton.hover();
       await followingButton.click();
 
-      // Wait for completion
-      await page.waitForTimeout(1000);
+      // Wait for API call to complete
+      await page.waitForResponse(res =>
+        res.url().includes(`/api/explore/${tracker1.tracker.id}/follow`) && res.status() === 200
+      );
 
       // Verify analytics includes source (if passed from list context)
-      await waitForPostHog(page);
-      const events = await getPostHogEvents(page);
-      const unfollowEvent = events.find(
-        (e) => e.eventName === "tracker_unfollowed"
-      );
+      const unfollowEvent = await posthog.findEvent("tracker_unfollowed");
 
       if (unfollowEvent) {
         expect(unfollowEvent.properties).toHaveProperty("tracker_id");
@@ -531,22 +450,18 @@ test.describe("Follow/Unfollow Operations", () => {
 
       // Navigate to tracker detail and follow
       await navigateToTrackerDetail(page, tracker.id);
-      await page.waitForTimeout(1000);
 
       const followButton = page.getByRole("button", { name: /^follow$/i });
       await followButton.click();
 
-      // Wait for follow to complete
-      await page.waitForTimeout(1000);
+      // Wait for follow API call to complete
+      await page.waitForResponse(res =>
+        res.url().includes(`/api/explore/${tracker.id}/follow`) && res.status() === 201
+      );
 
       // Navigate to explore page
       await page.goto("/explore");
       await page.waitForLoadState("networkidle");
-
-      // Wait for page to load and check if tracker appears in followed section
-      // Note: This assumes the explore page shows followed trackers
-      // The exact selector will depend on the UI implementation
-      await page.waitForTimeout(2000);
 
       // Verify the tracker is visible in the explore page
       // (In a real implementation, you'd check the followed section specifically)
@@ -579,11 +494,14 @@ test.describe("Follow/Unfollow Operations", () => {
 
       // Follow the tracker
       await navigateToTrackerDetail(page, tracker.id);
-      await page.waitForTimeout(1000);
 
       const followButton = page.getByRole("button", { name: /^follow$/i });
       await followButton.click();
-      await page.waitForTimeout(1000);
+
+      // Wait for follow API call to complete
+      await page.waitForResponse(res =>
+        res.url().includes(`/api/explore/${tracker.id}/follow`) && res.status() === 201
+      );
 
       // Verify "Following" state
       await expect(
@@ -596,7 +514,6 @@ test.describe("Follow/Unfollow Operations", () => {
 
       // Navigate away and back (simulating closing/reopening browser)
       await page.goto("/");
-      await page.waitForTimeout(500);
 
       // Re-authenticate (login again)
       // Note: In a real test, you'd call loginViaUI here
@@ -604,7 +521,6 @@ test.describe("Follow/Unfollow Operations", () => {
 
       // Navigate back to tracker detail
       await navigateToTrackerDetail(page, tracker.id);
-      await page.waitForTimeout(2000);
 
       // Verify still showing "Following" (state persisted)
       await expect(
@@ -641,7 +557,6 @@ test.describe("Follow/Unfollow Operations", () => {
 
       // Navigate to tracker detail page
       await navigateToTrackerDetail(page, tracker.id);
-      await page.waitForTimeout(1000);
 
       // Delay API response to see loading state
       await page.route(`**/api/explore/${tracker.id}/follow`, async (route) => {
@@ -659,8 +574,10 @@ test.describe("Follow/Unfollow Operations", () => {
         page.getByRole("button", { name: /following\.\.\./i })
       ).toBeVisible({ timeout: 1000 });
 
-      // Wait for loading to complete
-      await page.waitForTimeout(3000);
+      // Wait for API response
+      await page.waitForResponse(res =>
+        res.url().includes(`/api/explore/${tracker.id}/follow`)
+      );
 
       // Verify final state
       await expect(
@@ -688,12 +605,9 @@ test.describe("Follow/Unfollow Operations", () => {
 
       // Navigate to tracker detail page
       await navigateToTrackerDetail(page, tracker.id);
-      await page.waitForTimeout(1000);
 
-      // Simulate slow network - delay indefinitely
+      // Simulate slow network - abort immediately
       await page.route(`**/api/explore/${tracker.id}/follow`, async (route) => {
-        // Delay for longer than typical timeout
-        await page.waitForTimeout(30000);
         await route.abort("timedout");
       });
 
@@ -701,8 +615,8 @@ test.describe("Follow/Unfollow Operations", () => {
       const followButton = page.getByRole("button", { name: /^follow$/i });
       await followButton.click();
 
-      // Wait to see if timeout is handled
-      await page.waitForTimeout(5000);
+      // Wait a bit for error handling
+      await page.waitForTimeout(2000);
 
       // Verify error message or button returns to original state
       // (Exact behavior depends on implementation)
@@ -754,19 +668,25 @@ test.describe("Follow/Unfollow Operations", () => {
       ]);
 
       // Follow all three rapidly (simulating race condition)
+      const followPromises = [];
       for (const { tracker } of trackers) {
-        // Navigate and click follow without waiting for completion
+        // Navigate and click follow
         await page.goto(`/explore/${tracker.id}`);
-        await page.waitForTimeout(500);
 
         const followButton = page.getByRole("button", { name: /^follow$/i });
         if (await followButton.isVisible()) {
           await followButton.click();
+          // Collect response promise but don't wait yet
+          followPromises.push(
+            page.waitForResponse(res =>
+              res.url().includes(`/api/explore/${tracker.id}/follow`)
+            ).catch(() => null) // Ignore if already followed
+          );
         }
       }
 
       // Wait for all API calls to complete
-      await page.waitForTimeout(3000);
+      await Promise.all(followPromises);
 
       // Verify all three subscriptions exist in database
       for (const { tracker } of trackers) {

@@ -14,6 +14,7 @@ test.describe("Tracker Cloning - Basic Operations", () => {
     authenticatedUser,
     db,
     baseURL,
+    posthog,
   }) => {
     // Setup: Upgrade user to starter tier
     await db.updateProfile(authenticatedUser.id, {
@@ -29,29 +30,6 @@ test.describe("Tracker Cloning - Basic Operations", () => {
       template_category: "Technology",
       template_outcome: "Stay updated on AI innovations",
       createDigest: true,
-    });
-
-    // Mock PostHog BEFORE navigating
-    await page.addInitScript(() => {
-      (window as any).__posthogEvents = [];
-      // Override PostHog when it loads
-      Object.defineProperty(window, 'posthog', {
-        configurable: true,
-        get() {
-          return this._posthog;
-        },
-        set(value) {
-          if (value && value.capture) {
-            // Wrap capture method
-            const originalCapture = value.capture.bind(value);
-            value.capture = (event: string, properties: any) => {
-              (window as any).__posthogEvents.push({ event, properties });
-              return originalCapture(event, properties);
-            };
-          }
-          this._posthog = value;
-        }
-      });
     });
 
     // Navigate to curated tracker detail page
@@ -77,14 +55,6 @@ test.describe("Tracker Cloning - Basic Operations", () => {
     // Should redirect to new tracker detail page
     await page.waitForURL(/\/trackers\/.+/, { timeout: 10000 });
 
-    // Wait a bit for analytics to be sent
-    await page.waitForTimeout(1000);
-
-    // Get captured analytics events
-    const events = await page.evaluate(() => (window as any).__posthogEvents || []);
-    console.log("Captured PostHog events:", events);
-    const analyticsEvent = events.find((e: any) => e.event === "tracker_cloned");
-
     // Verify new tracker exists
     const userTrackers = await db.getTrackers(authenticatedUser.id);
     expect(userTrackers).toHaveLength(1);
@@ -99,26 +69,22 @@ test.describe("Tracker Cloning - Basic Operations", () => {
       "Machine Learning",
     ]);
 
-    // Verify analytics event was tracked (if captured)
-    // Note: Analytics tracking is tested separately, skip for now if not captured
-    if (analyticsEvent) {
-      expect(analyticsEvent.properties).toMatchObject({
-        tracker_id: tracker.id,
-        tracker_title: "AI Industry Tracker",
-        category: "Technology",
-        customized_title: false,
-        customized_topics: false,
-        is_replacement: false,
-      });
-    } else {
-      console.warn("Analytics event not captured - skipping analytics verification");
-    }
+    // Verify analytics event was tracked
+    await posthog.assertEvent("tracker_cloned", {
+      tracker_id: tracker.id,
+      tracker_title: "AI Industry Tracker",
+      category: "Technology",
+      customized_title: false,
+      customized_topics: false,
+      is_replacement: false,
+    });
   });
 
   test("should clone tracker with custom title", async ({
     page,
     authenticatedUser,
     db,
+    posthog,
   }) => {
     // Setup: Upgrade to starter tier
     await db.updateProfile(authenticatedUser.id, {
@@ -137,40 +103,6 @@ test.describe("Tracker Cloning - Basic Operations", () => {
     await page.goto(`/explore/${tracker.id}`);
     await expect(page.getByText("Cloud Computing Trends")).toBeVisible();
 
-    // Mock analytics - capture PostHog events
-    let analyticsEvent: any = null;
-    await page.route("**/*", async (route) => {
-      const url = route.request().url();
-
-      // Let PostHog requests through but capture them
-      if (url.includes("posthog") || url.includes("/decide") || url.includes("/batch") || url.includes("/engage")) {
-        const postData = route.request().postData();
-        if (postData) {
-          try {
-            const body = JSON.parse(postData);
-            // PostHog sends events in a batch array
-            if (body.batch && Array.isArray(body.batch)) {
-              const clonedEvent = body.batch.find((e: any) => e.event === "tracker_cloned");
-              if (clonedEvent) {
-                analyticsEvent = clonedEvent;
-              }
-            }
-            // Sometimes events are sent directly
-            if (body.event === "tracker_cloned") {
-              analyticsEvent = body;
-            }
-          } catch (e) {
-            // Ignore parse errors
-          }
-        }
-        // Fulfill PostHog requests
-        await route.fulfill({ status: 200, body: JSON.stringify({ status: 1 }) });
-      } else {
-        // Let all other requests through normally
-        await route.continue();
-      }
-    });
-
     // Open clone modal
     await page.getByRole("button", { name: "Clone Tracker" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
@@ -188,19 +120,18 @@ test.describe("Tracker Cloning - Basic Operations", () => {
     expect(userTrackers).toHaveLength(1);
     expect(userTrackers[0].title).toBe("My Custom Cloud Tracker");
 
-    // Verify analytics shows customized_title: true (if captured)
-    if (analyticsEvent) {
-      expect(analyticsEvent.properties).toMatchObject({
-        customized_title: true,
-        customized_topics: false,
-      });
-    }
+    // Verify analytics shows customized_title: true
+    await posthog.assertEvent("tracker_cloned", {
+      customized_title: true,
+      customized_topics: false,
+    });
   });
 
   test("should clone tracker with custom topics", async ({
     page,
     authenticatedUser,
     db,
+    posthog,
   }) => {
     // Setup: Upgrade to starter tier
     await db.updateProfile(authenticatedUser.id, {
@@ -218,40 +149,6 @@ test.describe("Tracker Cloning - Basic Operations", () => {
 
     await page.goto(`/explore/${tracker.id}`);
     await expect(page.getByText("Blockchain News")).toBeVisible();
-
-    // Mock analytics - capture PostHog events
-    let analyticsEvent: any = null;
-    await page.route("**/*", async (route) => {
-      const url = route.request().url();
-
-      // Let PostHog requests through but capture them
-      if (url.includes("posthog") || url.includes("/decide") || url.includes("/batch") || url.includes("/engage")) {
-        const postData = route.request().postData();
-        if (postData) {
-          try {
-            const body = JSON.parse(postData);
-            // PostHog sends events in a batch array
-            if (body.batch && Array.isArray(body.batch)) {
-              const clonedEvent = body.batch.find((e: any) => e.event === "tracker_cloned");
-              if (clonedEvent) {
-                analyticsEvent = clonedEvent;
-              }
-            }
-            // Sometimes events are sent directly
-            if (body.event === "tracker_cloned") {
-              analyticsEvent = body;
-            }
-          } catch (e) {
-            // Ignore parse errors
-          }
-        }
-        // Fulfill PostHog requests
-        await route.fulfill({ status: 200, body: JSON.stringify({ status: 1 }) });
-      } else {
-        // Let all other requests through normally
-        await route.continue();
-      }
-    });
 
     // Open clone modal
     await page.getByRole("button", { name: "Clone Tracker" }).click();
@@ -271,19 +168,18 @@ test.describe("Tracker Cloning - Basic Operations", () => {
     const settings = userTrackers[0].settings as { topics: string[] };
     expect(settings.topics).toEqual(["Bitcoin", "Ethereum", "Solana", "Web3"]);
 
-    // Verify analytics shows customized_topics: true (if captured)
-    if (analyticsEvent) {
-      expect(analyticsEvent.properties).toMatchObject({
-        customized_title: false,
-        customized_topics: true,
-      });
-    }
+    // Verify analytics shows customized_topics: true
+    await posthog.assertEvent("tracker_cloned", {
+      customized_title: false,
+      customized_topics: true,
+    });
   });
 
   test("should clone with both title and topics customized", async ({
     page,
     authenticatedUser,
     db,
+    posthog,
   }) => {
     // Setup: Upgrade to starter tier
     await db.updateProfile(authenticatedUser.id, {
@@ -301,40 +197,6 @@ test.describe("Tracker Cloning - Basic Operations", () => {
 
     await page.goto(`/explore/${tracker.id}`);
     await expect(page.getByText("Startup Funding")).toBeVisible();
-
-    // Mock analytics - capture PostHog events
-    let analyticsEvent: any = null;
-    await page.route("**/*", async (route) => {
-      const url = route.request().url();
-
-      // Let PostHog requests through but capture them
-      if (url.includes("posthog") || url.includes("/decide") || url.includes("/batch") || url.includes("/engage")) {
-        const postData = route.request().postData();
-        if (postData) {
-          try {
-            const body = JSON.parse(postData);
-            // PostHog sends events in a batch array
-            if (body.batch && Array.isArray(body.batch)) {
-              const clonedEvent = body.batch.find((e: any) => e.event === "tracker_cloned");
-              if (clonedEvent) {
-                analyticsEvent = clonedEvent;
-              }
-            }
-            // Sometimes events are sent directly
-            if (body.event === "tracker_cloned") {
-              analyticsEvent = body;
-            }
-          } catch (e) {
-            // Ignore parse errors
-          }
-        }
-        // Fulfill PostHog requests
-        await route.fulfill({ status: 200, body: JSON.stringify({ status: 1 }) });
-      } else {
-        // Let all other requests through normally
-        await route.continue();
-      }
-    });
 
     // Open clone modal
     await page.getByRole("button", { name: "Clone Tracker" }).click();
@@ -362,13 +224,11 @@ test.describe("Tracker Cloning - Basic Operations", () => {
       "Acquisitions",
     ]);
 
-    // Verify analytics shows both flags true (if captured)
-    if (analyticsEvent) {
-      expect(analyticsEvent.properties).toMatchObject({
-        customized_title: true,
-        customized_topics: true,
-      });
-    }
+    // Verify analytics shows both flags true
+    await posthog.assertEvent("tracker_cloned", {
+      customized_title: true,
+      customized_topics: true,
+    });
   });
 });
 
@@ -421,6 +281,7 @@ test.describe("Tracker Cloning - Tier Enforcement", () => {
     page,
     authenticatedUser,
     db,
+    posthog,
   }) => {
     // Setup: User at free tier with 1 tracker (at limit)
     const existingTracker = await db.createTracker(authenticatedUser.id, {
@@ -439,40 +300,6 @@ test.describe("Tracker Cloning - Tier Enforcement", () => {
 
     await page.goto(`/explore/${tracker.id}`);
     await expect(page.getByText("New Tech Tracker")).toBeVisible();
-
-    // Mock analytics - capture PostHog events
-    let analyticsEvent: any = null;
-    await page.route("**/*", async (route) => {
-      const url = route.request().url();
-
-      // Let PostHog requests through but capture them
-      if (url.includes("posthog") || url.includes("/decide") || url.includes("/batch") || url.includes("/engage")) {
-        const postData = route.request().postData();
-        if (postData) {
-          try {
-            const body = JSON.parse(postData);
-            // PostHog sends events in a batch array
-            if (body.batch && Array.isArray(body.batch)) {
-              const clonedEvent = body.batch.find((e: any) => e.event === "tracker_cloned");
-              if (clonedEvent) {
-                analyticsEvent = clonedEvent;
-              }
-            }
-            // Sometimes events are sent directly
-            if (body.event === "tracker_cloned") {
-              analyticsEvent = body;
-            }
-          } catch (e) {
-            // Ignore parse errors
-          }
-        }
-        // Fulfill PostHog requests
-        await route.fulfill({ status: 200, body: JSON.stringify({ status: 1 }) });
-      } else {
-        // Let all other requests through normally
-        await route.continue();
-      }
-    });
 
     // Open clone modal
     await page.getByRole("button", { name: "Clone Tracker" }).click();
@@ -496,12 +323,10 @@ test.describe("Tracker Cloning - Tier Enforcement", () => {
     expect(userTrackers[0].title).toBe("New Tech Tracker");
     expect(userTrackers[0].id).not.toBe(existingTracker.id);
 
-    // Verify analytics shows is_replacement: true (if captured)
-    if (analyticsEvent) {
-      expect(analyticsEvent.properties).toMatchObject({
-        is_replacement: true,
-      });
-    }
+    // Verify analytics shows is_replacement: true
+    await posthog.assertEvent("tracker_cloned", {
+      is_replacement: true,
+    });
   });
 
   test("should show correct upgrade tier recommendation", async ({
@@ -849,6 +674,7 @@ test.describe("Tracker Cloning - Tier Enforcement", () => {
     page,
     authenticatedUser,
     db,
+    posthog,
   }) => {
     // Setup: Starter tier
     await db.updateProfile(authenticatedUser.id, {
@@ -863,16 +689,6 @@ test.describe("Tracker Cloning - Tier Enforcement", () => {
       template_type: "finance_news",
       template_category: "Finance",
       createDigest: true,
-    });
-
-    // Capture analytics event
-    let capturedEvent: any = null;
-    await page.route("**/posthog/api/**", (route) => {
-      const body = route.request().postDataJSON();
-      if (body?.event === "tracker_cloned") {
-        capturedEvent = body;
-      }
-      route.fulfill({ status: 200, body: JSON.stringify({}) });
     });
 
     // Clone tracker with customizations
@@ -890,9 +706,7 @@ test.describe("Tracker Cloning - Tier Enforcement", () => {
     await page.waitForURL(/\/trackers\/.+/, { timeout: 10000 });
 
     // Verify analytics event captured all metadata
-    expect(capturedEvent).toBeTruthy();
-    expect(capturedEvent.event).toBe("tracker_cloned");
-    expect(capturedEvent.properties).toMatchObject({
+    await posthog.assertEvent("tracker_cloned", {
       tracker_id: tracker.id,
       tracker_title: "Fintech Tracker",
       category: "Finance",
@@ -901,7 +715,8 @@ test.describe("Tracker Cloning - Tier Enforcement", () => {
       is_replacement: false,
     });
 
-    // Should include schedule (default: manual)
-    expect(capturedEvent.properties.schedule).toBeDefined();
+    // Verify schedule property exists
+    const event = await posthog.findEvent("tracker_cloned");
+    expect(event?.properties.schedule).toBeDefined();
   });
 });

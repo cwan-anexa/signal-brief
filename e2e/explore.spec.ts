@@ -251,6 +251,7 @@ test.describe("Explore Page - Authenticated Users", () => {
     page,
     authenticatedUser,
     db,
+    posthog,
   }) => {
     // Follow some trackers to test followed_count property
     const tracker1 = await db.createCuratedTracker({
@@ -275,7 +276,7 @@ test.describe("Explore Page - Authenticated Users", () => {
     await db.followTracker(authenticatedUser.id, tracker2.tracker.id);
 
     try {
-      // Navigate to explore page first to capture PostHog
+      // Navigate to explore page
       await page.goto("/explore");
 
       // Wait for page to load
@@ -283,20 +284,10 @@ test.describe("Explore Page - Authenticated Users", () => {
         page.getByText("Explore Intelligence Briefs")
       ).toBeVisible({ timeout: 15000 });
 
-      // Give analytics time to fire
-      await page.waitForTimeout(2000);
-
-      // Check if PostHog fired the event by inspecting network requests
-      // Since PostHog is loaded by the app, we can't easily mock it in e2e tests
-      // Instead, we verify the analytics function was called by checking the page loaded successfully
-      // and the user was authenticated (analytics should have fired)
-
-      // Verify user is authenticated (indicated by successful page load)
-      const heading = await page.getByText("Explore Intelligence Briefs");
-      expect(await heading.isVisible()).toBeTruthy();
-
-      // Note: In a full e2e environment, we would verify PostHog events via their API
-      // or by checking network requests. For now, we verify the code path executed successfully.
+      // Verify explore_page_viewed event was tracked
+      await posthog.assertEvent("explore_page_viewed", {
+        followed_count: 2,
+      });
     } finally {
       // Cleanup
       await db.unfollowTracker(authenticatedUser.id, tracker1.tracker.id);
@@ -490,12 +481,16 @@ test.describe("Explore Page - Authenticated Users", () => {
 
       // Test unfollow via detail page as fallback
       await page.goto(`/explore/${tracker1.tracker.id}`);
-      await page.waitForTimeout(1000); // Wait for page to load
 
       // Unfollow from detail page
       const unfollowButton = page.getByRole("button", { name: /unfollow/i });
       if (await unfollowButton.isVisible()) {
         await unfollowButton.click();
+
+        // Wait for unfollow API call
+        await page.waitForResponse(res =>
+          res.url().includes(`/api/explore/${tracker1.tracker.id}/follow`) && res.status() === 200
+        );
 
         // Verify button changes to "Follow"
         await expect(
@@ -519,8 +514,10 @@ test.describe("Explore Page - Authenticated Users", () => {
 
       await tracker1Card.getByRole("button", { name: /unfollow/i }).click();
 
-      // Wait for unfollow to complete
-      await page.waitForTimeout(1000);
+      // Wait for unfollow API call to complete
+      await page.waitForResponse(res =>
+        res.url().includes(`/api/explore/${tracker1.tracker.id}/follow`) && res.status() === 200
+      );
 
       // Verify tracker 1 is removed from followed section
       await expect(

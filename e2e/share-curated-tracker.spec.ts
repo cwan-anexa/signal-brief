@@ -134,6 +134,7 @@ test.describe("Share Curated Tracker", () => {
     page,
     authenticatedUser,
     db,
+    posthog,
   }) => {
     // Setup: Create curated tracker with digest
     const { tracker, digest } = await db.createCuratedTracker({
@@ -143,20 +144,6 @@ test.describe("Share Curated Tracker", () => {
       template_type: "news",
       template_category: "Technology",
       createDigest: true,
-    });
-
-    // Mock PostHog to capture events
-    await page.addInitScript(() => {
-      // Create a mock PostHog instance
-      (window as any).__capturedPostHogEvents = [];
-      (window as any).posthog = {
-        capture: (eventName: string, properties: any) => {
-          (window as any).__capturedPostHogEvents.push({ eventName, properties });
-        },
-        init: () => {},
-        identify: () => {},
-        reset: () => {},
-      };
     });
 
     // Navigate to curated tracker detail page
@@ -173,25 +160,14 @@ test.describe("Share Curated Tracker", () => {
     await expect(page.getByText("Share Link Created")).toBeVisible({ timeout: 10000 });
 
     // Verify share_created event was tracked
-    const capturedEvents = await page.evaluate(() => {
-      return (window as any).__capturedPostHogEvents || [];
+    await posthog.assertEvent("share_created", {
+      digest_id: digest!.id,
+      story_count: expect.any(Number),
     });
 
-    const shareCreatedEvent = capturedEvents.find(
-      (event: any) => event.eventName === "share_created"
-    );
-
-    // Verify event exists
-    expect(shareCreatedEvent).toBeDefined();
-
-    // Verify event properties
-    if (shareCreatedEvent) {
-      expect(shareCreatedEvent.properties).toMatchObject({
-        digest_id: digest!.id,
-        story_count: expect.any(Number),
-      });
-      expect(shareCreatedEvent.properties.share_token).toBeTruthy();
-    }
+    // Verify share_token property exists
+    const event = await posthog.findEvent("share_created");
+    expect(event?.properties.share_token).toBeTruthy();
 
     // Cleanup
     await db.deleteTracker(tracker.id);

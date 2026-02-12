@@ -71,17 +71,23 @@ pnpm test:e2e --watch
 ```
 e2e/
 ├── fixtures/           # Reusable test fixtures
-│   └── index.ts       # Custom fixtures (auth, db, stripe)
+│   ├── index.ts       # Custom fixtures (auth, db, stripe, posthog)
+│   └── posthog.ts     # PostHog analytics mock
 ├── helpers/           # Test utilities
 │   ├── auth.ts        # Authentication helpers
 │   ├── database.ts    # Database query helpers
+│   ├── posthog.ts     # PostHog helper functions
 │   └── stripe.ts      # Stripe webhook simulation
 └── *.spec.ts          # Test files
-    ├── smoke.spec.ts           # Basic smoke tests
-    ├── auth.spec.ts            # Authentication flows
-    ├── onboarding.spec.ts      # Onboarding flow
-    ├── trackers.spec.ts        # Tracker management
-    └── stripe-integration.spec.ts  # Stripe integration
+    ├── smoke.spec.ts                   # Basic smoke tests
+    ├── auth.spec.ts                    # Authentication flows
+    ├── onboarding.spec.ts              # Onboarding flow
+    ├── trackers.spec.ts                # Tracker management
+    ├── stripe-integration.spec.ts      # Stripe integration
+    ├── explore.spec.ts                 # Explore page & curated trackers
+    ├── follow-unfollow.spec.ts         # Follow/unfollow operations
+    ├── clone-tracker.spec.ts           # Tracker cloning
+    └── share-curated-tracker.spec.ts   # Share functionality
 ```
 
 ## Test Coverage
@@ -188,6 +194,30 @@ test("verify upgrade", async ({ db, authenticatedUser }) => {
   expect(profile?.subscription_tier).toBe("pro");
 });
 ```
+
+### PostHog Analytics Testing
+Tests use the `posthog` fixture to verify analytics events are tracked correctly:
+
+```typescript
+test("should track event", async ({ page, posthog }) => {
+  await page.goto("/explore");
+  await page.getByRole("button", { name: "Follow" }).click();
+
+  // Verify analytics event was captured
+  await posthog.assertEvent("tracker_followed", {
+    tracker_id: "tracker-123",
+    source: "detail_page",
+  });
+});
+```
+
+**Key Features:**
+- ✅ No network requests to PostHog (fully mocked)
+- ✅ Synchronous event capture (no timeouts)
+- ✅ Type-safe event verification
+- ✅ Property matching with `expect.any()` support
+
+**See [E2E Testing Guide](../docs/technical/E2E_TESTING.md#posthog-analytics-testing) for complete API reference and examples.**
 
 ### Stripe Webhooks
 Instead of going through actual Stripe checkout UI, tests simulate webhooks:
