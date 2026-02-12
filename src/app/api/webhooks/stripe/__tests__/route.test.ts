@@ -20,6 +20,7 @@ jest.mock("@/lib/stripe/client", () => ({
   },
   getTierLimits: jest.fn(),
   getNextResetDate: jest.fn(),
+  isStripeConfigured: jest.fn(() => true),
 }));
 
 const mockCreateServiceRoleClient = createServiceRoleClient as jest.MockedFunction<

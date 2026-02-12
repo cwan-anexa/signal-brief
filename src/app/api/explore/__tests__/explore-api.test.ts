@@ -10,6 +10,7 @@ import { GET as getTrackerDetail } from "../[id]/route";
 import { POST as cloneTracker } from "../[id]/clone/route";
 import { POST as askQuestion } from "../[id]/ask/route";
 import { POST as followTracker, DELETE as unfollowTracker } from "../[id]/follow/route";
+import { GET as getFollowed } from "../followed/route";
 import { createServerClient } from "@/lib/supabase/server";
 import * as curatedRepo from "@/lib/db/repositories/curated-tracker-repository";
 import * as creditRepo from "@/lib/db/repositories/credit-repository";
