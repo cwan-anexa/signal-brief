@@ -37,7 +37,7 @@ import { ensureAnonSessionCookie } from "@/lib/auth/anonymous";
 /**
  * Protected route paths that require authentication
  */
-const PROTECTED_PATHS = ["/feed", "/tracker", "/settings", "/onboarding"];
+const PROTECTED_PATHS = ["/feed", "/tracker", "/settings"];
 
 /**
  * Public routes (no authentication required)

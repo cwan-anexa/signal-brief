@@ -179,7 +179,7 @@ export function TrackersContent() {
       <div className="flex justify-between items-center mb-8">
         <h1 className="text-3xl font-bold">My Trackers</h1>
         <Button asChild>
-          <Link href="/trackers/new">Create Tracker</Link>
+          <Link href="/tracker/create">Create Tracker</Link>
         </Button>
       </div>
 
@@ -211,7 +211,7 @@ export function TrackersContent() {
             You have not created any trackers yet.
           </p>
           <Button asChild>
-            <Link href="/trackers/new">Create Your First Tracker</Link>
+            <Link href="/tracker/create">Create Your First Tracker</Link>
           </Button>
         </div>
       )}

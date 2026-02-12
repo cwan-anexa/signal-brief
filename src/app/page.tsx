@@ -22,7 +22,7 @@ export default function Home() {
               </CardHeader>
               <CardContent className="flex justify-center pt-6">
                 <Button asChild size="lg" className="text-base">
-                  <Link href="/onboarding">Get Started</Link>
+                  <Link href="/tracker/create">Get Started</Link>
                 </Button>
               </CardContent>
             </Card>

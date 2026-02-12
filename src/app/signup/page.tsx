@@ -19,7 +19,7 @@ import { Spinner } from "@/components/ui/spinner";
  * 1. User enters email/password or clicks OAuth
  * 2. Supabase Auth creates user account
  * 3. Database trigger creates profile with free tier defaults
- * 4. User redirected to /onboarding to set preferences
+ * 4. User redirected to /tracker/create to create first tracker
  */
 export default function SignupPage() {
   return (

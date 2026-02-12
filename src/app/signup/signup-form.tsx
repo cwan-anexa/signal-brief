@@ -83,7 +83,7 @@ export default function SignupForm() {
       }
 
       // Profile is GUARANTEED to exist now - no race condition
-      router.push("/onboarding");
+      router.push("/tracker/create");
     } catch (err) {
       const errorMessage =
         err instanceof Error ? err.message : "An unexpected error occurred";
