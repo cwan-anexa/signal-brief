@@ -96,7 +96,10 @@ export async function loginViaUI(
   await page.getByRole("button", { name: /sign in with email/i }).click();
 
   // Wait for redirect after successful login
-  await page.waitForURL(/\/(trackers|feed|settings)/, { timeout: 10000 });
+  await page.waitForURL(/\/(trackers|feed|settings)/, { timeout: 15000 });
+
+  // Wait for the target page to actually render
+  await page.waitForLoadState("networkidle");
 }
 
 /**

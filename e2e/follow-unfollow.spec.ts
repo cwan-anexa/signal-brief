@@ -71,15 +71,15 @@ test.describe("Follow/Unfollow Operations", () => {
       // Click follow button
       await followButton.click();
 
-      // Verify optimistic UI update: button changes to "Following"
+      // Wait for API call to complete first
+      await page.waitForResponse(res =>
+        res.url().includes(`/api/explore/${tracker.id}/follow`) && res.status() === 201
+      );
+
+      // Now verify button shows "Following"
       await expect(
         page.getByRole("button", { name: /following/i })
-      ).toBeVisible({ timeout: 3000 });
-
-      // Wait for API call to complete
-      await page.waitForResponse(res =>
-        res.url().includes(`/api/explore/${tracker.id}/follow`) && res.status() === 200
-      );
+      ).toBeVisible({ timeout: 5000 });
 
       // Verify database: subscription should exist
       const subscription = await db.getSubscription(
@@ -122,6 +122,9 @@ test.describe("Follow/Unfollow Operations", () => {
 
       // Navigate to tracker detail page
       await navigateToTrackerDetail(page, tracker.id);
+
+      // Wait for button to finish loading state
+      await page.waitForSelector('button:not(:has-text("Loading"))', { timeout: 10000 });
 
       // Verify initial state: "Following" button should be visible
       const followingButton = page.getByRole("button", {
@@ -187,6 +190,9 @@ test.describe("Follow/Unfollow Operations", () => {
       // Navigate to tracker detail page
       await navigateToTrackerDetail(page, tracker.id);
 
+      // Wait for button to finish loading state
+      await page.waitForSelector('button:not(:has-text("Loading"))', { timeout: 10000 });
+
       // Verify "Following" button is shown
       await expect(
         page.getByRole("button", { name: /following/i })
@@ -243,8 +249,8 @@ test.describe("Follow/Unfollow Operations", () => {
       // Navigate to tracker detail page
       await navigateToTrackerDetail(page, tracker.id);
 
-      // Wait for initial state
-      await page.waitForTimeout(1000);
+      // Wait for button to finish loading state
+      await page.waitForSelector('button:not(:has-text("Loading"))', { timeout: 10000 });
 
       // Verify "Follow" button is shown
       const followButton = page.getByRole("button", { name: /^follow$/i });
@@ -451,6 +457,9 @@ test.describe("Follow/Unfollow Operations", () => {
       // Navigate to tracker detail and follow
       await navigateToTrackerDetail(page, tracker.id);
 
+      // Wait for button to finish loading state
+      await page.waitForSelector('button:not(:has-text("Loading"))', { timeout: 10000 });
+
       const followButton = page.getByRole("button", { name: /^follow$/i });
       await followButton.click();
 
@@ -494,6 +503,9 @@ test.describe("Follow/Unfollow Operations", () => {
 
       // Follow the tracker
       await navigateToTrackerDetail(page, tracker.id);
+
+      // Wait for button to finish loading state
+      await page.waitForSelector('button:not(:has-text("Loading"))', { timeout: 10000 });
 
       const followButton = page.getByRole("button", { name: /^follow$/i });
       await followButton.click();

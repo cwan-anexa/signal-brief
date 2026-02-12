@@ -13,7 +13,7 @@ import { test, expect } from "./fixtures";
 test.describe("Stripe Integration", () => {
   test.describe("Pricing Page", () => {
     test("should display all subscription tiers", async ({ page }) => {
-      await page.goto("/pricing");
+      await page.goto("/pricing", { waitUntil: "networkidle" });
 
       // Verify tier cards are visible (all 4 tiers)
       await expect(page.getByRole("heading", { name: "Free" })).toBeVisible();
@@ -29,7 +29,7 @@ test.describe("Stripe Integration", () => {
     });
 
     test("should show CTA buttons for each tier", async ({ page }) => {
-      await page.goto("/pricing");
+      await page.goto("/pricing", { waitUntil: "networkidle" });
 
       // Verify CTA buttons for all 4 tiers
       await expect(page.getByRole("button", { name: "Start Free" })).toBeVisible();
@@ -41,7 +41,7 @@ test.describe("Stripe Integration", () => {
     test("unauthenticated users should be redirected to login", async ({
       page,
     }) => {
-      await page.goto("/pricing");
+      await page.goto("/pricing", { waitUntil: "networkidle" });
 
       // Set up dialog handler to catch the alert from failed checkout
       page.on("dialog", async (dialog) => {
@@ -167,7 +167,7 @@ test.describe("Stripe Integration", () => {
       page,
       authenticatedUser,
     }) => {
-      await page.goto("/settings");
+      await page.goto("/settings", { waitUntil: "networkidle" });
 
       // Verify free tier is displayed (use .first() to avoid strict mode violation)
       await expect(page.getByText("Current Plan:")).toBeVisible();
@@ -196,7 +196,7 @@ test.describe("Stripe Integration", () => {
       );
 
       // Navigate to settings
-      await page.goto("/settings");
+      await page.goto("/settings", { waitUntil: "networkidle" });
 
       // Verify Starter tier is displayed (check Current Plan section)
       await expect(page.getByText("Current Plan:")).toBeVisible();
@@ -229,7 +229,7 @@ test.describe("Stripe Integration", () => {
         { timeout: 5000 }
       );
 
-      await page.goto("/settings");
+      await page.goto("/settings", { waitUntil: "networkidle" });
 
       // Verify tier limits are displayed
       await expect(page.getByText("Pro")).toBeVisible();
@@ -289,7 +289,7 @@ test.describe("Stripe Integration", () => {
       page,
       authenticatedUser,
     }) => {
-      await page.goto("/trackers");
+      await page.goto("/trackers", { waitUntil: "networkidle" });
 
       // Free tier has limit of 1 tracker, so if they create one, they should see "Limit Reached"
       // For fresh user, they should see the tracker creation UI
@@ -323,7 +323,7 @@ test.describe("Stripe Integration", () => {
         { timeout: 5000 }
       );
 
-      await page.goto("/trackers");
+      await page.goto("/trackers", { waitUntil: "networkidle" });
 
       // Pro users should NOT see upgrade prompts for basic features
       const upgradePrompt = page.getByText(/upgrade to unlock/i);

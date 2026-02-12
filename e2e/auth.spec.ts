@@ -35,7 +35,7 @@ test.describe("Authentication", () => {
         await page.getByRole("button", { name: /create account/i }).click();
 
         // Should redirect to onboarding - increase timeout for Supabase auth
-        await page.waitForURL("/onboarding", { timeout: 15000 });
+        await page.waitForURL("/onboarding", { timeout: 30000 });
 
         // Verify onboarding page loaded - wait for the heading
         await expect(
