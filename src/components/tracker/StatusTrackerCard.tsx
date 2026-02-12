@@ -98,12 +98,14 @@ export function StatusTrackerCard({
         )}
 
         {/* Curated Tracker Stats */}
-        {isCuratedTracker && tracker.follower_count !== undefined && (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Users className="size-4" />
-            <span>{tracker.follower_count.toLocaleString()} followers</span>
-          </div>
-        )}
+        {isCuratedTracker &&
+          tracker.follower_count !== undefined &&
+          tracker.follower_count !== null && (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Users className="size-4" />
+              <span>{tracker.follower_count.toLocaleString()} followers</span>
+            </div>
+          )}
 
         {/* No Digest State */}
         {!hasDigest && !isManual && (
