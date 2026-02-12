@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createServerClient } from "@/lib/supabase/server";
-import { stripe, STRIPE_PRICE_IDS } from "@/lib/stripe/client";
+import { stripe, STRIPE_PRICE_IDS, isStripeConfigured } from "@/lib/stripe/client";
 
 /**
  * Request schema for creating a Stripe checkout session
@@ -50,6 +50,19 @@ export async function POST(
   req: NextRequest
 ): Promise<NextResponse<CheckoutSuccess | CheckoutError>> {
   const requestId = crypto.randomUUID();
+
+  // Check if Stripe is configured
+  if (!isStripeConfigured()) {
+    return NextResponse.json(
+      {
+        success: false,
+        code: "SERVICE_UNAVAILABLE",
+        message: "Payment processing is not available at this time",
+        requestId,
+      },
+      { status: 503 }
+    );
+  }
 
   try {
     // Parse and validate request body

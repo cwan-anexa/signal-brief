@@ -1,16 +1,41 @@
 import Stripe from "stripe";
 
-if (!process.env.STRIPE_SECRET_KEY) {
-  throw new Error("Missing STRIPE_SECRET_KEY environment variable");
+/**
+ * Stripe client for server-side operations
+ * Lazily initialized with secret key from environment variables
+ * Returns null if STRIPE_SECRET_KEY is not configured
+ */
+let _stripe: Stripe | null = null;
+
+export function getStripeClient(): Stripe {
+  if (!process.env.STRIPE_SECRET_KEY) {
+    throw new Error(
+      "Stripe is not configured. Please set STRIPE_SECRET_KEY environment variable."
+    );
+  }
+
+  if (!_stripe) {
+    _stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+      apiVersion: "2026-01-28.clover",
+      typescript: true,
+    });
+  }
+
+  return _stripe;
 }
 
 /**
- * Stripe client for server-side operations
- * Initialized with secret key from environment variables
+ * Check if Stripe is configured
  */
-export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: "2026-01-28.clover",
-  typescript: true,
+export function isStripeConfigured(): boolean {
+  return !!process.env.STRIPE_SECRET_KEY;
+}
+
+// Export stripe for backwards compatibility (lazy-loaded)
+export const stripe = new Proxy({} as Stripe, {
+  get(_target, prop) {
+    return getStripeClient()[prop as keyof Stripe];
+  },
 });
 
 /**
