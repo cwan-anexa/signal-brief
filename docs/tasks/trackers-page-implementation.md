@@ -55,10 +55,10 @@ Build a unified trackers dashboard that shows both user-created and followed cur
 | Day | Status | Completed | Total | Progress |
 |-----|--------|-----------|-------|----------|
 | Day 1: Database + API | ✅ Complete | 8 | 8 | 100% |
-| Day 2: UI Components | ⏳ Pending | 0 | 8 | 0% |
+| Day 2: UI Components | ✅ Complete | 8 | 8 | 100% |
 | Day 3: Page Integration | ⏳ Pending | 0 | 7 | 0% |
 | Day 4: Testing + Deploy | ⏳ Pending | 0 | 12 | 0% |
-| **Total** | **⏳ In Progress** | **8** | **35** | **23%** |
+| **Total** | **⏳ In Progress** | **16** | **35** | **46%** |
 
 ---
 
@@ -149,87 +149,87 @@ Build a unified trackers dashboard that shows both user-created and followed cur
 ## Day 2: UI Components (Component Library)
 
 **Goal:** Reusable tracker card component library
-**Status:** ⏳ Pending
+**Status:** ✅ Complete
 **Estimated Time:** 6-8 hours
+**Actual Time:** ~3 hours
 
 ### Tasks
 
 #### Core Components
-- [ ] Create `src/components/tracker/StatusTrackerCard.tsx`
-  - [ ] Implement card layout (header, content, footer)
-  - [ ] Add conditional rendering (user vs curated variants)
-  - [ ] Add action menu integration (user trackers)
-  - [ ] Add follow button integration (curated trackers)
-  - [ ] Add status indicators (unread badge, next scheduled)
-  - [ ] Add "View Latest Brief" link
-  - [ ] Add "Generate Now" button (manual trackers)
-  - [ ] Add hover effects and transitions
-  - [ ] **Write unit tests:** `__tests__/StatusTrackerCard.test.tsx`
-    - [ ] Test renders title and description
-    - [ ] Test shows unread badge when count > 0
-    - [ ] Test shows correct cadence badge
-    - [ ] Test shows "View Latest Brief" link when digest exists
-    - [ ] Test shows "Generate Now" for manual trackers without digest
-    - [ ] Test user variant vs curated variant
-    - [ ] **Verify all tests pass**
-- [ ] Create `src/components/tracker/CadenceBadge.tsx`
-  - [ ] Define badge config (daily, weekly, manual, curated)
-  - [ ] Add color variants (green, blue, gray, purple)
-  - [ ] Add icons (🟢, 🔵, ⚪, 🌐)
-  - [ ] **Write unit tests:** `__tests__/CadenceBadge.test.tsx`
-    - [ ] Test renders correct label for each type
-    - [ ] Test applies correct color classes
-    - [ ] Test shows correct icon
-    - [ ] **Verify all tests pass**
-- [ ] Create `src/components/tracker/GenerateNowButton.tsx`
-  - [ ] Add credit balance check (< 8 credits → upgrade prompt)
-  - [ ] Implement generate handler (POST to `/api/digest/generate-manual`)
-  - [ ] Add loading state (with spinner)
-  - [ ] Add success toast
-  - [ ] Add error handling
-  - [ ] Trigger page refresh on success
-  - [ ] **Write unit tests:** `__tests__/GenerateNowButton.test.tsx`
-    - [ ] Test shows upgrade prompt when credits < 8
-    - [ ] Test calls API on click (mock fetch)
-    - [ ] Test shows loading state during generation
-    - [ ] Test handles success response
-    - [ ] Test handles error response
-    - [ ] **Verify all tests pass**
-- [ ] Create `src/components/tracker/OverviewStats.tsx`
-  - [ ] Add 4-card grid layout (responsive)
-  - [ ] Add tracker limits card (used/max with progress bar)
-  - [ ] Add daily slots card (used/max with progress bar)
-  - [ ] Add weekly slots card (used/max with progress bar)
-  - [ ] Add credits card (remaining/allowance with progress bar)
-  - [ ] Handle free tier (lifetime credits, no progress bar)
-  - [ ] **Write unit tests:** `__tests__/OverviewStats.test.tsx`
-    - [ ] Test renders all 4 stat cards
-    - [ ] Test calculates progress percentages correctly
-    - [ ] Test shows lifetime credits label for free tier
-    - [ ] Test shows monthly credits label for paid tiers
-    - [ ] **Verify all tests pass**
+- [x] Create `src/components/tracker/StatusTrackerCard.tsx`
+  - [x] Implement card layout (header, content, footer)
+  - [x] Add conditional rendering (user vs curated variants)
+  - [x] Add action slot integration (user trackers)
+  - [x] Add follow button integration (curated trackers)
+  - [x] Add status indicators (unread badge, next scheduled)
+  - [x] Add "View Latest Brief" link
+  - [x] Add "Generate Now" button (manual trackers)
+  - [x] Add hover effects and transitions
+  - [x] **Write unit tests:** `__tests__/StatusTrackerCard.test.tsx`
+    - [x] Test renders title and description
+    - [x] Test shows unread badge when count > 0
+    - [x] Test shows correct cadence badge
+    - [x] Test shows "View Latest Brief" link when digest exists
+    - [x] Test shows "Generate Now" for manual trackers without digest
+    - [x] Test user variant vs curated variant
+    - [x] **All 21 tests pass**
+- [x] Create `src/components/tracker/CadenceBadge.tsx`
+  - [x] Define badge config (daily, weekly, manual, curated)
+  - [x] Add color variants (green, blue, gray, purple)
+  - [x] Add icons (🟢, 🔵, ⚪, 🌐)
+  - [x] **Write unit tests:** `__tests__/CadenceBadge.test.tsx`
+    - [x] Test renders correct label for each type
+    - [x] Test applies correct color classes
+    - [x] Test shows correct icon
+    - [x] **All 10 tests pass**
+- [x] Create `src/components/tracker/GenerateNowButton.tsx`
+  - [x] Add credit balance check (< 8 credits → upgrade prompt)
+  - [x] Implement generate handler (POST to `/api/digest/generate-manual`)
+  - [x] Add loading state (with spinner)
+  - [x] Add error handling with user-friendly messages
+  - [x] Trigger page refresh on success
+  - [x] **Write unit tests:** `__tests__/GenerateNowButton.test.tsx`
+    - [x] Test shows upgrade prompt when credits < 8
+    - [x] Test calls API on click (mock fetch)
+    - [x] Test shows loading state during generation
+    - [x] Test handles success response
+    - [x] Test handles error response
+    - [x] **All 13 tests pass**
+- [x] Create `src/components/tracker/OverviewStats.tsx`
+  - [x] Add 4-card grid layout (responsive)
+  - [x] Add tracker limits card (used/max with progress bar)
+  - [x] Add daily slots card (used/max with progress bar)
+  - [x] Add weekly slots card (used/max with progress bar)
+  - [x] Add credits card (remaining/allowance with progress bar)
+  - [x] Handle free tier (lifetime credits, no progress bar)
+  - [x] **Write unit tests:** `__tests__/OverviewStats.test.tsx`
+    - [x] Test renders all 4 stat cards
+    - [x] Test calculates progress percentages correctly
+    - [x] Test shows lifetime credits label for free tier
+    - [x] Test shows monthly credits label for paid tiers
+    - [x] **All 15 tests pass**
 
 #### Layout Components
-- [ ] Create `src/components/tracker/TrackerSection.tsx`
-  - [ ] Add section header with title and count
-  - [ ] Add optional action slot (e.g., "Create Tracker" button)
-  - [ ] Add proper spacing
-- [ ] Create `src/components/tracker/TrackerGrid.tsx`
-  - [ ] Add responsive grid (1 col mobile, 2 col desktop)
-  - [ ] Add proper gap spacing
+- [x] Create `src/components/tracker/TrackerSection.tsx`
+  - [x] Add section header with title and count
+  - [x] Add optional action slot (e.g., "Create Tracker" button)
+  - [x] Add proper spacing
+- [x] Create `src/components/tracker/TrackerGrid.tsx`
+  - [x] Add responsive grid (1 col mobile, 2 col desktop)
+  - [x] Add proper gap spacing
 
 #### Utility Functions
-- [ ] Create `src/lib/hooks/use-relative-time.ts`
-  - [ ] Implement relative time formatting ("2h ago", "3d ago")
-  - [ ] Handle null timestamps
-  - [ ] Auto-update every minute (optional)
-- [ ] Create `src/lib/utils/formatters.ts`
-  - [ ] `formatScheduledTime()` - Format next scheduled time ("Tomorrow 6:00 AM", "Monday 6:00 AM")
-  - [ ] `formatFollowerCount()` - Format follower count (1234 → "1.2k")
-  - [ ] **Write unit tests:** `__tests__/formatters.test.ts`
-    - [ ] Test `formatScheduledTime()` handles different dates (tomorrow, next week, etc.)
-    - [ ] Test `formatFollowerCount()` handles 1k, 10k, 100k formatting
-    - [ ] **Verify all tests pass**
+- [x] Create `src/lib/hooks/use-relative-time.ts`
+  - [x] Implement relative time formatting ("2h ago", "3d ago")
+  - [x] Handle null timestamps
+  - [x] Auto-update every minute (optional)
+- [x] Create `src/lib/utils/formatters.ts`
+  - [x] `formatScheduledTime()` - Format next scheduled time ("Tomorrow 6:00 AM", "Monday 6:00 AM")
+  - [x] `formatFollowerCount()` - Format follower count (1234 → "1.2k")
+  - [x] **Write unit tests:** `__tests__/formatters.test.ts`
+    - [x] Test `formatScheduledTime()` handles different dates (tomorrow, next week, etc.)
+    - [x] Test `formatFollowerCount()` handles 1k, 10k, 100k formatting
+    - [x] **All 13 tests pass**
 
 ### Acceptance Criteria
 - ✅ All components render without errors
@@ -243,7 +243,44 @@ Build a unified trackers dashboard that shows both user-created and followed cur
 - ✅ Components work in isolation (can be tested independently)
 
 ### Notes / Blockers
-<!-- Add any notes or blockers encountered during Day 2 -->
+
+**Completed successfully!**
+
+**Key Accomplishments:**
+- Built complete component library with 6 reusable components
+- Comprehensive test coverage: 72 tests passing (13 formatter tests + 59 component tests)
+- All components follow existing patterns (shadcn/ui, Tailwind CSS 4)
+- Responsive design (mobile-first: 1 col → 2 cols desktop)
+- Accessible (ARIA labels, keyboard navigation, semantic HTML)
+- Type-safe with full TypeScript support
+
+**Files Created:**
+- `src/components/tracker/StatusTrackerCard.tsx` + tests (21 tests)
+- `src/components/tracker/CadenceBadge.tsx` + tests (10 tests)
+- `src/components/tracker/GenerateNowButton.tsx` + tests (13 tests)
+- `src/components/tracker/OverviewStats.tsx` + tests (15 tests)
+- `src/components/tracker/TrackerSection.tsx` (simple layout, no tests needed)
+- `src/components/tracker/TrackerGrid.tsx` (simple layout, no tests needed)
+- `src/components/tracker/index.ts` (barrel exports)
+- `src/lib/utils/formatters.ts` + tests (13 tests)
+- `src/lib/hooks/use-relative-time.ts` (hook + helper function)
+
+**Test Results:**
+```
+Test Suites: 5 passed, 5 total
+Tests:       72 passed, 72 total
+Time:        0.8s
+```
+
+**Design Decisions:**
+- Used `actionSlot` prop for StatusTrackerCard instead of built-in action menu (more flexible)
+- GenerateNowButton includes upgrade dialog (no separate toast component needed)
+- OverviewStats handles both free tier (lifetime credits) and paid tiers (monthly credits)
+- Color-coded warning states: normal (primary) → warning (orange @ 80%) → critical (red @ 100%)
+- Relative time formatting for digest timestamps ("2h ago", "3d ago")
+- Scheduled time formatting ("Today at 6:00 AM", "Tomorrow at 6:00 AM", "Monday at 6:00 AM")
+
+**Ready for Day 3: Page Integration**
 
 ---
 
