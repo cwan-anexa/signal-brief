@@ -14,9 +14,18 @@ pnpm build        # Production build
 pnpm start        # Start production server
 pnpm lint         # Linting
 pnpm tsc --noEmit # Type check without building
+
+# Stripe Testing (requires separate terminal)
+pnpm stripe:listen # Stripe webhook listener (required for payment testing)
 ```
 
 **Package manager:** pnpm (not npm/yarn)
+
+**Stripe Local Development:** Testing payments requires TWO processes running:
+1. `pnpm dev` (Terminal 1) - Next.js dev server
+2. `pnpm stripe:listen` (Terminal 2) - Webhook forwarding to localhost
+
+See `docs/technical/PAYMENT.md` for complete payment testing guide.
 
 ## Architecture
 
@@ -270,6 +279,18 @@ For tier system, business model, and implementation planning:
 - **UX Wireframes**: `docs/design/ux/ai-intelligence-brief-ux-wireframes-mvp.md`
   - User flows, interaction patterns, responsive breakpoints
   - **Use for**: UI implementation, accessibility requirements
+
+### Payment & Stripe Integration
+
+Critical reference for payment debugging and testing:
+- **Payment System Guide**: `docs/technical/PAYMENT.md`
+  - Complete Stripe webhook flow and architecture
+  - Local development setup (requires 2 terminal processes!)
+  - End-to-end testing procedures with test cards
+  - Troubleshooting common issues (tier not upgrading, webhook errors)
+  - Database schema and tier limits reference
+  - **Use for**: Payment bugs, tier upgrade issues, webhook debugging, Stripe testing
+  - **Quick reminder**: Local Stripe dev requires BOTH `pnpm dev` AND `pnpm stripe:listen` running simultaneously
 
 ### General Patterns
 
