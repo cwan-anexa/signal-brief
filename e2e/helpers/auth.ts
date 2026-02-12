@@ -78,24 +78,32 @@ export async function loginViaUI(
   email: string,
   password: string
 ): Promise<void> {
-  await page.goto("/login");
-  await page.fill('input[type="email"]', email);
-  await page.fill('input[type="password"]', password);
-  await page.click('button[type="submit"]');
+  await page.goto("/login", { waitUntil: "networkidle" });
+
+  // Wait for login page to load
+  await page.waitForSelector('input[id="email"]', { timeout: 10000 });
+
+  // Fill login form using specific selectors
+  await page.getByLabel("Email").fill(email);
+  await page.locator("#password").fill(password);
+
+  // Click sign in button
+  await page.getByRole("button", { name: /sign in with email/i }).click();
 
   // Wait for redirect after successful login
-  await page.waitForURL(/\/(trackers|feed|settings)/);
+  await page.waitForURL(/\/(trackers|feed|settings)/, { timeout: 10000 });
 }
 
 /**
  * Login via API (faster for test setup)
- * Sets cookies directly without UI interaction
+ * Uses Supabase session storage to bypass login UI
  */
 export async function loginViaAPI(
   page: Page,
   email: string,
   password: string
 ): Promise<void> {
+  // Create a session using admin client
   const { data, error } = await supabaseAdmin.auth.signInWithPassword({
     email,
     password,
@@ -105,25 +113,29 @@ export async function loginViaAPI(
     throw new Error(`Failed to login: ${error.message}`);
   }
 
-  // Set auth cookies in browser context
-  await page.context().addCookies([
-    {
-      name: "sb-access-token",
-      value: data.session.access_token,
-      domain: "localhost",
-      path: "/",
-      httpOnly: true,
-      sameSite: "Lax",
+  if (!data.session) {
+    throw new Error("No session created");
+  }
+
+  // Navigate to home page first to establish browser context
+  await page.goto("/");
+
+  // Set the Supabase session in localStorage
+  // The storage key format is: sb-<project-ref>-auth-token
+  const storageKey = `sb-${supabaseUrl.match(/https:\/\/([^.]+)\.supabase\.co/)?.[1]}-auth-token`;
+
+  await page.evaluate(
+    ({ key, session }) => {
+      localStorage.setItem(key, JSON.stringify(session));
     },
     {
-      name: "sb-refresh-token",
-      value: data.session.refresh_token,
-      domain: "localhost",
-      path: "/",
-      httpOnly: true,
-      sameSite: "Lax",
-    },
-  ]);
+      key: storageKey,
+      session: data.session,
+    }
+  );
+
+  // Wait a moment for session to be established
+  await page.waitForTimeout(500);
 }
 
 /**

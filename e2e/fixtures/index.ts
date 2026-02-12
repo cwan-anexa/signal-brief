@@ -9,7 +9,7 @@ import { test as base } from "@playwright/test";
 import {
   createTestUser,
   deleteTestUser,
-  loginViaAPI,
+  loginViaUI,
   type TestUser,
 } from "../helpers/auth";
 import * as database from "../helpers/database";
@@ -39,8 +39,8 @@ export const test = base.extend<TestFixtures>({
     const user = await createTestUser();
 
     try {
-      // Login via API (faster than UI)
-      await loginViaAPI(page, user.email, user.password);
+      // Login via UI (more reliable for E2E tests)
+      await loginViaUI(page, user.email, user.password);
 
       // Make user available to test
       await use(user);
