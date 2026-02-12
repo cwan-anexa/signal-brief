@@ -1,0 +1,598 @@
+# Trackers Page Implementation: Status-Focused Design
+
+**Status:** 🟡 Ready to Start
+**Started:** Not yet
+**Target Completion:** 4 days from start
+**Assignee:** Development Team + Claude Code
+
+---
+
+## Overview
+
+Build a unified trackers dashboard that shows both user-created and followed curated trackers with **status indicators** (not content previews).
+
+### Key Decisions
+- ✅ Status-focused UX (not digest preview) - Better for executive scanning
+- ✅ Single API endpoint (not streaming) - Simpler, queries are fast enough (50ms)
+- ✅ Lightweight schema (4 status fields, not JSONB preview) - 3x faster queries
+- ✅ 4-day timeline (vs 8 days with preview + streaming) - 50% faster delivery
+- ✅ **Test-driven development** - All implementation backed by tests (unit + E2E)
+
+### Testing Requirements
+⚠️ **IMPORTANT:** All implementation must be backed by tests
+
+**Testing Strategy:**
+- **Day 1:** Write unit tests for utilities and API (Jest)
+- **Day 2:** Write unit tests for components (React Testing Library)
+- **Day 3:** Write E2E smoke tests for page and actions (Playwright)
+- **Day 4:** Comprehensive E2E testing, edge cases, performance
+
+**Coverage Targets:**
+- Unit test coverage: > 80% for critical paths
+- E2E coverage: All major user flows
+- No untested code in production
+
+**When to Write Tests:**
+- ✅ DURING implementation (not after)
+- ✅ Before marking task as complete
+- ✅ Test-driven when possible (write test first)
+
+### Success Metrics
+- Page load time: < 100ms (target: 50ms)
+- Query time: < 20ms per section
+- Payload size: < 30 KB for 20 trackers
+- User can scan all trackers in < 10 seconds
+
+### Reference Documents
+- Design: [`docs/design/ux/implementation-plan-tier-system.md`](../design/ux/implementation-plan-tier-system.md)
+- TDD: [`docs/technical/tdd/.claude-tdd-reference.md`](../technical/tdd/.claude-tdd-reference.md)
+- Final Plan: See conversation history for complete implementation details
+
+---
+
+## Progress Summary
+
+| Day | Status | Completed | Total | Progress |
+|-----|--------|-----------|-------|----------|
+| Day 1: Database + API | ⏳ Pending | 0 | 8 | 0% |
+| Day 2: UI Components | ⏳ Pending | 0 | 8 | 0% |
+| Day 3: Page Integration | ⏳ Pending | 0 | 7 | 0% |
+| Day 4: Testing + Deploy | ⏳ Pending | 0 | 12 | 0% |
+| **Total** | **⏳ Pending** | **0** | **35** | **0%** |
+
+---
+
+## Day 1: Database + API (Backend Foundation)
+
+**Goal:** Working API endpoint returning tracker status
+**Status:** ⏳ Pending
+**Estimated Time:** 6-8 hours
+
+### Tasks
+
+#### Database Schema
+- [ ] Create migration file `supabase/migrations/020_add_tracker_status_fields.sql`
+  - [ ] Add columns: `last_digest_id`, `last_digest_generated_at`, `unread_development_count`, `last_digest_source_count`
+  - [ ] Add indexes: `idx_trackers_last_digest`, `idx_trackers_owner_active`, `idx_trackers_curated_active`
+  - [ ] Create trigger function: `update_tracker_status_on_digest_completion()`
+  - [ ] Create trigger: `on_digest_completed_update_tracker_status`
+  - [ ] Add backfill query for existing trackers
+- [ ] Test migration on local Supabase
+  - [ ] Run migration (verify no errors)
+  - [ ] Test trigger (insert test digest, verify tracker updates)
+  - [ ] Check backfill (verify existing trackers populated)
+- [ ] Run backfill script to populate existing trackers
+
+#### Scheduling Utility
+- [ ] Create `src/lib/scheduling/compute-next-scheduled-time.ts`
+  - [ ] Implement `computeNextScheduledTime()` function
+  - [ ] Handle daily cadence (6 AM PST = 14:00 UTC)
+  - [ ] Handle weekly cadence (Monday 6 AM PST)
+  - [ ] Return null for manual trackers
+- [ ] **Write unit tests:** `src/lib/scheduling/__tests__/compute-next-scheduled-time.test.ts`
+  - [ ] Test daily schedule computation
+  - [ ] Test weekly schedule computation
+  - [ ] Test manual returns null
+  - [ ] Test edge cases (current time vs next scheduled)
+  - [ ] **Verify all tests pass before proceeding**
+
+#### API Endpoint
+- [ ] Create type definitions in `src/app/(app)/trackers/types.ts`
+  - [ ] Define `TrackerStatus` type
+  - [ ] Define `TrackersPageData` type
+- [ ] Create `src/app/api/trackers/route.ts`
+  - [ ] Implement `GET` handler
+  - [ ] Parallel fetch: profile, user trackers, followed tracker IDs
+  - [ ] Fetch followed tracker details (if any)
+  - [ ] Count slot usage (daily, weekly)
+  - [ ] Transform data (add `next_scheduled_at`)
+  - [ ] Return unified response
+- [ ] **Write API tests:** `src/app/api/trackers/__tests__/route.test.ts`
+  - [ ] Test returns correct data structure (`TrackersPageData`)
+  - [ ] Test handles unauthorized requests (401)
+  - [ ] Test handles missing profile (404)
+  - [ ] Test computes `next_scheduled_at` correctly
+  - [ ] Test with 0 trackers (empty arrays)
+  - [ ] Test with multiple trackers
+  - [ ] **Verify all tests pass before proceeding**
+- [ ] Manual testing with Postman/curl
+  - [ ] Verify response shape matches types
+  - [ ] Check query performance (< 50ms for 20 trackers)
+  - [ ] Test with different tracker counts (0, 1, 10, 50)
+
+### Acceptance Criteria
+- ✅ Migration runs without errors
+- ✅ Trigger updates tracker status when digest completes
+- ✅ Backfill populates all existing trackers
+- ✅ API returns correct data structure
+- ✅ API response time < 50ms (for 20 trackers)
+- ✅ **All unit tests pass** (scheduling utility, API endpoint)
+- ✅ **Test coverage > 80%** for Day 1 code
+
+### Notes / Blockers
+<!-- Add any notes or blockers encountered during Day 1 -->
+
+---
+
+## Day 2: UI Components (Component Library)
+
+**Goal:** Reusable tracker card component library
+**Status:** ⏳ Pending
+**Estimated Time:** 6-8 hours
+
+### Tasks
+
+#### Core Components
+- [ ] Create `src/components/tracker/StatusTrackerCard.tsx`
+  - [ ] Implement card layout (header, content, footer)
+  - [ ] Add conditional rendering (user vs curated variants)
+  - [ ] Add action menu integration (user trackers)
+  - [ ] Add follow button integration (curated trackers)
+  - [ ] Add status indicators (unread badge, next scheduled)
+  - [ ] Add "View Latest Brief" link
+  - [ ] Add "Generate Now" button (manual trackers)
+  - [ ] Add hover effects and transitions
+  - [ ] **Write unit tests:** `__tests__/StatusTrackerCard.test.tsx`
+    - [ ] Test renders title and description
+    - [ ] Test shows unread badge when count > 0
+    - [ ] Test shows correct cadence badge
+    - [ ] Test shows "View Latest Brief" link when digest exists
+    - [ ] Test shows "Generate Now" for manual trackers without digest
+    - [ ] Test user variant vs curated variant
+    - [ ] **Verify all tests pass**
+- [ ] Create `src/components/tracker/CadenceBadge.tsx`
+  - [ ] Define badge config (daily, weekly, manual, curated)
+  - [ ] Add color variants (green, blue, gray, purple)
+  - [ ] Add icons (🟢, 🔵, ⚪, 🌐)
+  - [ ] **Write unit tests:** `__tests__/CadenceBadge.test.tsx`
+    - [ ] Test renders correct label for each type
+    - [ ] Test applies correct color classes
+    - [ ] Test shows correct icon
+    - [ ] **Verify all tests pass**
+- [ ] Create `src/components/tracker/GenerateNowButton.tsx`
+  - [ ] Add credit balance check (< 8 credits → upgrade prompt)
+  - [ ] Implement generate handler (POST to `/api/digest/generate-manual`)
+  - [ ] Add loading state (with spinner)
+  - [ ] Add success toast
+  - [ ] Add error handling
+  - [ ] Trigger page refresh on success
+  - [ ] **Write unit tests:** `__tests__/GenerateNowButton.test.tsx`
+    - [ ] Test shows upgrade prompt when credits < 8
+    - [ ] Test calls API on click (mock fetch)
+    - [ ] Test shows loading state during generation
+    - [ ] Test handles success response
+    - [ ] Test handles error response
+    - [ ] **Verify all tests pass**
+- [ ] Create `src/components/tracker/OverviewStats.tsx`
+  - [ ] Add 4-card grid layout (responsive)
+  - [ ] Add tracker limits card (used/max with progress bar)
+  - [ ] Add daily slots card (used/max with progress bar)
+  - [ ] Add weekly slots card (used/max with progress bar)
+  - [ ] Add credits card (remaining/allowance with progress bar)
+  - [ ] Handle free tier (lifetime credits, no progress bar)
+  - [ ] **Write unit tests:** `__tests__/OverviewStats.test.tsx`
+    - [ ] Test renders all 4 stat cards
+    - [ ] Test calculates progress percentages correctly
+    - [ ] Test shows lifetime credits label for free tier
+    - [ ] Test shows monthly credits label for paid tiers
+    - [ ] **Verify all tests pass**
+
+#### Layout Components
+- [ ] Create `src/components/tracker/TrackerSection.tsx`
+  - [ ] Add section header with title and count
+  - [ ] Add optional action slot (e.g., "Create Tracker" button)
+  - [ ] Add proper spacing
+- [ ] Create `src/components/tracker/TrackerGrid.tsx`
+  - [ ] Add responsive grid (1 col mobile, 2 col desktop)
+  - [ ] Add proper gap spacing
+
+#### Utility Functions
+- [ ] Create `src/lib/hooks/use-relative-time.ts`
+  - [ ] Implement relative time formatting ("2h ago", "3d ago")
+  - [ ] Handle null timestamps
+  - [ ] Auto-update every minute (optional)
+- [ ] Create `src/lib/utils/formatters.ts`
+  - [ ] `formatScheduledTime()` - Format next scheduled time ("Tomorrow 6:00 AM", "Monday 6:00 AM")
+  - [ ] `formatFollowerCount()` - Format follower count (1234 → "1.2k")
+  - [ ] **Write unit tests:** `__tests__/formatters.test.ts`
+    - [ ] Test `formatScheduledTime()` handles different dates (tomorrow, next week, etc.)
+    - [ ] Test `formatFollowerCount()` handles 1k, 10k, 100k formatting
+    - [ ] **Verify all tests pass**
+
+### Acceptance Criteria
+- ✅ All components render without errors
+- ✅ Status badges show correct colors and icons
+- ✅ Cards are responsive (mobile/tablet/desktop)
+- ✅ Hover states work correctly
+- ✅ Typography and spacing match design
+- ✅ Generate button checks credits and shows upgrade prompt
+- ✅ **All component unit tests pass**
+- ✅ **Test coverage > 80%** for all components
+- ✅ Components work in isolation (can be tested independently)
+
+### Notes / Blockers
+<!-- Add any notes or blockers encountered during Day 2 -->
+
+---
+
+## Day 3: Page Integration + Actions (Full Feature)
+
+**Goal:** Fully functional trackers page
+**Status:** ⏳ Pending
+**Estimated Time:** 6-8 hours
+
+### Tasks
+
+#### Page Implementation
+- [ ] Create `src/app/(app)/trackers/page.tsx`
+  - [ ] Add page header (title, description, "Create Tracker" button)
+  - [ ] Fetch data from `GET /api/trackers`
+  - [ ] Render `OverviewStats` with limits and credits
+  - [ ] Render "My Custom Trackers" section with `TrackerSection`
+  - [ ] Render "Following Curated Trackers" section with `TrackerSection`
+  - [ ] Add error boundary (handle API failures gracefully)
+  - [ ] Add empty states for both sections
+  - [ ] **Write E2E smoke test:** `e2e/trackers-page.spec.ts`
+    - [ ] Test page loads without errors
+    - [ ] Test displays overview stats
+    - [ ] Test displays tracker sections
+    - [ ] Test displays empty states when no trackers
+    - [ ] **Verify smoke tests pass**
+
+#### Empty States
+- [ ] Create `src/components/EmptyState.tsx` (if not exists)
+  - [ ] Add icon, title, description, action button layout
+  - [ ] Make reusable for different empty states
+- [ ] Implement "No custom trackers" empty state
+  - [ ] Icon: 📊
+  - [ ] Title: "No custom trackers yet"
+  - [ ] Description: "Create your first tracker to start monitoring topics that matter to you"
+  - [ ] Action: "Create Your First Tracker" button → `/tracker/create`
+- [ ] Implement "No followed trackers" empty state
+  - [ ] Icon: 🌐
+  - [ ] Title: "Not following any curated trackers"
+  - [ ] Description: "Browse expert-curated trackers to stay informed on key topics"
+  - [ ] Action: "Browse Curated Trackers" button → `/explore`
+
+#### Actions & Interactions
+- [ ] Wire up "Change Schedule" action (reuse existing `SlotAssignmentDialog`)
+  - [ ] Import and integrate existing dialog component
+  - [ ] Pass tracker data to dialog
+  - [ ] Handle save callback (refresh page data)
+  - [ ] **Write E2E test:** Test schedule change flow
+- [ ] Wire up "Unfollow" action
+  - [ ] Implement unfollow handler (DELETE `/api/explore/[id]/follow`)
+  - [ ] Show confirmation dialog
+  - [ ] Optimistic UI update
+  - [ ] Refresh page on success
+  - [ ] **Write E2E test:** Test unfollow flow
+- [ ] Wire up "Delete Tracker" action
+  - [ ] Show confirmation dialog (warn about data loss)
+  - [ ] Call DELETE `/api/trackers/[id]`
+  - [ ] Remove from list on success
+  - [ ] Refresh page
+  - [ ] **Write E2E test:** Test delete tracker flow
+- [ ] **Write E2E tests for navigation:** `e2e/trackers-page-navigation.spec.ts`
+  - [ ] Test click card → Navigate to `/digest/[id]`
+  - [ ] Test click "Create Tracker" → Navigate to `/tracker/create`
+  - [ ] Test click "Browse Curated" → Navigate to `/explore`
+  - [ ] **Verify all E2E tests pass**
+
+#### Mobile Responsiveness
+- [ ] Test on iPhone (Safari)
+- [ ] Test on Android (Chrome)
+- [ ] Verify grid collapses to single column
+- [ ] Verify cards are readable on small screens
+- [ ] Verify buttons are tappable (not too small)
+- [ ] Verify no horizontal scroll
+
+### Acceptance Criteria
+- ✅ Page loads in < 100ms
+- ✅ All trackers display correctly (user + curated)
+- ✅ Actions work (schedule change, unfollow, delete, generate)
+- ✅ Empty states show when appropriate
+- ✅ Mobile layout works on iPhone/Android
+- ✅ Navigation links work correctly
+- ✅ **E2E smoke tests pass** (page load, navigation, basic interactions)
+- ✅ **Action flow tests pass** (schedule change, unfollow, delete)
+- ✅ No layout shift (CLS < 0.1)
+
+### Notes / Blockers
+<!-- Add any notes or blockers encountered during Day 3 -->
+
+---
+
+## Day 4: Comprehensive Testing + Polish + Deploy (Production Ready)
+
+**Goal:** Production-ready feature, deployed and monitored
+**Status:** ⏳ Pending
+**Estimated Time:** 8 hours (full day)
+
+**Note:** Most unit tests written during Days 1-3. Day 4 focuses on comprehensive E2E testing, performance, accessibility, and deployment.
+
+### Morning: Comprehensive Testing (4 hours)
+
+#### Verify All Unit Tests Pass
+- [ ] Run full test suite: `pnpm test`
+  - [ ] All component tests pass (StatusTrackerCard, CadenceBadge, GenerateNowButton, OverviewStats)
+  - [ ] All utility tests pass (formatters, scheduling)
+  - [ ] All API tests pass (trackers route)
+  - [ ] Test coverage > 80% for critical paths
+- [ ] Fix any failing tests before proceeding
+
+#### Comprehensive E2E Tests (Playwright)
+- [ ] **Basic Flow Tests:** `e2e/trackers-page.spec.ts`
+  - [ ] Test page loads and displays overview stats
+  - [ ] Test displays user trackers section
+  - [ ] Test displays followed trackers section
+  - [ ] Test can navigate to digest (click "View Latest Brief")
+  - [ ] Test shows unread badge for new developments
+  - [ ] Test empty states (no user trackers, no followed trackers)
+- [ ] **Action Flow Tests:** `e2e/trackers-page-actions.spec.ts`
+  - [ ] Test change tracker schedule (daily → weekly → manual)
+  - [ ] Test unfollow curated tracker (verify removed from list)
+  - [ ] Test delete tracker (with confirmation)
+  - [ ] Test generate manual digest (verify credits deducted)
+  - [ ] Test navigation (create tracker, explore, view digest)
+- [ ] **Edge Case Tests:** `e2e/trackers-page-edge-cases.spec.ts`
+  - [ ] Test at tracker limit (create button disabled)
+  - [ ] Test insufficient credits (shows upgrade prompt)
+  - [ ] Test no available slots (schedule change shows upgrade)
+  - [ ] Test API error handling (shows error message)
+  - [ ] Test slow network (loading states show correctly)
+- [ ] **Responsive Tests:** `e2e/trackers-page-responsive.spec.ts`
+  - [ ] Test mobile layout (iPhone viewport)
+  - [ ] Test tablet layout (iPad viewport)
+  - [ ] Test desktop layout (1920x1080)
+  - [ ] Test cards stack correctly on mobile
+  - [ ] Test touch interactions work on mobile
+- [ ] **Run full E2E suite:** `pnpm playwright test`
+  - [ ] All E2E tests pass
+  - [ ] Fix any flaky tests
+  - [ ] Verify screenshots match (visual regression)
+
+### Afternoon: Polish (2 hours)
+
+#### Analytics
+- [ ] Add analytics events in `src/lib/analytics/events.ts`
+  - [ ] `trackTrackersPageViewed()` - On page load
+  - [ ] `trackDigestOpenedFromTrackers()` - When user clicks "View Latest Brief"
+  - [ ] `trackTrackerScheduleChanged()` - When schedule changed
+  - [ ] `trackTrackerUnfollowed()` - When tracker unfollowed
+  - [ ] `trackManualDigestGenerated()` - When "Generate Now" clicked
+- [ ] Wire up analytics in components
+  - [ ] Page view tracking in `page.tsx`
+  - [ ] Click tracking in `StatusTrackerCard`
+  - [ ] Action tracking in dialogs/buttons
+
+#### Performance Testing
+- [ ] Test with 100 trackers (Business tier scenario)
+  - [ ] Verify page loads in < 200ms
+  - [ ] Verify no memory leaks
+  - [ ] Verify smooth scrolling
+- [ ] Network throttling test (3G simulation)
+  - [ ] Fast 3G: < 500ms
+  - [ ] Slow 3G: < 1s
+- [ ] Lighthouse audit
+  - [ ] Performance score > 90
+  - [ ] Accessibility score > 90
+  - [ ] Best practices score > 90
+
+#### Accessibility Audit
+- [ ] Keyboard navigation
+  - [ ] Tab through all interactive elements
+  - [ ] Enter/Space to activate buttons
+  - [ ] Escape to close dialogs
+- [ ] Screen reader testing (VoiceOver/NVDA)
+  - [ ] All cards have proper labels
+  - [ ] Badges announce correctly
+  - [ ] Links are descriptive
+- [ ] WCAG AA compliance check
+  - [ ] Color contrast > 4.5:1
+  - [ ] Focus indicators visible
+  - [ ] No keyboard traps
+
+### Evening: Deploy (2 hours)
+
+#### Pre-Deployment
+- [ ] Run migration on staging database
+- [ ] Monitor migration logs (no errors)
+- [ ] Verify trigger executes (create test digest)
+- [ ] Backfill existing trackers (verify count matches)
+- [ ] Test API on staging with Postman
+- [ ] Load test (simulate 100 trackers)
+- [ ] Mobile testing (iOS Safari, Android Chrome)
+- [ ] Cross-browser testing (Chrome, Firefox, Safari)
+
+#### Deployment
+- [ ] Deploy database migration to production
+  - [ ] Run migration
+  - [ ] Monitor logs for errors
+  - [ ] Verify trigger is active
+- [ ] Deploy API changes
+- [ ] Deploy frontend changes
+- [ ] Smoke test on production
+  - [ ] View trackers page
+  - [ ] Change schedule
+  - [ ] Generate manual digest
+  - [ ] Navigate to digest
+
+#### Monitoring (First Hour)
+- [ ] Monitor error rates in Sentry
+  - [ ] Target: < 0.1% error rate
+  - [ ] Alert if > 1% errors
+- [ ] Monitor query performance in Supabase
+  - [ ] Check slow query log
+  - [ ] Verify < 50ms p95
+- [ ] Monitor analytics in PostHog
+  - [ ] Verify events firing
+  - [ ] Check page view counts
+- [ ] Collect user feedback
+  - [ ] Check support tickets
+  - [ ] Monitor #feedback Slack
+
+### Acceptance Criteria
+- ✅ All tests pass (unit + API + E2E)
+- ✅ Analytics events fire correctly
+- ✅ Lighthouse performance score > 90
+- ✅ No accessibility violations (WCAG AA)
+- ✅ Production deployment successful
+- ✅ No critical errors in Sentry (first hour)
+- ✅ API response time < 100ms (p95)
+- ✅ Page load time < 100ms (p95)
+
+### Notes / Blockers
+<!-- Add any notes or blockers encountered during Day 4 -->
+
+---
+
+## Rollback Plan
+
+**If issues occur in production:**
+
+### Rollback Steps
+
+1. **Revert frontend code** (5 minutes)
+   ```bash
+   git revert <commit-hash>
+   git push origin main
+   vercel --prod
+   ```
+
+2. **Revert API changes** (if needed)
+   - Frontend rollback handles most issues
+   - API is backwards compatible
+
+3. **Database rollback** (10 minutes, only if trigger causes issues)
+   ```sql
+   DROP TRIGGER IF EXISTS on_digest_completed_update_tracker_status ON digests;
+   DROP FUNCTION IF EXISTS update_tracker_status_on_digest_completion();
+   ```
+
+### When to Rollback
+- Error rate > 5% for 10 minutes
+- P95 load time > 1 second for 10 minutes
+- Critical functionality broken (can't view trackers)
+- Database CPU > 90% for 5 minutes
+
+---
+
+## Success Metrics (Week 1 Post-Launch)
+
+### Performance
+- [ ] Page load time: < 100ms (p95) ✅ Target met
+- [ ] API response time: < 50ms (p95) ✅ Target met
+- [ ] Lighthouse performance score: > 90 ✅ Target met
+- [ ] Payload size: < 30 KB (for 20 trackers) ✅ Target met
+
+### Functionality
+- [ ] Zero critical errors ✅ Target met
+- [ ] API availability: > 99.9% ✅ Target met
+- [ ] Mobile usage: > 30% of total traffic ✅ Target met
+
+### User Engagement
+- [ ] Click-through rate: > 70% (users clicking "View Latest Brief") ✅ Target met
+- [ ] Average time on page: > 20 seconds ✅ Target met
+- [ ] Bounce rate: < 30% ✅ Target met
+
+---
+
+## Post-Launch Follow-Up
+
+### Week 1
+- [ ] Monitor metrics daily
+- [ ] Address any bugs reported
+- [ ] Collect user feedback
+- [ ] Write post-mortem (what went well, what to improve)
+
+### Week 2-4
+- [ ] Analyze analytics data
+- [ ] Identify optimization opportunities
+- [ ] Plan v2 improvements (if needed)
+- [ ] Consider adding streaming if queries > 100ms
+
+---
+
+## Session Handoff Notes
+
+**For resuming work in new session:**
+
+1. Read this file to see current progress
+2. Look at the last "Notes / Blockers" section for context
+3. Continue from first unchecked `[ ]` task
+4. Update checkboxes as you complete tasks
+5. Add notes about any issues or decisions made
+
+**Command to check progress:**
+```bash
+# Count completed tasks
+grep -c "\[x\]" docs/tasks/trackers-page-implementation.md
+
+# Count pending tasks
+grep -c "\[ \]" docs/tasks/trackers-page-implementation.md
+```
+
+---
+
+## Related Files & References
+
+### Documentation
+- Design: `docs/design/ux/implementation-plan-tier-system.md`
+- TDD: `docs/technical/tdd/.claude-tdd-reference.md`
+- Preview System: `docs/technical/PREVIEW_SYSTEM.md`
+- Payment Testing: `docs/technical/PAYMENT.md`
+
+### Key Implementation Files
+**Database:**
+- `supabase/migrations/020_add_tracker_status_fields.sql`
+
+**Backend:**
+- `src/app/api/trackers/route.ts`
+- `src/app/(app)/trackers/types.ts`
+- `src/lib/scheduling/compute-next-scheduled-time.ts`
+
+**Frontend:**
+- `src/app/(app)/trackers/page.tsx`
+- `src/components/tracker/StatusTrackerCard.tsx`
+- `src/components/tracker/CadenceBadge.tsx`
+- `src/components/tracker/GenerateNowButton.tsx`
+- `src/components/tracker/OverviewStats.tsx`
+- `src/components/tracker/TrackerSection.tsx`
+- `src/components/tracker/TrackerGrid.tsx`
+
+**Utils:**
+- `src/lib/utils/formatters.ts`
+- `src/lib/hooks/use-relative-time.ts`
+
+**Analytics:**
+- `src/lib/analytics/events.ts`
+
+**Tests:**
+- `src/components/tracker/__tests__/*.test.tsx`
+- `src/app/api/trackers/__tests__/route.test.ts`
+- `e2e/trackers-page.spec.ts`
+
+---
+
+**Last Updated:** 2026-02-12
+**Next Review:** After each day's completion
