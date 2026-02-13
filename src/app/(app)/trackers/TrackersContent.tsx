@@ -68,9 +68,9 @@ export function TrackersContent() {
   }>({ open: false, type: "delete", tracker: null, isLoading: false });
 
   // Fetch trackers data
-  const fetchTrackers = React.useCallback(async () => {
+  const fetchTrackers = React.useCallback(async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const response = await fetch("/api/trackers/status");
 
       if (!response.ok) {
@@ -102,9 +102,11 @@ export function TrackersContent() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unknown error");
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [router]);
+
+  const refreshTrackers = React.useCallback(() => fetchTrackers(true), [fetchTrackers]);
 
   React.useEffect(() => {
     fetchTrackers();
@@ -254,7 +256,7 @@ export function TrackersContent() {
         <Alert variant="destructive" className="mb-4">
           <AlertDescription>Error: {error}</AlertDescription>
         </Alert>
-        <Button onClick={fetchTrackers}>Retry</Button>
+        <Button onClick={() => fetchTrackers()}>Retry</Button>
       </div>
     );
   }
@@ -342,6 +344,7 @@ export function TrackersContent() {
                 onChangeSchedule={handleChangeSchedule}
                 onDelete={handleDelete}
                 onDigestView={handleDigestView}
+                onGenerateComplete={refreshTrackers}
               />
             ))}
           </TrackerGrid>
@@ -379,6 +382,7 @@ export function TrackersContent() {
                 availableCredits={data.tier_limits.flex_credits}
                 onUnfollow={handleUnfollow}
                 onDigestView={handleDigestView}
+                onGenerateComplete={refreshTrackers}
               />
             ))}
           </TrackerGrid>

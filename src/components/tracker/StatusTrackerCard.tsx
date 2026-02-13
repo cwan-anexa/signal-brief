@@ -41,6 +41,7 @@ interface StatusTrackerCardProps {
   onDelete?: (tracker: TrackerStatus) => void;
   onUnfollow?: (tracker: TrackerStatus) => void;
   onDigestView?: (tracker: TrackerStatus) => void;
+  onGenerateComplete?: () => void;
 }
 
 export function StatusTrackerCard({
@@ -51,6 +52,7 @@ export function StatusTrackerCard({
   onDelete,
   onUnfollow,
   onDigestView,
+  onGenerateComplete,
 }: StatusTrackerCardProps) {
   const hasDigest = !!tracker.last_digest_id;
   const hasUnread = tracker.unread_development_count > 0;
@@ -201,6 +203,7 @@ export function StatusTrackerCard({
             trackerId={tracker.id}
             availableCredits={availableCredits}
             className="flex-1"
+            onGenerateComplete={onGenerateComplete}
           />
         ) : null}
       </CardFooter>

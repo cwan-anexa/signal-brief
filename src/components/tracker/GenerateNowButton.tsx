@@ -19,6 +19,7 @@ interface GenerateNowButtonProps {
   trackerId: string;
   availableCredits: number;
   className?: string;
+  onGenerateComplete?: () => void;
 }
 
 const CREDITS_REQUIRED = 8;
@@ -27,6 +28,7 @@ export function GenerateNowButton({
   trackerId,
   availableCredits,
   className,
+  onGenerateComplete,
 }: GenerateNowButtonProps) {
   const router = useRouter();
   const [isGenerating, setIsGenerating] = useState(false);
@@ -61,8 +63,12 @@ export function GenerateNowButton({
         );
       }
 
-      // Success - refresh the page to show new digest
-      router.refresh();
+      // Success - refresh tracker data to show new digest
+      if (onGenerateComplete) {
+        onGenerateComplete();
+      } else {
+        router.refresh();
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "An error occurred");
     } finally {
