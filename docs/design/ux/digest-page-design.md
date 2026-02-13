@@ -26,14 +26,17 @@ For **anonymous users via shared links**, the same page doubles as a **product s
 
 ---
 
-## Design Principles (consistent with trackers + explore pages)
+## Design Principles: Decision Over Noise
 
-1. **Scan, then drill** — Enable F-pattern scan in under 10 seconds for 5-10 items. (Nielsen Norman Group: users spend 80% of viewing time on left-aligned content in F-shaped patterns)
-2. **Signal over noise** — Only show data that aids the triage decision. Full summaries and source lists belong on the development detail page. (Hick's Law: decision time increases logarithmically with choices)
-3. **Progressive disclosure** — Digest summary → development cards → development detail → sources. Each level reveals more. (Userpilot, Pendo research)
-4. **5-7 data points per card** — Optimal density for executive scanning (Orbix Studio)
-5. **Clear hierarchy** — Visual weight signals importance. Top development gets more prominence than #5. (Gestalt visual hierarchy; Material Design emphasis levels)
-6. **Show, don't gate** — Anonymous users see 100% of content. Sign-up gates at action points only (follow, clone, ask). Consistent with explore page principle. (Brixon Group 2025: 43% of B2B buyers prefer anonymous browsing)
+**Core value proposition:** Reduce mental load through automation and clear hierarchy. Every piece of content should drive a decision.
+
+1. **Decision-first information architecture** — Every section answers the executive's questions in order: What? → Why? → What do I do? → What's next? No fluff, no synthesis-by-the-reader.
+2. **Scan, then drill** — Enable F-pattern scan in under 10 seconds for 5-10 items. (Nielsen Norman Group: users spend 80% of viewing time on left-aligned content in F-shaped patterns)
+3. **Signal over noise** — Only show data that aids the triage decision. Full summaries, source lists, and detailed context belong on the development detail page. (Hick's Law: decision time increases logarithmically with choices)
+4. **Synthesized over raw** — The AI synthesizes facts into significance; readers should never see raw bullets on the digest card. Parsing raw information adds mental load.
+5. **Progressive disclosure** — Digest summary (overview) → development cards (triage) → development detail (deep dive) → sources (evidence). Each level serves a different question.
+6. **Clear hierarchy** — Visual weight signals importance. HIGH IMPACT cards get amber borders + "HIGH IMPACT" section headers. ACTION rows get amber labels. Top development gets more prominence than #5. (Gestalt visual hierarchy; Material Design emphasis levels)
+7. **Show, don't gate** — Anonymous users see 100% of content. Sign-up gates at action points only (follow, clone, ask). Consistent with explore page principle. (Brixon Group 2025: 43% of B2B buyers prefer anonymous browsing)
 
 ---
 
@@ -101,29 +104,50 @@ type DigestViewContext =
 
 ---
 
-## Executive Summary: Content Specification
+## Executive Summary: Decision-First Framework
 
 The executive summary is the **first thing decision makers read** before deciding whether to scan the developments. Harvard Business Review (2019) research shows executives read summary/abstract first, then selectively drill into sections.
 
+**Core principle:** Every piece of content must drive a decision. The summary answers the four questions that executives actually ask in order:
+
+1. **What's the most important thing?** (Bottom Line — BLUF)
+2. **Why should I care?** (Why It Matters — business impact)
+3. **What do I do?** (Action Needed — concrete next steps)
+4. **What's coming next?** (Watch For — anticipation)
+
 ### What the AI should generate for `digest.summary`
 
-The summary must answer **four questions** in 2-4 sentences:
+**Structure:** 4 separate, labeled fields instead of a prose paragraph. Each answers one question:
 
-1. **Scope** — How many developments, covering what breadth? ("This brief covers 7 developments across regulatory action, competitive moves, and market shifts.")
-2. **Top signal** — What is the single most actionable finding? ("The SEC finalized AI disclosure requirements with a Q3 2026 compliance deadline — this directly affects public companies.")
-3. **Pattern or theme** — Is there a connecting thread? ("A common theme: regulators and incumbents are both accelerating AI governance, creating both compliance burden and competitive opportunity.")
-4. **Action orientation** — What should the reader do? ("Two developments require immediate attention from legal and compliance teams.")
+1. **Bottom Line** (1-2 sentences) — The single most important takeaway. BLUF (Bottom Line Up Front) convention used by CIA PDB, McKinsey, BCG. If the executive reads nothing else, this is what they need to know.
+
+2. **Why It Matters** (1-2 sentences) — Business and strategic implications. Frame patterns and themes as organizational impact, not academic observations. Why should a C-suite executive or decision maker care?
+
+3. **Action Needed** (1 sentence) — Specific next steps. Who should do what. Be concrete — name teams, functions, or roles when possible (e.g., "Legal and compliance teams should begin...").
+
+4. **What to Watch** (1 sentence) — Forward-looking signals. What developments, enforcement deadlines, or decisions are coming next that the reader should monitor.
 
 ### Example output
 
-> "7 developments this period. The headline: SEC finalized new AI disclosure requirements affecting all public companies, with a Q3 2026 compliance deadline. Meanwhile, Google launched enterprise AI compliance agents and two regional banks reported 30%+ AI cost savings — signaling rapid industry adoption. Two items flagged as high impact require attention from legal and compliance teams."
+**Bottom Line:**
+SEC finalized new AI disclosure requirements affecting all public companies, with a Q3 2026 compliance deadline.
 
-### Why this structure works
+**Why It Matters:**
+Regulators and incumbents are both accelerating AI governance — creating compliance burden for public companies but competitive opportunity for early movers.
 
-- **Scope** sets expectations (don't need to count cards yourself)
-- **Top signal** gives the "if you read nothing else" takeaway — matches the executive briefing convention used by McKinsey, BCG, and intelligence agencies (CIA's President's Daily Brief uses this exact pattern)
-- **Pattern** provides synthesis the individual cards can't — this is the AI's unique value-add over a simple news list
-- **Action orientation** bridges from "here's what happened" to "here's what you should do" — the hallmark of intelligence over information (Ben Thompson, Stratechery: "analysis is about what to do, not what happened")
+**Action Needed:**
+Legal and compliance teams should begin gap analysis against the new disclosure framework immediately.
+
+**What to Watch:**
+Enforcement guidance expected in Q3; Google's compliance agent pilot results will signal market pricing.
+
+### Why this framework works
+
+- **Bottom Line** = what happened — matches executive briefing convention
+- **Why It Matters** = business relevance — execs care before they act (bridges the information-to-decision gap)
+- **Action Needed** = decision catalyst — converts information into ownership
+- **What to Watch** = anticipation — execs don't just react, they prepare
+- **Zero redundancy** — no duplicate "scope" (header shows metrics); no generic "pattern" (merged into business impact)
 
 ### If the AI finds no significant developments
 
@@ -219,12 +243,21 @@ Summary should read: "No significant developments found for this period. Your tr
 +--------------------------------------------------------------------+
 | Executive Summary                                                   |
 |                                                                     |
-| 7 developments this period. The headline: SEC finalized new AI     |
-| disclosure requirements affecting all public companies, with a Q3   |
-| 2026 compliance deadline. Meanwhile, Google launched enterprise AI  |
-| compliance agents and two regional banks reported 30%+ AI cost     |
-| savings. Two items flagged as high impact require attention from   |
-| legal and compliance teams.                                         |
+| BOTTOM LINE     SEC finalized new AI disclosure requirements       |
+|                 affecting all public companies, with a Q3 2026     |
+|                 compliance deadline.                               |
+|                                                                     |
+| WHY IT MATTERS  Regulators and incumbents are both accelerating   |
+|                 AI governance — creating compliance burden but     |
+|                 competitive opportunity for early movers.          |
+|                                                                     |
+| ACTION NEEDED   Legal and compliance teams should begin gap        |
+|                 analysis against the new disclosure framework      |
+|                 immediately.                                       |
+|                                                                     |
+| WATCH FOR       Enforcement guidance expected in Q3; Google's      |
+|                 compliance agent pilot results will signal market  |
+|                 pricing.                                           |
 +--------------------------------------------------------------------+
 ```
 
@@ -241,10 +274,17 @@ Summary should read: "No significant developments found for this period. Your tr
 - Same visual treatment as the "intelligence recipe" block on explore page cards — creates cross-page visual consistency
 - Border: `border border-border/50` — subtle boundary, lighter than card borders
 
-**Summary text:**
-- Font: `text-sm leading-relaxed text-foreground`
-- NOT italic (unlike the explore page "recipe" — the summary is factual synthesis, not an instruction prompt)
-- No line clamp — full summary always visible (2-4 sentences fits comfortably)
+**Labeled rows (Decision-First layout):**
+- Container: `flex flex-col gap-3` — each row is a field
+- Mobile responsiveness: `gap-3` on desktop; `gap-3` on mobile (same spacing, text reflows)
+
+**Each row structure:**
+- Layout: `flex gap-3` — label on left, content on right
+- Mobile (`< sm`): `flex-col gap-1` — label above content
+- Label: `text-xs font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap` with `min-w-[110px] shrink-0 pt-0.5` (pt-0.5 aligns label baseline with content first line)
+  - Text: "BOTTOM LINE", "WHY IT MATTERS", "ACTION NEEDED", "WATCH FOR"
+  - ACTION NEEDED label: `text-amber-600 dark:text-amber-400` (subtle emphasis, reinforces the decision-driving nature)
+- Content: `text-sm leading-relaxed text-foreground flex-1`
 
 **Spacing:**
 - `mb-8` below summary before development list
@@ -264,19 +304,22 @@ Summary should read: "No significant developments found for this period. Your tr
 | ┌────────────────────────────────────────────────────────────────┐  |
 | │▌ SEC Finalizes AI Disclosure Requirements        5 sources    │  |
 | │▌                                                              │  |
-| │▌ • All public companies must disclose AI usage in operations  │  |
-| │▌ • Compliance deadline set for Q3 2026 fiscal filings        │  |
-| │▌ • Penalties up to $500K for material omissions              │  |
-| │▌                                                   Read More →│  |
+| │▌ New rules require all public companies to disclose AI usage   │  |
+| │▌ in operations — non-compliance risks $500K+ penalties with a  │  |
+| │▌ Q3 2026 deadline.                                             │  |
+| │▌                                                              │  |
+| │▌ ACTION  Legal and compliance teams should begin gap analysis  │  |
 | └────────────────────────────────────────────────────────────────┘  |
 |                                                                     |
 | ┌────────────────────────────────────────────────────────────────┐  |
 | │▌ Google Enterprise AI Agents for Compliance      8 sources    │  |
 | │▌                                                              │  |
-| │▌ • New AI agent product targets financial compliance teams    │  |
-| │▌ • Pilot with 3 major banks shows 40% reduction in review    │  |
-| │▌ • Direct competitor to existing RegTech solutions            │  |
-| │▌                                                   Read More →│  |
+| │▌ Google launched a new AI agent product targeting financial    │  |
+| │▌ compliance teams. Early pilots show 40% reduction in review   │  |
+| │▌ time — directly competing with existing RegTech solutions.    │  |
+| │▌                                                              │  |
+| │▌ ACTION  Competitive and product teams should evaluate agent   │  |
+| │▌         capabilities and market positioning.                  │  |
 | └────────────────────────────────────────────────────────────────┘  |
 |                                                                     |
 +--------------------------------------------------------------------+
@@ -285,10 +328,12 @@ Summary should read: "No significant developments found for this period. Your tr
 | ┌────────────────────────────────────────────────────────────────┐  |
 | │ Regional Banks Report 30%+ AI Cost Savings       3 sources    │  |
 | │                                                                │  |
-| │ • Two mid-size banks report operational cost reductions        │  |
-| │ • AI deployed in loan processing and fraud detection           │  |
-| │ • Industry analysts expect wider adoption by Q4               │  |
-| │                                                    Read More →│  |
+| │ Two mid-size regional banks reported significant cost savings  │  |
+| │ from AI deployment in loan processing and fraud detection —    │  |
+| │ a signal that wider industry adoption is accelerating.         │  |
+| │                                                                │  |
+| │ ACTION  Finance and operations teams should benchmark AI tools │  |
+| │         against their current cost baseline.                   │  |
 | └────────────────────────────────────────────────────────────────┘  |
 +--------------------------------------------------------------------+
 ```
@@ -323,15 +368,17 @@ Summary should read: "No significant developments found for this period. Your tr
 
 #### Development Card Design (list item)
 
+**Core principle:** Cards show "what happened" + "why it matters" + "what to do" — everything an exec needs to triage in 5 seconds, without raw fact-bullets that require mental synthesis.
+
 ```
 +--------------------------------------------------------------------+
-|▌ Development Title                               N sources          |
-|▌                                                                    |
-|▌ • First bullet point                                              |
-|▌ • Second bullet point                                             |
-|▌ • Third bullet point (if exists)                                  |
-|▌                                                                    |
-|▌                                                     Read More →    |
+|▌ SEC Finalizes AI Disclosure Requirements          5 sources      |
+|▌                                                                   |
+|▌ New rules require all public companies to disclose AI usage in    |
+|▌ operations — non-compliance risks $500K+ penalties with a Q3     |
+|▌ 2026 deadline.                                                    |
+|▌                                                                   |
+|▌ ACTION  Legal and compliance teams should begin gap analysis      |
 +--------------------------------------------------------------------+
 ```
 
@@ -358,26 +405,30 @@ Summary should read: "No significant developments found for this period. Your tr
   - Text: "{N} sources" (e.g., "5 sources")
   - If 1 source: "1 source" (singular)
 
-**Preview bullets:**
-- From `development.bullets` (2-4 concise bullets — these are the preview bullets, NOT `fullSummary`)
+**Significance statement (NEW):**
+- From `development.significance` (1-2 sentences synthesizing facts + business impact)
 - Container: `mt-2.5`
-- List style: Custom bullet `•` character, NOT `<ul>` disc (consistent with current `DevelopmentCard`)
-- Each bullet: `text-sm text-muted-foreground leading-relaxed`
-- Spacing between bullets: `space-y-1`
-- Each bullet: `line-clamp-2` (max 2 lines per bullet before truncation)
-- Bullet character: `text-muted-foreground/50 mr-1.5 select-none`
+- Font: `text-sm leading-relaxed text-muted-foreground`
+- No bullets — flowing prose that does the synthesis for the reader
+- **Philosophy:** The AI has already distilled facts into significance. Show the thinking result, not the raw ingredients (bullets). Executives see "New rules require... with penalties..." not enumerated facts.
 
-**Footer row:**
-- Layout: `flex items-center justify-end mt-3`
-- "Read More →" link:
-  - Font: `text-sm font-medium text-primary`
-  - Hover: `hover:text-primary/80`
-  - Arrow: `→` character, `ml-1`
-  - This is a visual affordance — the card itself is the click target
+**Action hint row (NEW):**
+- Layout: `flex items-start gap-2 mt-3 pt-3 border-t border-border/50`
+- Label: "ACTION" — `text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400`
+- Content: `text-sm text-foreground`
+- Single line, no truncation — action statements are concise by design
+- **Purpose:** Every card ends with a decision point. "ACTION" label reinforces that this card is actionable, not just informational.
+
+**Spacing and flow:**
+1. Title + source count (top)
+2. Significance statement (middle) — what happened + why it matters
+3. ACTION hint row (bottom) — what to do
 
 **What's removed from current DevelopmentCard:**
+- **Bullet points** — Replaced with `significance` synthesized statement. Raw facts require mental parsing; significance requires zero additional thinking.
+- **"Read More →" footer** — Card is already fully clickable (`<Link>` wrapper + hover shadow). The affordance is redundant noise.
 - **Image** — Removed from list view. Images add vertical space without aiding triage. They belong on development detail page.
-- **Per-card timestamp** — Removed. All developments are generated at the same time as the digest. Showing "Updated 2h ago" on every card is redundant — the digest-level timestamp in the header covers freshness. Per-card timestamps would all show the same value.
+- **Per-card timestamp** — Removed. All developments are generated at the same time as the digest. Showing "Updated 2h ago" on every card is redundant — the digest-level timestamp in the header covers freshness.
 - **Topic pills** — Removed. Within a single digest, all developments share the tracker's scope. Redundant.
 - **Publisher name** — Removed from card. Source attribution is for detail page. Source *count* is sufficient for triage signal.
 
@@ -550,19 +601,56 @@ Inserted between the 2nd and 3rd development card (or after the last card if few
 
 ---
 
-## Schema Change Required
+## Why This Card Structure Reduces Mental Load
 
-**Add `importance` field to `KeyDevelopment` in `src/contracts/digest.ts`:**
+**Problem with raw bullets:**
+- Executives see: "New AI agent product... Pilot shows 40% reduction... Direct competitor..."
+- They must mentally: "Okay, so what? Why does this matter? What do I do?"
+- Mental load: 3+ steps before reaching a decision
+
+**Solution with synthesized significance + action:**
+- Executives see: "Google launched an AI agent targeting financial compliance. Early pilots show 40% reduction in review time — directly competing with existing RegTech solutions." + "ACTION: Competitive and product teams should evaluate agent capabilities."
+- They must mentally: Skim synthesis (done by AI) + register the action
+- Mental load: 1 step. Decision ready.
+
+**The AI's job shifts:** Instead of outputting raw facts, synthesize them into:
+- **Significance** — "what happened + why it matters" in flowing prose
+- **actionHint** — "what should I do about this" as a concrete next step
+
+The digest card is no longer a "here are the facts" interface — it's a "here's the intelligence" interface. Parsing and synthesis happen server-side, not in the reader's head.
+
+---
+
+## Schema Changes Required
+
+**Add `ExecutiveSummarySchema` and update `summary` field in `src/contracts/digest.ts`:**
 
 ```typescript
-importance: z.enum(["high", "medium", "low"]).default("medium").optional()
+export const ExecutiveSummarySchema = z.object({
+  bottomLine: z.string(),
+  whyItMatters: z.string(),
+  actionNeeded: z.string(),
+  whatToWatch: z.string(),
+});
+
+export type ExecutiveSummary = z.infer<typeof ExecutiveSummarySchema>;
+
+// In DigestResponseSchema:
+summary: z.union([z.string(), ExecutiveSummarySchema]).optional(),
 ```
 
-- Optional with default `"medium"` — backwards compatible with existing digests
-- Set by AI during digest generation (update prompt instructions)
-- 3-tier: `high` (must-read), `medium` (should-read), `low` (can-skip)
+**Add card-level fields to `KeyDevelopment` in `src/contracts/digest.ts`:**
 
-**No database migration needed** — `content` JSONB column stores the full digest. Change is purely in Zod contract and AI prompt.
+```typescript
+significance: z.string().optional(),  // 1-2 sentence synthesis for card display
+actionHint: z.string().optional(),    // 1 sentence action item for card
+```
+
+- Both optional with no defaults — existing digests without these fields parse fine
+- Set by AI during digest generation (update prompt instructions)
+- Provide the "thinking is already done for you" automation value
+
+**No database migration needed** — `content` JSONB column stores the full digest. Changes are purely in Zod contract and AI prompt.
 
 ---
 
@@ -599,45 +687,68 @@ Shared Link (/share/[token])
 |--------|--------------|--------------|-------------|
 | **Purpose** | Status monitoring | Discovery & inspiration | Triage & drill-down |
 | **Layout** | Card grid | Card grid | Single-column list |
-| **Primary action** | View Brief / Generate | Follow / View Brief | Read More (drill into development) |
-| **Card data** | Status, cadence, next run | Category, recipe, followers | Title, bullets, importance, sources |
+| **Primary action** | View Brief / Generate | Follow / View Brief | Click card to drill (entire card clickable) |
+| **Card data** | Status, cadence, next run | Category, recipe, followers | Title + synthesized significance + action hint |
+| **Card synthesis** | None (status is factual) | None (recipe is instruction) | **YES** — AI synthesizes facts into significance |
 | **Secondary action** | Dropdown menu | Follow button | Share digest |
-| **Summary** | Compact stats bar | None | Executive summary block |
+| **Summary** | Compact stats bar | None | Structured 4-field executive summary (Decision-First) |
 | **Anonymous support** | No (requires auth) | Yes (full catalog) | Yes (shared links, full content visible) |
 
 ---
 
-## Files to Modify/Create
+## Schema and Implementation Changes Summary
 
-| Action | File | Description |
-|--------|------|-------------|
-| Modify | `src/contracts/digest.ts` | Add optional `importance` field to `KeyDevelopmentSchema` |
-| Create | `src/components/digest/DigestContent.tsx` | Shared digest display component (used by both `/digest/[id]` and `/share/[token]`). Accepts `viewContext` prop. Composes header + summary + development list |
-| Create | `src/components/digest/DigestPageHeader.tsx` | Header with conditional back link, tracker title, timestamp, metrics, share button |
-| Create | `src/components/digest/ExecutiveSummary.tsx` | Summary block component |
-| Create | `src/components/digest/DigestDevelopmentCard.tsx` | List-style development card with importance accent |
-| Create | `src/components/digest/DigestDevelopmentList.tsx` | Groups developments by importance tier, renders section headers |
-| Create | `src/components/digest/AnonymousCTA.tsx` | Bottom sign-up CTA for anonymous viewers |
-| Modify | `src/app/(app)/digest/[id]/page.tsx` | Use `DigestContent` with `mode: "authenticated"` context |
-| Modify | `src/app/share/[token]/page.tsx` | Use `DigestContent` with `mode: "anonymous"` context |
-| Delete | `src/app/(app)/trackers/DigestView.tsx` | Replaced by `DigestContent` |
-| Delete | `src/components/DigestHeader.tsx` | Replaced by `DigestPageHeader` |
+**Schema updates** (`src/contracts/digest.ts`):
+- Add `ExecutiveSummarySchema` with 4 fields: `bottomLine`, `whyItMatters`, `actionNeeded`, `whatToWatch`
+- Update `summary` field in `DigestResponseSchema` to accept union: `z.union([z.string(), ExecutiveSummarySchema]).optional()`
+- Add to `KeyDevelopmentSchema`:
+  - `significance: z.string().optional()` — 1-2 sentence synthesis for card
+  - `actionHint: z.string().optional()` — 1 sentence action item for card
+  - `importance` field already exists; no changes needed
 
-**Unchanged:** `ShareButton.tsx`, `DevelopmentDetailContent.tsx`, `DevelopmentCard.tsx` (still used on explore page), all API routes, database schema
+**AI changes** (`src/lib/ai/` files):
+- Update `DigestOutputSchema` to output structured `summary` object (4 fields)
+- Update JSON schema in `src/lib/ai/schemas/digest.ts` for structured output
+- Update prompt in `src/lib/ai/prompts/digest.ts`:
+  - Rewrite EXECUTIVE SUMMARY section to output 4-field structure
+  - Add `significance` and `actionHint` instructions to development output format
+- Update mapping in `src/lib/ai/generate-digest.ts` to pass through new fields
+
+**Component updates** (digest page only; other pages unchanged):
+- `ExecutiveSummary.tsx` — Handle both string (legacy) and structured (new) formats; render as labeled rows when structured
+- `DigestDevelopmentCard.tsx` — Replace bullets with `significance` statement + `actionHint` row; remove "Read More →" footer
+- `DigestDevelopmentList.tsx` — Pass new props through to cards
+
+**Files referenced but NOT modified by digest redesign:**
+- `ShareButton.tsx`, `DevelopmentDetailContent.tsx`, `DevelopmentCard.tsx` (explore page), all API routes, database schema
 
 ---
 
-## Verification
+## Verification (Executive Summary + Development Card Redesign)
 
-1. **Authenticated flow:** Navigate from trackers → "View Brief" → digest page shows tracker title, timestamp, summary, development list with importance grouping
-2. **Back navigation:** "← Back to Trackers" returns to `/trackers`
-3. **Drill-down:** Click development card → navigates to `/development/[id]?digestId=...`
-4. **Share flow:** Click Share → dialog → copy link → open in incognito → see anonymous digest view
-5. **Anonymous view:** No back link, no share button, "Shared Brief" badge shown, development cards still clickable, bottom CTA visible with sign-up/explore buttons
-6. **Executive summary:** Shows when `digest.summary` exists; hidden when absent
-7. **Importance grouping:** High-impact cards under "HIGH IMPACT" header with amber left border; rest under "UPDATES"
-8. **Same-tier digests:** When all developments have same importance, no section headers — flat list
-9. **Empty state:** 0 developments shows appropriate message (different copy for auth vs anon)
-10. **Mobile:** Single column, stacked header, readable bullets, stacked CTA buttons
-11. **Type check:** `pnpm tsc --noEmit` passes
-12. **Build:** `pnpm build` succeeds
+**Design verification:**
+1. **Executive summary rendering:** Structured summary displays as 4 labeled rows (BOTTOM LINE, WHY IT MATTERS, ACTION NEEDED, WATCH FOR) on desktop; labels stack above content on mobile
+2. **Labeled row spacing:** Label has `min-w-[110px]` and `pt-0.5` to align baselines; content reflows naturally
+3. **ACTION NEEDED emphasis:** Label uses `text-amber-600 dark:text-amber-400` (matches high-impact accent color)
+4. **Legacy fallback:** Old digests with string summary still render as single `<p>` tag (backwards compat)
+
+**Development card:**
+5. **Card shows significance statement:** Displays 1-2 sentence synthesis instead of bullet list
+6. **ACTION hint row:** Labeled "ACTION" with `text-amber-600` label, 1-sentence action below, separated by `border-t`
+7. **Read More footer removed:** Card shows no footer text; entire card is clickable via `<Link>` wrapper
+8. **High-impact accent:** Cards with `importance: "high"` show `border-l-4 border-amber-500`
+9. **Importance grouping:** High-impact cards under "HIGH IMPACT" header; medium/low under "UPDATES"
+10. **Same-tier digests:** When all have same importance, no section headers — flat list
+
+**Functional verification:**
+11. **Authenticated flow:** Navigate trackers → View Brief → digest page shows structured summary + synthesized cards
+12. **Back navigation:** "← Back to Trackers" works
+13. **Drill-down:** Click development card → navigates to `/development/[id]?digestId=...`
+14. **Share flow:** Share button generates link → open in incognito → anonymous view renders correctly
+15. **Anonymous view:** No back link, no share button, "Shared Brief" badge, cards clickable, bottom CTA visible
+
+**Quality assurance:**
+16. **Mobile responsive:** Summary labels stack above content (`< sm`); card significance reflowed; ACTION row single-line
+17. **Type check:** `pnpm tsc --noEmit` passes
+18. **Tests pass:** Unit tests for ExecutiveSummary, DigestDevelopmentCard, DigestDevelopmentList
+19. **Build:** `pnpm build` succeeds
