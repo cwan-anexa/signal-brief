@@ -8,11 +8,65 @@ import {
   KeyDevelopmentSchema,
   DigestResponseSchema,
   SourceSchema,
+  ExecutiveSummarySchema,
   type KeyDevelopment,
   type DigestResponse,
+  type ExecutiveSummary,
 } from "../digest";
 
 describe("Digest Contracts", () => {
+  describe("ExecutiveSummarySchema", () => {
+    const validSummary: ExecutiveSummary = {
+      bottomLine: "AI adoption accelerates across enterprise sectors with major regulatory shifts.",
+      whyItMatters: "This represents a fundamental transformation in how companies approach automation and decision-making, requiring strategic investment in AI infrastructure.",
+      actionNeeded: "IT and strategy teams should evaluate current AI capabilities and prioritize integration roadmaps.",
+      whatToWatch: "Monitor upcoming EU AI Act compliance deadlines and potential US regulatory frameworks in Q2 2026.",
+    };
+
+    it("validates a complete structured summary with all 4 fields", () => {
+      const result = ExecutiveSummarySchema.safeParse(validSummary);
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data).toEqual(validSummary);
+      }
+    });
+
+    it("rejects summary missing bottomLine field", () => {
+      const { bottomLine, ...incomplete } = validSummary;
+      const result = ExecutiveSummarySchema.safeParse(incomplete);
+      expect(result.success).toBe(false);
+    });
+
+    it("rejects summary missing whyItMatters field", () => {
+      const { whyItMatters, ...incomplete } = validSummary;
+      const result = ExecutiveSummarySchema.safeParse(incomplete);
+      expect(result.success).toBe(false);
+    });
+
+    it("rejects summary missing actionNeeded field", () => {
+      const { actionNeeded, ...incomplete } = validSummary;
+      const result = ExecutiveSummarySchema.safeParse(incomplete);
+      expect(result.success).toBe(false);
+    });
+
+    it("rejects summary missing whatToWatch field", () => {
+      const { whatToWatch, ...incomplete } = validSummary;
+      const result = ExecutiveSummarySchema.safeParse(incomplete);
+      expect(result.success).toBe(false);
+    });
+
+    it("rejects summary with empty string fields", () => {
+      const emptySummary = {
+        bottomLine: "",
+        whyItMatters: "Valid content",
+        actionNeeded: "Valid content",
+        whatToWatch: "Valid content",
+      };
+      const result = ExecutiveSummarySchema.safeParse(emptySummary);
+      expect(result.success).toBe(false);
+    });
+  });
+
   describe("SourceSchema", () => {
     it("validates a complete source", () => {
       const validSource = {
@@ -297,6 +351,76 @@ describe("Digest Contracts", () => {
         expect(result.data.importance).toBe("medium");
       }
     });
+
+    it("accepts development with significance field", () => {
+      const withSignificance = {
+        ...validDevelopment,
+        significance: "This breakthrough combines unprecedented accuracy with FDA approval, potentially revolutionizing cancer detection and saving thousands of lives annually.",
+      };
+      const result = KeyDevelopmentSchema.safeParse(withSignificance);
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.significance).toBe(withSignificance.significance);
+      }
+    });
+
+    it("accepts development with actionHint field", () => {
+      const withActionHint = {
+        ...validDevelopment,
+        actionHint: "Healthcare IT teams should evaluate integration capabilities for AI diagnostic tools in existing clinical workflows.",
+      };
+      const result = KeyDevelopmentSchema.safeParse(withActionHint);
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.actionHint).toBe(withActionHint.actionHint);
+      }
+    });
+
+    it("accepts development with both significance and actionHint", () => {
+      const withBoth = {
+        ...validDevelopment,
+        significance: "This breakthrough combines unprecedented accuracy with FDA approval, potentially revolutionizing cancer detection and saving thousands of lives annually.",
+        actionHint: "Healthcare IT teams should evaluate integration capabilities for AI diagnostic tools in existing clinical workflows.",
+      };
+      const result = KeyDevelopmentSchema.safeParse(withBoth);
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.significance).toBe(withBoth.significance);
+        expect(result.data.actionHint).toBe(withBoth.actionHint);
+      }
+    });
+
+    it("accepts development without significance/actionHint (backwards compatibility)", () => {
+      const withoutNew = {
+        ...validDevelopment,
+        significance: undefined,
+        actionHint: undefined,
+      };
+      const result = KeyDevelopmentSchema.safeParse(withoutNew);
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.significance).toBeUndefined();
+        expect(result.data.actionHint).toBeUndefined();
+      }
+    });
+
+    it("rejects significance with empty string", () => {
+      const emptySignificance = {
+        ...validDevelopment,
+        significance: "",
+      };
+      const result = KeyDevelopmentSchema.safeParse(emptySignificance);
+      expect(result.success).toBe(false);
+    });
+
+    it("rejects actionHint with empty string", () => {
+      const emptyActionHint = {
+        ...validDevelopment,
+        actionHint: "",
+      };
+      const result = KeyDevelopmentSchema.safeParse(emptyActionHint);
+      expect(result.success).toBe(false);
+    });
   });
 
   describe("DigestResponseSchema", () => {
@@ -404,6 +528,50 @@ describe("Digest Contracts", () => {
         summary: undefined,
       };
       expect(DigestResponseSchema.safeParse(noSummary).success).toBe(true);
+    });
+
+    it("accepts structured summary object", () => {
+      const structuredSummary: ExecutiveSummary = {
+        bottomLine: "AI adoption accelerates across enterprise sectors with major regulatory shifts.",
+        whyItMatters: "This represents a fundamental transformation in how companies approach automation and decision-making.",
+        actionNeeded: "IT and strategy teams should evaluate current AI capabilities and prioritize integration roadmaps.",
+        whatToWatch: "Monitor upcoming EU AI Act compliance deadlines and potential US regulatory frameworks in Q2 2026.",
+      };
+      const digestWithStructuredSummary = {
+        ...validDigest,
+        summary: structuredSummary,
+      };
+      const result = DigestResponseSchema.safeParse(digestWithStructuredSummary);
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.summary).toEqual(structuredSummary);
+      }
+    });
+
+    it("accepts legacy string summary (backwards compatibility)", () => {
+      const digestWithStringSummary = {
+        ...validDigest,
+        summary: "Today's top AI developments include major breakthroughs in healthcare and regulatory updates.",
+      };
+      const result = DigestResponseSchema.safeParse(digestWithStringSummary);
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.summary).toBe(digestWithStringSummary.summary);
+      }
+    });
+
+    it("rejects invalid summary object (missing fields)", () => {
+      const incompleteSummary = {
+        bottomLine: "AI adoption accelerates",
+        whyItMatters: "This is important",
+        // Missing actionNeeded and whatToWatch
+      };
+      const digestWithIncompleteSummary = {
+        ...validDigest,
+        summary: incompleteSummary,
+      };
+      const result = DigestResponseSchema.safeParse(digestWithIncompleteSummary);
+      expect(result.success).toBe(false);
     });
 
     it("rejects extra fields (strict mode)", () => {

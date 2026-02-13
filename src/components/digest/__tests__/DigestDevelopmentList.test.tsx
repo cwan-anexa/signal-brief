@@ -9,8 +9,22 @@ import { KeyDevelopment } from "@/contracts/digest";
 
 // Mock child components
 jest.mock("../DigestDevelopmentCard", () => ({
-  DigestDevelopmentCard: ({ id, title }: { id: string; title: string }) => (
-    <div data-testid={`card-${id}`}>{title}</div>
+  DigestDevelopmentCard: ({
+    id,
+    title,
+    significance,
+    actionHint,
+  }: {
+    id: string;
+    title: string;
+    significance?: string;
+    actionHint?: string;
+  }) => (
+    <div data-testid={`card-${id}`}>
+      {title}
+      {significance && <span data-testid={`card-${id}-significance`}>{significance}</span>}
+      {actionHint && <span data-testid={`card-${id}-action`}>{actionHint}</span>}
+    </div>
   ),
 }));
 
@@ -21,8 +35,10 @@ jest.mock("../InlineCTA", () => ({
 const createDevelopment = (
   id: string,
   title: string,
-  importance: "high" | "medium" | "low" = "medium"
-): KeyDevelopment & { importance: "high" | "medium" | "low" } => ({
+  importance: "high" | "medium" | "low" = "medium",
+  significance?: string,
+  actionHint?: string
+): KeyDevelopment & { importance: "high" | "medium" | "low"; significance?: string; actionHint?: string } => ({
   id,
   title,
   bullets: ["Bullet 1", "Bullet 2"],
@@ -31,6 +47,8 @@ const createDevelopment = (
   sources: [{ url: "https://example.com", title: null, publisher: null }],
   sourceCount: 1,
   importance,
+  significance,
+  actionHint,
 });
 
 describe("DigestDevelopmentList", () => {
@@ -206,6 +224,40 @@ describe("DigestDevelopmentList", () => {
 
       expect(screen.getByTestId("card-dev-1")).toBeInTheDocument();
       expect(screen.getByTestId("card-dev-2")).toBeInTheDocument();
+    });
+  });
+
+  describe("New props passed through", () => {
+    it("passes significance and actionHint to cards", () => {
+      const developments = [
+        createDevelopment(
+          "dev-1",
+          "Development 1",
+          "high",
+          "This is significant",
+          "Take action now"
+        ),
+        createDevelopment(
+          "dev-2",
+          "Development 2",
+          "medium",
+          "Also significant",
+          "Review tomorrow"
+        ),
+      ];
+
+      render(
+        <DigestDevelopmentList
+          {...baseProps}
+          developments={developments}
+          viewContext={{ mode: "authenticated" }}
+        />
+      );
+
+      expect(screen.getByTestId("card-dev-1-significance")).toHaveTextContent("This is significant");
+      expect(screen.getByTestId("card-dev-1-action")).toHaveTextContent("Take action now");
+      expect(screen.getByTestId("card-dev-2-significance")).toHaveTextContent("Also significant");
+      expect(screen.getByTestId("card-dev-2-action")).toHaveTextContent("Review tomorrow");
     });
   });
 });

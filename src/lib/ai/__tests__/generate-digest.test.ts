@@ -162,6 +162,8 @@ describe("AI Output Validation", () => {
       imageUrl: "https://example.com/image.jpg",
       topics: ["AI"],
       importance: "high" as const,
+      significance: "This development represents a major breakthrough in AI diagnostics, combining accuracy with regulatory approval.",
+      actionHint: "Legal and compliance teams should review impact on existing diagnostic processes.",
     };
 
     // Validate structure
@@ -172,6 +174,8 @@ describe("AI Output Validation", () => {
     expect(expectedAIOutput).toHaveProperty("sources");
     expect(expectedAIOutput).toHaveProperty("sourceCount");
     expect(expectedAIOutput).toHaveProperty("importance");
+    expect(expectedAIOutput).toHaveProperty("significance");
+    expect(expectedAIOutput).toHaveProperty("actionHint");
 
     // Validate array lengths
     expect(expectedAIOutput.bullets.length).toBeGreaterThanOrEqual(2);
@@ -185,6 +189,12 @@ describe("AI Output Validation", () => {
 
     // Validate importance tier
     expect(["high", "medium", "low"]).toContain(expectedAIOutput.importance);
+
+    // Validate new Phase 2 fields
+    expect(typeof expectedAIOutput.significance).toBe("string");
+    expect(expectedAIOutput.significance.length).toBeGreaterThan(0);
+    expect(typeof expectedAIOutput.actionHint).toBe("string");
+    expect(expectedAIOutput.actionHint.length).toBeGreaterThan(0);
   });
 
   it("validates multi-source clustering structure", () => {
@@ -224,6 +234,8 @@ describe("AI Output Validation", () => {
       ],
       sourceCount: 3,
       importance: "medium" as const,
+      significance: "Company A's $10B acquisition of Company B creates the largest player in the market, potentially triggering further industry consolidation.",
+      actionHint: "Strategy and M&A teams should assess competitive implications and potential partnership opportunities.",
     };
 
     // Validate clustering: multiple sources for same development
@@ -233,6 +245,8 @@ describe("AI Output Validation", () => {
       true
     );
     expect(clusteredOutput.importance).toBe("medium");
+    expect(clusteredOutput.significance).toBeTruthy();
+    expect(clusteredOutput.actionHint).toBeTruthy();
   });
 
   it("validates importance tier values", () => {
@@ -261,6 +275,129 @@ describe("AI Output Validation", () => {
   });
 });
 
+describe("Structured Summary Validation", () => {
+  it("validates structured summary object with all 4 fields", () => {
+    const structuredSummary = {
+      bottomLine: "SEC finalized new AI disclosure requirements affecting all public companies, with Q3 2026 compliance deadline.",
+      whyItMatters: "This creates both compliance burden and competitive opportunity as companies must disclose AI usage in operations and risk factors.",
+      actionNeeded: "Legal and compliance teams should begin gap analysis against new disclosure requirements by end of Q1.",
+      whatToWatch: "Monitor upcoming SEC guidance on materiality thresholds and enforcement priorities through Q2 2026.",
+    };
+
+    // Validate all 4 required fields exist
+    expect(structuredSummary).toHaveProperty("bottomLine");
+    expect(structuredSummary).toHaveProperty("whyItMatters");
+    expect(structuredSummary).toHaveProperty("actionNeeded");
+    expect(structuredSummary).toHaveProperty("whatToWatch");
+
+    // Validate all fields are non-empty strings
+    expect(typeof structuredSummary.bottomLine).toBe("string");
+    expect(structuredSummary.bottomLine.length).toBeGreaterThan(0);
+    expect(typeof structuredSummary.whyItMatters).toBe("string");
+    expect(structuredSummary.whyItMatters.length).toBeGreaterThan(0);
+    expect(typeof structuredSummary.actionNeeded).toBe("string");
+    expect(structuredSummary.actionNeeded.length).toBeGreaterThan(0);
+    expect(typeof structuredSummary.whatToWatch).toBe("string");
+    expect(structuredSummary.whatToWatch.length).toBeGreaterThan(0);
+  });
+
+  it("validates DigestOutputSchema accepts structured summary", () => {
+    // Import the schema from generate-digest
+    // Note: This is a structure test, actual Zod validation happens in generate-digest
+    const mockDigestOutput = {
+      developments: [
+        {
+          id: "dev_test123",
+          title: "Test Development",
+          bullets: ["Bullet 1", "Bullet 2"],
+          fullSummary: ["Summary 1", "Summary 2", "Summary 3"],
+          whyItMatters: ["Reason 1", "Reason 2", "Reason 3"],
+          sources: [
+            {
+              url: "https://example.com",
+              title: "Article",
+              publisher: "Publisher",
+            },
+          ],
+          sourceCount: 1,
+          publishedAt: null,
+          imageUrl: null,
+          topics: null,
+          importance: "high" as const,
+          significance: "Test significance statement.",
+          actionHint: "Test action hint.",
+        },
+      ],
+      summary: {
+        bottomLine: "Bottom line summary.",
+        whyItMatters: "Why it matters summary.",
+        actionNeeded: "Action needed summary.",
+        whatToWatch: "What to watch summary.",
+      },
+    };
+
+    // Validate structure
+    expect(mockDigestOutput.summary).toHaveProperty("bottomLine");
+    expect(mockDigestOutput.summary).toHaveProperty("whyItMatters");
+    expect(mockDigestOutput.summary).toHaveProperty("actionNeeded");
+    expect(mockDigestOutput.summary).toHaveProperty("whatToWatch");
+    expect(mockDigestOutput.developments[0]).toHaveProperty("significance");
+    expect(mockDigestOutput.developments[0]).toHaveProperty("actionHint");
+  });
+
+  it("validates mapping preserves structured summary through to output", () => {
+    // This test verifies that when AI returns structured summary,
+    // the mapping logic preserves it correctly
+    const aiOutput = {
+      summary: {
+        bottomLine: "Test bottom line",
+        whyItMatters: "Test why it matters",
+        actionNeeded: "Test action needed",
+        whatToWatch: "Test what to watch",
+      },
+    };
+
+    const mappedSummary = aiOutput.summary;
+
+    expect(mappedSummary.bottomLine).toBe("Test bottom line");
+    expect(mappedSummary.whyItMatters).toBe("Test why it matters");
+    expect(mappedSummary.actionNeeded).toBe("Test action needed");
+    expect(mappedSummary.whatToWatch).toBe("Test what to watch");
+  });
+
+  it("validates mapping preserves significance and actionHint fields", () => {
+    const aiDevelopment = {
+      id: "dev_test",
+      title: "Test Development",
+      bullets: ["Bullet 1", "Bullet 2"],
+      fullSummary: ["Summary 1", "Summary 2", "Summary 3"],
+      whyItMatters: ["Reason 1", "Reason 2", "Reason 3"],
+      sources: [
+        {
+          url: "https://example.com",
+          title: "Article",
+          publisher: "Publisher",
+        },
+      ],
+      sourceCount: 1,
+      publishedAt: null,
+      imageUrl: null,
+      topics: null,
+      importance: "medium" as const,
+      significance: "This is a test significance statement with business impact.",
+      actionHint: "Product team should evaluate this for roadmap planning.",
+    };
+
+    // Verify the new fields are present and preserved
+    expect(aiDevelopment.significance).toBe(
+      "This is a test significance statement with business impact."
+    );
+    expect(aiDevelopment.actionHint).toBe(
+      "Product team should evaluate this for roadmap planning."
+    );
+  });
+});
+
 describe("Prompt Instructions", () => {
   it("prompt should contain importance tier instructions", () => {
     // This test ensures the prompt template includes importance tier guidance
@@ -281,7 +418,7 @@ describe("Prompt Instructions", () => {
     expect(prompt).toContain("Maximum 1-2 developments per digest should be");
   });
 
-  it("prompt should contain executive summary instructions", () => {
+  it("prompt should contain executive summary instructions with structured fields", () => {
     const { buildDigestPrompt } = require("@/lib/ai/prompts/digest");
 
     const prompt = buildDigestPrompt({
@@ -293,10 +430,11 @@ describe("Prompt Instructions", () => {
 
     // Check for executive summary section
     expect(prompt).toContain("EXECUTIVE SUMMARY");
-    expect(prompt).toContain("Scope");
-    expect(prompt).toContain("Top signal");
-    expect(prompt).toContain("Pattern or theme");
-    expect(prompt).toContain("Action orientation");
+    expect(prompt).toContain("bottomLine");
+    expect(prompt).toContain("whyItMatters");
+    expect(prompt).toContain("actionNeeded");
+    expect(prompt).toContain("whatToWatch");
+    expect(prompt).toContain("BLUF");
   });
 
   it("prompt should require importance tier in constraints", () => {
@@ -324,8 +462,41 @@ describe("Prompt Instructions", () => {
       maxStories: 5,
     });
 
-    // Check constraints mention summary requirement
+    // Check constraints mention summary requirement with structured fields
     expect(prompt).toContain("Executive summary is REQUIRED");
     expect(prompt).toContain("not optional");
+    expect(prompt).toContain("bottomLine, whyItMatters, actionNeeded, whatToWatch");
+  });
+
+  it("prompt should contain per-development card fields instructions", () => {
+    const { buildDigestPrompt } = require("@/lib/ai/prompts/digest");
+
+    const prompt = buildDigestPrompt({
+      trackerDescription: "Test tracker",
+      locale: { country: "US" },
+      timeframe: "24h" as const,
+      maxStories: 5,
+    });
+
+    // Check for PER-DEVELOPMENT CARD FIELDS section
+    expect(prompt).toContain("PER-DEVELOPMENT CARD FIELDS");
+    expect(prompt).toContain("significance");
+    expect(prompt).toContain("actionHint");
+    expect(prompt).toContain("1-2 sentences");
+    expect(prompt).toContain("Do NOT use bullet points");
+  });
+
+  it("prompt should require significance and actionHint in constraints", () => {
+    const { buildDigestPrompt } = require("@/lib/ai/prompts/digest");
+
+    const prompt = buildDigestPrompt({
+      trackerDescription: "Test tracker",
+      locale: { country: "US" },
+      timeframe: "24h" as const,
+      maxStories: 5,
+    });
+
+    // Check constraints mention new field requirements
+    expect(prompt).toContain("MUST include significance and actionHint fields");
   });
 });

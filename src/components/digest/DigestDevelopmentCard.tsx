@@ -7,6 +7,8 @@ interface DigestDevelopmentCardProps {
   id: string;
   title: string;
   bullets: string[];
+  significance?: string;
+  actionHint?: string;
   sourceCount: number;
   importance?: "high" | "medium" | "low";
   digestId: string;
@@ -16,6 +18,8 @@ export function DigestDevelopmentCard({
   id,
   title,
   bullets,
+  significance,
+  actionHint,
   sourceCount,
   importance = "medium",
   digestId,
@@ -43,23 +47,27 @@ export function DigestDevelopmentCard({
           </Badge>
         </div>
 
-        <ul className="space-y-1">
-          {bullets.map((bullet, index) => (
-            <li key={index} className="flex items-start gap-1.5 text-sm text-muted-foreground leading-relaxed">
-              <span className="text-muted-foreground/50 select-none shrink-0">•</span>
-              <span className="line-clamp-2">{bullet}</span>
-            </li>
-          ))}
-        </ul>
+        {significance ? (
+          <p className="text-sm text-muted-foreground leading-relaxed">{significance}</p>
+        ) : (
+          <ul className="space-y-1">
+            {bullets.map((bullet, index) => (
+              <li key={index} className="flex items-start gap-1.5 text-sm text-muted-foreground leading-relaxed">
+                <span className="text-muted-foreground/50 select-none shrink-0">•</span>
+                <span className="line-clamp-2">{bullet}</span>
+              </li>
+            ))}
+          </ul>
+        )}
 
-        <div className="flex items-center justify-end mt-3">
-          <span
-            className="text-sm font-medium text-primary hover:text-primary/80"
-            data-testid="digest-development-card-readmore"
-          >
-            Read More →
-          </span>
-        </div>
+        {actionHint && (
+          <div className="flex items-start gap-2 mt-3 pt-3 border-t border-border/50">
+            <div className="text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+              ACTION
+            </div>
+            <div className="text-sm text-foreground">{actionHint}</div>
+          </div>
+        )}
       </Card>
     </Link>
   );

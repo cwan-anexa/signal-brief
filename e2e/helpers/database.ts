@@ -245,7 +245,37 @@ export async function createCuratedTracker(data: {
   // Optionally create a digest
   let digest = null;
   if (data.createDigest) {
-    digest = await createDigestForTracker(tracker.id);
+    digest = await createDigestForTracker(tracker.id, {
+      content: {
+        title: "Test Digest",
+        summary: {
+          bottomLine: "This is the most important takeaway from this test digest.",
+          whyItMatters: "This matters because it demonstrates the structured summary format for testing purposes.",
+          actionNeeded: "Engineering should review test results and ensure all assertions pass.",
+          whatToWatch: "Monitor for any additional test failures or schema validation issues.",
+        },
+        trackerTitle: tracker.title,
+        trackerDescription: tracker.description ?? undefined,
+        generatedAt: new Date().toISOString(),
+        developments: [
+          {
+            id: "dev-1",
+            title: "Test Development",
+            bullets: ["Key point 1", "Key point 2"],
+            fullSummary: ["Summary point 1", "Summary point 2", "Summary point 3"],
+            whyItMatters: ["Why it matters 1", "Why it matters 2", "Why it matters 3"],
+            significance: "This test development demonstrates the significance-based rendering with synthesized facts and business impact.",
+            actionHint: "Engineering team should verify this test passes successfully.",
+            sourceCount: 2,
+            sources: [
+              { url: "https://example.com/1", title: "Source 1" },
+              { url: "https://example.com/2", title: "Source 2" },
+            ],
+            publishedAt: new Date().toISOString(),
+          },
+        ],
+      },
+    });
   }
 
   return { tracker, digest };
@@ -269,16 +299,30 @@ export async function createDigestForTracker(
     run_date = new Date().toISOString().split("T")[0],
     content = {
       title: "Test Digest",
-      summary: "This is a test digest",
+      summary: {
+        bottomLine: "This is the most important takeaway from this test digest.",
+        whyItMatters: "This matters because it demonstrates the structured summary format for testing purposes.",
+        actionNeeded: "Engineering should review test results and ensure all assertions pass.",
+        whatToWatch: "Monitor for any additional test failures or schema validation issues.",
+      },
+      trackerTitle: "Test Tracker",
+      trackerDescription: "Test tracker description",
+      generatedAt: new Date().toISOString(),
       developments: [
         {
           id: "dev-1",
           title: "Test Development",
           bullets: ["Key point 1", "Key point 2"],
-          summary: ["Summary point 1", "Summary point 2"],
-          whyItMatters: ["Why it matters 1"],
-          relevance_score: 0.9,
-          sources: [],
+          fullSummary: ["Summary point 1", "Summary point 2", "Summary point 3"],
+          whyItMatters: ["Why it matters 1", "Why it matters 2", "Why it matters 3"],
+          significance: "This test development demonstrates the significance-based rendering with synthesized facts and business impact.",
+          actionHint: "Engineering team should verify this test passes successfully.",
+          sourceCount: 2,
+          sources: [
+            { url: "https://example.com/1", title: "Source 1" },
+            { url: "https://example.com/2", title: "Source 2" },
+          ],
+          publishedAt: new Date().toISOString(),
         },
       ],
     },

@@ -118,6 +118,10 @@ export const KeyDevelopmentSchema = z
 
     // Importance tier (AI-generated impact assessment)
     importance: z.enum(["high", "medium", "low"]).default("medium").optional(),
+
+    // Decision-first card fields (Phase 2)
+    significance: z.string().min(1).optional(),
+    actionHint: z.string().min(1).optional(),
   })
   .strict();
 
@@ -153,6 +157,19 @@ const LocaleResponseSchema = z
 const TopicSchema = z.string().min(1);
 
 /**
+ * Executive Summary schema with 4 decision-first fields
+ * Provides structured summary for digest-level overview
+ */
+export const ExecutiveSummarySchema = z.object({
+  bottomLine: z.string().min(1),
+  whyItMatters: z.string().min(1),
+  actionNeeded: z.string().min(1),
+  whatToWatch: z.string().min(1),
+});
+
+export type ExecutiveSummary = z.infer<typeof ExecutiveSummarySchema>;
+
+/**
  * Digest response schema
  * Contains the generated key developments and metadata
  */
@@ -169,7 +186,7 @@ export const DigestResponseSchema = z
     topics: z.array(TopicSchema).min(1, "At least one topic is required"),
     locale: LocaleResponseSchema,
     timeframe: TimeframeResponseSchema,
-    summary: z.string().optional(),
+    summary: z.union([z.string(), ExecutiveSummarySchema]).optional(),
     cacheKey: z.string().min(1).optional(),
   })
   .strict();

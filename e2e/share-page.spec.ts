@@ -20,6 +20,7 @@ import { test, expect } from "./fixtures";
 import { test as baseTest, expect as baseExpect } from "@playwright/test";
 import * as shareRepo from "@/lib/db/repositories/share-repository";
 import * as database from "./helpers/database";
+import { createTestUser, deleteTestUser } from "./helpers/auth";
 import { waitForComponentLoad } from "./helpers/wait";
 
 baseTest.describe("Share Page - Anonymous Flow", () => {
@@ -28,7 +29,7 @@ baseTest.describe("Share Page - Anonymous Flow", () => {
     browser,
   }) => {
     // Setup: Create user, tracker, and digest for share
-    const testUser = await database.createTestUser();
+    const testUser = await createTestUser();
     const { tracker, digest } = await database.createCuratedTracker({
       title: "E2E Shared Tracker",
       description: "Test tracker description for share page",
@@ -102,10 +103,30 @@ baseTest.describe("Share Page - Anonymous Flow", () => {
       await baseExpect(title).toBeVisible();
       await baseExpect(title).toHaveText("E2E Shared Tracker");
 
+      // Verify executive summary with labeled rows (if present)
+      const executiveSummary = incognitoPage.locator("[data-testid='digest-executive-summary']");
+      if (await executiveSummary.isVisible()) {
+        await baseExpect(executiveSummary).toContainText(/BOTTOM LINE/i);
+        await baseExpect(executiveSummary).toContainText(/ACTION NEEDED/i);
+      }
+
       // Verify development list
       await baseExpect(
         incognitoPage.locator("[data-testid='digest-development-list']")
       ).toBeVisible();
+
+      // Verify development cards show significance (not bullets)
+      const firstCard = incognitoPage.locator("[data-testid='digest-development-card']").first();
+      if (await firstCard.isVisible()) {
+        const cardText = await firstCard.textContent();
+        // Bullet character • should not appear in significance-based rendering
+        if (cardText) {
+          baseExpect(cardText.includes('•')).toBe(false);
+        }
+
+        // Verify "Read More" is NOT present
+        await baseExpect(firstCard.locator('text=/Read More/i')).not.toBeVisible();
+      }
 
       // Verify inline CTA is visible (anonymous mode)
       const inlineCTA = incognitoPage.locator("[data-testid='digest-inline-cta']");
@@ -122,7 +143,7 @@ baseTest.describe("Share Page - Anonymous Flow", () => {
     } finally {
       // Cleanup
       await database.deleteTracker(tracker.id);
-      await database.deleteTestUser(testUser.id);
+      await deleteTestUser(testUser.id);
     }
   });
 
@@ -131,7 +152,7 @@ baseTest.describe("Share Page - Anonymous Flow", () => {
     browser,
   }) => {
     // Setup
-    const testUser = await database.createTestUser();
+    const testUser = await createTestUser();
     const { tracker, digest } = await database.createCuratedTracker({
       title: "Auth Links Test Tracker",
       description: "Test auth button links",
@@ -192,7 +213,7 @@ baseTest.describe("Share Page - Anonymous Flow", () => {
     } finally {
       // Cleanup
       await database.deleteTracker(tracker.id);
-      await database.deleteTestUser(testUser.id);
+      await deleteTestUser(testUser.id);
     }
   });
 
@@ -201,7 +222,7 @@ baseTest.describe("Share Page - Anonymous Flow", () => {
     browser,
   }) => {
     // Setup: Create tracker with multiple developments
-    const testUser = await database.createTestUser();
+    const testUser = await createTestUser();
     const supabase = await import("@/lib/db/client").then((m) =>
       m.getSupabaseServerClient()
     );
@@ -224,42 +245,59 @@ baseTest.describe("Share Page - Anonymous Flow", () => {
         content: {
           title: "Test Digest",
           summary: "Test summary",
+          generatedAt: new Date().toISOString(),
           developments: [
             {
               id: "dev-1",
               title: "Development 1",
-              bullets: ["Point 1"],
-              summary: ["Summary"],
-              whyItMatters: ["Reason"],
+              bullets: ["Point 1", "Point 2"],
+              fullSummary: ["Summary 1", "Summary 2", "Summary 3"],
+              whyItMatters: ["Reason 1", "Reason 2", "Reason 3"],
               sourceCount: 2,
-              sources: [],
+              sources: [
+                { url: "https://example.com/1", title: "Source 1" },
+                { url: "https://example.com/2", title: "Source 2" },
+              ],
+              publishedAt: new Date().toISOString(),
             },
             {
               id: "dev-2",
               title: "Development 2",
-              bullets: ["Point 2"],
-              summary: ["Summary"],
-              whyItMatters: ["Reason"],
+              bullets: ["Point 2", "Point 3"],
+              fullSummary: ["Summary A", "Summary B", "Summary C"],
+              whyItMatters: ["Reason A", "Reason B", "Reason C"],
               sourceCount: 2,
-              sources: [],
+              sources: [
+                { url: "https://example.com/3", title: "Source 3" },
+                { url: "https://example.com/4", title: "Source 4" },
+              ],
+              publishedAt: new Date().toISOString(),
             },
             {
               id: "dev-3",
               title: "Development 3",
-              bullets: ["Point 3"],
-              summary: ["Summary"],
-              whyItMatters: ["Reason"],
+              bullets: ["Point 3", "Point 4"],
+              fullSummary: ["Summary X", "Summary Y", "Summary Z"],
+              whyItMatters: ["Reason X", "Reason Y", "Reason Z"],
               sourceCount: 2,
-              sources: [],
+              sources: [
+                { url: "https://example.com/5", title: "Source 5" },
+                { url: "https://example.com/6", title: "Source 6" },
+              ],
+              publishedAt: new Date().toISOString(),
             },
             {
               id: "dev-4",
               title: "Development 4",
-              bullets: ["Point 4"],
-              summary: ["Summary"],
-              whyItMatters: ["Reason"],
+              bullets: ["Point 4", "Point 5"],
+              fullSummary: ["Summary M", "Summary N", "Summary O"],
+              whyItMatters: ["Reason M", "Reason N", "Reason O"],
               sourceCount: 2,
-              sources: [],
+              sources: [
+                { url: "https://example.com/7", title: "Source 7" },
+                { url: "https://example.com/8", title: "Source 8" },
+              ],
+              publishedAt: new Date().toISOString(),
             },
           ],
         },
@@ -307,7 +345,7 @@ baseTest.describe("Share Page - Anonymous Flow", () => {
     } finally {
       // Cleanup
       await database.deleteTracker(tracker.id);
-      await database.deleteTestUser(testUser.id);
+      await deleteTestUser(testUser.id);
     }
   });
 
@@ -316,7 +354,7 @@ baseTest.describe("Share Page - Anonymous Flow", () => {
     browser,
   }) => {
     // Setup
-    const testUser = await database.createTestUser();
+    const testUser = await createTestUser();
     const { tracker, digest } = await database.createCuratedTracker({
       title: "Bottom CTA Test Tracker",
       description: "This is a test tracker description for the bottom CTA",
@@ -374,7 +412,7 @@ baseTest.describe("Share Page - Anonymous Flow", () => {
     } finally {
       // Cleanup
       await database.deleteTracker(tracker.id);
-      await database.deleteTestUser(testUser.id);
+      await deleteTestUser(testUser.id);
     }
   });
 
@@ -383,7 +421,7 @@ baseTest.describe("Share Page - Anonymous Flow", () => {
     browser,
   }) => {
     // Setup
-    const testUser = await database.createTestUser();
+    const testUser = await createTestUser();
     const { tracker, digest } = await database.createCuratedTracker({
       title: "Clickable Card Test Tracker",
       description: "Test development card navigation",
@@ -430,13 +468,13 @@ baseTest.describe("Share Page - Anonymous Flow", () => {
     } finally {
       // Cleanup
       await database.deleteTracker(tracker.id);
-      await database.deleteTestUser(testUser.id);
+      await deleteTestUser(testUser.id);
     }
   });
 
   baseTest("should handle expired share link", async ({ page }) => {
     // Setup: Create expired share
-    const testUser = await database.createTestUser();
+    const testUser = await createTestUser();
     const { tracker, digest } = await database.createCuratedTracker({
       title: "Expired Share Test",
       description: "Test expired share handling",
@@ -491,13 +529,13 @@ baseTest.describe("Share Page - Anonymous Flow", () => {
     } finally {
       // Cleanup
       await database.deleteTracker(tracker.id);
-      await database.deleteTestUser(testUser.id);
+      await deleteTestUser(testUser.id);
     }
   });
 
   baseTest("should handle revoked share link", async ({ page }) => {
     // Setup: Create and revoke share
-    const testUser = await database.createTestUser();
+    const testUser = await createTestUser();
     const { tracker, digest } = await database.createCuratedTracker({
       title: "Revoked Share Test",
       description: "Test revoked share handling",
@@ -545,7 +583,7 @@ baseTest.describe("Share Page - Anonymous Flow", () => {
     } finally {
       // Cleanup
       await database.deleteTracker(tracker.id);
-      await database.deleteTestUser(testUser.id);
+      await deleteTestUser(testUser.id);
     }
   });
 
@@ -567,5 +605,134 @@ baseTest.describe("Share Page - Anonymous Flow", () => {
     await baseExpect(
       page.locator("[data-testid='digest-content-loaded']")
     ).not.toBeVisible();
+  });
+
+  baseTest("should display structured executive summary and significance-based cards on share page", async ({
+    page,
+    browser,
+  }) => {
+    // Setup: Create user, tracker, and digest with Phase 2 features
+    const testUser = await createTestUser();
+    const supabase = await import("@/lib/db/client").then((m) =>
+      m.getSupabaseServerClient()
+    );
+
+    const { tracker } = await database.createCuratedTracker({
+      title: "Share Phase 2 Test Tracker",
+      description: "Test structured summary on share page",
+      settings: { topics: ["Test"] },
+      template_type: "general_news",
+      createDigest: false,
+    });
+
+    // Create digest with Phase 2 features
+    const { data: digest, error } = await supabase
+      .from("digests")
+      .insert({
+        tracker_id: tracker.id,
+        status: "completed",
+        run_date: new Date().toISOString().split("T")[0],
+        content: {
+          title: "Share Phase 2 Digest",
+          trackerTitle: "Share Phase 2 Test Tracker",
+          trackerDescription: "Test structured summary on share page",
+          generatedAt: new Date().toISOString(),
+          summary: {
+            bottomLine: "Key takeaway for executives viewing shared brief.",
+            whyItMatters: "Strategic implications for decision makers.",
+            actionNeeded: "Teams should review this shared intelligence.",
+            whatToWatch: "Monitor next quarter developments.",
+          },
+          developments: [
+            {
+              id: "share-dev-1",
+              title: "Shared Development with Significance",
+              bullets: ["Should not see this bullet 1", "Should not see this bullet 2"],
+              fullSummary: ["Summary 1", "Summary 2", "Summary 3"],
+              whyItMatters: ["Reason 1", "Reason 2", "Reason 3"],
+              significance: "This shared development demonstrates the new significance-based rendering on anonymous pages.",
+              actionHint: "Viewers should sign up to track similar developments.",
+              importance: "high",
+              sourceCount: 4,
+              sources: [
+                { url: "https://example.com/1", title: "Source 1" },
+                { url: "https://example.com/2", title: "Source 2" },
+                { url: "https://example.com/3", title: "Source 3" },
+                { url: "https://example.com/4", title: "Source 4" },
+              ],
+              publishedAt: new Date().toISOString(),
+            },
+          ],
+        },
+        sources: [],
+        token_usage: 0,
+      })
+      .select()
+      .single();
+
+    if (error) {
+      throw new Error(`Failed to create digest: ${error.message}`);
+    }
+
+    // Create share link
+    const share = await shareRepo.create({
+      digestId: digest.id,
+      createdBy: testUser.id,
+      developmentId: null,
+    });
+
+    const shareUrl = `/share/${share.share_token}`;
+
+    try {
+      // Open incognito context
+      const incognitoContext = await browser.newContext();
+      const incognitoPage = await incognitoContext.newPage();
+
+      await incognitoPage.goto(shareUrl);
+      await waitForComponentLoad(incognitoPage, "digest-content");
+
+      // Verify structured executive summary with all 4 labels
+      const executiveSummary = incognitoPage.locator("[data-testid='digest-executive-summary']");
+      await baseExpect(executiveSummary).toBeVisible();
+
+      await baseExpect(executiveSummary).toContainText("BOTTOM LINE");
+      await baseExpect(executiveSummary).toContainText("Key takeaway for executives viewing shared brief.");
+
+      await baseExpect(executiveSummary).toContainText("WHY IT MATTERS");
+      await baseExpect(executiveSummary).toContainText("Strategic implications for decision makers.");
+
+      await baseExpect(executiveSummary).toContainText("ACTION NEEDED");
+      await baseExpect(executiveSummary).toContainText("Teams should review this shared intelligence.");
+
+      await baseExpect(executiveSummary).toContainText("WATCH FOR");
+      await baseExpect(executiveSummary).toContainText("Monitor next quarter developments.");
+
+      // Verify development card shows significance instead of bullets
+      const card = incognitoPage.locator("[data-testid='digest-development-card']").first();
+      await baseExpect(card).toBeVisible();
+
+      // Should show significance text
+      await baseExpect(card).toContainText("This shared development demonstrates the new significance-based rendering");
+
+      // Should NOT show bullet points
+      const cardText = await card.textContent();
+      baseExpect(cardText?.includes('•')).toBe(false);
+      baseExpect(cardText?.includes('Should not see this bullet')).toBe(false);
+
+      // Verify ACTION label and hint
+      await baseExpect(card).toContainText("ACTION");
+      await baseExpect(card).toContainText("Viewers should sign up to track similar developments.");
+
+      // Verify "Read More" is NOT present
+      await baseExpect(card.locator('text=/Read More/i')).not.toBeVisible();
+
+      // Cleanup
+      await incognitoPage.close();
+      await incognitoContext.close();
+    } finally {
+      // Cleanup
+      await database.deleteTracker(tracker.id);
+      await deleteTestUser(testUser.id);
+    }
   });
 });

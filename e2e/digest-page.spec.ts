@@ -72,6 +72,16 @@ test.describe("Digest Page - Authenticated Flow", () => {
       // Verify share button (authenticated mode)
       await expect(page.locator("[data-testid='digest-header-share']")).toBeVisible();
 
+      // Verify executive summary with labeled rows
+      const executiveSummary = page.locator("[data-testid='digest-executive-summary']");
+      if (await executiveSummary.isVisible()) {
+        // Verify structured summary labels
+        await expect(executiveSummary).toContainText(/BOTTOM LINE/i);
+        await expect(executiveSummary).toContainText(/ACTION NEEDED/i);
+        await expect(executiveSummary).toContainText(/WHY IT MATTERS/i);
+        await expect(executiveSummary).toContainText(/WATCH FOR/i);
+      }
+
       // Verify development list
       const developmentList = page.locator("[data-testid='digest-development-list']");
       await expect(developmentList).toBeVisible();
@@ -79,6 +89,28 @@ test.describe("Digest Page - Authenticated Flow", () => {
       // Verify at least one development card exists
       const developmentCards = page.locator("[data-testid='digest-development-card']");
       await expect(developmentCards.first()).toBeVisible();
+
+      // Verify development cards show significance (not bullets)
+      const firstCard = developmentCards.first();
+      const cardText = await firstCard.textContent();
+
+      // Verify significance text exists (if present, no bullet points should be visible)
+      // Note: This checks that if we have content, it's prose, not bulleted lists
+      if (cardText) {
+        // Bullet character • should not appear in significance-based rendering
+        expect(cardText.includes('•')).toBe(false);
+      }
+
+      // Verify ACTION label is visible on cards (if actionHint exists)
+      const actionLabel = firstCard.locator('text=/ACTION/i');
+      // ACTION label is optional based on whether actionHint exists, so we don't enforce it
+      // but if it's there, verify it's visible
+      if (await actionLabel.count() > 0) {
+        await expect(actionLabel.first()).toBeVisible();
+      }
+
+      // Verify "Read More" is NOT present on cards
+      await expect(firstCard.locator('text=/Read More/i')).not.toBeVisible();
 
       // Verify NO inline CTA (authenticated mode)
       await expect(page.locator("[data-testid='digest-inline-cta']")).not.toBeVisible();
@@ -236,27 +268,50 @@ test.describe("Digest Page - Authenticated Flow", () => {
         run_date: new Date().toISOString().split("T")[0],
         content: {
           title: "Test Digest with Importance",
-          summary: "Test digest with importance grouping",
+          summary: {
+            bottomLine: "Critical infrastructure updates alongside routine maintenance.",
+            whyItMatters: "Understanding importance tiers helps prioritize response.",
+            actionNeeded: "Address high-impact items immediately, monitor regular updates.",
+            whatToWatch: "Track downstream effects of critical changes.",
+          },
+          trackerTitle: "High Impact Test Tracker",
+          trackerDescription: "Test importance grouping",
+          generatedAt: new Date().toISOString(),
           developments: [
             {
               id: "high-1",
               title: "High Impact Development 1",
-              bullets: ["Critical change"],
-              summary: ["Summary"],
-              whyItMatters: ["High impact reason"],
+              bullets: ["Critical change", "Major impact"],
+              fullSummary: ["Summary point 1", "Summary point 2", "Summary point 3"],
+              whyItMatters: ["High impact reason 1", "High impact reason 2", "High impact reason 3"],
+              significance: "Critical infrastructure change with major downstream impact across systems.",
+              actionHint: "Infrastructure team should initiate emergency response protocol.",
               importance: "high",
               sourceCount: 5,
-              sources: [],
+              sources: [
+                { url: "https://example.com/1", title: "Source 1" },
+                { url: "https://example.com/2", title: "Source 2" },
+                { url: "https://example.com/3", title: "Source 3" },
+                { url: "https://example.com/4", title: "Source 4" },
+                { url: "https://example.com/5", title: "Source 5" },
+              ],
+              publishedAt: new Date().toISOString(),
             },
             {
               id: "medium-1",
               title: "Regular Update 1",
-              bullets: ["Standard update"],
-              summary: ["Summary"],
-              whyItMatters: ["Regular reason"],
+              bullets: ["Standard update", "Routine change"],
+              fullSummary: ["Summary A", "Summary B", "Summary C"],
+              whyItMatters: ["Regular reason 1", "Regular reason 2", "Regular reason 3"],
+              significance: "Standard maintenance update following routine change management process.",
+              actionHint: "Operations team should schedule during next maintenance window.",
               importance: "medium",
               sourceCount: 2,
-              sources: [],
+              sources: [
+                { url: "https://example.com/6", title: "Source 6" },
+                { url: "https://example.com/7", title: "Source 7" },
+              ],
+              publishedAt: new Date().toISOString(),
             },
           ],
         },
@@ -278,12 +333,12 @@ test.describe("Digest Page - Authenticated Flow", () => {
       // Verify HIGH IMPACT section exists
       const highImpactSection = page.locator("[data-testid='digest-section-high-impact']");
       await expect(highImpactSection).toBeVisible();
-      await expect(highImpactSection.getByText(/high impact/i)).toBeVisible();
+      await expect(highImpactSection.getByRole('heading', { name: /high impact/i })).toBeVisible();
 
       // Verify UPDATES section exists
       const updatesSection = page.locator("[data-testid='digest-section-updates']");
       await expect(updatesSection).toBeVisible();
-      await expect(updatesSection.getByText(/updates/i)).toBeVisible();
+      await expect(updatesSection.getByRole('heading', { name: /updates/i })).toBeVisible();
 
       // Verify correct cards in each section
       const highImpactCards = highImpactSection.locator("[data-testid='digest-development-card']");
@@ -331,7 +386,7 @@ test.describe("Digest Page - Authenticated Flow", () => {
     }
   });
 
-  test("should handle empty digest gracefully", async ({
+  test("should show error for invalid digest (empty developments)", async ({
     page,
     authenticatedUser,
     db,
@@ -359,7 +414,127 @@ test.describe("Digest Page - Authenticated Flow", () => {
         content: {
           title: "Empty Digest",
           summary: null,
+          generatedAt: new Date().toISOString(),
           developments: [], // Empty array
+        },
+        sources: [],
+        token_usage: 0,
+      })
+      .select()
+      .single();
+
+    if (error) {
+      throw new Error(`Failed to create digest: ${error.message}`);
+    }
+
+    try {
+      // Navigate to digest page
+      await page.goto(`/digest/${digest.id}`);
+
+      // Empty digest violates schema (min 1 development required)
+      // So we expect error state instead of loaded content
+      await page.waitForSelector("[data-testid='digest-page-error']", { state: "visible" });
+
+      // Verify error message is shown
+      const errorState = page.locator("[data-testid='digest-page-error']");
+      await expect(errorState).toBeVisible();
+      await expect(errorState).toContainText(/failed to fetch/i);
+
+      // Verify no development cards
+      await expect(page.locator("[data-testid='digest-development-card']")).not.toBeVisible();
+    } finally {
+      // Cleanup
+      await db.deleteTracker(tracker.id);
+    }
+  });
+
+  test("should handle digest not found", async ({ page, authenticatedUser }) => {
+    // Navigate to non-existent digest (using valid UUID format)
+    await page.goto("/digest/00000000-0000-0000-0000-000000000000");
+
+    // Verify not found state
+    const notFoundState = page.locator("[data-testid='digest-page-not-found']");
+    await expect(notFoundState).toBeVisible();
+    await expect(notFoundState).toContainText(/digest not found/i);
+
+    // Verify "Back to Trackers" button
+    await expect(
+      notFoundState.getByRole("link", { name: /back to trackers/i })
+    ).toBeVisible();
+  });
+
+  test("should display structured executive summary and significance-based cards", async ({
+    page,
+    authenticatedUser,
+    db,
+  }) => {
+    // Setup: Create tracker with digest containing structured summary and significance
+    const supabase = await import("@/lib/db/client").then((m) =>
+      m.getSupabaseServerClient()
+    );
+
+    const { tracker } = await db.createCuratedTracker({
+      title: "Phase 2 Features Test Tracker",
+      description: "Test structured summary and significance",
+      settings: { topics: ["Test"] },
+      template_type: "general_news",
+      createDigest: false,
+    });
+
+    // Create digest with Phase 2 features
+    const { data: digest, error } = await supabase
+      .from("digests")
+      .insert({
+        tracker_id: tracker.id,
+        status: "completed",
+        run_date: new Date().toISOString().split("T")[0],
+        content: {
+          title: "Phase 2 Test Digest",
+          generatedAt: new Date().toISOString(),
+          summary: {
+            bottomLine: "This is the most important takeaway for executives.",
+            whyItMatters: "This impacts business strategy and competitive positioning.",
+            actionNeeded: "Product and Engineering teams should evaluate this immediately.",
+            whatToWatch: "Monitor upcoming regulatory decisions in Q2 2026.",
+          },
+          developments: [
+            {
+              id: "dev-1",
+              title: "Development with Significance",
+              bullets: ["Old bullet 1", "Old bullet 2"],
+              fullSummary: ["Summary 1", "Summary 2", "Summary 3"],
+              whyItMatters: ["Reason 1", "Reason 2", "Reason 3"],
+              significance: "This development represents a major shift in the industry. The technology enables new capabilities that will reshape competitive dynamics.",
+              actionHint: "Engineering should prototype this approach by end of quarter.",
+              importance: "high",
+              sourceCount: 5,
+              sources: [
+                { url: "https://example.com/1", title: "Source 1" },
+                { url: "https://example.com/2", title: "Source 2" },
+                { url: "https://example.com/3", title: "Source 3" },
+                { url: "https://example.com/4", title: "Source 4" },
+                { url: "https://example.com/5", title: "Source 5" },
+              ],
+              publishedAt: new Date().toISOString(),
+            },
+            {
+              id: "dev-2",
+              title: "Another Development",
+              bullets: ["Bullet A", "Bullet B"],
+              fullSummary: ["Summary X", "Summary Y", "Summary Z"],
+              whyItMatters: ["Reason A", "Reason B", "Reason C"],
+              significance: "While less critical, this trend shows early signals of market direction.",
+              actionHint: "Strategy team should monitor competitor responses.",
+              importance: "medium",
+              sourceCount: 3,
+              sources: [
+                { url: "https://example.com/6", title: "Source 6" },
+                { url: "https://example.com/7", title: "Source 7" },
+                { url: "https://example.com/8", title: "Source 8" },
+              ],
+              publishedAt: new Date().toISOString(),
+            },
+          ],
         },
         sources: [],
         token_usage: 0,
@@ -376,30 +551,54 @@ test.describe("Digest Page - Authenticated Flow", () => {
       await page.goto(`/digest/${digest.id}`);
       await waitForComponentLoad(page, "digest-content");
 
-      // Verify empty state is shown
-      const emptyState = page.locator("[data-testid='digest-empty-state']");
-      await expect(emptyState).toBeVisible();
+      // Verify structured executive summary with all 4 labels
+      const executiveSummary = page.locator("[data-testid='digest-executive-summary']");
+      await expect(executiveSummary).toBeVisible();
 
-      // Verify no development cards
-      await expect(page.locator("[data-testid='digest-development-card']")).not.toBeVisible();
+      await expect(executiveSummary).toContainText("BOTTOM LINE");
+      await expect(executiveSummary).toContainText("This is the most important takeaway for executives.");
+
+      await expect(executiveSummary).toContainText("WHY IT MATTERS");
+      await expect(executiveSummary).toContainText("This impacts business strategy and competitive positioning.");
+
+      await expect(executiveSummary).toContainText("ACTION NEEDED");
+      await expect(executiveSummary).toContainText("Product and Engineering teams should evaluate this immediately.");
+
+      await expect(executiveSummary).toContainText("WATCH FOR");
+      await expect(executiveSummary).toContainText("Monitor upcoming regulatory decisions in Q2 2026.");
+
+      // Verify development cards show significance instead of bullets
+      const firstCard = page.locator("[data-testid='digest-development-card']").first();
+      await expect(firstCard).toBeVisible();
+
+      // Should show significance text
+      await expect(firstCard).toContainText("This development represents a major shift in the industry");
+      await expect(firstCard).toContainText("The technology enables new capabilities");
+
+      // Should NOT show bullet points
+      const cardText = await firstCard.textContent();
+      expect(cardText?.includes('•')).toBe(false);
+      expect(cardText?.includes('Old bullet 1')).toBe(false);
+
+      // Verify ACTION label and hint
+      await expect(firstCard).toContainText("ACTION");
+      await expect(firstCard).toContainText("Engineering should prototype this approach by end of quarter.");
+
+      // Verify "Read More" is NOT present
+      await expect(firstCard.locator('text=/Read More/i')).not.toBeVisible();
+
+      // Verify second card also shows significance
+      const secondCard = page.locator("[data-testid='digest-development-card']").nth(1);
+      await expect(secondCard).toBeVisible();
+      await expect(secondCard).toContainText("While less critical, this trend shows early signals");
+      await expect(secondCard).toContainText("ACTION");
+      await expect(secondCard).toContainText("Strategy team should monitor competitor responses.");
+
+      // Verify "Read More" is also not on second card
+      await expect(secondCard.locator('text=/Read More/i')).not.toBeVisible();
     } finally {
       // Cleanup
       await db.deleteTracker(tracker.id);
     }
-  });
-
-  test("should handle digest not found", async ({ page, authenticatedUser }) => {
-    // Navigate to non-existent digest
-    await page.goto("/digest/non-existent-id");
-
-    // Verify not found state
-    const notFoundState = page.locator("[data-testid='digest-page-not-found']");
-    await expect(notFoundState).toBeVisible();
-    await expect(notFoundState).toContainText(/digest not found/i);
-
-    // Verify "Back to Trackers" button
-    await expect(
-      notFoundState.getByRole("link", { name: /back to trackers/i })
-    ).toBeVisible();
   });
 });

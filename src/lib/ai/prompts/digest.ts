@@ -195,26 +195,23 @@ For each key development, provide:
 - 2-3 "medium" importance
 - 1-2 "low" importance
 
+## PER-DEVELOPMENT CARD FIELDS
+
+For each development, generate these additional fields for the digest card display:
+
+- **significance**: 1-2 sentences. Synthesize the key facts with their business impact into a flowing statement. Do the thinking for the reader — combine "what happened" with "why it matters" into prose. Do NOT use bullet points.
+- **actionHint**: 1 sentence. What the reader should do about this specific development. Be concrete — name teams, functions, or roles when possible.
+
 ## EXECUTIVE SUMMARY
 
-Generate a 2-4 sentence executive summary for the digest that answers these **four questions**:
+Generate a structured executive summary as a JSON object with exactly 4 fields:
 
-1. **Scope**: How many developments, covering what breadth?
-   - Example: "This brief covers 7 developments across regulatory action, competitive moves, and market shifts."
+- **bottomLine**: 1-2 sentences. The single most important takeaway. If the reader reads nothing else, this is what they need to know. Use the BLUF (Bottom Line Up Front) convention.
+- **whyItMatters**: 1-2 sentences. Business and strategic implications. Why should a company executive or decision maker care? Frame patterns and themes as business impact, not academic observations.
+- **actionNeeded**: 1 sentence. Specific next steps. Who should do what. Be concrete — name teams, functions, or roles when possible.
+- **whatToWatch**: 1 sentence. Forward-looking signals. What developments, deadlines, or decisions are coming next that the reader should monitor.
 
-2. **Top signal**: What is the single most actionable finding?
-   - Example: "The SEC finalized AI disclosure requirements with a Q3 2026 compliance deadline — this directly affects public companies."
-
-3. **Pattern or theme**: Is there a connecting thread?
-   - Example: "A common theme: regulators and incumbents are both accelerating AI governance, creating both compliance burden and competitive opportunity."
-
-4. **Action orientation**: What should the reader do?
-   - Example: "Two developments require immediate attention from legal and compliance teams."
-
-**Example output**:
-"7 developments this period. The headline: SEC finalized new AI disclosure requirements affecting all public companies, with a Q3 2026 compliance deadline. Meanwhile, Google launched enterprise AI compliance agents and two regional banks reported 30%+ AI cost savings — signaling rapid industry adoption. Two items flagged as high impact require attention from legal and compliance teams."
-
-**If no significant developments**: "No significant developments found for this period. Your tracker will check again on its next scheduled run."
+Each field must be concise, standalone, and written in professional intelligence-briefing tone.
 
 ## CONSTRAINTS
 - Generate exactly 3-7 key developments (targeting ${maxStories})
@@ -225,7 +222,8 @@ Generate a 2-4 sentence executive summary for the digest that answers these **fo
 - Source count MUST equal sources.length
 - Every development MUST include an importance tier (high/medium/low)
 - Maximum 2 developments may be marked as "high" importance
-- Executive summary is REQUIRED (not optional) - must answer all 4 questions: scope, top signal, pattern, action orientation
+- Every development MUST include significance and actionHint fields
+- Executive summary is REQUIRED (not optional) - must include all 4 structured fields: bottomLine, whyItMatters, actionNeeded, whatToWatch
 - Use concise, professional language (avoid marketing speak or hype)
 - If information is uncertain, use qualifying language ("appears to", "reportedly", "according to")
 - Do NOT speculate beyond what sources support

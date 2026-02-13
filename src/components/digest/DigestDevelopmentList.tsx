@@ -37,6 +37,8 @@ export function DigestDevelopmentList({
                 id={development.id}
                 title={development.title}
                 bullets={development.bullets}
+                significance={development.significance}
+                actionHint={development.actionHint}
                 sourceCount={development.sourceCount}
                 importance={development.importance}
                 digestId={digestId}
@@ -66,6 +68,8 @@ export function DigestDevelopmentList({
                       id={development.id}
                       title={development.title}
                       bullets={development.bullets}
+                      significance={development.significance}
+                      actionHint={development.actionHint}
                       sourceCount={development.sourceCount}
                       importance={development.importance}
                       digestId={digestId}
@@ -95,6 +99,8 @@ export function DigestDevelopmentList({
                         id={development.id}
                         title={development.title}
                         bullets={development.bullets}
+                        significance={development.significance}
+                        actionHint={development.actionHint}
                         sourceCount={development.sourceCount}
                         importance={development.importance}
                         digestId={digestId}

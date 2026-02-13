@@ -235,6 +235,24 @@ export const DIGEST_STRUCTURED_OUTPUT_SCHEMA = {
               description: "Impact tier: 'high' = must-read (max 1-2 per digest), 'medium' = should-read, 'low' = background/minor",
               enum: ["high", "medium", "low"],
             },
+
+            /**
+             * Decision-first card field: synthesized significance
+             * 1-2 sentences combining key facts with business impact
+             */
+            significance: {
+              type: "string" as const,
+              description: "1-2 sentences synthesizing key facts + business impact for card display",
+            },
+
+            /**
+             * Decision-first card field: action recommendation
+             * 1 sentence stating what the reader should do
+             */
+            actionHint: {
+              type: "string" as const,
+              description: "1 sentence: what the reader should do about this development",
+            },
           },
           required: [
             "id",
@@ -245,6 +263,8 @@ export const DIGEST_STRUCTURED_OUTPUT_SCHEMA = {
             "sources",
             "sourceCount",
             "importance",
+            "significance",
+            "actionHint",
           ],
           additionalProperties: false,
         },
@@ -337,12 +357,32 @@ export const DIGEST_STRUCTURED_OUTPUT_SCHEMA = {
       },
 
       /**
-       * Optional digest-level summary
-       * High-level overview of all stories
+       * Structured executive summary with 4 decision-first fields
+       * Provides high-level overview of digest with actionable insights
        */
       summary: {
-        type: "string" as const,
-        description: "Digest summary (optional)",
+        type: "object" as const,
+        description: "Structured executive summary with 4 decision-first fields",
+        properties: {
+          bottomLine: {
+            type: "string" as const,
+            description: "1-2 sentences. Single most important takeaway (BLUF). If the reader reads nothing else.",
+          },
+          whyItMatters: {
+            type: "string" as const,
+            description: "1-2 sentences. Business/strategic implications for the reader's organization.",
+          },
+          actionNeeded: {
+            type: "string" as const,
+            description: "1 sentence. Specific next steps. Name teams, functions, or roles.",
+          },
+          whatToWatch: {
+            type: "string" as const,
+            description: "1 sentence. Forward-looking signals, deadlines, or decisions to monitor.",
+          },
+        },
+        required: ["bottomLine", "whyItMatters", "actionNeeded", "whatToWatch"],
+        additionalProperties: false,
       },
 
       /**
@@ -361,6 +401,7 @@ export const DIGEST_STRUCTURED_OUTPUT_SCHEMA = {
       "topics",
       "locale",
       "timeframe",
+      "summary",
     ],
     additionalProperties: false,
   },
