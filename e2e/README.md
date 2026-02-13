@@ -34,6 +34,15 @@ Automated end-to-end tests for the News Aggregator SaaS application, focusing on
    pnpm exec playwright install chromium
    ```
 
+4. **Test should be ran against production build rather than dev server to avoid compile delay
+  ```bash
+  #Terminal 1: build project
+  pnpm build 
+
+  # same terminal: start server
+  pnpm start
+  ```
+
 ## Running Tests
 
 ### All Tests

@@ -53,7 +53,7 @@ export async function GET() {
       // 1. Get profile with tier limits
       supabase
         .from("profiles")
-        .select("subscription_tier, flex_credits, flex_credits_allowance")
+        .select("subscription_tier, flex_credits_remaining, flex_credits_monthly_allowance")
         .eq("user_id", user.id)
         .single(),
 
@@ -185,8 +185,8 @@ export async function GET() {
         max_trackers: tierLimits.trackers_max,
         daily_automation_slots: tierLimits.daily_slots,
         weekly_automation_slots: tierLimits.weekly_slots,
-        flex_credits: profile.flex_credits,
-        flex_credits_allowance: profile.flex_credits_allowance,
+        flex_credits: profile.flex_credits_remaining ?? 0,
+        flex_credits_allowance: profile.flex_credits_monthly_allowance ?? 0,
       },
     };
 

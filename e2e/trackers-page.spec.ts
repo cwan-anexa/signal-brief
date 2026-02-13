@@ -236,8 +236,7 @@ test.describe("Trackers Page - Navigation", () => {
       template_type: "news",
     });
 
-    const digest = await db.createDigest({
-      tracker_id: tracker.id,
+    const digest = await db.createDigestForTracker(tracker.id, {
       status: "completed",
       content: {
         summary: "Test digest",
@@ -479,6 +478,9 @@ test.describe("Trackers Page - Error Handling", () => {
   });
 
   test("should redirect to login when unauthenticated", async ({ page }) => {
+    // Navigate to home page first to establish context
+    await page.goto("/");
+
     // Clear any existing sessions
     await page.context().clearCookies();
     await page.evaluate(() => localStorage.clear());
