@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import {
   Card,
@@ -6,23 +8,38 @@ import {
   CardDescription,
   CardContent,
   CardFooter,
-  CardAction,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { CadenceBadge } from "./CadenceBadge";
 import { GenerateNowButton } from "./GenerateNowButton";
 import { formatScheduledTime } from "@/lib/utils/formatters";
 import { formatRelativeTime } from "@/lib/hooks/use-relative-time";
+import { getTrackerHealth } from "@/lib/utils/tracker-health";
 import type { TrackerStatus } from "@/app/(app)/trackers/types";
-import { Clock, ExternalLink, Users } from "lucide-react";
+import {
+  Clock,
+  FileText,
+  CalendarClock,
+  ExternalLink,
+  MoreHorizontal,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface StatusTrackerCardProps {
   tracker: TrackerStatus;
   variant: "user" | "curated";
   availableCredits?: number;
-  actionSlot?: React.ReactNode;
+  onChangeSchedule?: (tracker: TrackerStatus) => void;
+  onDelete?: (tracker: TrackerStatus) => void;
+  onUnfollow?: (tracker: TrackerStatus) => void;
   onDigestView?: (tracker: TrackerStatus) => void;
 }
 
@@ -30,99 +47,140 @@ export function StatusTrackerCard({
   tracker,
   variant,
   availableCredits = 0,
-  actionSlot,
+  onChangeSchedule,
+  onDelete,
+  onUnfollow,
   onDigestView,
 }: StatusTrackerCardProps) {
-  const isUserTracker = variant === "user";
-  const isCuratedTracker = variant === "curated";
   const hasDigest = !!tracker.last_digest_id;
   const hasUnread = tracker.unread_development_count > 0;
   const isManual = tracker.cadence === "manual";
+  const health = getTrackerHealth(tracker);
+
+  // Health status dot color
+  const statusColor = {
+    healthy: "bg-green-500",
+    stale: "bg-amber-500",
+    pending: "bg-gray-400",
+  }[health];
+
+  const statusLabel = {
+    healthy: "Tracker status: healthy",
+    stale: "Tracker status: stale",
+    pending: "Tracker status: pending",
+  }[health];
 
   return (
     <Card className="transition-shadow hover:shadow-md">
       <CardHeader>
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex-1 space-y-2">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex-1 space-y-1">
+            {/* Title row with status dot and unread badge */}
             <div className="flex items-center gap-2">
-              <CardTitle className="text-lg">{tracker.title}</CardTitle>
+              <span
+                className={cn("h-2.5 w-2.5 rounded-full", statusColor)}
+                aria-label={statusLabel}
+              />
+              <CardTitle className="truncate text-base">
+                {tracker.title}
+              </CardTitle>
               {hasUnread && (
                 <Badge variant="default" className="shrink-0">
                   {tracker.unread_development_count} new
                 </Badge>
               )}
             </div>
+
+            {/* Description */}
             {tracker.description && (
-              <CardDescription className="line-clamp-2">
+              <CardDescription className="line-clamp-1">
                 {tracker.description}
               </CardDescription>
             )}
           </div>
-        </div>
 
-        {actionSlot && <CardAction>{actionSlot}</CardAction>}
+          {/* Right side: CadenceBadge and DropdownMenu */}
+          <div className="flex items-start gap-2">
+            <CadenceBadge
+              cadence={variant === "curated" ? "curated" : tracker.cadence}
+            />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon">
+                  <MoreHorizontal className="size-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {variant === "user" ? (
+                  <>
+                    <DropdownMenuItem
+                      onClick={() => onChangeSchedule?.(tracker)}
+                    >
+                      Change Schedule
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      variant="destructive"
+                      onClick={() => onDelete?.(tracker)}
+                    >
+                      Delete Tracker
+                    </DropdownMenuItem>
+                  </>
+                ) : (
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onClick={() => onUnfollow?.(tracker)}
+                  >
+                    Unfollow
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </div>
       </CardHeader>
 
-      <CardContent className="space-y-4">
-        {/* Cadence and Schedule Info */}
-        <div className="flex flex-wrap items-center gap-3">
-          <CadenceBadge
-            cadence={isCuratedTracker ? "curated" : tracker.cadence}
-          />
-
-          {tracker.next_scheduled_at && (
+      <CardContent>
+        {hasDigest ? (
+          <div className="grid grid-cols-2 gap-2">
+            {/* Row 1 Left: Last updated */}
             <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-              <Clock className="size-4" />
+              <Clock className="size-3.5 text-muted-foreground" />
               <span>
-                Next: {formatScheduledTime(tracker.next_scheduled_at)}
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* Latest Digest Info */}
-        {hasDigest && (
-          <div className="space-y-2 rounded-lg border bg-muted/50 p-3">
-            <div className="flex items-center justify-between text-sm">
-              <span className="font-medium">Latest digest</span>
-              <span className="text-muted-foreground">
-                {formatRelativeTime(tracker.last_digest_generated_at)}
+                Updated {formatRelativeTime(tracker.last_digest_generated_at)}
               </span>
             </div>
 
-            {tracker.last_digest_source_count > 0 && (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <ExternalLink className="size-4" />
-                <span>{tracker.last_digest_source_count} sources</span>
+            {/* Row 1 Right: Development count */}
+            <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+              <FileText className="size-3.5 text-muted-foreground" />
+              <span>{tracker.unread_development_count} developments</span>
+            </div>
+
+            {/* Row 2 Left: Next scheduled (only if not manual and has next_scheduled_at) */}
+            {!isManual && tracker.next_scheduled_at && (
+              <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                <CalendarClock className="size-3.5 text-muted-foreground" />
+                <span>Next: {formatScheduledTime(tracker.next_scheduled_at)}</span>
               </div>
             )}
-          </div>
-        )}
 
-        {/* Curated Tracker Stats */}
-        {isCuratedTracker &&
-          tracker.follower_count !== undefined &&
-          tracker.follower_count !== null && (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Users className="size-4" />
-              <span>{tracker.follower_count.toLocaleString()} followers</span>
+            {/* Row 2 Right: Source count */}
+            <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+              <ExternalLink className="size-3.5 text-muted-foreground" />
+              <span>{tracker.last_digest_source_count} sources</span>
             </div>
-          )}
-
-        {/* No Digest State */}
-        {!hasDigest && !isManual && (
+          </div>
+        ) : (
           <div className="rounded-lg border border-dashed bg-muted/30 p-3 text-center">
-            <p className="text-sm text-muted-foreground">
-              No digest yet. Next generation scheduled for{" "}
-              {formatScheduledTime(tracker.next_scheduled_at)}.
-            </p>
+            <p className="text-sm text-muted-foreground">Awaiting first digest</p>
           </div>
         )}
       </CardContent>
 
-      <CardFooter className="flex items-center justify-between gap-3">
-        {/* View Latest Brief Link */}
-        {hasDigest && (
+      <CardFooter>
+        {/* View Brief / Generate Now button */}
+        {hasDigest ? (
           <Link
             href={`/digest/${tracker.last_digest_id}`}
             className="flex-1"
@@ -135,22 +193,16 @@ export function StatusTrackerCard({
                 hasUnread && "border-primary text-primary hover:bg-primary/10"
               )}
             >
-              {hasUnread ? "View New Updates" : "View Latest Brief"}
+              {hasUnread ? "View New Updates" : "View Brief"}
             </Button>
           </Link>
-        )}
-
-        {/* Generate Now Button (Manual trackers without digest) */}
-        {isManual && !hasDigest && (
+        ) : isManual ? (
           <GenerateNowButton
             trackerId={tracker.id}
             availableCredits={availableCredits}
             className="flex-1"
           />
-        )}
-
-        {/* Placeholder for empty state */}
-        {!hasDigest && !isManual && <div className="flex-1" />}
+        ) : null}
       </CardFooter>
     </Card>
   );

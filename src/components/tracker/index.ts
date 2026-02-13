@@ -4,6 +4,7 @@
  */
 
 export { CadenceBadge } from "./CadenceBadge";
+export { ConfirmDialog } from "./ConfirmDialog";
 export { GenerateNowButton } from "./GenerateNowButton";
 export { OverviewStats } from "./OverviewStats";
 export { StatusTrackerCard } from "./StatusTrackerCard";

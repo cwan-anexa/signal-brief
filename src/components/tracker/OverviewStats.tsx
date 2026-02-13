@@ -6,156 +6,111 @@ interface OverviewStatsProps {
   data: TrackersPageData;
 }
 
-interface StatCardProps {
-  label: string;
-  current: number;
-  max: number;
-  unit?: string;
-  showProgress?: boolean;
-}
-
-function StatCard({ label, current, max, unit = "", showProgress = true }: StatCardProps) {
-  const percentage = max > 0 ? (current / max) * 100 : 0;
-  const isNearLimit = percentage >= 80;
-  const isAtLimit = current >= max;
-
-  return (
-    <Card>
-      <CardContent className="flex flex-col gap-3">
-        <div className="flex items-baseline justify-between">
-          <span className="text-sm font-medium text-muted-foreground">
-            {label}
-          </span>
-          <span
-            className={cn(
-              "text-2xl font-bold",
-              isAtLimit
-                ? "text-destructive"
-                : isNearLimit
-                  ? "text-orange-500"
-                  : "text-foreground"
-            )}
-          >
-            {current}
-            <span className="text-base font-normal text-muted-foreground">
-              {" "}
-              / {max}
-              {unit}
-            </span>
-          </span>
-        </div>
-
-        {showProgress && (
-          <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
-            <div
-              className={cn(
-                "h-full transition-all duration-300",
-                isAtLimit
-                  ? "bg-destructive"
-                  : isNearLimit
-                    ? "bg-orange-500"
-                    : "bg-primary"
-              )}
-              style={{ width: `${Math.min(percentage, 100)}%` }}
-              role="progressbar"
-              aria-valuenow={current}
-              aria-valuemin={0}
-              aria-valuemax={max}
-              aria-label={`${label}: ${current} of ${max} used`}
-            />
-          </div>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
 export function OverviewStats({ data }: OverviewStatsProps) {
   const { user_trackers, daily_slots_used, weekly_slots_used, tier_limits } =
     data;
 
   const isFree = tier_limits.flex_credits_allowance === 0;
 
+  // Calculate percentages for color coding
+  const trackerPercentage =
+    tier_limits.max_trackers > 0
+      ? (user_trackers.length / tier_limits.max_trackers) * 100
+      : 0;
+  const dailyPercentage =
+    tier_limits.daily_automation_slots > 0
+      ? (daily_slots_used / tier_limits.daily_automation_slots) * 100
+      : 0;
+  const weeklyPercentage =
+    tier_limits.weekly_automation_slots > 0
+      ? (weekly_slots_used / tier_limits.weekly_automation_slots) * 100
+      : 0;
+  const creditsPercentage =
+    tier_limits.flex_credits_allowance > 0
+      ? (tier_limits.flex_credits / tier_limits.flex_credits_allowance) * 100
+      : 0;
+
+  // Helper to determine color class based on percentage
+  const getValueColor = (percentage: number, isAtLimit: boolean) => {
+    if (isAtLimit) return "text-destructive";
+    if (percentage >= 80) return "text-amber-500";
+    return "";
+  };
+
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-      {/* Tracker Limits */}
-      <StatCard
-        label="Custom Trackers"
-        current={user_trackers.length}
-        max={tier_limits.max_trackers}
-      />
-
-      {/* Daily Automation Slots */}
-      <StatCard
-        label="Daily Automation"
-        current={daily_slots_used}
-        max={tier_limits.daily_automation_slots}
-        unit=" slots"
-      />
-
-      {/* Weekly Automation Slots */}
-      <StatCard
-        label="Weekly Automation"
-        current={weekly_slots_used}
-        max={tier_limits.weekly_automation_slots}
-        unit=" slots"
-      />
-
-      {/* Flex Credits */}
-      <Card>
-        <CardContent className="flex flex-col gap-3">
-          <div className="flex items-baseline justify-between">
-            <span className="text-sm font-medium text-muted-foreground">
-              Flex Credits
+    <Card>
+      <CardContent className="p-0">
+        <div className="flex flex-wrap items-center">
+          {/* Trackers */}
+          <div className="flex min-w-[120px] flex-col gap-1 px-4 py-3">
+            <span className="text-xs text-muted-foreground">Trackers</span>
+            <span
+              className={cn(
+                "text-sm font-semibold",
+                getValueColor(
+                  trackerPercentage,
+                  user_trackers.length >= tier_limits.max_trackers
+                )
+              )}
+            >
+              {user_trackers.length} / {tier_limits.max_trackers}
             </span>
-            <div className="flex flex-col items-end">
-              <span
-                className={cn(
-                  "text-2xl font-bold",
-                  tier_limits.flex_credits <= 5
-                    ? "text-destructive"
-                    : tier_limits.flex_credits <= 20
-                      ? "text-orange-500"
-                      : "text-foreground"
-                )}
-              >
-                {tier_limits.flex_credits}
-              </span>
-              <span className="text-xs text-muted-foreground">
-                {isFree ? "lifetime" : `of ${tier_limits.flex_credits_allowance}/mo`}
-              </span>
-            </div>
           </div>
 
-          {!isFree && (
-            <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
-              <div
-                className={cn(
-                  "h-full transition-all duration-300",
-                  tier_limits.flex_credits <= 5
-                    ? "bg-destructive"
-                    : tier_limits.flex_credits <= 20
-                      ? "bg-orange-500"
-                      : "bg-primary"
-                )}
-                style={{
-                  width: `${Math.min(
-                    (tier_limits.flex_credits /
-                      tier_limits.flex_credits_allowance) *
-                      100,
-                    100
-                  )}%`,
-                }}
-                role="progressbar"
-                aria-valuenow={tier_limits.flex_credits}
-                aria-valuemin={0}
-                aria-valuemax={tier_limits.flex_credits_allowance}
-                aria-label={`Flex Credits: ${tier_limits.flex_credits} of ${tier_limits.flex_credits_allowance} remaining`}
-              />
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+          {/* Daily Slots */}
+          <div className="flex min-w-[120px] flex-col gap-1 border-l border-border px-4 py-3 max-sm:border-l-0">
+            <span className="text-xs text-muted-foreground">Daily Slots</span>
+            <span
+              className={cn(
+                "text-sm font-semibold",
+                getValueColor(
+                  dailyPercentage,
+                  daily_slots_used >= tier_limits.daily_automation_slots
+                )
+              )}
+            >
+              {daily_slots_used} / {tier_limits.daily_automation_slots}
+            </span>
+          </div>
+
+          {/* Weekly Slots */}
+          <div className="flex min-w-[120px] flex-col gap-1 border-l border-border px-4 py-3">
+            <span className="text-xs text-muted-foreground">Weekly Slots</span>
+            <span
+              className={cn(
+                "text-sm font-semibold",
+                getValueColor(
+                  weeklyPercentage,
+                  weekly_slots_used >= tier_limits.weekly_automation_slots
+                )
+              )}
+            >
+              {weekly_slots_used} / {tier_limits.weekly_automation_slots}
+            </span>
+          </div>
+
+          {/* Flex Credits */}
+          <div className="flex min-w-[120px] flex-col gap-1 border-l border-border px-4 py-3 max-sm:border-l-0">
+            <span className="text-xs text-muted-foreground">
+              {isFree ? "Credits (lifetime)" : "Credits"}
+            </span>
+            <span
+              className={cn(
+                "text-sm font-semibold",
+                !isFree &&
+                  getValueColor(
+                    creditsPercentage,
+                    tier_limits.flex_credits <= 0
+                  )
+              )}
+            >
+              {isFree
+                ? tier_limits.flex_credits
+                : `${tier_limits.flex_credits} / ${tier_limits.flex_credits_allowance}`}
+            </span>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

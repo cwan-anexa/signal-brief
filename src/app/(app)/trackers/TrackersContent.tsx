@@ -27,6 +27,7 @@ import {
   TrackerGrid,
 } from "@/components/tracker";
 import { SlotAssignmentDialog } from "@/components/tracker/SlotAssignmentDialog";
+import { ConfirmDialog } from "@/components/tracker/ConfirmDialog";
 import {
   trackTrackersPageViewed,
   trackDigestOpenedFromTrackers,
@@ -57,6 +58,14 @@ export function TrackersContent() {
       cadence: "daily" | "weekly" | "manual";
       owner_user_id: string | null;
     } | null>(null);
+
+  // Confirm dialog state
+  const [confirmDialog, setConfirmDialog] = React.useState<{
+    open: boolean;
+    type: "delete" | "unfollow";
+    tracker: TrackerStatus | null;
+    isLoading: boolean;
+  }>({ open: false, type: "delete", tracker: null, isLoading: false });
 
   // Fetch trackers data
   const fetchTrackers = React.useCallback(async () => {
@@ -159,37 +168,8 @@ export function TrackersContent() {
   };
 
   // Handle unfollow curated tracker
-  const handleUnfollow = async (tracker: TrackerStatus) => {
-    if (
-      !confirm(
-        `Are you sure you want to unfollow "${tracker.title}"? You can follow it again later from the Explore page.`
-      )
-    ) {
-      return;
-    }
-
-    try {
-      const response = await fetch(`/api/explore/${tracker.id}/follow`, {
-        method: "DELETE",
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to unfollow tracker");
-      }
-
-      // Track unfollow action
-      trackTrackerUnfollowedFromTrackers({
-        tracker_id: tracker.id,
-        tracker_title: tracker.title,
-        category: tracker.template_category ?? "Uncategorized",
-      });
-
-      // Refresh trackers
-      await fetchTrackers();
-    } catch (err) {
-      console.error("Unfollow error:", err);
-      alert(err instanceof Error ? err.message : "Failed to unfollow tracker");
-    }
+  const handleUnfollow = (tracker: TrackerStatus) => {
+    setConfirmDialog({ open: true, type: "unfollow", tracker, isLoading: false });
   };
 
   // Handle digest view
@@ -206,37 +186,54 @@ export function TrackersContent() {
   };
 
   // Handle delete custom tracker
-  const handleDelete = async (tracker: TrackerStatus) => {
-    if (
-      !confirm(
-        `Are you sure you want to delete "${tracker.title}"? This action cannot be undone and all digest history will be lost.`
-      )
-    ) {
-      return;
-    }
+  const handleDelete = (tracker: TrackerStatus) => {
+    setConfirmDialog({ open: true, type: "delete", tracker, isLoading: false });
+  };
+
+  // Handle confirmation action (delete or unfollow)
+  const handleConfirmAction = async () => {
+    if (!confirmDialog.tracker) return;
+    setConfirmDialog(prev => ({ ...prev, isLoading: true }));
 
     try {
-      const response = await fetch(`/api/trackers/${tracker.id}`, {
-        method: "DELETE",
-      });
+      if (confirmDialog.type === "delete") {
+        const response = await fetch(`/api/trackers/${confirmDialog.tracker.id}`, {
+          method: "DELETE",
+        });
 
-      if (!response.ok) {
-        throw new Error("Failed to delete tracker");
+        if (!response.ok) {
+          throw new Error("Failed to delete tracker");
+        }
+
+        // Track deletion
+        trackTrackerDeleted({
+          tracker_id: confirmDialog.tracker.id,
+          cadence: confirmDialog.tracker.cadence as "daily" | "weekly" | "manual",
+          had_digests: !!confirmDialog.tracker.last_digest_id,
+          source: "trackers_page",
+        });
+      } else {
+        const response = await fetch(`/api/explore/${confirmDialog.tracker.id}/follow`, {
+          method: "DELETE",
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to unfollow tracker");
+        }
+
+        // Track unfollow action
+        trackTrackerUnfollowedFromTrackers({
+          tracker_id: confirmDialog.tracker.id,
+          tracker_title: confirmDialog.tracker.title,
+          category: confirmDialog.tracker.template_category ?? "Uncategorized",
+        });
       }
 
-      // Track deletion
-      trackTrackerDeleted({
-        tracker_id: tracker.id,
-        cadence: tracker.cadence as "daily" | "weekly" | "manual",
-        had_digests: !!tracker.last_digest_id,
-        source: "trackers_page",
-      });
-
-      // Refresh trackers
+      setConfirmDialog({ open: false, type: "delete", tracker: null, isLoading: false });
       await fetchTrackers();
     } catch (err) {
-      console.error("Delete error:", err);
-      alert(err instanceof Error ? err.message : "Failed to delete tracker");
+      setConfirmDialog(prev => ({ ...prev, isLoading: false }));
+      console.error(`${confirmDialog.type} error:`, err);
     }
   };
 
@@ -341,25 +338,9 @@ export function TrackersContent() {
                 key={tracker.id}
                 tracker={tracker}
                 variant="user"
-                actionSlot={
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleChangeSchedule(tracker)}
-                    >
-                      Change Schedule
-                    </Button>
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      onClick={() => handleDelete(tracker)}
-                    >
-                      Delete
-                    </Button>
-                  </div>
-                }
                 availableCredits={data.tier_limits.flex_credits}
+                onChangeSchedule={handleChangeSchedule}
+                onDelete={handleDelete}
                 onDigestView={handleDigestView}
               />
             ))}
@@ -395,16 +376,8 @@ export function TrackersContent() {
                 key={tracker.id}
                 tracker={tracker}
                 variant="curated"
-                actionSlot={
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleUnfollow(tracker)}
-                  >
-                    Unfollow
-                  </Button>
-                }
                 availableCredits={data.tier_limits.flex_credits}
+                onUnfollow={handleUnfollow}
                 onDigestView={handleDigestView}
               />
             ))}
@@ -435,6 +408,24 @@ export function TrackersContent() {
           onAssign={handleSlotAssignment}
         />
       )}
+
+      {/* Confirm Dialog */}
+      <ConfirmDialog
+        open={confirmDialog.open}
+        onOpenChange={(open) => {
+          if (!open) setConfirmDialog(prev => ({ ...prev, open: false }));
+        }}
+        title={confirmDialog.type === "delete" ? "Delete Tracker" : "Unfollow Tracker"}
+        description={
+          confirmDialog.type === "delete"
+            ? `Are you sure you want to delete "${confirmDialog.tracker?.title}"? This action cannot be undone and all digest history will be lost.`
+            : `Are you sure you want to unfollow "${confirmDialog.tracker?.title}"? You can follow it again later from the Explore page.`
+        }
+        confirmLabel={confirmDialog.type === "delete" ? "Delete" : "Unfollow"}
+        confirmVariant="destructive"
+        onConfirm={handleConfirmAction}
+        isLoading={confirmDialog.isLoading}
+      />
     </div>
   );
 }
