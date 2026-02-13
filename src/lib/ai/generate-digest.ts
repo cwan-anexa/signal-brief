@@ -83,9 +83,11 @@ const DigestOutputSchema = z.object({
         .describe("Publication date (ISO 8601, nullable)"),
       imageUrl: z.string().nullable().describe("Development image URL (nullable)"),
       topics: z.array(z.string()).nullable().describe("Associated topics (nullable)"),
+      importance: z.enum(["high", "medium", "low"])
+        .describe("Impact tier: 'high' = must-read (max 1-2 per digest), 'medium' = should-read, 'low' = background/minor"),
     })
   ),
-  summary: z.string().nullable().describe("Optional digest-level summary (nullable)"),
+  summary: z.string().nullable().describe("Executive summary: 2-4 sentences answering scope (how many developments), top signal (most actionable finding), pattern/theme (connecting thread), and action orientation (what reader should do)"),
 });
 
 type DigestOutputType = z.infer<typeof DigestOutputSchema>;
@@ -273,6 +275,7 @@ export async function generateDigest(
             : undefined,
           imageUrl: dev.imageUrl ?? undefined,
           topics: dev.topics ?? undefined,
+          importance: dev.importance,
           sources: dev.sources.map((source) => ({
             url: source.url,
             title: source.title ?? undefined,

@@ -1,0 +1,170 @@
+/**
+ * DigestContent Component Tests
+ * @jest-environment jsdom
+ */
+
+import { render, screen } from "@testing-library/react";
+import { DigestContent } from "../DigestContent";
+import { DigestPageData } from "../types";
+
+// Mock all child components
+jest.mock("../DigestPageHeader", () => ({
+  DigestPageHeader: () => <div data-testid="digest-page-header">Header</div>,
+}));
+
+jest.mock("../ExecutiveSummary", () => ({
+  ExecutiveSummary: () => <div data-testid="executive-summary">Summary</div>,
+}));
+
+jest.mock("../DigestDevelopmentList", () => ({
+  DigestDevelopmentList: () => <div data-testid="development-list">List</div>,
+}));
+
+jest.mock("../DigestBottomCTA", () => ({
+  DigestBottomCTA: () => <div data-testid="bottom-cta">Bottom CTA</div>,
+}));
+
+jest.mock("../DigestEmptyState", () => ({
+  DigestEmptyState: () => <div data-testid="empty-state">Empty State</div>,
+}));
+
+const createMockData = (developmentCount: number, hasSummary: boolean): DigestPageData => ({
+  digest: {
+    id: "digest-123",
+    trackerId: "tracker-123",
+    developments: Array.from({ length: developmentCount }, (_, i) => ({
+      id: `dev-${i}`,
+      title: `Development ${i}`,
+      bullets: ["Bullet 1", "Bullet 2"],
+      fullSummary: ["Full 1", "Full 2", "Full 3"],
+      whyItMatters: ["Matters 1", "Matters 2", "Matters 3"],
+      sources: [{ url: "https://example.com", title: null, publisher: null }],
+      sourceCount: 1,
+    })),
+    generatedAt: "2026-02-14T06:00:00Z",
+    topics: ["AI", "ML"],
+    locale: { country: "US" },
+    timeframe: "24h" as const,
+    summary: hasSummary ? "Executive summary text" : undefined,
+  },
+  trackerTitle: "AI Industry Monitor",
+  trackerDescription: "Track AI developments",
+  cadence: "Daily" as const,
+  totalSources: 10,
+});
+
+describe("DigestContent", () => {
+  const viewContext = { mode: "authenticated" as const, onBack: jest.fn() };
+
+  describe("Loading state", () => {
+    it("shows loading spinner", () => {
+      const data = createMockData(5, true);
+      render(<DigestContent data={data} viewContext={viewContext} isLoading={true} />);
+      expect(screen.getByTestId("digest-content-loading")).toBeInTheDocument();
+    });
+
+    it("does not show content while loading", () => {
+      const data = createMockData(5, true);
+      render(<DigestContent data={data} viewContext={viewContext} isLoading={true} />);
+      expect(screen.queryByTestId("digest-page-header")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("Error state", () => {
+    it("shows error message", () => {
+      const data = createMockData(5, true);
+      render(
+        <DigestContent
+          data={data}
+          viewContext={viewContext}
+          error="Network error occurred"
+        />
+      );
+      expect(screen.getByTestId("digest-content-error")).toBeInTheDocument();
+      expect(screen.getByText("Failed to load digest")).toBeInTheDocument();
+      expect(screen.getByText("Network error occurred")).toBeInTheDocument();
+    });
+
+    it("does not show content when there is an error", () => {
+      const data = createMockData(5, true);
+      render(<DigestContent data={data} viewContext={viewContext} error="Error" />);
+      expect(screen.queryByTestId("digest-page-header")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("Loaded state with developments", () => {
+    it("shows header", () => {
+      const data = createMockData(5, true);
+      render(<DigestContent data={data} viewContext={viewContext} />);
+      expect(screen.getByTestId("digest-page-header")).toBeInTheDocument();
+    });
+
+    it("shows executive summary when present", () => {
+      const data = createMockData(5, true);
+      render(<DigestContent data={data} viewContext={viewContext} />);
+      expect(screen.getByTestId("executive-summary")).toBeInTheDocument();
+    });
+
+    it("hides executive summary when absent", () => {
+      const data = createMockData(5, false);
+      render(<DigestContent data={data} viewContext={viewContext} />);
+      expect(screen.queryByTestId("executive-summary")).not.toBeInTheDocument();
+    });
+
+    it("shows development list", () => {
+      const data = createMockData(5, true);
+      render(<DigestContent data={data} viewContext={viewContext} />);
+      expect(screen.getByTestId("development-list")).toBeInTheDocument();
+    });
+
+    it("does not show bottom CTA for authenticated users", () => {
+      const data = createMockData(5, true);
+      render(<DigestContent data={data} viewContext={viewContext} />);
+      expect(screen.queryByTestId("bottom-cta")).not.toBeInTheDocument();
+    });
+
+    it("shows bottom CTA for anonymous users", () => {
+      const data = createMockData(5, true);
+      render(<DigestContent data={data} viewContext={{ mode: "anonymous" }} />);
+      expect(screen.getByTestId("bottom-cta")).toBeInTheDocument();
+    });
+
+    it("does not show empty state", () => {
+      const data = createMockData(5, true);
+      render(<DigestContent data={data} viewContext={viewContext} />);
+      expect(screen.queryByTestId("empty-state")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("Empty state (no developments)", () => {
+    it("shows header", () => {
+      const data = createMockData(0, false);
+      render(<DigestContent data={data} viewContext={viewContext} />);
+      expect(screen.getByTestId("digest-page-header")).toBeInTheDocument();
+    });
+
+    it("shows empty state", () => {
+      const data = createMockData(0, false);
+      render(<DigestContent data={data} viewContext={viewContext} />);
+      expect(screen.getByTestId("empty-state")).toBeInTheDocument();
+    });
+
+    it("does not show executive summary", () => {
+      const data = createMockData(0, true);
+      render(<DigestContent data={data} viewContext={viewContext} />);
+      expect(screen.queryByTestId("executive-summary")).not.toBeInTheDocument();
+    });
+
+    it("does not show development list", () => {
+      const data = createMockData(0, false);
+      render(<DigestContent data={data} viewContext={viewContext} />);
+      expect(screen.queryByTestId("development-list")).not.toBeInTheDocument();
+    });
+
+    it("does not show bottom CTA", () => {
+      const data = createMockData(0, false);
+      render(<DigestContent data={data} viewContext={{ mode: "anonymous" }} />);
+      expect(screen.queryByTestId("bottom-cta")).not.toBeInTheDocument();
+    });
+  });
+});

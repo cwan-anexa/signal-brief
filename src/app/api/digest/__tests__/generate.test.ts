@@ -8,6 +8,18 @@ import { NextRequest } from "next/server";
 import { DigestResponseSchema } from "@/contracts/digest";
 
 // Mock dependencies
+jest.mock("@/lib/env", () => ({
+  clientEnv: {
+    NEXT_PUBLIC_APP_URL: "http://localhost:3000",
+    NEXT_PUBLIC_SUPABASE_URL: "https://test.supabase.co",
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "test-anon-key",
+  },
+  serverEnv: {
+    SUPABASE_SERVICE_ROLE_KEY: "test-service-role-key",
+    DATABASE_URL: "postgresql://test",
+    OPENAI_API_KEY: "test-openai-key",
+  },
+}));
 jest.mock("@/lib/services/digest-service");
 jest.mock("@/lib/db/repositories/tracker-repository");
 jest.mock("@/lib/auth/get-user");

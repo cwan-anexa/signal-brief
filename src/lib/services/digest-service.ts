@@ -279,6 +279,8 @@ export async function getOrGenerateDigest(
       developments: aiResponse.developments,
       summary: aiResponse.summary,
       generatedAt: aiResponse.generatedAt,
+      trackerTitle: tracker.title,
+      trackerDescription: tracker.description ?? undefined,
     },
     sources: aiResponse.developments.flatMap((development) =>
       development.sources.map((source) => ({

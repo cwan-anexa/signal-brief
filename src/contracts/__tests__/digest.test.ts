@@ -88,7 +88,8 @@ describe("Digest Contracts", () => {
       const result = KeyDevelopmentSchema.safeParse(validDevelopment);
       expect(result.success).toBe(true);
       if (result.success) {
-        expect(result.data).toEqual(validDevelopment);
+        // importance defaults to "medium" when not provided
+        expect(result.data).toEqual({ ...validDevelopment, importance: "medium" });
       }
     });
 
@@ -236,6 +237,66 @@ describe("Digest Contracts", () => {
       const result = KeyDevelopmentSchema.safeParse(withExtra);
       expect(result.success).toBe(false);
     });
+
+    it("validates importance field with valid values", () => {
+      const highImportance = {
+        ...validDevelopment,
+        importance: "high" as const,
+      };
+      expect(KeyDevelopmentSchema.safeParse(highImportance).success).toBe(true);
+
+      const mediumImportance = {
+        ...validDevelopment,
+        importance: "medium" as const,
+      };
+      expect(KeyDevelopmentSchema.safeParse(mediumImportance).success).toBe(true);
+
+      const lowImportance = {
+        ...validDevelopment,
+        importance: "low" as const,
+      };
+      expect(KeyDevelopmentSchema.safeParse(lowImportance).success).toBe(true);
+    });
+
+    it("rejects invalid importance values", () => {
+      const invalidImportance = {
+        ...validDevelopment,
+        importance: "critical",
+      };
+      expect(KeyDevelopmentSchema.safeParse(invalidImportance).success).toBe(false);
+    });
+
+    it("allows missing importance field (backwards compatibility)", () => {
+      const noImportance = {
+        ...validDevelopment,
+        importance: undefined,
+      };
+      const result = KeyDevelopmentSchema.safeParse(noImportance);
+      expect(result.success).toBe(true);
+    });
+
+    it("defaults importance to medium when missing", () => {
+      const noImportance = {
+        id: "dev_abc123",
+        title: "Title",
+        bullets: ["One", "Two"],
+        fullSummary: ["One", "Two", "Three"],
+        whyItMatters: ["One", "Two", "Three"],
+        sources: [
+          {
+            url: "https://example.com",
+            title: "Article",
+            publisher: "Publisher",
+          },
+        ],
+        sourceCount: 1,
+      };
+      const result = KeyDevelopmentSchema.safeParse(noImportance);
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.importance).toBe("medium");
+      }
+    });
   });
 
   describe("DigestResponseSchema", () => {
@@ -272,7 +333,15 @@ describe("Digest Contracts", () => {
       const result = DigestResponseSchema.safeParse(validDigest);
       expect(result.success).toBe(true);
       if (result.success) {
-        expect(result.data).toEqual(validDigest);
+        // importance defaults to "medium" when not provided in developments
+        const expectedDigest = {
+          ...validDigest,
+          developments: validDigest.developments.map(dev => ({
+            ...dev,
+            importance: "medium",
+          })),
+        };
+        expect(result.data).toEqual(expectedDigest);
       }
     });
 

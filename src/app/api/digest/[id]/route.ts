@@ -98,6 +98,8 @@ export async function GET(
 
     const digestResponse: DigestResponse = {
       id: digest.id,
+      trackerTitle: tracker.title,
+      trackerDescription: tracker.description ?? undefined,
       developments: content?.developments ?? [],
       generatedAt: content?.generatedAt ?? digest.created_at,
       topics: settings?.topics ?? [],

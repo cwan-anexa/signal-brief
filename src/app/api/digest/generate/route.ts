@@ -238,6 +238,8 @@ export async function POST(request: NextRequest) {
       const digestResponse: DigestResponse = {
         id: cached.id,
         trackerId: tracker.id,
+        trackerTitle: content?.trackerTitle ?? tracker.title,
+        trackerDescription: content?.trackerDescription ?? tracker.description ?? undefined,
         developments: content?.developments ?? [],
         generatedAt: content?.generatedAt ?? cached.created_at,
         topics: settings?.topics ?? [],
@@ -417,6 +419,8 @@ export async function POST(request: NextRequest) {
     const digestResponse: DigestResponse = {
       id: result.digest.id,
       trackerId: tracker.id,
+      trackerTitle: content?.trackerTitle ?? tracker.title,
+      trackerDescription: content?.trackerDescription ?? tracker.description ?? undefined,
       developments: content?.developments ?? [],
       generatedAt: content?.generatedAt ?? result.digest.created_at,
       topics: settings?.topics ?? [],
