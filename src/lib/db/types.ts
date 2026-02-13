@@ -256,12 +256,16 @@ export type Database = {
           is_active: boolean
           is_curated: boolean | null
           is_featured: boolean | null
+          last_digest_generated_at: string | null
+          last_digest_id: string | null
+          last_digest_source_count: number | null
           owner_user_id: string | null
           settings: Json
           template_category: string | null
           template_outcome: string | null
           template_type: string
           title: string
+          unread_development_count: number | null
           updated_at: string
         }
         Insert: {
@@ -272,12 +276,16 @@ export type Database = {
           is_active?: boolean
           is_curated?: boolean | null
           is_featured?: boolean | null
+          last_digest_generated_at?: string | null
+          last_digest_id?: string | null
+          last_digest_source_count?: number | null
           owner_user_id?: string | null
           settings?: Json
           template_category?: string | null
           template_outcome?: string | null
           template_type?: string
           title: string
+          unread_development_count?: number | null
           updated_at?: string
         }
         Update: {
@@ -288,15 +296,27 @@ export type Database = {
           is_active?: boolean
           is_curated?: boolean | null
           is_featured?: boolean | null
+          last_digest_generated_at?: string | null
+          last_digest_id?: string | null
+          last_digest_source_count?: number | null
           owner_user_id?: string | null
           settings?: Json
           template_category?: string | null
           template_outcome?: string | null
           template_type?: string
           title?: string
+          unread_development_count?: number | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "trackers_last_digest_id_fkey"
+            columns: ["last_digest_id"]
+            isOneToOne: false
+            referencedRelation: "digests"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_tracker_clones: {
         Row: {

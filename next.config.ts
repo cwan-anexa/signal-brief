@@ -6,6 +6,18 @@ const nextConfig: NextConfig = {
   async headers() {
     const isProduction = process.env.NODE_ENV === "production";
 
+    // Build connect-src CSP directive based on configured Supabase URL
+    // This allows production builds to work with both local and production Supabase
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+    const connectSources = [
+      "'self'",
+      // Always allow configured Supabase URL (local or production)
+      supabaseUrl,
+      "https://us.i.posthog.com",
+      "https://*.ingest.sentry.io",
+      "https://*.sentry.io",
+    ].filter(Boolean);
+
     // Security headers apply to all routes
     const securityHeaders = [
       // Prevent clickjacking - don't allow this site to be embedded in iframes
@@ -28,8 +40,8 @@ const nextConfig: NextConfig = {
           "img-src 'self' https: data:",
           // Fonts: allow self
           "font-src 'self'",
-          // Connect (API calls): allow self + PostHog + Sentry + local Supabase (dev only)
-          `connect-src 'self' ${isProduction ? "" : "http://127.0.0.1:54321"} https://us.i.posthog.com https://*.ingest.sentry.io https://*.sentry.io`,
+          // Connect (API calls): allow configured Supabase + analytics/monitoring
+          `connect-src ${connectSources.join(" ")}`,
           // Frame sources: block all iframes
           "frame-src 'none'",
           // Frame ancestors: don't allow this site to be embedded

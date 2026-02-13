@@ -13,7 +13,7 @@ export function DigestView({ digest }: DigestViewProps) {
       <DigestHeader digest={digest} />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {digest.developments.map((development) => (
-          <DevelopmentCard key={development.id} development={development} />
+          <DevelopmentCard key={development.id} development={development} digestId={digest.id} />
         ))}
       </div>
     </>

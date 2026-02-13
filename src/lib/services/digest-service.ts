@@ -174,13 +174,13 @@ export async function getOrGenerateDigest(
   // Step 4: Extract settings for AI generation
   const settings = tracker.settings as {
     topics?: string[];
-    locale?: string;
+    locale?: { country?: string; region?: string; city?: string; timezone?: string };
     timeframe?: string;
     maxStories?: number;
   };
 
   const topics = settings.topics ?? [];
-  const locale = settings.locale ?? "en-US";
+  const locale = settings.locale ?? { country: "US" };
   const timeframe = (settings.timeframe ?? "today") as "today" | "24h" | "7d";
   const maxStories = settings.maxStories ?? 5;
 
@@ -196,14 +196,16 @@ export async function getOrGenerateDigest(
 
   // Step 5: Generate digest via AI
   let aiResponse: DigestResponse;
-  let tokenUsage = 0;
+  const tokenUsage = 0;
 
   try {
     const generateInput: GenerateDigestInput = {
       topics,
       locale: {
-        country: locale.split("-")[0]?.toUpperCase() ?? "US",
-        region: locale.split("-")[1],
+        country: locale.country?.toUpperCase() ?? "US",
+        region: locale.region,
+        city: locale.city,
+        timezone: locale.timezone,
       },
       timeframe,
       maxStories,

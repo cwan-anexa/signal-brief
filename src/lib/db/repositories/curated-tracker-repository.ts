@@ -274,6 +274,45 @@ export async function getTemplateCategories(
 }
 
 /**
+ * Get follower counts for a list of tracker IDs
+ *
+ * @param supabase - Supabase client
+ * @param trackerIds - Array of tracker UUIDs
+ * @returns Map of tracker ID to follower count
+ * @throws {DatabaseError} If query fails
+ */
+export async function getFollowerCounts(
+  supabase: SupabaseClient<Database>,
+  trackerIds: string[]
+): Promise<Map<string, number>> {
+  if (trackerIds.length === 0) {
+    return new Map();
+  }
+
+  const { data, error } = await supabase
+    .from("user_tracker_subscriptions")
+    .select("tracker_id")
+    .in("tracker_id", trackerIds);
+
+  if (error) {
+    throw new DatabaseError(
+      `Failed to fetch follower counts: ${error.message}`,
+      error.code,
+      error.details,
+      error.hint
+    );
+  }
+
+  const counts = new Map<string, number>();
+  (data ?? []).forEach((row) => {
+    const current = counts.get(row.tracker_id) ?? 0;
+    counts.set(row.tracker_id, current + 1);
+  });
+
+  return counts;
+}
+
+/**
  * Clone a curated tracker to user's account
  *
  * Enforces tier limits and optionally replaces an existing tracker

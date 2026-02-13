@@ -4,6 +4,7 @@
  * GET /api/explore/followed
  * - Requires authentication
  * - Returns all curated trackers the user is following
+ * - Returns data in ExploreTrackerData shape for explore page
  */
 
 import { NextResponse } from "next/server";
@@ -12,6 +13,7 @@ import {
   findSubscribedTrackerIds,
   DatabaseError,
 } from "@/lib/db/repositories/user-tracker-subscription-repository";
+import { getFollowerCounts } from "@/lib/db/repositories/curated-tracker-repository";
 
 /**
  * GET /api/explore/followed
@@ -25,18 +27,14 @@ import {
  *     trackers: Array<{
  *       id: string,
  *       title: string,
- *       description: string,
- *       template_type: string | null,
+ *       description: string | null,
  *       template_category: string | null,
- *       template_outcome: string | null,
+ *       is_featured: boolean,
  *       settings: object,
- *       created_at: string,
- *       latestDigest: {
- *         id: string,
- *         generatedAt: string,
- *         summary: string,
- *         developmentCount: number
- *       } | null
+ *       last_digest_generated_at: string | null,
+ *       last_digest_id: string | null,
+ *       unread_development_count: number,
+ *       followerCount: number
  *     }>
  *   }
  * }
@@ -95,58 +93,27 @@ export async function GET() {
       });
     }
 
-    // Get latest digest for each tracker
-    const { data: digests, error: digestsError } = await supabase
-      .from("digests")
-      .select("*")
-      .in("tracker_id", trackerIds)
-      .eq("status", "completed")
-      .order("created_at", { ascending: false });
+    // Get follower counts for all followed trackers
+    const followerCounts = await getFollowerCounts(supabase, trackerIds);
 
-    if (digestsError) {
-      throw digestsError;
-    }
-
-    // Create a map of tracker_id -> latest digest
-    const digestMap = new Map<string, typeof digests[0]>();
-    (digests ?? []).forEach((digest) => {
-      if (!digestMap.has(digest.tracker_id)) {
-        digestMap.set(digest.tracker_id, digest);
-      }
-    });
-
-    // Transform response to match API contract
-    const trackersWithDigests = trackers.map((tracker) => {
-      const latestDigest = digestMap.get(tracker.id);
-
-      return {
-        id: tracker.id,
-        title: tracker.title,
-        description: tracker.description,
-        template_type: tracker.template_type,
-        template_category: tracker.template_category,
-        template_outcome: tracker.template_outcome,
-        settings: tracker.settings,
-        created_at: tracker.created_at,
-        latestDigest: latestDigest
-          ? {
-              id: latestDigest.id,
-              generatedAt: latestDigest.created_at,
-              summary:
-                (latestDigest.content as { summary?: string })?.summary ??
-                "No summary available",
-              developmentCount:
-                (latestDigest.content as { developments?: unknown[] })
-                  ?.developments?.length ?? 0,
-            }
-          : null,
-      };
-    });
+    // Transform to ExploreTrackerData shape
+    const trackersWithCounts = trackers.map((tracker) => ({
+      id: tracker.id,
+      title: tracker.title,
+      description: tracker.description,
+      template_category: tracker.template_category,
+      is_featured: tracker.is_featured,
+      settings: tracker.settings,
+      last_digest_generated_at: tracker.last_digest_generated_at,
+      last_digest_id: tracker.last_digest_id,
+      unread_development_count: tracker.unread_development_count,
+      followerCount: followerCounts.get(tracker.id) ?? 0,
+    }));
 
     return NextResponse.json({
       success: true,
       data: {
-        trackers: trackersWithDigests,
+        trackers: trackersWithCounts,
       },
     });
   } catch (error) {

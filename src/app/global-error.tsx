@@ -1,8 +1,10 @@
 "use client";
 
 import * as Sentry from "@sentry/nextjs";
-import NextError from "next/error";
 import { useEffect } from "react";
+
+// Prevent static generation of error pages
+export const dynamic = 'force-dynamic';
 
 export default function GlobalError({
   error,
@@ -16,11 +18,15 @@ export default function GlobalError({
   return (
     <html lang="en">
       <body>
-        {/* `NextError` is the default Next.js error page component. Its type
-        definition requires a `statusCode` prop. However, since the App Router
-        does not expose status codes for errors, we simply pass 0 to render a
-        generic error message. */}
-        <NextError statusCode={0} />
+        <div style={{ padding: "20px", fontFamily: "system-ui, sans-serif" }}>
+          <h1>Application Error</h1>
+          <p>We're sorry, but something went wrong. Please try refreshing the page.</p>
+          {error.digest && (
+            <p style={{ fontSize: "12px", color: "#666" }}>
+              Error ID: {error.digest}
+            </p>
+          )}
+        </div>
       </body>
     </html>
   );

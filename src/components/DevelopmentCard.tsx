@@ -6,11 +6,12 @@ import { cn } from "@/lib/utils";
 
 interface DevelopmentCardProps {
   development: KeyDevelopment;
+  digestId?: string;
   className?: string;
   asLink?: boolean;
 }
 
-export function DevelopmentCard({ development, className, asLink = true }: DevelopmentCardProps) {
+export function DevelopmentCard({ development, digestId, className, asLink = true }: DevelopmentCardProps) {
   const publishedDate = development.publishedAt ? new Date(development.publishedAt) : new Date();
   const timeAgo = getTimeAgo(publishedDate);
 
@@ -70,7 +71,7 @@ export function DevelopmentCard({ development, className, asLink = true }: Devel
   if (asLink) {
     return (
       <Link
-        href={`/development/${development.id}`}
+        href={`/development/${development.id}${digestId ? `?digestId=${digestId}` : ''}`}
         className={cn("block transition-opacity hover:opacity-80", className)}
       >
         {cardContent}

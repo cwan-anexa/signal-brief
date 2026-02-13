@@ -292,6 +292,67 @@ Critical reference for payment debugging and testing:
   - **Use for**: Payment bugs, tier upgrade issues, webhook debugging, Stripe testing
   - **Quick reminder**: Local Stripe dev requires BOTH `pnpm dev` AND `pnpm stripe:listen` running simultaneously
 
+### E2E Testing with Playwright
+
+**Primary Reference**: `e2e/README.md` - Quick guide for writing and running E2E tests
+
+**Detailed Reference**: `docs/technical/E2E_TESTING.md` - Complete API reference for fixtures, PostHog analytics testing, database helpers, and troubleshooting
+
+**🎯 GOLD STANDARD - Explicit Component State Waiting (REQUIRED):**
+ALL E2E tests MUST use `data-testid` + wait helpers for deterministic tests. NEVER use indirect observation methods (networkidle, arbitrary timeouts) - they are FLAKY.
+
+**Key Information:**
+- **Test Structure**: Fixtures (auth, db, stripe, posthog) and helpers (wait, database, stripe)
+- **🎯 GOLD STANDARD**: Use `data-testid` + `waitForComponentLoad` for ALL page loads
+- **Running Tests**: `pnpm test:e2e` (runs on production build for speed)
+- **Writing Tests**: Add data-testid to components FIRST, then write tests
+- **Coverage**: Auth, onboarding, trackers, Stripe integration, explore, follow/unfollow, sharing
+
+**Required Pattern (Use for ALL page loads):**
+```typescript
+// Import helpers
+import { waitForComponentLoad } from "./helpers/wait";
+
+// 🎯 GOLD STANDARD - Explicit component state waiting
+await page.goto("/trackers");
+await waitForComponentLoad(page, "trackers"); // ✅ Waits for ACTUAL loaded state
+
+// ❌ NEVER USE: await page.waitForLoadState("networkidle") - FLAKY
+// ❌ NEVER USE: await page.waitForTimeout(3000) - FLAKY
+```
+
+**Adding data-testid to Components (REQUIRED for all tested pages):**
+```typescript
+// EVERY tested component MUST have explicit state testids
+export function MyComponent() {
+  if (loading) return <div data-testid="mycomponent-loading">...</div>;
+  if (error) return <div data-testid="mycomponent-error">...</div>;
+  return <div data-testid="mycomponent-loaded">...</div>;
+}
+
+// Naming: {componentname}-{state} (loading|loaded|error)
+```
+
+**Key Helpers:**
+- `waitForComponentLoad(page, name)` - Wait for loading → loaded state
+- `waitForNavigation(page, url)` - URL change + network idle
+- `waitForApiResponse(page, url)` - Specific API call completion
+- `waitForDialog(page, state)` - Dialog visibility changes
+- `waitForButtonState(button, state)` - Button enabled/disabled
+
+**Test Fixtures:**
+- `authenticatedUser` - Auto-creates logged-in test user
+- `db` - Database verification and setup helpers
+- `stripeHelpers` - Webhook simulation for payment flows
+- `posthog` - Analytics event verification (mocked)
+
+**Running on Production Build:**
+Tests run against production build (`pnpm build && pnpm start`) to avoid Turbopack compilation delays. This requires:
+- CSP configured to allow local Supabase (already done in `next.config.ts`)
+- Environment variables properly set in `.env.local`
+
+**Use for**: Writing new E2E tests, debugging test failures, understanding test patterns, state-based waiting
+
 ### General Patterns
 
 For baseline context:

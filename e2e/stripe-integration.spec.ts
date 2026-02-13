@@ -9,6 +9,7 @@
  */
 
 import { test, expect } from "./fixtures";
+import { waitForComponentLoad } from "./helpers/wait";
 
 test.describe("Stripe Integration", () => {
   test.describe("Pricing Page", () => {
@@ -53,8 +54,8 @@ test.describe("Stripe Integration", () => {
       const starterButton = page.getByRole("button", { name: "Upgrade to Starter" });
       await starterButton.click();
 
-      // Wait a moment for the API call to fail and alert to appear
-      await page.waitForTimeout(1000);
+      // Wait for the API call to complete (will fail and show alert)
+      await page.waitForLoadState("networkidle");
 
       // User should still be on pricing page (checkout failed with alert)
       await expect(page).toHaveURL(/\/pricing/);
@@ -290,6 +291,7 @@ test.describe("Stripe Integration", () => {
       authenticatedUser,
     }) => {
       await page.goto("/trackers", { waitUntil: "networkidle" });
+      await waitForComponentLoad(page, "trackers");
 
       // Free tier has limit of 1 tracker, so if they create one, they should see "Limit Reached"
       // For fresh user, they should see the tracker creation UI
@@ -324,6 +326,7 @@ test.describe("Stripe Integration", () => {
       );
 
       await page.goto("/trackers", { waitUntil: "networkidle" });
+      await waitForComponentLoad(page, "trackers");
 
       // Pro users should NOT see upgrade prompts for basic features
       const upgradePrompt = page.getByText(/upgrade to unlock/i);

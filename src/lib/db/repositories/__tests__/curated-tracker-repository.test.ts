@@ -10,6 +10,7 @@ import {
   getCuratedTrackerWithDigest,
   getTemplateCategories,
   cloneCuratedTracker,
+  getFollowerCounts,
 } from "../curated-tracker-repository";
 import * as trackerRepo from "../tracker-repository";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -341,6 +342,69 @@ describe("getTemplateCategories", () => {
     expect(result).toContain("Business");
     expect(result).toContain("Science");
     expect(result).toEqual(["Business", "Science", "Technology"]); // Sorted
+  });
+});
+
+describe("getFollowerCounts", () => {
+  // Helper to create mock Supabase client for follower counts
+  const createFollowerCountMockSupabase = (
+    data: { tracker_id: string }[] | null,
+    error: unknown = null
+  ) => {
+    return {
+      from: jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnValue({
+          in: jest.fn().mockResolvedValue({ data, error }),
+        }),
+      }),
+    } as unknown as SupabaseClient<Database>;
+  };
+
+  it("should return empty map for empty tracker IDs", async () => {
+    const supabase = createFollowerCountMockSupabase([]);
+    const result = await getFollowerCounts(supabase, []);
+    expect(result.size).toBe(0);
+    // Should not call the database
+    expect(supabase.from).not.toHaveBeenCalled();
+  });
+
+  it("should return correct counts for multiple trackers", async () => {
+    const supabase = createFollowerCountMockSupabase([
+      { tracker_id: "tracker-1" },
+      { tracker_id: "tracker-1" },
+      { tracker_id: "tracker-1" },
+      { tracker_id: "tracker-2" },
+      { tracker_id: "tracker-2" },
+    ]);
+
+    const result = await getFollowerCounts(supabase, [
+      "tracker-1",
+      "tracker-2",
+      "tracker-3",
+    ]);
+
+    expect(result.get("tracker-1")).toBe(3);
+    expect(result.get("tracker-2")).toBe(2);
+    expect(result.has("tracker-3")).toBe(false);
+  });
+
+  it("should return empty map when no subscriptions exist", async () => {
+    const supabase = createFollowerCountMockSupabase([]);
+    const result = await getFollowerCounts(supabase, ["tracker-1"]);
+    expect(result.size).toBe(0);
+  });
+
+  it("should throw DatabaseError on query failure", async () => {
+    const supabase = createFollowerCountMockSupabase(null, {
+      message: "Connection failed",
+      code: "CONN_ERR",
+      details: "Database unavailable",
+      hint: "Check connection",
+    });
+
+    await expect(getFollowerCounts(supabase, ["tracker-1"])).rejects.toThrow(
+      "Failed to fetch follower counts: Connection failed"
+    );
   });
 });
 

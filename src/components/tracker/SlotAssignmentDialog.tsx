@@ -76,7 +76,7 @@ export function SlotAssignmentDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg" data-testid="schedule-dialog">
         <DialogHeader>
           <DialogTitle>Schedule: {tracker.title}</DialogTitle>
           <DialogDescription>
@@ -84,7 +84,7 @@ export function SlotAssignmentDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <div className="space-y-4" data-testid="automation-slots-loaded">
           {/* Daily option */}
           <button
             type="button"
@@ -95,6 +95,7 @@ export function SlotAssignmentDialog({
                 ? "border-primary bg-primary/5"
                 : "border-border hover:border-primary/50"
             } ${!isDailyAvailable ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
+            data-testid="daily-slots-display"
           >
             <div className="flex items-center justify-between">
               <div>
@@ -124,6 +125,7 @@ export function SlotAssignmentDialog({
                 ? "border-primary bg-primary/5"
                 : "border-border hover:border-primary/50"
             } ${!isWeeklyAvailable ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
+            data-testid="weekly-slots-display"
           >
             <div className="flex items-center justify-between">
               <div>

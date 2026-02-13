@@ -5,7 +5,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Link from "next/link";
-import { type DigestRequest } from "@/contracts/digest";
 import { type KeyDevelopment } from "@/contracts/digest";
 import { cn } from "@/lib/utils";
 
@@ -18,9 +17,10 @@ interface Message {
 
 interface DevelopmentChatContentProps {
   developmentId: string;
+  digestId?: string;
 }
 
-export function DevelopmentChatContent({ developmentId }: DevelopmentChatContentProps) {
+export function DevelopmentChatContent({ developmentId, digestId }: DevelopmentChatContentProps) {
   const [development, setDevelopment] = useState<KeyDevelopment | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -29,6 +29,7 @@ export function DevelopmentChatContent({ developmentId }: DevelopmentChatContent
   const [error, setError] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const isRequestInFlightRef = useRef(false);
 
   // Scroll to bottom when messages change
   useEffect(() => {
@@ -38,40 +39,33 @@ export function DevelopmentChatContent({ developmentId }: DevelopmentChatContent
   // Load development on mount
   useEffect(() => {
     async function loadDevelopment() {
+      // Prevent duplicate requests (React 19 Strict Mode double-mount)
+      if (isRequestInFlightRef.current) {
+        return;
+      }
+      isRequestInFlightRef.current = true;
+
       try {
-        const prefsData = localStorage.getItem("prefs");
-        if (!prefsData) {
-          setError("No preferences found. Please set up your feed first.");
+        let digest: any;
+
+        if (!digestId) {
+          // No digestId provided - cannot load development without digest context
+          setError("This chat must be accessed from a digest page.");
           setIsInitializing(false);
           return;
         }
 
-        const preferences = JSON.parse(prefsData) as DigestRequest;
-
-        if (!preferences.topics || preferences.topics.length === 0) {
-          setError("Invalid preferences format.");
-          setIsInitializing(false);
-          return;
-        }
-
-        // Fetch the real digest from the API
-        const response = await fetch('/api/digest/generate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(preferences),
-        });
-
+        // Fetch existing digest by ID
+        const response = await fetch(`/api/digest/${digestId}`);
         if (!response.ok) {
-          throw new Error('Failed to fetch digest');
+          throw new Error("Failed to fetch digest");
         }
-
         const result = await response.json();
-
         if (!result.success || !result.data) {
-          throw new Error(result.message || 'Failed to load digest');
+          throw new Error(result.message || "Failed to load digest");
         }
+        digest = result.data;
 
-        const digest = result.data;
         const foundDevelopment = digest.developments?.find((d: KeyDevelopment) => d.id === developmentId);
 
         if (!foundDevelopment) {
@@ -86,11 +80,12 @@ export function DevelopmentChatContent({ developmentId }: DevelopmentChatContent
         setError("Failed to load development. Please try again.");
       } finally {
         setIsInitializing(false);
+        isRequestInFlightRef.current = false;
       }
     }
 
     loadDevelopment();
-  }, [developmentId]);
+  }, [developmentId, digestId]);
 
   const handleSendMessage = async () => {
     const trimmedInput = input.trim();
@@ -157,7 +152,7 @@ export function DevelopmentChatContent({ developmentId }: DevelopmentChatContent
             <Link href="/feed">
               <Button variant="outline">Back to Feed</Button>
             </Link>
-            <Link href={`/development/${developmentId}`}>
+            <Link href={`/development/${developmentId}${digestId ? `?digestId=${digestId}` : ''}`}>
               <Button variant="outline">View Development</Button>
             </Link>
           </div>
@@ -175,7 +170,7 @@ export function DevelopmentChatContent({ developmentId }: DevelopmentChatContent
               <CardTitle className="text-2xl">Ask Questions</CardTitle>
               <CardDescription className="mt-1 line-clamp-1">{development.title}</CardDescription>
             </div>
-            <Link href={`/development/${developmentId}`}>
+            <Link href={`/development/${developmentId}${digestId ? `?digestId=${digestId}` : ''}`}>
               <Button variant="ghost" size="sm">
                 Back to Development
               </Button>

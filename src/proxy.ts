@@ -40,19 +40,10 @@ import { ensureAnonSessionCookie } from "@/lib/auth/anonymous";
 const PROTECTED_PATHS = ["/feed", "/tracker", "/settings"];
 
 /**
- * Public routes (no authentication required)
- *
- * Auth pages:
- * - /login - Email/password and OAuth login
- * - /signup - User registration
- * - /forgot-password - Password reset request
- * - /reset-password - Set new password
- *
- * Other public routes:
- * - / - Landing page
- * - /pricing - Pricing page
- * - /about, /terms, /privacy - Marketing pages
+ * Routes where a valid session should auto-redirect to /trackers
+ * (authenticated users shouldn't see login/landing pages)
  */
+const AUTH_REDIRECT_PATHS = ["/", "/login", "/signup"];
 
 /**
  * Routes that have full page preview versions (development-only)
@@ -71,6 +62,13 @@ const PREVIEW_ROUTES: string[] = [
  */
 function isProtectedPath(pathname: string): boolean {
   return PROTECTED_PATHS.some((path) => pathname.startsWith(path));
+}
+
+/**
+ * Check if the current path should redirect to /trackers when user is authenticated
+ */
+function shouldRedirectAuthenticated(pathname: string): boolean {
+  return AUTH_REDIRECT_PATHS.includes(pathname);
 }
 
 export async function proxy(request: NextRequest) {
@@ -123,7 +121,7 @@ export async function proxy(request: NextRequest) {
   // AUTH SESSION REFRESH
   // ============================================================================
 
-  let supabaseResponse = NextResponse.next({
+  const supabaseResponse = NextResponse.next({
     request,
   });
 
@@ -149,42 +147,59 @@ export async function proxy(request: NextRequest) {
     }
   );
 
-  // IMPORTANT: Always call getUser() to refresh session
-  // This validates the JWT and refreshes expired tokens
-  // Even if you don't use the result, this updates cookies
+  // Refresh session: validates JWT and refreshes expired tokens via cookies
   const {
     data: { user },
+    error: authError,
   } = await supabase.auth.getUser();
 
-  // Only create anonymous session cookie for unauthenticated users
-  // After OAuth login, the cookie is deleted to prevent dual identity
-  // (prevents both user.id and anonSessionId existing simultaneously)
-  if (!user) {
-    ensureAnonSessionCookie(request, supabaseResponse);
+  const pathname = request.nextUrl.pathname;
+
+  // ── Flow 1: Stale cookie → clear cookies and redirect to /login ──
+  // Refresh token was rotated/revoked (e.g., expired session).
+  // Sign out to clear stale cookies so fresh auth can start cleanly.
+  if (authError?.code === "refresh_token_not_found") {
+    await supabase.auth.signOut();
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.pathname = "/login";
+    redirectUrl.searchParams.delete("next");
+    const redirectResponse = NextResponse.redirect(redirectUrl);
+    supabaseResponse.cookies.getAll().forEach((cookie) => {
+      redirectResponse.cookies.set(cookie);
+    });
+    return redirectResponse;
   }
 
-  // Check if current path requires authentication
-  if (isProtectedPath(request.nextUrl.pathname)) {
-    // No authenticated user → redirect to login
-    if (!user) {
+  // ── Flow 2: Valid cookie → auto-redirect to /trackers ──
+  // Authenticated users shouldn't see landing/login/signup pages.
+  if (user && shouldRedirectAuthenticated(pathname)) {
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.pathname = "/trackers";
+    const redirectResponse = NextResponse.redirect(redirectUrl);
+    supabaseResponse.cookies.getAll().forEach((cookie) => {
+      redirectResponse.cookies.set(cookie);
+    });
+    return redirectResponse;
+  }
+
+  // ── Flow 3: No cookie / unauthenticated ──
+  if (!user) {
+    // Create anonymous session for unauthenticated users
+    ensureAnonSessionCookie(request, supabaseResponse);
+
+    // Protected routes require auth → redirect to login
+    if (isProtectedPath(pathname)) {
       const redirectUrl = request.nextUrl.clone();
       redirectUrl.pathname = "/login";
-      // Preserve the original path for post-login redirect
-      redirectUrl.searchParams.set("next", request.nextUrl.pathname);
-
-      // Create redirect response and copy cookies from supabaseResponse
+      redirectUrl.searchParams.set("next", pathname);
       const redirectResponse = NextResponse.redirect(redirectUrl);
-
-      // Copy all cookies (Supabase session + anonymous session) to redirect response
       supabaseResponse.cookies.getAll().forEach((cookie) => {
         redirectResponse.cookies.set(cookie);
       });
-
       return redirectResponse;
     }
   }
 
-  // Return response with potentially updated cookies
   return supabaseResponse;
 }
 

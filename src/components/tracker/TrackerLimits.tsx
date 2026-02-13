@@ -28,7 +28,7 @@ export function TrackerLimits({
   const percentageUsed = Math.round((currentCount / maxCount) * 100);
 
   return (
-    <Card>
+    <Card data-testid="tracker-limits-loaded">
       <CardHeader>
         <CardTitle>Trackers</CardTitle>
       </CardHeader>
@@ -54,7 +54,7 @@ export function TrackerLimits({
 
         {/* Warning when at limit */}
         {isAtLimit && (
-          <Alert variant="destructive">
+          <Alert variant="destructive" data-testid="tracker-limits-reached">
             <AlertTitle>Limit Reached</AlertTitle>
             <AlertDescription>
               You have reached your tracker limit.{" "}

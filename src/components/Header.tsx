@@ -20,6 +20,12 @@ export function Header() {
           >
             Trackers
           </Link>
+          <Link
+            href="/settings"
+            className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
+            Settings
+          </Link>
         </nav>
       </div>
     </header>

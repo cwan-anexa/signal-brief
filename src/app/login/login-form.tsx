@@ -105,7 +105,7 @@ export default function LoginForm() {
   };
 
   return (
-    <Card className="w-full max-w-md border-border shadow-lg">
+    <Card className="w-full max-w-md border-border shadow-lg" data-testid="login-form-loaded">
       <CardHeader className="space-y-1 text-center">
         <CardTitle className="text-2xl font-semibold tracking-tight">
           Sign in to continue
@@ -116,7 +116,7 @@ export default function LoginForm() {
       </CardHeader>
       <CardContent className="space-y-4">
         {error && (
-          <Alert variant="destructive">
+          <Alert variant="destructive" data-testid="login-form-error">
             <AlertCircle className="size-4" />
             <AlertDescription>{error}</AlertDescription>
           </Alert>

@@ -1,0 +1,1 @@
+GRANT EXECUTE ON FUNCTION reserve_credits(UUID, INTEGER, TEXT, UUID, JSONB, INTEGER) TO authenticated;

@@ -11,7 +11,7 @@ interface FollowButtonProps {
   trackerId: string;
   variant?: "default" | "outline" | "ghost";
   size?: "default" | "sm" | "lg";
-  source?: "detail_page" | "followed_list";
+  source?: "detail_page" | "followed_list" | "explore_card";
   trackerTitle?: string;
   trackerCategory?: string;
 }
@@ -73,7 +73,7 @@ export function FollowButton({
 
     // If not authenticated, redirect to sign in
     if (!isAuthenticated) {
-      router.push("/auth/sign-in");
+      router.push("/login?next=/explore");
       return;
     }
 

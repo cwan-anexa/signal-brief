@@ -167,7 +167,7 @@ export function CuratedTrackerDetail({
 
   if (loading) {
     return (
-      <div className="flex min-h-[400px] items-center justify-center">
+      <div className="flex min-h-[400px] items-center justify-center" data-testid="curated-tracker-detail-loading">
         <p className="text-muted-foreground">Loading tracker...</p>
       </div>
     );
@@ -175,7 +175,7 @@ export function CuratedTrackerDetail({
 
   if (error || !tracker) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-4" data-testid="curated-tracker-detail-error">
         <div className="flex items-center gap-2">
           <Link href="/explore">
             <Button variant="ghost" size="sm">
@@ -209,7 +209,7 @@ export function CuratedTrackerDetail({
     | undefined;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8" data-testid="curated-tracker-detail-loaded">
       {/* Header */}
       <div className="space-y-4">
         <div className="flex items-center gap-2">
@@ -272,7 +272,7 @@ export function CuratedTrackerDetail({
 
       {/* Latest digest */}
       {latestDigest && digestContent ? (
-        <div className="space-y-6">
+        <div className="space-y-6" data-testid="digest-content-loaded">
           <div className="flex items-center justify-between">
             <h2 className="text-2xl font-bold">Latest Brief</h2>
             <p className="text-sm text-muted-foreground">
@@ -337,7 +337,7 @@ export function CuratedTrackerDetail({
           )}
         </div>
       ) : (
-        <Alert>
+        <Alert data-testid="digest-content-error">
           <AlertTitle>No digest available</AlertTitle>
           <AlertDescription>
             This tracker hasn't generated a digest yet. Check back soon!

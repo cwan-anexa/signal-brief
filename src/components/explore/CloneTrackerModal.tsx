@@ -93,7 +93,7 @@ export function CloneTrackerModal({
         <Button>Clone Tracker</Button>
       </DialogTrigger>
 
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-lg" data-testid="clone-modal-loaded">
         <DialogHeader>
           <DialogTitle>Clone: {tracker.title}</DialogTitle>
           <DialogDescription>
@@ -132,10 +132,10 @@ export function CloneTrackerModal({
 
           {/* At limit - require replacement */}
           {isAtLimit && (
-            <Alert variant="destructive">
+            <Alert variant="destructive" data-testid="clone-modal-limit-reached">
               <AlertTitle>Tracker Limit Reached</AlertTitle>
               <AlertDescription className="space-y-3">
-                <p>
+                <p data-testid="tracker-count">
                   You have {currentTrackerCount}/{limits.trackers_max} trackers.
                   To clone this tracker, select one to replace:
                 </p>

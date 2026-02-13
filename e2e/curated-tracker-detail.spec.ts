@@ -7,6 +7,7 @@
  */
 
 import { test, expect } from "./fixtures";
+import { waitForComponentLoad, waitForNavigation, waitForDialog, waitForApiResponse } from "./helpers/wait";
 
 // Increase test timeout for authenticated user tests (includes auth fixture setup)
 test.setTimeout(90000);
@@ -32,17 +33,13 @@ test.describe("Curated Tracker Detail - Anonymous Users", () => {
 
     try {
       // Navigate to tracker detail page
-      await page.goto(`/explore/${tracker.id}`, {
-        waitUntil: "domcontentloaded",
-        timeout: 30000,
-      });
+      await page.goto(`/explore/${tracker.id}`);
+      await waitForComponentLoad(page, "curated-tracker-detail");
 
       // Verify tracker details are loaded
       await expect(
         page.getByRole("heading", { name: tracker.title })
-      ).toBeVisible({
-        timeout: 20000,
-      });
+      ).toBeVisible();
       await expect(
         page.getByText(tracker.template_outcome!)
       ).toBeVisible();
@@ -99,25 +96,16 @@ test.describe("Curated Tracker Detail - Anonymous Users", () => {
 
     try {
       // Navigate to tracker detail page
-      await page.goto(`/explore/${tracker.id}`, {
-        waitUntil: "domcontentloaded",
-        timeout: 30000,
-      });
-
-      // Wait for page to fully load
-      await page.waitForLoadState("networkidle", { timeout: 30000 });
+      await page.goto(`/explore/${tracker.id}`);
+      await waitForComponentLoad(page, "curated-tracker-detail");
 
       // Verify tracker details are shown
       await expect(
         page.getByRole("heading", { name: tracker.title })
-      ).toBeVisible({
-        timeout: 20000,
-      });
+      ).toBeVisible();
 
       // Verify empty state alert (AlertTitle renders as div, not heading)
-      await expect(page.getByText("No digest available")).toBeVisible({
-        timeout: 10000,
-      });
+      await expect(page.getByText("No digest available")).toBeVisible();
       await expect(
         page.getByText(/this tracker hasn't generated a digest yet/i)
       ).toBeVisible();
@@ -135,13 +123,10 @@ test.describe("Curated Tracker Detail - Anonymous Users", () => {
     // Navigate to non-existent tracker
     await page.goto("/explore/non-existent-tracker-id-12345");
 
-    // Wait for error state
-    await page.waitForTimeout(2000);
-
-    // Verify error message is displayed
+    // Verify error message is displayed (error state doesn't have loaded testid)
     await expect(
       page.getByText(/error/i).or(page.getByText(/tracker not found/i))
-    ).toBeVisible({ timeout: 10000 });
+    ).toBeVisible();
 
     // Verify back button
     await expect(
@@ -215,22 +200,15 @@ test.describe("Curated Tracker Detail - Authenticated Users", () => {
       });
 
       // Navigate to tracker detail page
-      await page.goto(`/explore/${tracker.id}`, {
-        waitUntil: "domcontentloaded",
-        timeout: 30000,
-      });
-
-      // Wait for page to fully load
-      await page.waitForLoadState("networkidle", { timeout: 30000 });
+      await page.goto(`/explore/${tracker.id}`);
+      await waitForComponentLoad(page, "curated-tracker-detail");
 
       await expect(
         page.getByRole("heading", { name: tracker.title })
-      ).toBeVisible({
-        timeout: 20000,
-      });
+      ).toBeVisible();
 
       // Wait for analytics to fire and process
-      await page.waitForTimeout(3000);
+      await waitForApiResponse(page, "**/i/v0/**");
 
       // Verify curated_tracker_viewed event was tracked
       const viewedEvent = capturedEvents.find((e) => e.eventName === "curated_tracker_viewed");
@@ -285,44 +263,21 @@ test.describe("Curated Tracker Detail - Authenticated Users", () => {
       // Follow the first tracker
       await db.followTracker(authenticatedUser.id, followedTracker.id);
 
-      // Add delay to ensure follow is persisted
-      await page.waitForTimeout(1000);
-
       // Check followed tracker
-      await page.goto(`/explore/${followedTracker.id}`, {
-        waitUntil: "domcontentloaded",
-        timeout: 30000,
-      });
-
-      // Wait for page to fully load
-      await page.waitForLoadState("networkidle", { timeout: 30000 });
-
-      // Wait for initial state to load
-      await page.waitForTimeout(2000);
+      await page.goto(`/explore/${followedTracker.id}`);
+      await waitForComponentLoad(page, "curated-tracker-detail");
 
       // Verify "Following" button is visible (not "Unfollow" until hover)
       await expect(
         page.getByRole("button", { name: /following/i })
-      ).toBeVisible({
-        timeout: 20000,
-      });
+      ).toBeVisible();
 
       // Check unfollowed tracker
-      await page.goto(`/explore/${unfollowedTracker.id}`, {
-        waitUntil: "domcontentloaded",
-        timeout: 30000,
-      });
-
-      // Wait for page to fully load
-      await page.waitForLoadState("networkidle", { timeout: 30000 });
-
-      // Wait for initial state to load
-      await page.waitForTimeout(2000);
+      await page.goto(`/explore/${unfollowedTracker.id}`);
+      await waitForComponentLoad(page, "curated-tracker-detail");
 
       // Verify "Follow" button is visible
-      await expect(page.getByRole("button", { name: /^follow$/i })).toBeVisible({
-        timeout: 20000,
-      });
+      await expect(page.getByRole("button", { name: /^follow$/i })).toBeVisible();
     } finally {
       // Cleanup
       await db.deleteTracker(followedTracker.id);
@@ -349,33 +304,21 @@ test.describe("Curated Tracker Detail - Authenticated Users", () => {
 
     try {
       // Navigate to tracker detail page
-      await page.goto(`/explore/${tracker.id}`, {
-        waitUntil: "domcontentloaded",
-        timeout: 30000,
-      });
-
-      // Wait for page to fully load
-      await page.waitForLoadState("networkidle", { timeout: 30000 });
-
-      // Wait for initial state to load
-      await page.waitForTimeout(2000);
+      await page.goto(`/explore/${tracker.id}`);
+      await waitForComponentLoad(page, "curated-tracker-detail");
 
       // Verify "Clone Tracker" button is visible
       const cloneButton = page.getByRole("button", { name: /clone tracker/i });
-      await expect(cloneButton).toBeVisible({
-        timeout: 10000,
-      });
+      await expect(cloneButton).toBeVisible();
 
       // Click clone button to open modal with force to ensure click happens
       await cloneButton.click({ force: true });
-
-      // Wait for modal animation and content to load
-      await page.waitForTimeout(2000);
+      await waitForDialog(page, "visible");
 
       // Verify modal content - dialog should be visible with title
       await expect(
         page.getByRole("dialog", { name: new RegExp(`Clone.*${tracker.title}`, "i") })
-      ).toBeVisible({ timeout: 10000 });
+      ).toBeVisible();
 
       // Verify customization options are visible
       await expect(page.getByLabel(/^title$/i)).toBeVisible();
@@ -440,15 +383,11 @@ test.describe("Curated Tracker Detail - Authenticated Users", () => {
 
     try {
       // Navigate to tracker detail page
-      await page.goto(`/explore/${tracker.id}`, {
-        waitUntil: "domcontentloaded",
-        timeout: 30000,
-      });
+      await page.goto(`/explore/${tracker.id}`);
+      await waitForComponentLoad(page, "curated-tracker-detail");
 
       // Verify digest header
-      await expect(page.getByRole("heading", { name: /latest brief/i })).toBeVisible({
-        timeout: 10000,
-      });
+      await expect(page.getByRole("heading", { name: /latest brief/i })).toBeVisible();
 
       // Verify summary section
       await expect(page.getByRole("heading", { name: /summary/i })).toBeVisible();
@@ -513,18 +452,13 @@ test.describe("Curated Tracker Detail - Authenticated Users", () => {
       });
 
       // Navigate to tracker detail page
-      await page.goto(`/explore/${tracker.id}`, {
-        waitUntil: "domcontentloaded",
-        timeout: 30000,
-      });
-
-      // Wait for error state
-      await page.waitForTimeout(2000);
+      await page.goto(`/explore/${tracker.id}`);
+      await waitForComponentLoad(page, "curated-tracker-detail");
 
       // Verify error message is displayed (use first() to avoid strict mode)
       await expect(
         page.getByText(/error|failed to fetch tracker/i).first()
-      ).toBeVisible({ timeout: 10000 });
+      ).toBeVisible();
 
       // Verify back button is still accessible
       await expect(
@@ -567,16 +501,14 @@ test.describe("Curated Tracker Detail - Authenticated Users", () => {
     try {
       // Check tracker WITH digest
       await page.goto(`/explore/${trackerWithDigest.id}`);
-      await page.waitForTimeout(2000);
+      await waitForComponentLoad(page, "curated-tracker-detail");
 
       // Verify share button is visible
-      await expect(page.getByRole("button", { name: /share/i })).toBeVisible({
-        timeout: 10000,
-      });
+      await expect(page.getByRole("button", { name: /share/i })).toBeVisible();
 
       // Check tracker WITHOUT digest
       await page.goto(`/explore/${trackerWithoutDigest.id}`);
-      await page.waitForTimeout(2000);
+      await waitForComponentLoad(page, "curated-tracker-detail");
 
       // Verify share button is NOT visible
       await expect(page.getByRole("button", { name: /share/i })).not.toBeVisible();
@@ -606,17 +538,12 @@ test.describe("Curated Tracker Detail - Authenticated Users", () => {
 
     try {
       // Navigate to tracker detail page
-      await page.goto(`/explore/${tracker.id}`, {
-        waitUntil: "domcontentloaded",
-        timeout: 30000,
-      });
-
-      // Wait for page to fully load
-      await page.waitForTimeout(2000);
+      await page.goto(`/explore/${tracker.id}`);
+      await waitForComponentLoad(page, "curated-tracker-detail");
 
       // Verify Follow button is present
       const followButton = page.getByRole("button", { name: /^follow$/i });
-      await expect(followButton).toBeVisible({ timeout: 10000 });
+      await expect(followButton).toBeVisible();
 
       // Verify Share button is present
       const shareButton = page.getByRole("button", { name: /share/i });
@@ -638,16 +565,13 @@ test.describe("Curated Tracker Detail - Authenticated Users", () => {
       // Test button interactions
       // Click Follow button
       await followButton.click();
-      await page.waitForTimeout(1000);
+      await waitForApiResponse(page, "**/api/trackers/*/follow");
 
       // Verify button text changed to "Unfollow"
-      await expect(page.getByRole("button", { name: /unfollow/i })).toBeVisible({
-        timeout: 5000,
-      });
+      await expect(page.getByRole("button", { name: /unfollow/i })).toBeVisible();
 
       // Click Share button
       await shareButton.click();
-      await page.waitForTimeout(1000);
 
       // Verify share modal or toast appears
       const shareDialog = page.getByRole("dialog");

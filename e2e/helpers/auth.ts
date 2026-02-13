@@ -39,7 +39,8 @@ export async function createTestUser(
   emailPrefix: string = "test"
 ): Promise<TestUser> {
   const timestamp = Date.now();
-  const email = `${emailPrefix}+${timestamp}@test.com`;
+  const random = Math.random().toString(36).substring(2, 8); // Add random suffix
+  const email = `${emailPrefix}+${timestamp}-${random}@test.com`;
   const password = "TestPassword123!";
 
   // Call our atomic signup endpoint

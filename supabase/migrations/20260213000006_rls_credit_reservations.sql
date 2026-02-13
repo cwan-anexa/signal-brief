@@ -1,0 +1,1 @@
+ALTER TABLE credit_reservations ENABLE ROW LEVEL SECURITY;

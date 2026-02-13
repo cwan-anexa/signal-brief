@@ -1,6 +1,6 @@
 /**
  * Auth Proxy Tests
- * Tests the proxy for route protection and session refresh
+ * Tests the proxy for route protection, session refresh, and auth redirects
  */
 
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
@@ -30,7 +30,25 @@ const mockCreateServerClient = createServerClient as jest.MockedFunction<
 
 // We'll dynamically import proxy in tests to ensure mocks are set up first
 let proxy: any;
-let isProtectedPath: any;
+
+// Helper to create a mock Supabase client with consistent shape
+function createMockClient(user: any, error: any = null) {
+  const mockSignOut = jest.fn<() => Promise<any>>().mockResolvedValue({});
+  const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
+    data: { user },
+    error,
+  });
+
+  const client = {
+    auth: {
+      getUser: mockGetUser,
+      signOut: mockSignOut,
+    },
+  };
+
+  mockCreateServerClient.mockReturnValue(client as any);
+  return { client, mockGetUser, mockSignOut };
+}
 
 describe("Auth Proxy", () => {
   beforeEach(async () => {
@@ -39,110 +57,104 @@ describe("Auth Proxy", () => {
     // Import proxy module fresh for each test
     const proxyModule = await import("../proxy");
     proxy = proxyModule.proxy;
-
-    // Since isProtectedPath is not exported, we'll test it indirectly through proxy behavior
   });
 
-  describe("Protected Path Detection", () => {
-    const protectedPaths = ["/feed", "/tracker", "/settings"];
-    const publicPaths = ["/", "/login", "/api/health"];
-
-    protectedPaths.forEach((path) => {
-      it(`should identify ${path} as a protected path`, async () => {
-        const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
-          data: { user: null },
-          error: null,
-        });
-
-        const mockSupabaseClient = {
-          auth: {
-            getUser: mockGetUser,
-          },
-        };
-
-        mockCreateServerClient.mockReturnValue(mockSupabaseClient as any);
-
-        const request = new NextRequest(
-          new URL(`http://localhost:3000${path}`)
-        );
-
-        const response = await proxy(request);
-
-        // Should redirect to login because path is protected and user is null
-        expect(response.status).toBe(307); // NextResponse.redirect status
-        expect(response.headers.get("location")).toContain("/login");
+  // ============================================================================
+  // Flow 1: Stale cookie → signOut + redirect to /login
+  // ============================================================================
+  describe("Flow 1: Stale cookie handling", () => {
+    it("should sign out and redirect to /login when refresh token is not found", async () => {
+      const { mockSignOut } = createMockClient(null, {
+        message: "Invalid Refresh Token: Refresh Token Not Found",
+        code: "refresh_token_not_found",
+        status: 400,
       });
-
-      it(`should protect subpaths of ${path}`, async () => {
-        const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
-          data: { user: null },
-          error: null,
-        });
-
-        const mockSupabaseClient = {
-          auth: {
-            getUser: mockGetUser,
-          },
-        };
-
-        mockCreateServerClient.mockReturnValue(mockSupabaseClient as any);
-
-        const request = new NextRequest(
-          new URL(`http://localhost:3000${path}/subpath/123`)
-        );
-
-        const response = await proxy(request);
-
-        // Should redirect because subpaths are also protected
-        expect(response.status).toBe(307);
-        expect(response.headers.get("location")).toContain("/login");
-      });
-    });
-
-    publicPaths.forEach((path) => {
-      it(`should allow access to public path ${path}`, async () => {
-        const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
-          data: { user: null },
-          error: null,
-        });
-
-        const mockSupabaseClient = {
-          auth: {
-            getUser: mockGetUser,
-          },
-        };
-
-        mockCreateServerClient.mockReturnValue(mockSupabaseClient as any);
-
-        const request = new NextRequest(
-          new URL(`http://localhost:3000${path}`)
-        );
-
-        const response = await proxy(request);
-
-        // Should NOT redirect - public paths are accessible
-        expect(response.status).not.toBe(307);
-      });
-    });
-  });
-
-  describe("Authentication Flow", () => {
-    it("should redirect unauthenticated users to /login with next parameter", async () => {
-      const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
-        data: { user: null },
-        error: null,
-      });
-
-      const mockSupabaseClient = {
-        auth: {
-          getUser: mockGetUser,
-        },
-      };
-
-      mockCreateServerClient.mockReturnValue(mockSupabaseClient as any);
 
       const request = new NextRequest(new URL("http://localhost:3000/feed"));
+      const response = await proxy(request);
 
+      expect(mockSignOut).toHaveBeenCalledTimes(1);
+      expect(response.status).toBe(307);
+      const location = response.headers.get("location");
+      expect(location).toContain("/login");
+      expect(location).not.toContain("next=");
+    });
+
+    it("should clear stale cookies even on public routes", async () => {
+      const { mockSignOut } = createMockClient(null, {
+        message: "Invalid Refresh Token",
+        code: "refresh_token_not_found",
+        status: 400,
+      });
+
+      const request = new NextRequest(new URL("http://localhost:3000/"));
+      const response = await proxy(request);
+
+      expect(mockSignOut).toHaveBeenCalledTimes(1);
+      expect(response.status).toBe(307);
+      expect(response.headers.get("location")).toContain("/login");
+    });
+  });
+
+  // ============================================================================
+  // Flow 2: Valid cookie → auto-redirect to /trackers
+  // ============================================================================
+  describe("Flow 2: Authenticated user auto-redirect", () => {
+    const mockUser = { id: "user-123", email: "test@example.com" };
+
+    it("should redirect authenticated user from / to /trackers", async () => {
+      createMockClient(mockUser);
+      const request = new NextRequest(new URL("http://localhost:3000/"));
+      const response = await proxy(request);
+
+      expect(response.status).toBe(307);
+      expect(response.headers.get("location")).toContain("/trackers");
+    });
+
+    it("should redirect authenticated user from /login to /trackers", async () => {
+      createMockClient(mockUser);
+      const request = new NextRequest(new URL("http://localhost:3000/login"));
+      const response = await proxy(request);
+
+      expect(response.status).toBe(307);
+      expect(response.headers.get("location")).toContain("/trackers");
+    });
+
+    it("should redirect authenticated user from /signup to /trackers", async () => {
+      createMockClient(mockUser);
+      const request = new NextRequest(new URL("http://localhost:3000/signup"));
+      const response = await proxy(request);
+
+      expect(response.status).toBe(307);
+      expect(response.headers.get("location")).toContain("/trackers");
+    });
+
+    it("should allow authenticated user to access protected routes normally", async () => {
+      createMockClient(mockUser);
+      const request = new NextRequest(new URL("http://localhost:3000/feed"));
+      const response = await proxy(request);
+
+      expect(response.status).not.toBe(307);
+    });
+
+    it("should allow authenticated user to access other public routes normally", async () => {
+      createMockClient(mockUser);
+      const request = new NextRequest(
+        new URL("http://localhost:3000/pricing")
+      );
+      const response = await proxy(request);
+
+      expect(response.status).not.toBe(307);
+    });
+  });
+
+  // ============================================================================
+  // Flow 3: No cookie / unauthenticated
+  // ============================================================================
+  describe("Flow 3: Unauthenticated users", () => {
+    it("should redirect unauthenticated users to /login with next param on protected routes", async () => {
+      createMockClient(null);
+      const request = new NextRequest(new URL("http://localhost:3000/feed"));
       const response = await proxy(request);
 
       expect(response.status).toBe(307);
@@ -151,76 +163,91 @@ describe("Auth Proxy", () => {
       expect(location).toContain("next=%2Ffeed");
     });
 
-    it("should allow authenticated users to access protected routes", async () => {
-      const mockUser = {
-        id: "user-123",
-        email: "test@example.com",
-        aud: "authenticated",
-        role: "authenticated",
-      };
-
-      const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
-        data: { user: mockUser },
-        error: null,
-      });
-
-      const mockSupabaseClient = {
-        auth: {
-          getUser: mockGetUser,
-        },
-      };
-
-      mockCreateServerClient.mockReturnValue(mockSupabaseClient as any);
-
-      const request = new NextRequest(new URL("http://localhost:3000/feed"));
-
+    it("should protect subpaths of protected routes", async () => {
+      createMockClient(null);
+      const request = new NextRequest(
+        new URL("http://localhost:3000/tracker/create")
+      );
       const response = await proxy(request);
 
-      // Should NOT redirect - user is authenticated
-      expect(response.status).not.toBe(307);
-      expect(mockGetUser).toHaveBeenCalledTimes(1);
+      expect(response.status).toBe(307);
+      expect(response.headers.get("location")).toContain("/login");
     });
 
-    it("should call getUser() to refresh session on every request", async () => {
-      const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
-        data: { user: { id: "user-123" } },
-        error: null,
-      });
+    it("should allow unauthenticated users to access public routes", async () => {
+      createMockClient(null);
+      const request = new NextRequest(
+        new URL("http://localhost:3000/pricing")
+      );
+      const response = await proxy(request);
 
-      const mockSupabaseClient = {
-        auth: {
-          getUser: mockGetUser,
-        },
-      };
+      expect(response.status).not.toBe(307);
+    });
 
-      mockCreateServerClient.mockReturnValue(mockSupabaseClient as any);
+    it("should allow unauthenticated users to access /login", async () => {
+      createMockClient(null);
+      const request = new NextRequest(new URL("http://localhost:3000/login"));
+      const response = await proxy(request);
 
+      expect(response.status).not.toBe(307);
+    });
+
+    it("should allow unauthenticated users to access /", async () => {
+      createMockClient(null);
       const request = new NextRequest(new URL("http://localhost:3000/"));
+      const response = await proxy(request);
 
+      expect(response.status).not.toBe(307);
+    });
+
+    it("should preserve original path in next parameter for all protected paths", async () => {
+      const testPaths = [
+        "/feed",
+        "/feed/story-123",
+        "/tracker",
+        "/settings/profile",
+      ];
+
+      for (const path of testPaths) {
+        jest.clearAllMocks();
+        createMockClient(null);
+
+        const request = new NextRequest(
+          new URL(`http://localhost:3000${path}`)
+        );
+        const response = await proxy(request);
+
+        const location = response.headers.get("location");
+        const expectedNext = encodeURIComponent(path);
+        expect(location).toContain(`next=${expectedNext}`);
+      }
+    });
+  });
+
+  // ============================================================================
+  // Session refresh
+  // ============================================================================
+  describe("Session Refresh", () => {
+    it("should call getUser() on every request to refresh session", async () => {
+      const { mockGetUser } = createMockClient({ id: "user-123" });
+      const request = new NextRequest(
+        new URL("http://localhost:3000/pricing")
+      );
       await proxy(request);
 
-      // getUser should be called even for public routes (session refresh)
       expect(mockGetUser).toHaveBeenCalledTimes(1);
     });
   });
 
+  // ============================================================================
+  // Cookie handling
+  // ============================================================================
   describe("Cookie Handling", () => {
     it("should create Supabase client with cookie handlers", async () => {
-      const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
-        data: { user: null },
-        error: null,
-      });
-
-      const mockSupabaseClient = {
-        auth: {
-          getUser: mockGetUser,
-        },
-      };
-
-      mockCreateServerClient.mockReturnValue(mockSupabaseClient as any);
-
-      const request = new NextRequest(new URL("http://localhost:3000/"));
-
+      createMockClient(null);
+      const request = new NextRequest(
+        new URL("http://localhost:3000/pricing")
+      );
       await proxy(request);
 
       expect(mockCreateServerClient).toHaveBeenCalledWith(
@@ -236,30 +263,29 @@ describe("Auth Proxy", () => {
     });
 
     it("should read cookies from request", async () => {
-      const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
-        data: { user: null },
-        error: null,
-      });
-
-      const mockSupabaseClient = {
+      let capturedCookieHandlers: any;
+      const mockClient = {
         auth: {
-          getUser: mockGetUser,
+          getUser: jest.fn<() => Promise<any>>().mockResolvedValue({
+            data: { user: null },
+            error: null,
+          }),
+          signOut: jest.fn<() => Promise<any>>().mockResolvedValue({}),
         },
       };
 
-      let capturedCookieHandlers: any;
-
-      mockCreateServerClient.mockImplementation((url, key, options) => {
+      mockCreateServerClient.mockImplementation((_url, _key, options) => {
         capturedCookieHandlers = options.cookies;
-        return mockSupabaseClient as any;
+        return mockClient as any;
       });
 
-      const request = new NextRequest(new URL("http://localhost:3000/"));
+      const request = new NextRequest(
+        new URL("http://localhost:3000/pricing")
+      );
       request.cookies.set("session", "test-session-token");
 
       await proxy(request);
 
-      // Test that getAll returns request cookies
       const cookies = capturedCookieHandlers.getAll();
       expect(cookies).toEqual(
         expect.arrayContaining([
@@ -272,40 +298,35 @@ describe("Auth Proxy", () => {
     });
 
     it("should set cookies on both request and response", async () => {
-      const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
-        data: { user: null },
-        error: null,
-      });
-
-      const mockSupabaseClient = {
+      let capturedCookieHandlers: any;
+      const mockClient = {
         auth: {
-          getUser: mockGetUser,
+          getUser: jest.fn<() => Promise<any>>().mockResolvedValue({
+            data: { user: null },
+            error: null,
+          }),
+          signOut: jest.fn<() => Promise<any>>().mockResolvedValue({}),
         },
       };
 
-      let capturedCookieHandlers: any;
-
-      mockCreateServerClient.mockImplementation((url, key, options) => {
+      mockCreateServerClient.mockImplementation((_url, _key, options) => {
         capturedCookieHandlers = options.cookies;
-        return mockSupabaseClient as any;
+        return mockClient as any;
       });
 
-      const request = new NextRequest(new URL("http://localhost:3000/"));
-
+      const request = new NextRequest(
+        new URL("http://localhost:3000/pricing")
+      );
       const response = await proxy(request);
 
-      // Simulate Supabase calling setAll to update cookies
-      const cookiesToSet = [
+      capturedCookieHandlers.setAll([
         {
           name: "session",
           value: "new-session-token",
           options: { httpOnly: true, secure: true },
         },
-      ];
+      ]);
 
-      capturedCookieHandlers.setAll(cookiesToSet);
-
-      // Cookie should be set on response
       expect(response.cookies.get("session")).toEqual(
         expect.objectContaining({
           name: "session",
@@ -315,313 +336,92 @@ describe("Auth Proxy", () => {
     });
   });
 
-  describe("Redirect URL Construction", () => {
-    it("should preserve original path in next parameter", async () => {
-      const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
-        data: { user: null },
-        error: null,
-      });
-
-      const mockSupabaseClient = {
-        auth: {
-          getUser: mockGetUser,
-        },
-      };
-
-      mockCreateServerClient.mockReturnValue(mockSupabaseClient as any);
-
-      const testPaths = [
-        "/feed",
-        "/feed/story-123",
-        "/tracker",
-        "/settings/profile",
-      ];
-
-      for (const path of testPaths) {
-        jest.clearAllMocks();
-        mockCreateServerClient.mockReturnValue(mockSupabaseClient as any);
-
-        const request = new NextRequest(
-          new URL(`http://localhost:3000${path}`)
-        );
-
-        const response = await proxy(request);
-
-        const location = response.headers.get("location");
-        const expectedNext = encodeURIComponent(path);
-
-        expect(location).toContain(`next=${expectedNext}`);
-      }
-    });
-
-    it("should redirect to /login without next param for root protected path", async () => {
-      const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
-        data: { user: null },
-        error: null,
-      });
-
-      const mockSupabaseClient = {
-        auth: {
-          getUser: mockGetUser,
-        },
-      };
-
-      mockCreateServerClient.mockReturnValue(mockSupabaseClient as any);
-
-      const request = new NextRequest(
-        new URL("http://localhost:3000/tracker")
-      );
-
-      const response = await proxy(request);
-
-      const location = response.headers.get("location");
-      expect(location).toContain("/login");
-      expect(location).toContain("next=");
-    });
-  });
-
+  // ============================================================================
+  // Error handling
+  // ============================================================================
   describe("Error Handling", () => {
-    it("should handle getUser errors gracefully", async () => {
-      const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
-        data: { user: null },
-        error: { message: "Invalid token" },
+    it("should treat generic auth errors as unauthenticated (not trigger signOut)", async () => {
+      const { mockSignOut } = createMockClient(null, {
+        message: "Invalid token",
+        code: "bad_jwt",
       });
-
-      const mockSupabaseClient = {
-        auth: {
-          getUser: mockGetUser,
-        },
-      };
-
-      mockCreateServerClient.mockReturnValue(mockSupabaseClient as any);
 
       const request = new NextRequest(new URL("http://localhost:3000/feed"));
-
       const response = await proxy(request);
 
-      // Even with error, should redirect unauthenticated users
+      expect(mockSignOut).not.toHaveBeenCalled();
       expect(response.status).toBe(307);
       expect(response.headers.get("location")).toContain("/login");
     });
-
-    it("should continue processing if Supabase client creation succeeds", async () => {
-      const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
-        data: { user: { id: "user-123" } },
-        error: null,
-      });
-
-      const mockSupabaseClient = {
-        auth: {
-          getUser: mockGetUser,
-        },
-      };
-
-      mockCreateServerClient.mockReturnValue(mockSupabaseClient as any);
-
-      const request = new NextRequest(new URL("http://localhost:3000/"));
-
-      const response = await proxy(request);
-
-      expect(response).toBeDefined();
-      expect(mockGetUser).toHaveBeenCalled();
-    });
   });
 
+  // ============================================================================
+  // Anonymous session tracking
+  // ============================================================================
   describe("Anonymous Session Tracking", () => {
     it("should create anonymous session cookie on first visit", async () => {
-      const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
-        data: { user: null },
-        error: null,
-      });
-
-      const mockSupabaseClient = {
-        auth: {
-          getUser: mockGetUser,
-        },
-      };
-
-      mockCreateServerClient.mockReturnValue(mockSupabaseClient as any);
-
-      const request = new NextRequest(new URL("http://localhost:3000/"));
-
+      createMockClient(null);
+      const request = new NextRequest(
+        new URL("http://localhost:3000/pricing")
+      );
       const response = await proxy(request);
 
-      // Should set anonymous session cookie
       const anonCookie = response.cookies.get("anon_session");
       expect(anonCookie).toBeDefined();
       expect(anonCookie?.value).toBe(mockUUID);
 
-      // Verify cookie security settings via Set-Cookie header
       const setCookieHeader = response.headers.get("set-cookie");
       expect(setCookieHeader).toContain("anon_session=");
       expect(setCookieHeader).toContain("HttpOnly");
       expect(setCookieHeader?.toLowerCase()).toContain("samesite=lax");
       expect(setCookieHeader).toContain("Path=/");
-      expect(setCookieHeader).toContain("Max-Age=604800"); // 7 days
+      expect(setCookieHeader).toContain("Max-Age=604800");
     });
 
     it("should preserve existing anonymous session cookie", async () => {
-      const existingSessionId = "existing-anon-session-123";
-
-      const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
-        data: { user: null },
-        error: null,
-      });
-
-      const mockSupabaseClient = {
-        auth: {
-          getUser: mockGetUser,
-        },
-      };
-
-      mockCreateServerClient.mockReturnValue(mockSupabaseClient as any);
-
-      const request = new NextRequest(new URL("http://localhost:3000/"));
-      request.cookies.set("anon_session", existingSessionId);
+      createMockClient(null);
+      const request = new NextRequest(
+        new URL("http://localhost:3000/pricing")
+      );
+      request.cookies.set("anon_session", "existing-anon-session-123");
 
       const response = await proxy(request);
 
-      // Should NOT create new session - cookie should not be in response
       const anonCookie = response.cookies.get("anon_session");
-      expect(anonCookie).toBeUndefined(); // Not set on response (no change needed)
-
-      // Verify crypto.randomUUID was NOT called
+      expect(anonCookie).toBeUndefined();
       expect(crypto.randomUUID).not.toHaveBeenCalled();
     });
 
     it("should NOT create anonymous session cookie for authenticated users", async () => {
-      const mockUser = {
-        id: "user-123",
-        email: "test@example.com",
-        aud: "authenticated",
-        role: "authenticated",
-      };
-
-      const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
-        data: { user: mockUser },
-        error: null,
-      });
-
-      const mockSupabaseClient = {
-        auth: {
-          getUser: mockGetUser,
-        },
-      };
-
-      mockCreateServerClient.mockReturnValue(mockSupabaseClient as any);
-
+      createMockClient({ id: "user-123", email: "test@example.com" });
       const request = new NextRequest(new URL("http://localhost:3000/feed"));
-
       const response = await proxy(request);
 
-      // Should NOT set anonymous session cookie for authenticated users
-      // This prevents dual identity (user.id + anonSessionId existing simultaneously)
       const anonCookie = response.cookies.get("anon_session");
       expect(anonCookie).toBeUndefined();
-
-      // Verify crypto.randomUUID() was NOT called
       expect(global.crypto.randomUUID).not.toHaveBeenCalled();
     });
 
-    it("should create anonymous session for both protected and public paths", async () => {
-      const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
-        data: { user: null },
-        error: null,
-      });
-
-      const mockSupabaseClient = {
-        auth: {
-          getUser: mockGetUser,
-        },
-      };
-
-      mockCreateServerClient.mockReturnValue(mockSupabaseClient as any);
-
-      const testCases = [
-        { path: "/", isPublic: true },
-        { path: "/login", isPublic: true },
-        { path: "/feed", isPublic: false },
-        { path: "/tracker", isPublic: false },
-      ];
-
-      for (const { path, isPublic } of testCases) {
-        jest.clearAllMocks();
-        mockCreateServerClient.mockReturnValue(mockSupabaseClient as any);
-
-        const request = new NextRequest(
-          new URL(`http://localhost:3000${path}`)
-        );
-
-        const response = await proxy(request);
-
-        // All paths should have anonymous session cookie set
-        if (isPublic) {
-          // Public paths: check cookie is set
-          const anonCookie = response.cookies.get("anon_session");
-          expect(anonCookie).toBeDefined();
-        } else {
-          // Protected paths: will redirect, but should still set cookie
-          // (redirect happens after cookie is set)
-          expect(response.status).toBe(307); // Redirected
-        }
-      }
-    });
-
-    it("should create anonymous session before redirect for protected routes", async () => {
-      const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
-        data: { user: null },
-        error: null,
-      });
-
-      const mockSupabaseClient = {
-        auth: {
-          getUser: mockGetUser,
-        },
-      };
-
-      mockCreateServerClient.mockReturnValue(mockSupabaseClient as any);
-
+    it("should include anonymous session cookie in redirect for protected routes", async () => {
+      createMockClient(null);
       const request = new NextRequest(new URL("http://localhost:3000/feed"));
-
       const response = await proxy(request);
 
-      // Should redirect to login
       expect(response.status).toBe(307);
-      expect(response.headers.get("location")).toContain("/login");
-
-      // But should also set anonymous session cookie (before redirect)
       const setCookieHeader = response.headers.get("set-cookie");
       expect(setCookieHeader).toContain("anon_session=");
     });
 
     it("should support rate limiting use case - anonymous users", async () => {
-      const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
-        data: { user: null },
-        error: null,
-      });
-
-      const mockSupabaseClient = {
-        auth: {
-          getUser: mockGetUser,
-        },
-      };
-
-      mockCreateServerClient.mockReturnValue(mockSupabaseClient as any);
-
+      createMockClient(null);
       const request = new NextRequest(
         new URL("http://localhost:3000/api/digest")
       );
-
       const response = await proxy(request);
 
-      // Rate limiter would use: user ? user.id : anonSessionId
-      // In this case, user is null, so it would use anonSessionId
       const anonCookie = response.cookies.get("anon_session");
       expect(anonCookie).toBeDefined();
-
-      // This session ID would be used as actor_id in usage_events table
-      const actorId = anonCookie?.value;
-      expect(actorId).toBe(mockUUID);
+      expect(anonCookie?.value).toBe(mockUUID);
     });
   });
 });
