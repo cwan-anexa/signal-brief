@@ -15,12 +15,12 @@ export function BottomCTA({ isAuthenticated }: BottomCTAProps) {
         data-testid="explore-bottom-cta"
       >
         <h2 className="text-xl font-semibold mb-2">
-          These trackers are just starting points.
+          Need something specific to your business?
         </h2>
         <p className="text-muted-foreground mb-6 max-w-2xl mx-auto">
-          Describe what matters to YOUR business in plain English — a competitor
-          move, a regulation change, a market shift — and get a custom
-          intelligence brief delivered automatically.
+          Describe what matters in plain English — a competitor move, a
+          regulation change, a market shift. We filter the noise and deliver
+          what matters, automatically.
         </p>
         <Button asChild data-testid="explore-bottom-cta-button">
           <Link href="/trackers">Create Your Tracker</Link>

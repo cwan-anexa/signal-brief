@@ -31,7 +31,7 @@ describe("BottomCTA", () => {
     render(<BottomCTA isAuthenticated={true} />);
 
     expect(
-      screen.getByText("These trackers are just starting points.")
+      screen.getByText("Need something specific to your business?")
     ).toBeInTheDocument();
   });
 

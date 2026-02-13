@@ -21,8 +21,8 @@ export function ExploreHeader({
       <div className="space-y-2">
         <h1 className="text-4xl font-bold">Explore Intelligence Briefs</h1>
         <p className="text-lg text-muted-foreground">
-          Curated trackers built by our research team. Follow them for regular
-          updates, or clone and customize your own.
+          Curated trackers built by our research team. Follow for updates,
+          or clone and make them your own.
         </p>
       </div>
 
@@ -46,10 +46,11 @@ export function ExploreHeader({
           data-testid="explore-anon-banner"
         >
           <p className="text-sm text-muted-foreground">
-            Free to browse. Sign up to follow trackers and get briefs.
+            Tell us what to track in plain English. We filter the noise so
+            you can focus on decisions.
           </p>
           <Button asChild size="sm">
-            <Link href="/signup?next=/explore">Create Account</Link>
+            <Link href="/signup?next=/explore">Get Started Free</Link>
           </Button>
         </div>
       )}
