@@ -46,7 +46,7 @@ export function GenerateNowButton({
     setError(null);
 
     try {
-      const response = await fetch("/api/digest/generate-manual", {
+      const response = await fetch("/api/digest/generate", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

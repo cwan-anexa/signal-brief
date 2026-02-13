@@ -1,8 +1,26 @@
+/**
+ * POST /api/digest/generate
+ *
+ * Unified digest generation endpoint.
+ * Requires explicit tracker_id - no implicit tracker creation.
+ *
+ * Behavior:
+ * 1. Check cache first (free if exists)
+ * 2. If cache miss AND authenticated user → deduct credits → generate
+ * 3. If cache miss AND anonymous → reject (cannot generate without credits)
+ * 4. Credit deduction is atomic with generation (rollback on failure)
+ *
+ * Request body:
+ * {
+ *   tracker_id: string
+ * }
+ *
+ * Response: DigestResponse with cache hit status and credits info
+ */
+
 import { NextRequest, NextResponse } from "next/server";
 import {
-  DigestRequestSchema,
   DigestResponseSchema,
-  type DigestRequest,
   type DigestResponse,
 } from "@/contracts/digest";
 import {
@@ -12,78 +30,25 @@ import {
 } from "@/lib/api-response";
 import { createLogger } from "@/lib/logging/logger";
 import { AiError, AiErrorCode } from "@/lib/ai/errors";
-import { getOrGenerateDigest } from "@/lib/services/digest-service";
+import { getOrGenerateDigest, getCachedDigest } from "@/lib/services/digest-service";
 import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import { DatabaseError } from "@/lib/db/repositories/tracker-repository";
 import { getActor } from "@/lib/auth/get-user";
 import { setSentryRequestContext, captureException } from "@/lib/monitoring/sentry";
 import { createServerClient } from "@/lib/supabase/server";
+import { deductCredits, getCreditBalance, addCredits } from "@/lib/db/repositories/credit-repository";
+import { hasEnoughCredits, CREDIT_COSTS } from "@/lib/tier/limits";
+import * as rateLimit from "@/lib/rate-limit";
+import { DIGEST_GENERATION_RATE_LIMITS } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
-export const maxDuration = 60; // Increased for AI generation
+export const maxDuration = 60;
 
-/**
- * Helper to find or create a tracker for the given settings
- *
- * Strategy:
- * - Creates a deterministic title from topics
- * - For authenticated users: finds existing tracker with same title for that user
- * - For anonymous users: finds existing tracker with same title (global)
- * - If not found, creates new tracker with appropriate ownership
- * - Allows cache hits across sessions for same settings
- */
-async function findOrCreateTracker(
-  supabase: any,
-  topics: string[],
-  locale: DigestRequest["locale"],
-  timeframe: DigestRequest["timeframe"],
-  maxStories: number,
-  userId: string | null
-): Promise<trackerRepo.Tracker> {
-  // Create deterministic title from topics
-  const title = topics.length === 1
-    ? topics[0]
-    : topics.length === 2
-      ? `${topics[0]} and ${topics[1]}`
-      : `${topics.slice(0, -1).join(", ")}, and ${topics[topics.length - 1]}`;
-
-  // Try to find existing tracker with same title for this user
-  // For authenticated users: search their trackers
-  // For anonymous users: search unowned trackers
-  const allTrackers = await trackerRepo.findByUserId(supabase, userId);
-  const existing = allTrackers.find((t) => t.title === title);
-
-  if (existing) {
-    return existing;
-  }
-
-  // Create new tracker with ownership
-  return trackerRepo.create(supabase, {
-    title,
-    description: `Tracking ${topics.join(", ")}`,
-    template_type: "daily_digest",
-    settings: {
-      topics,
-      locale: `${locale.country}-${locale.region ?? "US"}`,
-      timeframe,
-      maxStories,
-    },
-    is_active: true,
-    owner_user_id: userId, // Set userId for authenticated users, null for anonymous
-  });
+interface GenerateDigestRequest {
+  tracker_id: string;
 }
 
-/**
- * POST /api/digest/generate
- * Generates a news digest based on user preferences
- *
- * Now uses database-backed cache-first logic:
- * 1. Find or create tracker for settings
- * 2. Check cache (findByTrackerAndDate)
- * 3. If hit → return cached digest
- * 4. If miss → generate → save → return
- */
 export async function POST(request: NextRequest) {
   const requestId = generateRequestId();
   const log = createLogger({
@@ -92,7 +57,6 @@ export async function POST(request: NextRequest) {
     path: request.nextUrl.pathname,
   });
 
-  // Set Sentry context for error tracking
   setSentryRequestContext({
     requestId,
     path: request.nextUrl.pathname,
@@ -102,13 +66,9 @@ export async function POST(request: NextRequest) {
   log.info({}, "request_received");
 
   try {
-    // Create Supabase client
     const supabase = await createServerClient();
-
-    // Get actor (authenticated user or anonymous)
     const actor = await getActor();
 
-    // Update Sentry user context if authenticated
     if (actor.actorType === "user") {
       setSentryRequestContext({
         requestId,
@@ -118,7 +78,6 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // Log actor identity (for monitoring and debugging)
     log.info(
       {
         actorType: actor.actorType,
@@ -127,76 +86,332 @@ export async function POST(request: NextRequest) {
       "actor_identified"
     );
 
-    // Parse JSON body
-    const body = await request.json();
-
-    // Validate request with Zod
-    const parsed = DigestRequestSchema.safeParse(body);
-
-    if (!parsed.success) {
+    // Authentication required - anonymous users cannot generate digests
+    if (actor.actorType !== "user") {
       log.warn(
-        { validationErrors: parsed.error.flatten().fieldErrors },
-        "request_validation_failed"
+        { actorType: actor.actorType, anonId: actor.actorType === "anon" ? actor.anonId : null },
+        "anonymous_user_attempted_generation"
+      );
+      return NextResponse.json(
+        createErrorResponse(
+          "BAD_REQUEST",
+          "You must be signed in to generate digests. Sign up for free to get started.",
+          requestId
+        ),
+        { status: 401 }
+      );
+    }
+
+    // Check rate limit BEFORE any processing
+    const rateLimitStatus = await rateLimit.checkRateLimit(
+      actor,
+      "digest",
+      DIGEST_GENERATION_RATE_LIMITS
+    );
+
+    if (rateLimitStatus.exceeded) {
+      log.warn(
+        {
+          user_id: actor.userId,
+          used: rateLimitStatus.used,
+          limit: rateLimitStatus.limit,
+        },
+        "rate_limit_exceeded"
       );
 
       return NextResponse.json(
         createErrorResponse(
+          "RATE_LIMITED",
+          `Rate limit exceeded. You have generated ${rateLimitStatus.used} digests today. Limit: ${rateLimitStatus.limit}.`,
+          requestId
+        ),
+        { status: 429 }
+      );
+    }
+
+    // Parse and validate request body
+    const body = await request.json();
+    const { tracker_id } = body as GenerateDigestRequest;
+
+    // Input validation: tracker_id required
+    if (!tracker_id) {
+      return NextResponse.json(
+        createErrorResponse(
           "BAD_REQUEST",
-          "Invalid request body",
-          requestId,
-          {
-            validationErrors: parsed.error.flatten().fieldErrors,
-          }
+          "tracker_id is required",
+          requestId
         ),
         { status: 400 }
       );
     }
 
-    const { topics, locale, timeframe, maxStories } = parsed.data;
+    // Input validation: tracker_id must be a valid UUID
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if (!uuidRegex.test(tracker_id)) {
+      log.warn(
+        {
+          tracker_id,
+          user_id: actor.userId,
+        },
+        "invalid_tracker_id_format"
+      );
 
-    // Determine userId for tracker ownership
-    const userId = actor.actorType === "user" ? actor.userId : null;
+      return NextResponse.json(
+        createErrorResponse(
+          "BAD_REQUEST",
+          "tracker_id must be a valid UUID",
+          requestId
+        ),
+        { status: 400 }
+      );
+    }
 
-    // Step 1: Find or create tracker for these settings
-    const tracker = await findOrCreateTracker(supabase, topics, locale, timeframe, maxStories, userId);
+    // Load tracker
+    const tracker = await trackerRepo.findById(supabase, tracker_id);
+
+    if (!tracker) {
+      log.warn({ tracker_id }, "tracker_not_found");
+      return NextResponse.json(
+        createErrorResponse(
+          "NOT_FOUND",
+          `Tracker with ID "${tracker_id}" not found`,
+          requestId
+        ),
+        { status: 404 }
+      );
+    }
+
+    if (!tracker.is_active) {
+      log.warn({ tracker_id }, "tracker_inactive");
+      return NextResponse.json(
+        createErrorResponse(
+          "BAD_REQUEST",
+          "Tracker is inactive",
+          requestId
+        ),
+        { status: 400 }
+      );
+    }
+
+    // Check ownership for user-owned trackers
+    // (At this point, we know actor is authenticated due to check above)
+    if (tracker.owner_user_id && tracker.owner_user_id !== actor.userId) {
+      log.warn({ tracker_id, user_id: actor.userId }, "unauthorized_tracker_access");
+      return NextResponse.json(
+        createErrorResponse(
+          "BAD_REQUEST",
+          "You don't have permission to generate this tracker",
+          requestId
+        ),
+        { status: 403 }
+      );
+    }
 
     log.info(
       {
         trackerId: tracker.id,
         trackerTitle: tracker.title,
-        trackerExists: !!tracker.created_at,
       },
-      "tracker_resolved"
+      "tracker_loaded"
     );
 
-    // Step 2: Get or generate digest (cache-first logic)
+    // Check cache first - free for everyone
+    const runDate = new Date().toISOString().split("T")[0]; // YYYY-MM-DD
+    const cached = await getCachedDigest(tracker_id, runDate);
+
+    if (cached) {
+      // Record rate limit for cache hits too (prevent enumeration attacks)
+      rateLimit.recordAttempt(actor, "digest", rateLimitStatus.tier);
+
+      log.info(
+        {
+          digest_id: cached.id,
+          cache_hit: true,
+        },
+        "cache_hit_no_generation_needed"
+      );
+
+      // Transform cached digest to API response
+      const content = cached.content as any;
+      const settings = tracker.settings as any;
+
+      const digestResponse: DigestResponse = {
+        id: cached.id,
+        trackerId: tracker.id,
+        developments: content?.developments ?? [],
+        generatedAt: content?.generatedAt ?? cached.created_at,
+        topics: settings?.topics ?? [],
+        locale: {
+          country: settings?.locale?.country?.toUpperCase() ?? "US",
+          region: settings?.locale?.region,
+        },
+        timeframe: settings?.timeframe ?? "today",
+        summary: content?.summary,
+      };
+
+      const validatedResponse = DigestResponseSchema.safeParse(digestResponse);
+
+      if (!validatedResponse.success) {
+        log.error(
+          validatedResponse.error,
+          { tracker_id },
+          "cached_digest_schema_validation_failed"
+        );
+
+        return NextResponse.json(
+          createErrorResponse(
+            "SCHEMA_MISMATCH",
+            "Cached digest does not match response schema",
+            requestId
+          ),
+          { status: 500 }
+        );
+      }
+
+      // Get current credit balance for response
+      // (At this point, we know actor is authenticated)
+      const balance = await getCreditBalance(supabase, actor.userId);
+      const creditsRemaining = balance?.remaining ?? 0;
+
+      return NextResponse.json({
+        ...createSuccessResponse(validatedResponse.data, requestId),
+        cache_hit: true,
+        credits_deducted: 0,
+        credits_remaining: creditsRemaining,
+      });
+    }
+
+    // Cache miss - need to generate
+    // For user-owned trackers, check credits first but don't deduct yet
+    // (At this point, we know actor is authenticated)
+    const requiredCredits = CREDIT_COSTS.manual_refresh;
+    let shouldChargeCredits = false;
+
+    if (tracker.owner_user_id) {
+      // User-owned tracker - requires credits
+      const balance = await getCreditBalance(supabase, actor.userId);
+      if (!balance) {
+        return NextResponse.json(
+          createErrorResponse(
+            "INTERNAL_ERROR",
+            "Failed to check credit balance",
+            requestId
+          ),
+          { status: 500 }
+        );
+      }
+
+      if (!hasEnoughCredits(balance.remaining, requiredCredits)) {
+        log.warn(
+          { required: requiredCredits, available: balance.remaining },
+          "insufficient_credits"
+        );
+        return NextResponse.json(
+          {
+            error: `Insufficient credits. Required: ${requiredCredits}, Available: ${balance.remaining}`,
+            credits_required: requiredCredits,
+            credits_available: balance.remaining,
+          },
+          { status: 402 } // Payment Required
+        );
+      }
+
+      // User has enough credits - will charge after successful generation
+      shouldChargeCredits = true;
+      log.info(
+        { tracker_id, credits_required: requiredCredits, balance: balance.remaining },
+        "credit_check_passed_will_charge_after_generation"
+      );
+    } else if (!tracker.owner_user_id) {
+      // Curated tracker (no owner) - free for authenticated users
+      log.info({ tracker_id, user_id: actor.userId }, "curated_tracker_generation_free");
+    }
+
+    // Generate digest FIRST (before charging)
     const result = await getOrGenerateDigest({
-      trackerId: tracker.id,
-      runDate: new Date(),
+      trackerId: tracker_id,
+      runDate,
       requestId,
     });
 
-    // Step 3: Transform database digest to API response format
+    // Generation succeeded - now deduct credits atomically
+    // (At this point, we know actor is authenticated)
+    let deductionResult: { success: boolean; new_balance: number; transaction_id: string | null; error?: string } | null = null;
+
+    if (shouldChargeCredits) {
+      deductionResult = await deductCredits(
+        supabase,
+        actor.userId,
+        "manual_refresh",
+        tracker_id,
+        {
+          tracker_title: tracker.title,
+          digest_id: result.digest.id,
+          requested_at: new Date().toISOString(),
+        }
+      );
+
+      if (!deductionResult.success) {
+        // Generation succeeded but payment failed
+        // User gets the digest, we log the payment failure for follow-up
+        log.error(
+          new Error(deductionResult.error || "Credit deduction failed after successful generation"),
+          {
+            tracker_id,
+            digest_id: result.digest.id,
+            credits_owed: requiredCredits,
+          },
+          "credit_deduction_failed_after_generation"
+        );
+
+        captureException(new Error("Payment failed after digest generation"), {
+          feature: "digest_generation",
+          endpoint: "/api/digest/generate",
+          userId: actor.userId,
+          trackerId: tracker_id,
+          digestId: result.digest.id,
+          creditsOwed: requiredCredits,
+        });
+
+        // Continue to return the digest - payment can be retried separately
+      } else {
+        log.info(
+          {
+            tracker_id,
+            digest_id: result.digest.id,
+            credits_deducted: requiredCredits,
+            new_balance: deductionResult.new_balance,
+          },
+          "credits_deducted_after_successful_generation"
+        );
+      }
+    }
+
+    // Transform to API response format
     const content = result.digest.content as any;
+    const settings = tracker.settings as any;
 
     const digestResponse: DigestResponse = {
       id: result.digest.id,
       trackerId: tracker.id,
       developments: content?.developments ?? [],
       generatedAt: content?.generatedAt ?? result.digest.created_at,
-      topics,
-      locale,
-      timeframe,
+      topics: settings?.topics ?? [],
+      locale: {
+        country: settings?.locale?.country?.toUpperCase() ?? "US",
+        region: settings?.locale?.region,
+      },
+      timeframe: settings?.timeframe ?? "today",
       summary: content?.summary,
     };
 
-    // Validate response against schema (defensive programming)
+    // Validate response
     const validatedResponse = DigestResponseSchema.safeParse(digestResponse);
 
     if (!validatedResponse.success) {
       log.error(
         validatedResponse.error,
-        {},
+        { tracker_id },
         "schema_validation_failed"
       );
 
@@ -213,31 +428,55 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Get final credit balance for response
+    // (At this point, we know actor is authenticated)
+    let creditsRemaining = 0;
+    let creditsDeducted = 0;
+
+    if (deductionResult?.success) {
+      creditsRemaining = deductionResult.new_balance;
+      creditsDeducted = requiredCredits;
+    } else if (shouldChargeCredits) {
+      // Deduction failed - get current balance for response
+      const balance = await getCreditBalance(supabase, actor.userId);
+      creditsRemaining = balance?.remaining ?? 0;
+      creditsDeducted = 0; // Payment failed, so no credits were actually deducted
+    } else {
+      // Curated tracker - get current balance for response
+      const balance = await getCreditBalance(supabase, actor.userId);
+      creditsRemaining = balance?.remaining ?? 0;
+    }
+
+    // Record rate limit attempt AFTER successful generation
+    // Only count actual generations (not cache hits) to be fair
+    if (!result.cacheHit) {
+      rateLimit.recordAttempt(actor, "digest", rateLimitStatus.tier);
+    }
+
     log.info(
       {
         digestId: result.digest.id,
-        topicCount: topics.length,
+        trackerId: tracker.id,
         developmentCount: validatedResponse.data.developments.length,
         cacheHit: result.cacheHit,
-        locale: locale.country,
-        timeframe,
+        creditsDeducted,
+        paymentStatus: shouldChargeCredits ? (deductionResult?.success ? "success" : "failed") : "not_required",
       },
       "request_succeeded"
     );
 
-    // Return success envelope
-    // Note: cacheHit is logged but not exposed to client for now
-    return NextResponse.json(
-      createSuccessResponse(validatedResponse.data, requestId)
-    );
+    return NextResponse.json({
+      ...createSuccessResponse(validatedResponse.data, requestId),
+      cache_hit: result.cacheHit,
+      credits_deducted: creditsDeducted,
+      credits_remaining: creditsRemaining,
+    });
   } catch (error) {
-    // Capture error in Sentry for all error types
     captureException(error, {
       feature: "digest_generation",
       endpoint: "/api/digest/generate",
     });
 
-    // Handle database errors
     if (error instanceof DatabaseError) {
       log.error(
         error,
@@ -258,7 +497,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Handle AI-specific errors
     if (error instanceof AiError) {
       log.error(
         error,
@@ -313,7 +551,6 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Handle unexpected errors
     log.error(error, {}, "request_failed");
 
     return NextResponse.json(

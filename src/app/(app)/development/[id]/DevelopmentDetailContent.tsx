@@ -1,58 +1,51 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
-import { type DigestRequest, type KeyDevelopment } from "@/contracts/digest";
+import { type KeyDevelopment } from "@/contracts/digest";
 
 interface DevelopmentDetailContentProps {
   developmentId: string;
+  digestId?: string;
 }
 
-export function DevelopmentDetailContent({ developmentId }: DevelopmentDetailContentProps) {
+export function DevelopmentDetailContent({ developmentId, digestId }: DevelopmentDetailContentProps) {
   const [development, setDevelopment] = useState<KeyDevelopment | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const isRequestInFlightRef = useRef(false);
 
   useEffect(() => {
     async function loadDevelopment() {
+      // Prevent duplicate requests (React 19 Strict Mode double-mount)
+      if (isRequestInFlightRef.current) {
+        return;
+      }
+      isRequestInFlightRef.current = true;
+
       try {
-        // Load preferences from localStorage
-        const prefsData = localStorage.getItem("prefs");
-        if (!prefsData) {
-          setError("No preferences found. Please set up your feed first.");
+        let digest: any;
+
+        if (!digestId) {
+          // No digestId provided - cannot load development without digest context
+          setError("This development must be accessed from a digest page.");
           setIsLoading(false);
           return;
         }
 
-        const preferences = JSON.parse(prefsData) as DigestRequest;
-
-        if (!preferences.topics || preferences.topics.length === 0) {
-          setError("Invalid preferences format.");
-          setIsLoading(false);
-          return;
-        }
-
-        // Fetch the real digest from the API (same as feed page)
-        const response = await fetch('/api/digest/generate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(preferences),
-        });
-
+        // Fetch existing digest by ID
+        const response = await fetch(`/api/digest/${digestId}`);
         if (!response.ok) {
-          throw new Error('Failed to fetch digest');
+          throw new Error("Failed to fetch digest");
         }
-
         const result = await response.json();
-
         if (!result.success || !result.data) {
-          throw new Error(result.message || 'Failed to load digest');
+          throw new Error(result.message || "Failed to load digest");
         }
-
-        const digest = result.data;
+        digest = result.data;
 
         // Find the development in the digest
         const foundDevelopment = digest.developments?.find((d: KeyDevelopment) => d.id === developmentId);
@@ -69,11 +62,12 @@ export function DevelopmentDetailContent({ developmentId }: DevelopmentDetailCon
         setError("Failed to load development. Please try again.");
       } finally {
         setIsLoading(false);
+        isRequestInFlightRef.current = false;
       }
     }
 
     loadDevelopment();
-  }, [developmentId]);
+  }, [developmentId, digestId]);
 
   if (isLoading) {
     return (
@@ -222,7 +216,7 @@ export function DevelopmentDetailContent({ developmentId }: DevelopmentDetailCon
           </div>
 
           <div className="pt-4">
-            <Link href={`/development/${developmentId}/chat`}>
+            <Link href={`/development/${developmentId}/chat${digestId ? `?digestId=${digestId}` : ''}`}>
               <Button className="w-full sm:w-auto" size="lg">
                 Ask a Question
               </Button>

@@ -64,12 +64,14 @@ export async function getCreditBalance(
 }
 
 /**
- * Deduct credits for an action with transaction logging
+ * Deduct credits for an action with transaction logging (ATOMIC)
  *
- * This performs an atomic operation:
- * 1. Check if user has enough credits
+ * Uses database-level transaction to ensure atomicity:
+ * 1. Check if user has enough credits (with row lock)
  * 2. Deduct credits from profile
  * 3. Log transaction in credit_transactions
+ *
+ * All operations succeed or fail together.
  *
  * Returns success status and new balance.
  */
@@ -82,73 +84,50 @@ export async function deductCredits(
 ): Promise<DeductCreditsResult> {
   const cost = CREDIT_COSTS[action];
 
-  // 1. Check current balance
-  const balance = await getCreditBalance(supabase, userId);
-  if (!balance) {
+  // Call the atomic PostgreSQL function
+  // @ts-expect-error - RPC function added by migration, types will be regenerated after migration
+  const { data, error } = await supabase.rpc('atomic_deduct_credits_for_digest', {
+    p_user_id: userId,
+    p_credits_required: cost,
+    p_action_type: action,
+    p_tracker_id: relatedId ?? null,
+    p_metadata: (metadata as Json) ?? null,
+  });
+
+  if (error) {
+    console.error("Error calling atomic_deduct_credits_for_digest:", error);
     return {
       success: false,
       new_balance: 0,
       transaction_id: null,
-      error: "Failed to fetch credit balance",
+      error: `Database error: ${error.message}`,
     };
   }
 
-  if (balance.remaining < cost) {
-    return {
-      success: false,
-      new_balance: balance.remaining,
-      transaction_id: null,
-      error: `Insufficient credits. Required: ${cost}, Available: ${balance.remaining}`,
-    };
-  }
-
-  // 2. Deduct credits (atomic operation)
-  const newBalance = balance.remaining - cost;
-
-  const profileUpdate: ProfileUpdate = {
-    flex_credits_remaining: newBalance,
+  // Parse the JSONB result
+  const result = data as {
+    success: boolean;
+    transaction_id?: string;
+    new_balance?: number;
+    credits_deducted?: number;
+    error?: string;
+    credits_required?: number;
+    credits_available?: number;
   };
 
-  const { error: updateError } = await supabase
-    .from("profiles")
-    .update(profileUpdate)
-    .eq("user_id", userId);
-
-  if (updateError) {
-    console.error("Error deducting credits:", updateError);
+  if (!result.success) {
     return {
       success: false,
-      new_balance: balance.remaining,
+      new_balance: result.credits_available ?? 0,
       transaction_id: null,
-      error: "Failed to deduct credits",
+      error: result.error ?? "Unknown error during credit deduction",
     };
-  }
-
-  // 3. Log transaction
-  const transaction: CreditTransactionInsert = {
-    user_id: userId,
-    amount: -cost,
-    action_type: action,
-    related_id: relatedId ?? null,
-    metadata: (metadata as Json) ?? null,
-  };
-
-  const { data: txData, error: txError } = await supabase
-    .from("credit_transactions")
-    .insert(transaction)
-    .select("id")
-    .single();
-
-  if (txError) {
-    console.error("Error logging credit transaction:", txError);
-    // Note: Credits already deducted, but transaction log failed
-    // This is logged for monitoring but doesn't fail the operation
   }
 
   return {
     success: true,
-    new_balance: newBalance,
-    transaction_id: txData?.id ?? null,
+    new_balance: result.new_balance ?? 0,
+    transaction_id: result.transaction_id ?? null,
   };
 }
 

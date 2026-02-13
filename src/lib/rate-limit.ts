@@ -38,6 +38,24 @@ export const SHARE_RATE_LIMITS: Record<string, RateLimitTier> = {
 };
 
 /**
+ * Rate limit configuration for digest generation
+ *
+ * Protects against:
+ * - Spam/DoS attacks
+ * - Enumeration attacks (trying random tracker IDs)
+ * - Resource exhaustion
+ *
+ * Note: Anonymous users cannot generate digests (auth required)
+ */
+export const DIGEST_GENERATION_RATE_LIMITS: Record<string, RateLimitTier> = {
+  anonymous: { daily: 0 }, // Not allowed - auth required
+  free: { daily: 50 }, // 1 tracker, but allow retries and curated
+  starter: { daily: 100 },
+  pro: { daily: 500 },
+  business: { daily: 1000 },
+};
+
+/**
  * Rate limit attempt record
  */
 interface RateLimitEntry {
@@ -49,7 +67,7 @@ interface RateLimitEntry {
 
 /**
  * In-memory store for rate limit attempts
- * Key format: "{actorType}:{actorId}"
+ * Key format: "{actorType}:{actorId}:{resource}"
  */
 const rateLimitStore = new Map<string, RateLimitEntry>();
 
@@ -73,22 +91,23 @@ function getCurrentDate(): string {
 }
 
 /**
- * Build rate limit key from actor
+ * Build rate limit key from actor and resource
  *
  * @param actor - The actor making the request
+ * @param resource - The resource being rate limited (e.g., "share", "digest")
  * @returns Rate limit key
  *
  * @example
  * ```ts
- * buildKey({ actorType: "user", userId: "123" }) // "user:123"
- * buildKey({ actorType: "anon", anonId: "abc" }) // "anon:abc"
+ * buildKey({ actorType: "user", userId: "123" }, "share") // "user:123:share"
+ * buildKey({ actorType: "anon", anonId: "abc" }, "digest") // "anon:abc:digest"
  * ```
  */
-export function buildKey(actor: Actor): string {
+export function buildKey(actor: Actor, resource = "default"): string {
   if (actor.actorType === "user") {
-    return `user:${actor.userId}`;
+    return `user:${actor.userId}:${resource}`;
   }
-  return `anon:${actor.anonId}`;
+  return `anon:${actor.anonId}:${resource}`;
 }
 
 /**
@@ -98,29 +117,32 @@ export function buildKey(actor: Actor): string {
  * For anonymous users, uses anonymous tier.
  *
  * @param actor - The actor making the request
+ * @param limitsConfig - The rate limit configuration to use
  * @param useCache - Whether to use request-scoped cache (default: true)
  * @returns Rate limit tier
  *
  * @example
  * ```ts
- * const tier = await getRateLimitTier({ actorType: "anon", anonId: "abc" });
+ * const tier = await getRateLimitTier({ actorType: "anon", anonId: "abc" }, SHARE_RATE_LIMITS);
  * // { daily: 5 }
  *
- * const tier = await getRateLimitTier({ actorType: "user", userId: "123" });
- * // { daily: 20 } or { daily: -1 } depending on subscription
+ * const tier = await getRateLimitTier({ actorType: "user", userId: "123" }, DIGEST_GENERATION_RATE_LIMITS);
+ * // { daily: 50 } or { daily: 500 } depending on subscription
  * ```
  */
 export async function getRateLimitTier(
   actor: Actor,
+  limitsConfig: Record<string, RateLimitTier> = SHARE_RATE_LIMITS,
   useCache = true
 ): Promise<RateLimitTier> {
   if (actor.actorType === "anon") {
-    return SHARE_RATE_LIMITS.anonymous;
+    return limitsConfig.anonymous;
   }
 
   // Check cache first (1-second TTL for request scope)
+  const cacheKey = `${actor.userId}:${Object.keys(limitsConfig).join(",")}`;
   if (useCache) {
-    const cached = tierCache.get(actor.userId);
+    const cached = tierCache.get(cacheKey);
     if (cached && Date.now() - cached.timestamp < 1000) {
       return cached.tier;
     }
@@ -131,10 +153,10 @@ export async function getRateLimitTier(
     actor.userId
   );
 
-  const tier = SHARE_RATE_LIMITS[subscriptionTier];
+  const tier = limitsConfig[subscriptionTier];
 
   // Cache the result
-  tierCache.set(actor.userId, { tier, timestamp: Date.now() });
+  tierCache.set(cacheKey, { tier, timestamp: Date.now() });
 
   return tier;
 }
@@ -146,30 +168,36 @@ export async function getRateLimitTier(
  * Does NOT increment the counter (use recordAttempt for that).
  *
  * @param actor - The actor making the request
+ * @param resource - The resource being rate limited (e.g., "share", "digest")
+ * @param limitsConfig - The rate limit configuration to use
  * @returns Rate limit status with tier information
  *
  * @example
  * ```ts
- * const status = await checkRateLimit(actor);
+ * const status = await checkRateLimit(actor, "digest", DIGEST_GENERATION_RATE_LIMITS);
  * if (status.exceeded) {
  *   return res.status(429).json({
  *     success: false,
  *     code: "RATE_LIMIT_EXCEEDED",
- *     message: `Rate limit exceeded. ${status.used}/${status.limit} shares used today.`,
+ *     message: `Rate limit exceeded. ${status.used}/${status.limit} generations today.`,
  *   });
  * }
  * ```
  */
-export async function checkRateLimit(actor: Actor): Promise<{
+export async function checkRateLimit(
+  actor: Actor,
+  resource = "default",
+  limitsConfig: Record<string, RateLimitTier> = SHARE_RATE_LIMITS
+): Promise<{
   exceeded: boolean;
   used: number;
   limit: number;
   remaining: number;
   tier: RateLimitTier;
 }> {
-  const tier = await getRateLimitTier(actor);
+  const tier = await getRateLimitTier(actor, limitsConfig);
 
-  // Unlimited tier (Pro users)
+  // Unlimited tier (Pro users for shares)
   if (tier.daily === -1) {
     return {
       exceeded: false,
@@ -180,7 +208,7 @@ export async function checkRateLimit(actor: Actor): Promise<{
     };
   }
 
-  const key = buildKey(actor);
+  const key = buildKey(actor, resource);
   const currentDate = getCurrentDate();
   const entry = rateLimitStore.get(key);
 
@@ -215,30 +243,43 @@ export async function checkRateLimit(actor: Actor): Promise<{
  * Call this AFTER successfully performing the action.
  *
  * @param actor - The actor making the request
- * @param tier - The rate limit tier (pass from checkRateLimit to avoid redundant DB calls)
+ * @param resourceOrTier - The resource being rate limited, or tier for backward compatibility
+ * @param tier - The rate limit tier (optional, for backward compatibility)
  *
  * @example
  * ```ts
  * // Check limit first
- * const status = await checkRateLimit(actor);
+ * const status = await checkRateLimit(actor, "digest", DIGEST_GENERATION_RATE_LIMITS);
  * if (status.exceeded) {
  *   return res.status(429).json({ error: "Rate limit exceeded" });
  * }
  *
  * // Perform action
- * await createShare({ ... });
+ * await generateDigest({ ... });
  *
  * // Record the attempt (pass tier to avoid redundant DB query)
- * recordAttempt(actor, status.tier);
+ * recordAttempt(actor, "digest", status.tier);
  * ```
  */
-export function recordAttempt(actor: Actor, tier: RateLimitTier): void {
+export function recordAttempt(actor: Actor, resourceOrTier: string | RateLimitTier, tier?: RateLimitTier): void {
+  // Backward compatibility: if second param is a tier object, use "default" resource
+  let resource: string;
+  let actualTier: RateLimitTier;
+
+  if (typeof resourceOrTier === "object" && "daily" in resourceOrTier) {
+    resource = "default";
+    actualTier = resourceOrTier;
+  } else {
+    resource = resourceOrTier as string;
+    actualTier = tier!;
+  }
+
   // Don't record for unlimited tier
-  if (tier.daily === -1) {
+  if (actualTier.daily === -1) {
     return;
   }
 
-  const key = buildKey(actor);
+  const key = buildKey(actor, resource);
   const currentDate = getCurrentDate();
   const entry = rateLimitStore.get(key);
 
@@ -299,16 +340,27 @@ export function cleanupExpiredEntries(clearAll = false): number {
  * Use with caution in production.
  *
  * @param actor - The actor to reset
+ * @param resource - The resource to reset (optional, resets all if omitted)
  *
  * @example
  * ```ts
  * // In tests
- * await resetRateLimit(actor);
+ * await resetRateLimit(actor, "digest");
  * ```
  */
-export function resetRateLimit(actor: Actor): void {
-  const key = buildKey(actor);
-  rateLimitStore.delete(key);
+export function resetRateLimit(actor: Actor, resource?: string): void {
+  if (resource) {
+    const key = buildKey(actor, resource);
+    rateLimitStore.delete(key);
+  } else {
+    // Reset all resources for this actor
+    const prefix = actor.actorType === "user" ? `user:${actor.userId}:` : `anon:${actor.anonId}:`;
+    for (const key of rateLimitStore.keys()) {
+      if (key.startsWith(prefix)) {
+        rateLimitStore.delete(key);
+      }
+    }
+  }
 }
 
 /**
