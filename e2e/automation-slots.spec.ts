@@ -10,6 +10,7 @@
  */
 
 import { test, expect } from "./fixtures";
+import { waitForDialog } from "./helpers/wait";
 
 test.describe("Automation Slots - Tier Limits", () => {
   test("should show 0 daily, 0 weekly slots for free tier", async ({
@@ -45,7 +46,7 @@ test.describe("Automation Slots - Tier Limits", () => {
     await scheduleButton.click();
 
     // Wait for dialog to open
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await waitForDialog(page, "visible");
 
     // Verify daily slot shows 0/0
     await expect(page.getByText(/0\/0 slots used/i).first()).toBeVisible();
@@ -109,7 +110,7 @@ test.describe("Automation Slots - Tier Limits", () => {
     await scheduleButton.click();
 
     // Wait for dialog
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await waitForDialog(page, "visible");
 
     // Verify daily slot shows 0/1 available
     await expect(page.getByText(/0\/1 slots used/i).first()).toBeVisible();
@@ -122,7 +123,7 @@ test.describe("Automation Slots - Tier Limits", () => {
     await page.getByRole("button", { name: /^Save$/i }).click();
 
     // Wait for dialog to close
-    await expect(page.getByRole("dialog")).not.toBeVisible({ timeout: 3000 });
+    await waitForDialog(page, "hidden");
 
     // Verify daily badge appears on tracker card
     await expect(page.getByText("Daily").first()).toBeVisible();
@@ -153,7 +154,7 @@ test.describe("Automation Slots - Tier Limits", () => {
     await scheduleButtons2.first().click();
 
     // Wait for dialog
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await waitForDialog(page, "visible");
 
     // Verify daily slot shows 1/1 (full)
     await expect(page.getByText(/1\/1 slots used/i).first()).toBeVisible();
@@ -200,7 +201,7 @@ test.describe("Automation Slots - Tier Limits", () => {
 
     // Open slot assignment
     await page.getByRole("button", { name: /change schedule/i }).first().click();
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await waitForDialog(page, "visible");
 
     // Verify weekly slot shows 0/4 available
     await expect(page.getByText(/0\/4 slots used/i).first()).toBeVisible();
@@ -211,7 +212,7 @@ test.describe("Automation Slots - Tier Limits", () => {
 
     // Save
     await page.getByRole("button", { name: /^Save$/i }).click();
-    await expect(page.getByRole("dialog")).not.toBeVisible({ timeout: 3000 });
+    await waitForDialog(page, "hidden");
 
     // Verify weekly badge
     await expect(page.getByText("Weekly").first()).toBeVisible();
@@ -265,7 +266,7 @@ test.describe("Automation Slots - Tier Limits", () => {
 
     // Open slot assignment
     await page.getByRole("button", { name: /change schedule/i }).first().click();
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await waitForDialog(page, "visible");
 
     // Verify current slot is daily (should show 1/1 used)
     await expect(page.getByText(/1\/1 slots used/i).first()).toBeVisible();
@@ -276,14 +277,14 @@ test.describe("Automation Slots - Tier Limits", () => {
 
     // Save
     await page.getByRole("button", { name: /^Save$/i }).click();
-    await expect(page.getByRole("dialog")).not.toBeVisible({ timeout: 3000 });
+    await waitForDialog(page, "hidden");
 
     // Verify badge changed to Weekly
     await expect(page.getByText("Weekly").first()).toBeVisible();
 
     // Open dialog again to verify slot counts updated
     await page.getByRole("button", { name: /change schedule/i }).first().click();
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await waitForDialog(page, "visible");
 
     // Daily should now show 0/1
     const dailySlots = page.locator("button:has-text('Daily')").first();
@@ -382,7 +383,7 @@ test.describe("Automation Slots - Pro Tier", () => {
     await scheduleButtons.first().click();
 
     // Wait for dialog
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await waitForDialog(page, "visible");
 
     // Verify daily shows 5/5 (full)
     await expect(page.getByText(/5\/5 slots used/i).first()).toBeVisible();
@@ -457,7 +458,7 @@ test.describe("Automation Slots - Pro Tier", () => {
     await scheduleButtons.first().click();
 
     // Wait for dialog
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await waitForDialog(page, "visible");
 
     // Verify daily slot is full (1/1)
     await expect(page.getByText(/1\/1 slots used/i).first()).toBeVisible();
@@ -538,7 +539,7 @@ test.describe("Automation Slots - UI/UX", () => {
     await scheduleButtons.first().click();
 
     // Wait for dialog
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await waitForDialog(page, "visible");
 
     // Verify daily shows 3/5 (available)
     const dailyButton = page.locator("button:has-text('Daily')").first();
@@ -605,7 +606,7 @@ test.describe("Automation Slots - UI/UX", () => {
 
     // Open slot assignment
     await page.getByRole("button", { name: /change schedule/i }).first().click();
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await waitForDialog(page, "visible");
 
     // Verify daily slot is occupied (1/1)
     await expect(page.getByText(/1\/1 slots used/i).first()).toBeVisible();
@@ -616,7 +617,7 @@ test.describe("Automation Slots - UI/UX", () => {
 
     // Save
     await page.getByRole("button", { name: /^Save$/i }).click();
-    await expect(page.getByRole("dialog")).not.toBeVisible({ timeout: 3000 });
+    await waitForDialog(page, "hidden");
 
     // Verify Manual badge is shown
     await expect(page.getByText("Manual").first()).toBeVisible();
@@ -631,7 +632,7 @@ test.describe("Automation Slots - UI/UX", () => {
 
     // Open dialog again to verify slot was freed
     await page.getByRole("button", { name: /change schedule/i }).first().click();
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await waitForDialog(page, "visible");
 
     // Daily should now show 0/1 (available again)
     await expect(page.getByText(/0\/1 slots used/i).first()).toBeVisible();

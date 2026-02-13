@@ -16,6 +16,7 @@
 import { test, expect } from "./fixtures";
 import { test as baseTest, expect as baseExpect } from "@playwright/test";
 import * as database from "./helpers/database";
+import { waitForApiResponse } from "./helpers/wait";
 
 baseTest.describe("Explore Page - Anonymous Users", () => {
   baseTest("should display explore page without authentication", async ({
@@ -24,14 +25,14 @@ baseTest.describe("Explore Page - Anonymous Users", () => {
     await page.goto("/explore");
 
     // Wait for loading spinner to disappear
-    await page.waitForSelector('text="Loading explore page..."', { state: "hidden", timeout: 15000 }).catch(() => {
+    await page.waitForSelector('text="Loading explore page..."', { state: "hidden" }).catch(() => {
       // Ignore if loading state is too fast
     });
 
     // Verify page title and hero section
     await baseExpect(
       page.getByText("Explore Intelligence Briefs")
-    ).toBeVisible({ timeout: 15000 });
+    ).toBeVisible();
 
     await baseExpect(
       page.getByText(
@@ -96,11 +97,9 @@ baseTest.describe("Explore Page - Anonymous Users", () => {
       await page.goto("/explore");
 
       // Wait for page to load
-      await page.waitForLoadState("networkidle");
-
       await baseExpect(
         page.getByRole("heading", { name: "Featured Briefs" })
-      ).toBeVisible({ timeout: 10000 });
+      ).toBeVisible();
 
       // Verify featured trackers appear in Featured Briefs section
       const featuredSection = page.locator("section", {
@@ -176,11 +175,9 @@ baseTest.describe("Explore Page - Anonymous Users", () => {
       await page.goto("/explore");
 
       // Wait for page to load
-      await page.waitForLoadState("networkidle");
-
       await baseExpect(
         page.getByText("Template Library")
-      ).toBeVisible({ timeout: 10000 });
+      ).toBeVisible();
 
       // Verify all trackers appear in "All" tab
       await page.getByRole("tab", { name: "All" }).click();
@@ -228,11 +225,9 @@ baseTest.describe("Explore Page - Anonymous Users", () => {
     await page.goto("/explore");
 
     // Wait for page to load
-    await page.waitForLoadState("networkidle");
-
     await baseExpect(
       page.getByText("Explore Intelligence Briefs")
-    ).toBeVisible({ timeout: 15000 });
+    ).toBeVisible();
 
     // Featured Briefs section should NOT be visible when empty
     await baseExpect(
@@ -282,7 +277,7 @@ test.describe("Explore Page - Authenticated Users", () => {
       // Wait for page to load
       await expect(
         page.getByText("Explore Intelligence Briefs")
-      ).toBeVisible({ timeout: 15000 });
+      ).toBeVisible();
 
       // Verify explore_page_viewed event was tracked
       await posthog.assertEvent("explore_page_viewed", {
@@ -343,7 +338,7 @@ test.describe("Explore Page - Authenticated Users", () => {
     // Wait for page to load
     await expect(
       page.getByText("Explore Intelligence Briefs")
-    ).toBeVisible({ timeout: 15000 });
+    ).toBeVisible();
 
     // NOTE: This test assumes a "Followed Trackers" section exists
     // If not implemented yet, this section should be added to ExploreContent.tsx
@@ -393,7 +388,7 @@ test.describe("Explore Page - Authenticated Users", () => {
     // Wait for page to load
     await expect(
       page.getByText("Explore Intelligence Briefs")
-    ).toBeVisible({ timeout: 15000 });
+    ).toBeVisible();
 
     // NOTE: This test assumes a "Followed Trackers" section with empty state exists
     // If not implemented yet, this section should be added to ExploreContent.tsx
@@ -462,7 +457,7 @@ test.describe("Explore Page - Authenticated Users", () => {
     // Wait for page to load
     await expect(
       page.getByText("Explore Intelligence Briefs")
-    ).toBeVisible({ timeout: 15000 });
+    ).toBeVisible();
 
     // NOTE: This test assumes a "Followed Trackers" section exists
     // with unfollow functionality on each card
@@ -488,14 +483,12 @@ test.describe("Explore Page - Authenticated Users", () => {
         await unfollowButton.click();
 
         // Wait for unfollow API call
-        await page.waitForResponse(res =>
-          res.url().includes(`/api/explore/${tracker1.tracker.id}/follow`) && res.status() === 200
-        );
+        await waitForApiResponse(page, `/api/explore/${tracker1.tracker.id}/follow`);
 
         // Verify button changes to "Follow"
         await expect(
           page.getByRole("button", { name: /^follow$/i })
-        ).toBeVisible({ timeout: 5000 });
+        ).toBeVisible();
       }
     } else {
       // Verify both trackers initially appear
@@ -515,14 +508,12 @@ test.describe("Explore Page - Authenticated Users", () => {
       await tracker1Card.getByRole("button", { name: /unfollow/i }).click();
 
       // Wait for unfollow API call to complete
-      await page.waitForResponse(res =>
-        res.url().includes(`/api/explore/${tracker1.tracker.id}/follow`) && res.status() === 200
-      );
+      await waitForApiResponse(page, `/api/explore/${tracker1.tracker.id}/follow`);
 
       // Verify tracker 1 is removed from followed section
       await expect(
         followedSection.getByText("Unfollow Test Tracker 1")
-      ).not.toBeVisible({ timeout: 5000 });
+      ).not.toBeVisible();
 
       // Verify tracker 2 still appears
       await expect(

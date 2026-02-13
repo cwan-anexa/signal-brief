@@ -332,19 +332,18 @@ test.describe("Trackers Page - Actions", () => {
     await page.goto("/trackers");
     await waitForComponentLoad(page, "trackers");
 
-    // Setup dialog listener before clicking delete
-    page.on("dialog", async (dialog) => {
-      expect(dialog.type()).toBe("confirm");
-      expect(dialog.message()).toContain("Delete Test Tracker");
-      await dialog.dismiss(); // Dismiss to avoid actually deleting
-    });
+    // Setup dialog promise before clicking delete
+    const dialogPromise = page.waitForEvent("dialog");
 
     // Click "Delete" button
     const deleteButton = page.getByRole("button", { name: /^delete$/i });
     await deleteButton.click();
 
-    // Wait a bit for dialog to be handled
-    await page.waitForTimeout(500);
+    // Wait for dialog and verify
+    const dialog = await dialogPromise;
+    expect(dialog.type()).toBe("confirm");
+    expect(dialog.message()).toContain("Delete Test Tracker");
+    await dialog.dismiss(); // Dismiss to avoid actually deleting
 
     // Cleanup
     await db.deleteTracker(tracker.id);
@@ -371,19 +370,18 @@ test.describe("Trackers Page - Actions", () => {
     await page.goto("/trackers");
     await waitForComponentLoad(page, "trackers");
 
-    // Setup dialog listener
-    page.on("dialog", async (dialog) => {
-      expect(dialog.type()).toBe("confirm");
-      expect(dialog.message()).toContain("Unfollow Test Tracker");
-      await dialog.dismiss(); // Dismiss to avoid actually unfollowing
-    });
+    // Setup dialog promise before clicking unfollow
+    const dialogPromise = page.waitForEvent("dialog");
 
     // Click "Unfollow" button
     const unfollowButton = page.getByRole("button", { name: /unfollow/i });
     await unfollowButton.click();
 
-    // Wait for dialog
-    await page.waitForTimeout(500);
+    // Wait for dialog and verify
+    const dialog = await dialogPromise;
+    expect(dialog.type()).toBe("confirm");
+    expect(dialog.message()).toContain("Unfollow Test Tracker");
+    await dialog.dismiss(); // Dismiss to avoid actually unfollowing
 
     // Cleanup
     await db.deleteTracker(tracker.id);

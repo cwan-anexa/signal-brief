@@ -7,6 +7,7 @@
 
 import { test, expect } from "./fixtures";
 import { simulateCheckoutCompleted } from "./helpers/stripe";
+import { waitForDialog, waitForNavigation } from "./helpers/wait";
 
 test.describe("Tracker Cloning - Basic Operations", () => {
   test("should clone tracker without customization - Starter tier 0/5", async ({
@@ -36,16 +37,14 @@ test.describe("Tracker Cloning - Basic Operations", () => {
     await page.goto(`/explore/${tracker.id}`);
 
     // Wait for page to load
-    await expect(page.getByText("AI Industry Tracker")).toBeVisible({
-      timeout: 5000,
-    });
+    await expect(page.getByText("AI Industry Tracker")).toBeVisible();
 
     // Click "Clone Tracker" button
     const cloneButton = page.getByRole("button", { name: "Clone Tracker" });
     await cloneButton.click();
 
     // Verify modal opened
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await waitForDialog(page, "visible");
     await expect(page.getByText("Clone: AI Industry Tracker")).toBeVisible();
 
     // Don't change anything - clone as-is
@@ -53,7 +52,7 @@ test.describe("Tracker Cloning - Basic Operations", () => {
     await confirmButton.click();
 
     // Should redirect to new tracker detail page
-    await page.waitForURL(/\/trackers\/.+/, { timeout: 10000 });
+    await waitForNavigation(page, /\/trackers\/.+/);
 
     // Verify new tracker exists
     const userTrackers = await db.getTrackers(authenticatedUser.id);
@@ -105,7 +104,7 @@ test.describe("Tracker Cloning - Basic Operations", () => {
 
     // Open clone modal
     await page.getByRole("button", { name: "Clone Tracker" }).click();
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await waitForDialog(page, "visible");
 
     // Change title
     const titleInput = page.getByLabel("Title");
@@ -113,7 +112,7 @@ test.describe("Tracker Cloning - Basic Operations", () => {
 
     // Clone
     await page.getByRole("button", { name: "Clone" }).click();
-    await page.waitForURL(/\/trackers\/.+/, { timeout: 10000 });
+    await waitForNavigation(page, /\/trackers\/.+/);
 
     // Verify new tracker has custom title
     const userTrackers = await db.getTrackers(authenticatedUser.id);
@@ -152,7 +151,7 @@ test.describe("Tracker Cloning - Basic Operations", () => {
 
     // Open clone modal
     await page.getByRole("button", { name: "Clone Tracker" }).click();
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await waitForDialog(page, "visible");
 
     // Change topics
     const topicsInput = page.getByLabel(/topics/i);
@@ -160,7 +159,7 @@ test.describe("Tracker Cloning - Basic Operations", () => {
 
     // Clone
     await page.getByRole("button", { name: "Clone" }).click();
-    await page.waitForURL(/\/trackers\/.+/, { timeout: 10000 });
+    await waitForNavigation(page, /\/trackers\/.+/);
 
     // Verify new tracker has custom topics
     const userTrackers = await db.getTrackers(authenticatedUser.id);
@@ -200,7 +199,7 @@ test.describe("Tracker Cloning - Basic Operations", () => {
 
     // Open clone modal
     await page.getByRole("button", { name: "Clone Tracker" }).click();
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await waitForDialog(page, "visible");
 
     // Change both title and topics
     await page.getByLabel("Title").fill("My Startup Watch");
@@ -210,7 +209,7 @@ test.describe("Tracker Cloning - Basic Operations", () => {
 
     // Clone
     await page.getByRole("button", { name: "Clone" }).click();
-    await page.waitForURL(/\/trackers\/.+/, { timeout: 10000 });
+    await waitForNavigation(page, /\/trackers\/.+/);
 
     // Verify both customizations applied
     const userTrackers = await db.getTrackers(authenticatedUser.id);
@@ -258,7 +257,7 @@ test.describe("Tracker Cloning - Tier Enforcement", () => {
 
     // Open clone modal
     await page.getByRole("button", { name: "Clone Tracker" }).click();
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await waitForDialog(page, "visible");
 
     // Should show "Tracker Limit Reached" alert
     await expect(page.getByText("Tracker Limit Reached")).toBeVisible();
@@ -303,7 +302,7 @@ test.describe("Tracker Cloning - Tier Enforcement", () => {
 
     // Open clone modal
     await page.getByRole("button", { name: "Clone Tracker" }).click();
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await waitForDialog(page, "visible");
 
     // Select replacement tracker
     const dropdown = page.locator("select").first();
@@ -315,7 +314,7 @@ test.describe("Tracker Cloning - Tier Enforcement", () => {
     await cloneButton.click();
 
     // Wait for redirect
-    await page.waitForURL(/\/trackers\/.+/, { timeout: 10000 });
+    await waitForNavigation(page, /\/trackers\/.+/);
 
     // Verify: Old tracker deleted, new tracker created, total remains 1
     const userTrackers = await db.getTrackers(authenticatedUser.id);
@@ -471,7 +470,7 @@ test.describe("Tracker Cloning - Tier Enforcement", () => {
 
     // Clone successfully
     await cloneButton.click();
-    await page.waitForURL(/\/trackers\/.+/, { timeout: 10000 });
+    await waitForNavigation(page, /\/trackers\/.+/);
 
     // Verify 100 trackers now
     const userTrackers = await db.getTrackers(authenticatedUser.id);
@@ -565,7 +564,7 @@ test.describe("Tracker Cloning - Tier Enforcement", () => {
     // Should show error (either in modal or alert)
     await expect(
       page.getByText(/invalid tracker|failed to clone/i)
-    ).toBeVisible({ timeout: 5000 });
+    ).toBeVisible();
 
     // Verify no tracker was deleted
     const userTrackers = await db.getTrackers(authenticatedUser.id);
@@ -660,8 +659,9 @@ test.describe("Tracker Cloning - Tier Enforcement", () => {
     // Clone a tracker
     await page.goto(`/explore/${tracker.id}`);
     await page.getByRole("button", { name: "Clone Tracker" }).click();
+    await waitForDialog(page, "visible");
     await page.getByRole("button", { name: "Clone" }).click();
-    await page.waitForURL(/\/trackers\/.+/, { timeout: 10000 });
+    await waitForNavigation(page, /\/trackers\/.+/);
 
     // Go back to trackers list
     await page.goto("/trackers");
@@ -703,7 +703,7 @@ test.describe("Tracker Cloning - Tier Enforcement", () => {
 
     // Clone
     await page.getByRole("button", { name: "Clone" }).click();
-    await page.waitForURL(/\/trackers\/.+/, { timeout: 10000 });
+    await waitForNavigation(page, /\/trackers\/.+/);
 
     // Verify analytics event captured all metadata
     await posthog.assertEvent("tracker_cloned", {

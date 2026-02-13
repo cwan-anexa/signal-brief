@@ -10,6 +10,7 @@
 
 import { test, expect } from "./fixtures";
 import * as shareRepo from "@/lib/db/repositories/share-repository";
+import { waitForDialog } from "./helpers/wait";
 
 test.describe("Share Curated Tracker", () => {
   test("should create share link from detail page", async ({
@@ -32,18 +33,21 @@ test.describe("Share Curated Tracker", () => {
     await page.goto(`/explore/${tracker.id}`);
 
     // Wait for page to load
-    await expect(page.getByRole("heading", { name: tracker.title })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole("heading", { name: tracker.title })).toBeVisible();
 
     // Click "Share" button
     const shareButton = page.getByRole("button", { name: /share/i });
     await expect(shareButton).toBeVisible();
     await shareButton.click();
 
+    // Wait for modal to open
+    await waitForDialog(page, "visible");
+
     // Verify modal opens with loading state
-    await expect(page.getByText("Creating Share Link...")).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText("Creating Share Link...")).toBeVisible();
 
     // Wait for share link to be created
-    await expect(page.getByText("Share Link Created")).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText("Share Link Created")).toBeVisible();
 
     // Verify share link format /share/[token]
     const shareUrlElement = page.locator("code").filter({ hasText: /\/share\// });
@@ -103,7 +107,7 @@ test.describe("Share Curated Tracker", () => {
       await incognitoPage.goto(shareUrl);
 
       // Verify tracker details are visible
-      await expect(incognitoPage.getByRole("heading", { name: tracker.title })).toBeVisible({ timeout: 10000 });
+      await expect(incognitoPage.getByRole("heading", { name: tracker.title })).toBeVisible();
 
       // Verify "Shared Brief" badge
       await expect(incognitoPage.getByText("Shared Brief")).toBeVisible();
@@ -150,14 +154,15 @@ test.describe("Share Curated Tracker", () => {
     await page.goto(`/explore/${tracker.id}`);
 
     // Wait for page to load
-    await expect(page.getByRole("heading", { name: tracker.title })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole("heading", { name: tracker.title })).toBeVisible();
 
     // Click "Share" button
     const shareButton = page.getByRole("button", { name: /share/i });
     await shareButton.click();
 
-    // Wait for share link creation
-    await expect(page.getByText("Share Link Created")).toBeVisible({ timeout: 10000 });
+    // Wait for modal to open and share link creation
+    await waitForDialog(page, "visible");
+    await expect(page.getByText("Share Link Created")).toBeVisible();
 
     // Verify share_created event was tracked
     await posthog.assertEvent("share_created", {
@@ -213,7 +218,7 @@ test.describe("Share Curated Tracker", () => {
     await page.goto(shareUrl);
 
     // Verify expired message is shown
-    await expect(page.getByRole("heading", { name: /link expired/i })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole("heading", { name: /link expired/i })).toBeVisible();
 
     // Verify expiry description
     await expect(page.getByText(/this link has expired/i)).toBeVisible();
@@ -257,16 +262,16 @@ test.describe("Share Curated Tracker", () => {
 
     // Verify share works initially
     await page.goto(shareUrl);
-    await expect(page.getByRole("heading", { name: tracker.title })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole("heading", { name: tracker.title })).toBeVisible();
 
     // Revoke the share
     await shareRepo.revoke(share.id);
 
     // Navigate to revoked share URL (force reload)
-    await page.goto(shareUrl, { waitUntil: "networkidle" });
+    await page.goto(shareUrl);
 
     // Verify revoked/not found message is shown
-    await expect(page.getByRole("heading", { name: /share not found/i })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole("heading", { name: /share not found/i })).toBeVisible();
 
     // Verify revocation description
     await expect(page.getByText(/no longer available.*revoked/i)).toBeVisible();

@@ -31,6 +31,11 @@
 
 import { test, expect } from "./fixtures";
 import { Page } from "@playwright/test";
+import {
+  waitForComponentLoad,
+  waitForApiResponse,
+  waitForButtonState,
+} from "./helpers/wait";
 
 /**
  * Helper: Navigate to curated tracker detail page
@@ -40,7 +45,7 @@ async function navigateToTrackerDetail(
   trackerId: string
 ): Promise<void> {
   await page.goto(`/explore/${trackerId}`);
-  await page.waitForLoadState("networkidle");
+  await waitForComponentLoad(page, "tracker-detail");
 }
 
 test.describe("Follow/Unfollow Operations", () => {
@@ -66,20 +71,18 @@ test.describe("Follow/Unfollow Operations", () => {
 
       // Verify initial state: "Follow" button should be visible
       const followButton = page.getByRole("button", { name: /^follow$/i });
-      await expect(followButton).toBeVisible({ timeout: 5000 });
+      await expect(followButton).toBeVisible();
 
       // Click follow button
       await followButton.click();
 
       // Wait for API call to complete first
-      await page.waitForResponse(res =>
-        res.url().includes(`/api/explore/${tracker.id}/follow`) && res.status() === 201
-      );
+      await waitForApiResponse(page, `/api/explore/${tracker.id}/follow`);
 
       // Now verify button shows "Following"
       await expect(
         page.getByRole("button", { name: /following/i })
-      ).toBeVisible({ timeout: 5000 });
+      ).toBeVisible();
 
       // Verify database: subscription should exist
       const subscription = await db.getSubscription(
@@ -124,19 +127,22 @@ test.describe("Follow/Unfollow Operations", () => {
       await navigateToTrackerDetail(page, tracker.id);
 
       // Wait for button to finish loading state
-      await page.waitForSelector('button:not(:has-text("Loading"))', { timeout: 10000 });
+      await waitForButtonState(
+        page.getByRole("button", { name: /following/i }),
+        "enabled"
+      );
 
       // Verify initial state: "Following" button should be visible
       const followingButton = page.getByRole("button", {
         name: /following/i,
       });
-      await expect(followingButton).toBeVisible({ timeout: 5000 });
+      await expect(followingButton).toBeVisible();
 
       // Hover over button to reveal "Unfollow" text
       await followingButton.hover();
       await expect(
         page.getByRole("button", { name: /unfollow/i })
-      ).toBeVisible({ timeout: 2000 });
+      ).toBeVisible();
 
       // Click to unfollow
       await followingButton.click();
@@ -144,12 +150,10 @@ test.describe("Follow/Unfollow Operations", () => {
       // Verify optimistic UI update: button changes to "Follow"
       await expect(
         page.getByRole("button", { name: /^follow$/i })
-      ).toBeVisible({ timeout: 3000 });
+      ).toBeVisible();
 
       // Wait for API call to complete
-      await page.waitForResponse(res =>
-        res.url().includes(`/api/explore/${tracker.id}/follow`) && res.status() === 200
-      );
+      await waitForApiResponse(page, `/api/explore/${tracker.id}/follow`);
 
       // Verify database: subscription should be deleted
       const subscription = await db.getSubscription(
@@ -191,12 +195,15 @@ test.describe("Follow/Unfollow Operations", () => {
       await navigateToTrackerDetail(page, tracker.id);
 
       // Wait for button to finish loading state
-      await page.waitForSelector('button:not(:has-text("Loading"))', { timeout: 10000 });
+      await waitForButtonState(
+        page.getByRole("button", { name: /following/i }),
+        "enabled"
+      );
 
       // Verify "Following" button is shown
       await expect(
         page.getByRole("button", { name: /following/i })
-      ).toBeVisible({ timeout: 5000 });
+      ).toBeVisible();
 
       // Try to follow again by unfollowing and re-following
       const button = page.getByRole("button", { name: /following/i });
@@ -204,17 +211,13 @@ test.describe("Follow/Unfollow Operations", () => {
       await button.click(); // Unfollow
 
       // Wait for unfollow API call
-      await page.waitForResponse(res =>
-        res.url().includes(`/api/explore/${tracker.id}/follow`) && res.status() === 200
-      );
+      await waitForApiResponse(page, `/api/explore/${tracker.id}/follow`);
 
       // Follow again
       await page.getByRole("button", { name: /^follow$/i }).click();
 
       // Wait for follow API call
-      await page.waitForResponse(res =>
-        res.url().includes(`/api/explore/${tracker.id}/follow`) && res.status() === 201
-      );
+      await waitForApiResponse(page, `/api/explore/${tracker.id}/follow`);
 
       // Verify no errors occurred
       await expect(page.getByText(/error/i)).not.toBeVisible();
@@ -250,11 +253,14 @@ test.describe("Follow/Unfollow Operations", () => {
       await navigateToTrackerDetail(page, tracker.id);
 
       // Wait for button to finish loading state
-      await page.waitForSelector('button:not(:has-text("Loading"))', { timeout: 10000 });
+      await waitForButtonState(
+        page.getByRole("button", { name: /^follow$/i }),
+        "enabled"
+      );
 
       // Verify "Follow" button is shown
       const followButton = page.getByRole("button", { name: /^follow$/i });
-      await expect(followButton).toBeVisible({ timeout: 5000 });
+      await expect(followButton).toBeVisible();
 
       // Make API call to unfollow (should succeed due to idempotency)
       const response = await page.request.delete(
@@ -306,7 +312,7 @@ test.describe("Follow/Unfollow Operations", () => {
       await followButton.click();
 
       // Should redirect to sign-in page
-      await page.waitForURL(/\/auth\/sign-in/i, { timeout: 5000 });
+      await page.waitForURL(/\/auth\/sign-in/i);
 
       // Verify we're on the sign-in page
       await expect(page).toHaveURL(/\/auth\/sign-in/i);
@@ -354,17 +360,14 @@ test.describe("Follow/Unfollow Operations", () => {
       // Verify error message appears
       await expect(
         page.getByText(/internal server error|failed to update follow status/i)
-      ).toBeVisible({ timeout: 3000 });
+      ).toBeVisible();
 
       // Verify button rolled back to original state
       await expect(
         page.getByRole("button", { name: /^follow$/i })
-      ).toBeVisible({ timeout: 2000 });
+      ).toBeVisible();
 
-      // Wait for error to auto-dismiss (5 seconds) - this is a UI timeout, not network
-      await page.waitForTimeout(6000);
-
-      // Verify error message is gone
+      // Wait for error to auto-dismiss (5 seconds) - wait for error to disappear
       await expect(
         page.getByText(/internal server error|failed to update follow status/i)
       ).not.toBeVisible();
@@ -406,7 +409,7 @@ test.describe("Follow/Unfollow Operations", () => {
 
       // Navigate to explore page
       await page.goto("/explore");
-      await page.waitForLoadState("networkidle");
+      await waitForComponentLoad(page, "explore");
 
       // Note: This test assumes there's a "Followed Trackers" section on explore page
       // If the UI doesn't have this yet, this test documents the expected behavior
@@ -422,9 +425,7 @@ test.describe("Follow/Unfollow Operations", () => {
       await followingButton.click();
 
       // Wait for API call to complete
-      await page.waitForResponse(res =>
-        res.url().includes(`/api/explore/${tracker1.tracker.id}/follow`) && res.status() === 200
-      );
+      await waitForApiResponse(page, `/api/explore/${tracker1.tracker.id}/follow`);
 
       // Verify analytics includes source (if passed from list context)
       const unfollowEvent = await posthog.findEvent("tracker_unfollowed");
@@ -458,19 +459,20 @@ test.describe("Follow/Unfollow Operations", () => {
       await navigateToTrackerDetail(page, tracker.id);
 
       // Wait for button to finish loading state
-      await page.waitForSelector('button:not(:has-text("Loading"))', { timeout: 10000 });
+      await waitForButtonState(
+        page.getByRole("button", { name: /^follow$/i }),
+        "enabled"
+      );
 
       const followButton = page.getByRole("button", { name: /^follow$/i });
       await followButton.click();
 
       // Wait for follow API call to complete
-      await page.waitForResponse(res =>
-        res.url().includes(`/api/explore/${tracker.id}/follow`) && res.status() === 201
-      );
+      await waitForApiResponse(page, `/api/explore/${tracker.id}/follow`);
 
       // Navigate to explore page
       await page.goto("/explore");
-      await page.waitForLoadState("networkidle");
+      await waitForComponentLoad(page, "explore");
 
       // Verify the tracker is visible in the explore page
       // (In a real implementation, you'd check the followed section specifically)
@@ -505,15 +507,16 @@ test.describe("Follow/Unfollow Operations", () => {
       await navigateToTrackerDetail(page, tracker.id);
 
       // Wait for button to finish loading state
-      await page.waitForSelector('button:not(:has-text("Loading"))', { timeout: 10000 });
+      await waitForButtonState(
+        page.getByRole("button", { name: /^follow$/i }),
+        "enabled"
+      );
 
       const followButton = page.getByRole("button", { name: /^follow$/i });
       await followButton.click();
 
       // Wait for follow API call to complete
-      await page.waitForResponse(res =>
-        res.url().includes(`/api/explore/${tracker.id}/follow`) && res.status() === 201
-      );
+      await waitForApiResponse(page, `/api/explore/${tracker.id}/follow`);
 
       // Verify "Following" state
       await expect(
@@ -537,7 +540,7 @@ test.describe("Follow/Unfollow Operations", () => {
       // Verify still showing "Following" (state persisted)
       await expect(
         page.getByRole("button", { name: /following/i })
-      ).toBeVisible({ timeout: 5000 });
+      ).toBeVisible();
 
       // Verify database still has subscription
       const subscription = await db.getSubscription(
@@ -572,7 +575,8 @@ test.describe("Follow/Unfollow Operations", () => {
 
       // Delay API response to see loading state
       await page.route(`**/api/explore/${tracker.id}/follow`, async (route) => {
-        await page.waitForTimeout(2000); // 2 second delay
+        // Use setTimeout to delay without waitForTimeout
+        await new Promise(resolve => setTimeout(resolve, 2000));
         await route.continue();
       });
 
@@ -584,17 +588,15 @@ test.describe("Follow/Unfollow Operations", () => {
       // The button should show "Following..." with spinner
       await expect(
         page.getByRole("button", { name: /following\.\.\./i })
-      ).toBeVisible({ timeout: 1000 });
+      ).toBeVisible();
 
       // Wait for API response
-      await page.waitForResponse(res =>
-        res.url().includes(`/api/explore/${tracker.id}/follow`)
-      );
+      await waitForApiResponse(page, `/api/explore/${tracker.id}/follow`);
 
       // Verify final state
       await expect(
         page.getByRole("button", { name: /^following$/i })
-      ).toBeVisible({ timeout: 2000 });
+      ).toBeVisible();
 
       // Cleanup
       await db.deleteTracker(tracker.id);
@@ -627,8 +629,10 @@ test.describe("Follow/Unfollow Operations", () => {
       const followButton = page.getByRole("button", { name: /^follow$/i });
       await followButton.click();
 
-      // Wait a bit for error handling
-      await page.waitForTimeout(2000);
+      // Wait for error state to appear
+      await expect(
+        page.getByText(/error|failed|timeout/i).or(page.getByRole("button", { name: /^follow$/i }))
+      ).toBeVisible();
 
       // Verify error message or button returns to original state
       // (Exact behavior depends on implementation)
@@ -684,15 +688,14 @@ test.describe("Follow/Unfollow Operations", () => {
       for (const { tracker } of trackers) {
         // Navigate and click follow
         await page.goto(`/explore/${tracker.id}`);
+        await waitForComponentLoad(page, "tracker-detail");
 
         const followButton = page.getByRole("button", { name: /^follow$/i });
         if (await followButton.isVisible()) {
           await followButton.click();
           // Collect response promise but don't wait yet
           followPromises.push(
-            page.waitForResponse(res =>
-              res.url().includes(`/api/explore/${tracker.id}/follow`)
-            ).catch(() => null) // Ignore if already followed
+            waitForApiResponse(page, `/api/explore/${tracker.id}/follow`).catch(() => null) // Ignore if already followed
           );
         }
       }

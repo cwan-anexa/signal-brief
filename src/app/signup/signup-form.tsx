@@ -123,7 +123,7 @@ export default function SignupForm() {
   };
 
   return (
-    <Card className="w-full max-w-md border-border shadow-lg">
+    <Card className="w-full max-w-md border-border shadow-lg" data-testid="signup-form-loaded">
       <CardHeader className="space-y-1 text-center">
         <CardTitle className="text-2xl font-semibold tracking-tight">
           Create an account
@@ -134,7 +134,7 @@ export default function SignupForm() {
       </CardHeader>
       <CardContent className="space-y-4">
         {error && (
-          <Alert variant="destructive">
+          <Alert variant="destructive" data-testid="signup-form-error">
             <AlertCircle className="size-4" />
             <AlertDescription>{error}</AlertDescription>
           </Alert>

@@ -11,6 +11,7 @@
  */
 
 import { test, expect } from "./fixtures";
+import { waitForComponentLoad } from "./helpers/wait";
 
 // Configure to run tests serially to avoid Supabase rate limiting
 test.describe.configure({ mode: "serial" });
@@ -75,6 +76,7 @@ test.describe("Tracker Limits", () => {
 
       // Navigate to trackers page
       await page.goto("/trackers");
+      await waitForComponentLoad(page, "trackers");
 
       // Wait for page to load
       await expect(
@@ -323,6 +325,7 @@ test.describe("Tracker Limits", () => {
 
       // Navigate to trackers page
       await page.goto("/trackers");
+      await waitForComponentLoad(page, "trackers");
 
       // Verify free tier limits displayed (1/1)
       await expect(page.getByText("1 / 1")).toBeVisible();
@@ -344,6 +347,7 @@ test.describe("Tracker Limits", () => {
 
       // Reload page to see updated limits
       await page.reload();
+      await waitForComponentLoad(page, "trackers");
 
       // Wait for page to load
       await expect(
@@ -378,6 +382,7 @@ test.describe("Tracker Limits", () => {
       });
 
       await page.goto("/trackers");
+      await waitForComponentLoad(page, "trackers");
       await expect(page.getByText("1 / 1")).toBeVisible();
 
       // Check progress bar exists (it will be red at 100%)
@@ -399,6 +404,7 @@ test.describe("Tracker Limits", () => {
 
       // Reload and verify (1/5 = 20% = blue/primary)
       await page.reload();
+      await waitForComponentLoad(page, "trackers");
       await expect(page.getByText("1 / 5")).toBeVisible();
 
       // Progress bar should be primary color (not destructive)
@@ -419,6 +425,7 @@ test.describe("Tracker Limits", () => {
       });
 
       await page.goto("/trackers");
+      await waitForComponentLoad(page, "trackers");
 
       // Verify "Limit Reached" alert is shown
       await expect(page.getByText("Limit Reached")).toBeVisible();
@@ -445,6 +452,7 @@ test.describe("Tracker Limits", () => {
       });
 
       await page.goto("/trackers");
+      await waitForComponentLoad(page, "trackers");
 
       // Verify "Limit Reached" alert is shown
       await expect(page.getByText("Limit Reached")).toBeVisible();
@@ -535,6 +543,7 @@ test.describe("Tracker Limits", () => {
 
       // Navigate to trackers page
       await page.goto("/trackers");
+      await waitForComponentLoad(page, "trackers");
 
       // Verify pro tier limits displayed
       await expect(page.getByText("25 / 25")).toBeVisible();
@@ -568,6 +577,7 @@ test.describe("Tracker Limits", () => {
       });
 
       await page.goto("/trackers");
+      await waitForComponentLoad(page, "trackers");
 
       // Verify "Nearly at Limit" warning is shown
       await expect(page.getByText("Nearly at Limit")).toBeVisible();
@@ -581,6 +591,7 @@ test.describe("Tracker Limits", () => {
       });
 
       await page.reload();
+      await waitForComponentLoad(page, "trackers");
 
       // Verify warning changed from "Nearly" to "Limit Reached"
       await expect(page.getByText("Limit Reached")).toBeVisible();

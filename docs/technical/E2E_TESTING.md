@@ -515,6 +515,69 @@ await db.deleteTracker(tracker.id);
 
 ## Best Practices
 
+### 🎯 GOLD STANDARD: Explicit Component State Waiting (REQUIRED FIRST)
+
+**ALL E2E tests MUST use explicit component state identification via `data-testid` attributes. This is the ONLY reliable way to write deterministic, non-flaky tests.**
+
+#### ⚠️ Why Indirect Observation is FLAKY (NEVER USE)
+
+**❌ FLAKY - Network-based waiting:**
+```typescript
+// FLAKY - Network timing varies, doesn't guarantee component is ready
+await page.goto("/trackers");
+await page.waitForLoadState("networkidle");  // ❌ UNRELIABLE
+await page.waitForLoadState("domcontentloaded"); // ❌ UNRELIABLE
+```
+
+**❌ FLAKY - Arbitrary timeouts:**
+```typescript
+// FLAKY - Arbitrary wait times break when app slows down
+await page.waitForTimeout(3000); // ❌ NEVER USE
+await expect(element).toBeVisible({ timeout: 5000 }); // ❌ FLAKY
+```
+
+**Why are these flaky?**
+- Network timing varies between runs (local vs CI, fast vs slow connections)
+- DOM elements can exist before data is loaded (shows empty state)
+- Arbitrary timeouts are either too short (failures) or too long (slow tests)
+- Component rendering is async - wait for ACTUAL STATE, not indirect signals
+
+#### ✅ GOLD STANDARD - Direct Component State Observation
+
+**Step 1: Add `data-testid` to your component:**
+
+```typescript
+// Component: TrackersContent.tsx
+export function TrackersContent() {
+  if (loading) return <div data-testid="trackers-loading">Loading...</div>;
+  if (error) return <div data-testid="trackers-error">Error occurred</div>;
+  return <div data-testid="trackers-loaded">{content}</div>;
+}
+```
+
+**Step 2: Use wait helper in test:**
+
+```typescript
+// Test: trackers.spec.ts
+import { waitForComponentLoad } from "./helpers/wait";
+
+await page.goto("/trackers");
+await waitForComponentLoad(page, "trackers"); // ✅ Waits for ACTUAL loaded state
+```
+
+**Benefits:**
+- ✅ Deterministic - same result every time, local and CI
+- ✅ Fast - waits exactly as long as needed, no more
+- ✅ Self-documenting - test explicitly shows what state it's waiting for
+- ✅ Clear failures - "waiting for trackers-loaded" vs "timeout 5000ms"
+
+**Naming Convention (STRICT):** `{componentname}-{state}`
+- States: `loading`, `loaded`, `error`
+- Lowercase, hyphen-separated
+- Examples: `trackers-loaded`, `login-form-loaded`, `signup-form-error`
+
+**See `e2e/README.md` for complete wait helper API and examples.**
+
 ### Test Structure
 
 #### 1. Setup → Action → Assert → Cleanup
@@ -562,34 +625,47 @@ test("my test", async ({ db }) => {
 });
 ```
 
-### Waiting for Operations
+### Waiting for Operations (Use Gold Standard First)
 
-#### ✅ DO: Wait for API responses
+**PRIMARY PATTERN - Use for ALL page loads:**
 
 ```typescript
-// Wait for specific API call
-await page.waitForResponse(res =>
-  res.url().includes('/api/explore/follow') && res.status() === 201
-);
+import { waitForComponentLoad } from "./helpers/wait";
+
+await page.goto("/trackers");
+await waitForComponentLoad(page, "trackers"); // ✅ GOLD STANDARD
 ```
 
-#### ✅ DO: Wait for UI state changes
+**SECONDARY PATTERNS - Only when component loading isn't applicable:**
+
+#### ✅ DO: Wait for dialog state changes
 
 ```typescript
-// Wait for button state change
-await expect(
-  page.getByRole("button", { name: "Following" })
-).toBeVisible({ timeout: 5000 });
+import { waitForDialog } from "./helpers/wait";
+
+await button.click();
+await waitForDialog(page, "visible"); // ✅ Direct state observation
 ```
 
-#### ❌ DON'T: Use arbitrary timeouts
+#### ✅ DO: Wait for API responses (rare - last resort)
 
 ```typescript
-// Bad - flaky and slow
+import { waitForApiResponse } from "./helpers/wait";
+
+await button.click();
+await waitForApiResponse(page, "/api/explore/follow"); // ✅ Specific API completion
+```
+
+#### ❌ DON'T: Use indirect observation methods
+
+```typescript
+// ❌ NEVER USE - FLAKY
 await page.waitForTimeout(1000);
+await page.waitForLoadState("networkidle");
+await expect(element).toBeVisible({ timeout: 5000 });
 
-// Good - wait for deterministic state
-await page.waitForResponse(...);
+// ✅ ALWAYS USE - GOLD STANDARD
+await waitForComponentLoad(page, "component-name");
 ```
 
 ### Test Isolation

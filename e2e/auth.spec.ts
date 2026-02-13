@@ -7,6 +7,7 @@
 import { test, expect } from "@playwright/test";
 import * as auth from "./helpers/auth";
 import * as database from "./helpers/database";
+import { waitForComponentLoad } from "./helpers/wait";
 
 test.describe("Authentication", () => {
   test.describe("Signup", () => {
@@ -17,10 +18,8 @@ test.describe("Authentication", () => {
 
       try {
         // Navigate to signup page
-        await page.goto("/signup", { waitUntil: "networkidle" });
-
-        // Wait for Suspense to resolve and form to load
-        await page.waitForSelector('input[type="email"]', { timeout: 10000 });
+        await page.goto("/signup");
+        await waitForComponentLoad(page, "signup-form");
 
         // Verify page loaded - use getByText instead of getByRole
         await expect(
@@ -105,10 +104,8 @@ test.describe("Authentication", () => {
 
       try {
         // Navigate to login page
-        await page.goto("/login", { waitUntil: "networkidle" });
-
-        // Wait for Suspense to resolve and form to load
-        await page.waitForSelector('input[type="email"]', { timeout: 10000 });
+        await page.goto("/login");
+        await waitForComponentLoad(page, "login-form");
 
         // Verify page loaded - use getByText instead of getByRole
         await expect(
@@ -134,10 +131,8 @@ test.describe("Authentication", () => {
     });
 
     test("should show error for invalid credentials", async ({ page }) => {
-      await page.goto("/login", { waitUntil: "networkidle" });
-
-      // Wait for form to load
-      await page.waitForSelector('input[type="email"]', { timeout: 10000 });
+      await page.goto("/login");
+      await waitForComponentLoad(page, "login-form");
 
       await page.getByLabel("Email").fill("nonexistent@example.com");
       await page.locator("#password").fill("WrongPassword123!");
@@ -151,10 +146,8 @@ test.describe("Authentication", () => {
     });
 
     test("should navigate to signup page from login", async ({ page }) => {
-      await page.goto("/login", { waitUntil: "networkidle" });
-
-      // Wait for Suspense to resolve and form to load
-      await page.waitForSelector('input[type="email"]', { timeout: 10000 });
+      await page.goto("/login");
+      await waitForComponentLoad(page, "login-form");
 
       // Wait for login page to load - use getByText instead of getByRole
       await expect(
@@ -182,10 +175,8 @@ test.describe("Authentication", () => {
       page,
     }) => {
       // Start at login
-      await page.goto("/login", { waitUntil: "networkidle" });
-
-      // Wait for Suspense to resolve and form to load
-      await page.waitForSelector('input[type="email"]', { timeout: 10000 });
+      await page.goto("/login");
+      await waitForComponentLoad(page, "login-form");
 
       // Verify login page loaded - use getByText instead of getByRole
       await expect(
@@ -195,9 +186,7 @@ test.describe("Authentication", () => {
       // Navigate to signup
       await page.getByRole("link", { name: /sign up/i }).click();
       await page.waitForURL("/signup");
-
-      // Wait for Suspense to resolve on signup page
-      await page.waitForSelector('input[type="email"]', { timeout: 10000 });
+      await waitForComponentLoad(page, "signup-form");
 
       // Verify signup page loaded - use getByText instead of getByRole
       await expect(
@@ -207,9 +196,7 @@ test.describe("Authentication", () => {
       // Navigate back to login
       await page.getByRole("link", { name: /sign in/i }).click();
       await page.waitForURL("/login");
-
-      // Wait for Suspense to resolve on login page
-      await page.waitForSelector('input[type="email"]', { timeout: 10000 });
+      await waitForComponentLoad(page, "login-form");
 
       // Verify login page loaded - use getByText instead of getByRole
       await expect(

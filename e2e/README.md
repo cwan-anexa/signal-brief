@@ -370,76 +370,122 @@ GitHub Actions example:
 4. **Wait for state**: Use `waitForProfileState` for async operations
 5. **Simulate webhooks**: Prefer webhook simulation over UI interaction
 6. **Test real flows**: Still include some UI-based tests for critical paths
-7. **State-based waiting**: Use wait helpers instead of hardcoded timeouts (see below)
+7. **🎯 GOLD STANDARD - Explicit State Waiting**: Use `data-testid` + wait helpers for deterministic tests (see below)
 
-## State-Based Waiting Patterns (Recommended)
+## 🎯 GOLD STANDARD: Explicit Component State Waiting (REQUIRED)
 
-**❌ Avoid hardcoded timeouts:**
+**ALL E2E tests MUST use explicit component state identification via `data-testid` attributes. This is the ONLY reliable way to write deterministic, non-flaky tests.**
+
+### ⚠️ Why Indirect Observation is FLAKY (NEVER USE THESE)
+
+**❌ FLAKY - Network-based waiting:**
 ```typescript
-// Bad - arbitrary wait times
-await page.waitForTimeout(3000);
-await page.waitForURL("/explore", { timeout: 15000 });
-await expect(element).toBeVisible({ timeout: 5000 });
+// FLAKY - Network timing varies, doesn't guarantee component is ready
+await page.goto("/trackers");
+await page.waitForLoadState("networkidle");  // ❌ UNRELIABLE
+await page.waitForLoadState("domcontentloaded"); // ❌ UNRELIABLE
 ```
 
-**✅ Use state-based waiting:**
+**❌ FLAKY - Arbitrary timeouts:**
+```typescript
+// FLAKY - Arbitrary wait times, will break when app slows down
+await page.waitForTimeout(3000); // ❌ NEVER USE
+await page.waitForURL("/explore", { timeout: 15000 }); // ❌ FLAKY
+await expect(element).toBeVisible({ timeout: 5000 }); // ❌ FLAKY
+```
 
-### 1. Component Loading States
+**❌ FLAKY - Direct selector waiting without state:**
+```typescript
+// FLAKY - Element might exist but data isn't loaded yet
+await page.waitForSelector(".tracker-card"); // ❌ UNRELIABLE
+```
 
-Add `data-testid` attributes to components for loading/loaded states:
+**Why are these flaky?**
+- Network timing varies between runs (local vs CI, fast vs slow connections)
+- DOM elements can exist before data is loaded (shows empty state)
+- Arbitrary timeouts are either too short (failures) or too long (slow tests)
+- Component rendering is async - you need to wait for ACTUAL STATE, not indirect signals
+
+### ✅ GOLD STANDARD - Direct Component State Observation
+
+**✅ RELIABLE - Explicit component states with data-testid:**
+
+**Step 1: Add `data-testid` to your component** (loading/loaded/error states):
 
 ```typescript
 // Component: TrackersContent.tsx
-if (loading) {
-  return <div data-testid="trackers-loading">Loading...</div>;
+export function TrackersContent() {
+  if (loading) return <div data-testid="trackers-loading">Loading...</div>;
+  if (error) return <div data-testid="trackers-error">Error occurred</div>;
+  return <div data-testid="trackers-loaded">{content}</div>;
 }
-return <div data-testid="trackers-loaded">{content}</div>;
+```
 
+**Step 2: Use wait helper in test** to wait for ACTUAL component state:
+
+```typescript
 // Test: trackers-page.spec.ts
 import { waitForComponentLoad } from "./helpers/wait";
 
 await page.goto("/trackers");
-await waitForComponentLoad(page, "trackers"); // Waits for loading to finish
+await waitForComponentLoad(page, "trackers"); // ✅ Waits for ACTUAL loaded state
+// Now you know component is loaded with data, not just DOM rendered
 ```
 
-### 2. Navigation with Network Idle
+**This is RELIABLE because:**
+- ✅ You wait for the component's ACTUAL state (loaded)
+- ✅ Component controls when it's ready (not network timing)
+- ✅ Deterministic - same result every time
+- ✅ Fast - waits exactly as long as needed, no more
+
+### Required Patterns for All Tests
+
+**1. Component Loading (PRIMARY PATTERN - Use for ALL page loads)**
 
 ```typescript
-import { waitForNavigation } from "./helpers/wait";
+import { waitForComponentLoad } from "./helpers/wait";
 
-await button.click();
-await waitForNavigation(page, /\/explore/i);
-// Automatically waits for URL change + network idle state
+await page.goto("/trackers");
+await waitForComponentLoad(page, "trackers"); // ✅ PRIMARY PATTERN
 ```
 
-### 3. API Response Waiting
-
-```typescript
-import { waitForApiResponse } from "./helpers/wait";
-
-await button.click();
-await waitForApiResponse(page, "/api/trackers/status");
-// Waits for specific API call to complete
-```
-
-### 4. Dialog State Changes
+**2. Dialog State Changes**
 
 ```typescript
 import { waitForDialog } from "./helpers/wait";
 
 await button.click();
-await waitForDialog(page, "visible");
-// Waits for dialog to appear
+await waitForDialog(page, "visible"); // ✅ Waits for dialog to appear
 ```
 
-### 5. Button State Changes
+**3. Navigation (only when component loading isn't applicable)**
+
+```typescript
+import { waitForNavigation } from "./helpers/wait";
+
+await button.click();
+await waitForNavigation(page, /\/explore/i); // ✅ URL change + network idle
+// Note: Prefer waitForComponentLoad if target page has testid
+```
+
+**4. Button State Changes (for async operations)**
 
 ```typescript
 import { waitForButtonState } from "./helpers/wait";
 
 await followButton.click();
-await waitForButtonState(followButton, "disabled"); // Loading
-await waitForButtonState(followButton, "enabled");  // Loaded
+await waitForButtonState(followButton, "disabled"); // ✅ Loading
+await waitForButtonState(followButton, "enabled");  // ✅ Loaded
+```
+
+**5. API Response (rare - only when component state unavailable)**
+
+```typescript
+import { waitForApiResponse } from "./helpers/wait";
+
+await button.click();
+await waitForApiResponse(page, "/api/trackers/status"); // ✅ Last resort
+// Note: Prefer waitForComponentLoad when possible
 ```
 
 ### Wait Helpers Reference
@@ -455,30 +501,68 @@ All helpers are in `e2e/helpers/wait.ts`:
 | `waitForButtonState` | Wait for button enabled/disabled | `await waitForButtonState(btn, "enabled")` |
 | `waitForLocalStorage` | Wait for localStorage update | `await waitForLocalStorage(page, "prefs.v1")` |
 
-### Adding data-testid to Components
+### Adding data-testid to Components (REQUIRED for all tested pages)
 
-When creating new components, add loading/loaded/error states:
+**EVERY component that is tested in E2E MUST have explicit state testids:**
 
 ```typescript
 export function MyComponent() {
-  if (loading) return <div data-testid="mycomponent-loading">...</div>;
-  if (error) return <div data-testid="mycomponent-error">...</div>;
-  return <div data-testid="mycomponent-loaded">...</div>;
+  if (loading) return <div data-testid="mycomponent-loading">Loading...</div>;
+  if (error) return <div data-testid="mycomponent-error">Error message</div>;
+  return <div data-testid="mycomponent-loaded">{content}</div>;
 }
 ```
 
-**Naming convention**: `{componentname}-{state}`
+**Naming convention (STRICT)**: `{componentname}-{state}`
 - States: `loading`, `loaded`, `error`
 - Lowercase, hyphen-separated
+- Examples: `trackers-loaded`, `login-form-loaded`, `signup-form-error`
 
-### Benefits
+**If you forget to add testids:**
+- ❌ Tests will be flaky (rely on networkidle/timeouts)
+- ❌ Tests will be slow (unnecessary waiting)
+- ❌ Tests will break when timing changes
+- ❌ Debugging will be painful ("timeout 5000ms" vs "waiting for trackers-loaded")
 
-1. **Reliability**: Tests wait for actual state changes, not arbitrary time
-2. **Speed**: No unnecessary waiting beyond what's needed
-3. **Maintainability**: Changes to timing don't break tests
-4. **Debugging**: Clearer failure messages (waiting for specific state vs timeout)
+### Why This is the GOLD STANDARD
 
-**See `e2e/trackers-page.spec.ts` for complete examples of these patterns in action.**
+**Reliability (Primary Benefit):**
+- ✅ Tests wait for ACTUAL component state, not indirect signals
+- ✅ Deterministic - same result every time, local and CI
+- ✅ Self-documenting - test explicitly shows what state it's waiting for
+
+**Speed:**
+- ✅ No unnecessary waiting beyond what's needed
+- ✅ Faster than networkidle (which waits for ALL network activity)
+
+**Maintainability:**
+- ✅ Changes to network timing don't break tests
+- ✅ Changes to API response times don't break tests
+- ✅ Component controls when it's ready
+
+**Debugging:**
+- ✅ Clear failure messages: "Waiting for trackers-loaded" vs "Timeout 5000ms"
+- ✅ Know exactly which component state failed to load
+
+### Examples
+
+**✅ GOOD - Explicit state waiting:**
+```typescript
+// auth.spec.ts
+await page.goto("/login");
+await waitForComponentLoad(page, "login-form"); // ✅ Waits for form to be ready
+await page.fill('input[type="email"]', "test@example.com");
+```
+
+**❌ BAD - Indirect observation:**
+```typescript
+// DON'T DO THIS
+await page.goto("/login");
+await page.waitForLoadState("networkidle"); // ❌ FLAKY
+await page.fill('input[type="email"]', "test@example.com");
+```
+
+**See `e2e/auth.spec.ts` and `e2e/trackers-page.spec.ts` for complete examples of these patterns in action.**
 
 ## Performance
 

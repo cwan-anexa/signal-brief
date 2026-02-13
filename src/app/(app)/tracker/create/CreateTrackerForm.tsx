@@ -129,7 +129,7 @@ export default function CreateTrackerForm() {
   };
 
   return (
-    <div className="container mx-auto px-4 py-16 sm:px-6 lg:px-8">
+    <div className="container mx-auto px-4 py-16 sm:px-6 lg:px-8" data-testid="tracker-create-loaded">
       <div className="mx-auto max-w-2xl">
         <Card className="border-0 shadow-lg">
           <CardHeader className="space-y-4 text-center">

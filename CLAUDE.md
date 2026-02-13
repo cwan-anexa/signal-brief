@@ -294,38 +294,43 @@ Critical reference for payment debugging and testing:
 
 ### E2E Testing with Playwright
 
-**Primary Reference**: `e2e/README.md` - Complete guide for writing and running E2E tests
+**Primary Reference**: `e2e/README.md` - Quick guide for writing and running E2E tests
+
+**Detailed Reference**: `docs/technical/E2E_TESTING.md` - Complete API reference for fixtures, PostHog analytics testing, database helpers, and troubleshooting
+
+**🎯 GOLD STANDARD - Explicit Component State Waiting (REQUIRED):**
+ALL E2E tests MUST use `data-testid` + wait helpers for deterministic tests. NEVER use indirect observation methods (networkidle, arbitrary timeouts) - they are FLAKY.
 
 **Key Information:**
 - **Test Structure**: Fixtures (auth, db, stripe, posthog) and helpers (wait, database, stripe)
-- **State-Based Waiting**: Use wait helpers instead of hardcoded timeouts
+- **🎯 GOLD STANDARD**: Use `data-testid` + `waitForComponentLoad` for ALL page loads
 - **Running Tests**: `pnpm test:e2e` (runs on production build for speed)
-- **Writing Tests**: Follow state-based patterns, add data-testid to components
+- **Writing Tests**: Add data-testid to components FIRST, then write tests
 - **Coverage**: Auth, onboarding, trackers, Stripe integration, explore, follow/unfollow, sharing
 
-**State-Based Waiting Patterns (Standard):**
+**Required Pattern (Use for ALL page loads):**
 ```typescript
 // Import helpers
-import { waitForComponentLoad, waitForNavigation, waitForApiResponse } from "./helpers/wait";
+import { waitForComponentLoad } from "./helpers/wait";
 
-// Wait for component to load (not arbitrary timeout)
+// 🎯 GOLD STANDARD - Explicit component state waiting
 await page.goto("/trackers");
-await waitForComponentLoad(page, "trackers");
+await waitForComponentLoad(page, "trackers"); // ✅ Waits for ACTUAL loaded state
 
-// Wait for navigation with network idle
-await button.click();
-await waitForNavigation(page, /\/explore/);
-
-// Wait for API response
-await waitForApiResponse(page, "/api/trackers/status");
+// ❌ NEVER USE: await page.waitForLoadState("networkidle") - FLAKY
+// ❌ NEVER USE: await page.waitForTimeout(3000) - FLAKY
 ```
 
-**Adding data-testid to Components:**
+**Adding data-testid to Components (REQUIRED for all tested pages):**
 ```typescript
-// Component with loading states
-if (loading) return <div data-testid="mycomponent-loading">...</div>;
-if (error) return <div data-testid="mycomponent-error">...</div>;
-return <div data-testid="mycomponent-loaded">...</div>;
+// EVERY tested component MUST have explicit state testids
+export function MyComponent() {
+  if (loading) return <div data-testid="mycomponent-loading">...</div>;
+  if (error) return <div data-testid="mycomponent-error">...</div>;
+  return <div data-testid="mycomponent-loaded">...</div>;
+}
+
+// Naming: {componentname}-{state} (loading|loaded|error)
 ```
 
 **Key Helpers:**
