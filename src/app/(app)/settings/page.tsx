@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { SubscriptionManagement } from "@/components/SubscriptionManagement";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { SignOutButton } from "@/components/SignOutButton";
 
 export const metadata = {
   title: "Settings - News Aggregator",
@@ -82,11 +83,14 @@ export default async function SettingsPage() {
                 <p className="font-medium text-gray-900">{tierDisplayName}</p>
               </div>
             </div>
-            {profile.subscription_tier === "free" && (
-              <Link href="/pricing" className="mt-4 inline-block">
-                <Button>Upgrade Plan</Button>
-              </Link>
-            )}
+            <div className="mt-4 flex gap-3">
+              {profile.subscription_tier === "free" && (
+                <Link href="/pricing">
+                  <Button>Upgrade Plan</Button>
+                </Link>
+              )}
+              <SignOutButton />
+            </div>
           </section>
 
           {/* Flex Credits Section */}

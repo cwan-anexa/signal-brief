@@ -1,0 +1,51 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+
+/**
+ * Sign Out Button Component
+ *
+ * Client component that handles user sign-out flow:
+ * 1. Calls /api/auth/signout to clear auth session and cookies
+ * 2. Redirects to login page on success
+ */
+export function SignOutButton() {
+  const router = useRouter();
+  const [isSigningOut, setIsSigningOut] = useState(false);
+
+  const handleSignOut = async () => {
+    try {
+      setIsSigningOut(true);
+
+      const response = await fetch("/api/auth/signout", {
+        method: "POST",
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to sign out");
+      }
+
+      // Redirect to login page
+      router.push("/login");
+      router.refresh(); // Force refresh to clear any cached data
+    } catch (error) {
+      console.error("Sign out error:", error);
+      alert("Failed to sign out. Please try again.");
+    } finally {
+      setIsSigningOut(false);
+    }
+  };
+
+  return (
+    <Button
+      variant="outline"
+      onClick={handleSignOut}
+      disabled={isSigningOut}
+      className="text-red-600 hover:bg-red-50 hover:text-red-700"
+    >
+      {isSigningOut ? "Signing out..." : "Sign Out"}
+    </Button>
+  );
+}
