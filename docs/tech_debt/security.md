@@ -2,3 +2,5 @@
 - CORS
 - protect api
 - cookie notice
+- trackers page should automatically navigate to digest page after tracker done generating
+- tracker/create should auto navigate to trackers upon generation, then navigate to digest page after done generating.
