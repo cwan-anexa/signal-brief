@@ -1,0 +1,4 @@
+- captcha for signup and signin
+- CORS
+- protect api
+- cookie notice
