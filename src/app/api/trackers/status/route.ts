@@ -172,6 +172,7 @@ export async function GET() {
       owner_user_id: null,
       follower_count: null, // TODO: Add follower count in future iteration
       is_followed: true,
+      template_category: tracker.template_category,
     }));
 
     // Build response

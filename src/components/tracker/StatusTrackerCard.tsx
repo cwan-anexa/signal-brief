@@ -23,6 +23,7 @@ interface StatusTrackerCardProps {
   variant: "user" | "curated";
   availableCredits?: number;
   actionSlot?: React.ReactNode;
+  onDigestView?: (tracker: TrackerStatus) => void;
 }
 
 export function StatusTrackerCard({
@@ -30,6 +31,7 @@ export function StatusTrackerCard({
   variant,
   availableCredits = 0,
   actionSlot,
+  onDigestView,
 }: StatusTrackerCardProps) {
   const isUserTracker = variant === "user";
   const isCuratedTracker = variant === "curated";
@@ -124,6 +126,7 @@ export function StatusTrackerCard({
           <Link
             href={`/digest/${tracker.last_digest_id}`}
             className="flex-1"
+            onClick={() => onDigestView?.(tracker)}
           >
             <Button
               variant="outline"

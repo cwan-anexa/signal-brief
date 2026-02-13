@@ -27,6 +27,7 @@ export interface TrackerStatus {
   // Curated tracker fields (null for user trackers)
   follower_count?: number | null;
   is_followed?: boolean;
+  template_category?: string | null;
 }
 
 /**

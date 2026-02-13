@@ -20,6 +20,11 @@ export const AnalyticsEvent = {
   TRACKER_FOLLOWED: "tracker_followed",
   TRACKER_UNFOLLOWED: "tracker_unfollowed",
   TRACKER_CLONED: "tracker_cloned",
+  TRACKERS_PAGE_VIEWED: "trackers_page_viewed",
+  DIGEST_OPENED_FROM_TRACKERS: "digest_opened_from_trackers",
+  TRACKER_SCHEDULE_CHANGED: "tracker_schedule_changed",
+  TRACKER_DELETED: "tracker_deleted",
+  TRACKER_UNFOLLOWED_FROM_TRACKERS: "tracker_unfollowed_from_trackers",
 } as const;
 
 export type AnalyticsEventName =
@@ -271,4 +276,193 @@ export function trackTrackerCloned(
   properties: TrackerClonedProperties
 ): void {
   trackEvent(AnalyticsEvent.TRACKER_CLONED, properties as unknown as Record<string, unknown>);
+}
+
+/**
+ * Trackers page viewed event properties
+ */
+export interface TrackersPageViewedProperties {
+  /** Internal user ID (UUID) */
+  user_id: string;
+  /** Number of custom trackers user owns */
+  custom_tracker_count: number;
+  /** Number of curated trackers user is following */
+  followed_tracker_count: number;
+  /** User's subscription tier */
+  subscription_tier: string;
+  /** Number of daily slots used */
+  daily_slots_used: number;
+  /** Number of weekly slots used */
+  weekly_slots_used: number;
+  /** Flex credits remaining */
+  credits_remaining: number;
+}
+
+/**
+ * Digest opened from trackers event properties
+ */
+export interface DigestOpenedFromTrackersProperties {
+  /** Internal tracker ID (UUID) */
+  tracker_id: string;
+  /** Internal digest ID (UUID) */
+  digest_id: string;
+  /** Whether tracker is curated or custom */
+  tracker_type: "custom" | "curated";
+  /** Unread development count */
+  unread_count: number;
+  /** Generation cadence of the tracker */
+  cadence: "daily" | "weekly" | "manual";
+}
+
+/**
+ * Tracker schedule changed event properties
+ */
+export interface TrackerScheduleChangedProperties {
+  /** Internal tracker ID (UUID) */
+  tracker_id: string;
+  /** Previous cadence */
+  previous_cadence: "daily" | "weekly" | "manual";
+  /** New cadence */
+  new_cadence: "daily" | "weekly" | "manual";
+  /** Source of the change */
+  source: "trackers_page" | "tracker_detail";
+}
+
+/**
+ * Tracker deleted event properties
+ */
+export interface TrackerDeletedProperties {
+  /** Internal tracker ID (UUID) */
+  tracker_id: string;
+  /** Tracker cadence */
+  cadence: "daily" | "weekly" | "manual";
+  /** Whether tracker had any digests */
+  had_digests: boolean;
+  /** Source of the deletion */
+  source: "trackers_page" | "tracker_detail";
+}
+
+/**
+ * Tracker unfollowed from trackers page event properties
+ */
+export interface TrackerUnfollowedFromTrackersProperties {
+  /** Internal tracker ID (UUID) */
+  tracker_id: string;
+  /** Tracker title (curated, not user-generated) */
+  tracker_title: string;
+  /** Template category */
+  category: string;
+}
+
+/**
+ * Track trackers page view
+ *
+ * Call this when the trackers page is loaded and data is fetched.
+ *
+ * @example
+ * ```ts
+ * // In TrackersContent component after data fetch
+ * trackTrackersPageViewed({
+ *   user_id: data.profile.user_id,
+ *   custom_tracker_count: data.user_trackers.length,
+ *   followed_tracker_count: data.followed_curated_trackers.length,
+ *   subscription_tier: data.profile.subscription_tier,
+ *   daily_slots_used: data.slot_usage.daily,
+ *   weekly_slots_used: data.slot_usage.weekly,
+ *   credits_remaining: data.profile.credits_remaining,
+ * });
+ * ```
+ */
+export function trackTrackersPageViewed(
+  properties: TrackersPageViewedProperties
+): void {
+  trackEvent(AnalyticsEvent.TRACKERS_PAGE_VIEWED, properties as unknown as Record<string, unknown>);
+}
+
+/**
+ * Track digest opened from trackers page
+ *
+ * Call this when a user clicks "View Latest Brief" or "View New Updates" from the trackers page.
+ *
+ * @example
+ * ```ts
+ * // In StatusTrackerCard when user clicks view digest button
+ * trackDigestOpenedFromTrackers({
+ *   tracker_id: tracker.id,
+ *   digest_id: tracker.last_digest_id,
+ *   tracker_type: tracker.owner_user_id ? "custom" : "curated",
+ *   unread_count: tracker.unread_development_count,
+ *   cadence: tracker.cadence,
+ * });
+ * ```
+ */
+export function trackDigestOpenedFromTrackers(
+  properties: DigestOpenedFromTrackersProperties
+): void {
+  trackEvent(AnalyticsEvent.DIGEST_OPENED_FROM_TRACKERS, properties as unknown as Record<string, unknown>);
+}
+
+/**
+ * Track tracker schedule change
+ *
+ * Call this after successfully changing a tracker's schedule.
+ *
+ * @example
+ * ```ts
+ * // In TrackersContent after successful schedule change
+ * trackTrackerScheduleChanged({
+ *   tracker_id: tracker.id,
+ *   previous_cadence: tracker.cadence,
+ *   new_cadence: newCadence,
+ *   source: "trackers_page",
+ * });
+ * ```
+ */
+export function trackTrackerScheduleChanged(
+  properties: TrackerScheduleChangedProperties
+): void {
+  trackEvent(AnalyticsEvent.TRACKER_SCHEDULE_CHANGED, properties as unknown as Record<string, unknown>);
+}
+
+/**
+ * Track tracker deletion
+ *
+ * Call this after successfully deleting a tracker.
+ *
+ * @example
+ * ```ts
+ * // In TrackersContent after successful deletion
+ * trackTrackerDeleted({
+ *   tracker_id: tracker.id,
+ *   cadence: tracker.cadence,
+ *   had_digests: !!tracker.last_digest_id,
+ *   source: "trackers_page",
+ * });
+ * ```
+ */
+export function trackTrackerDeleted(
+  properties: TrackerDeletedProperties
+): void {
+  trackEvent(AnalyticsEvent.TRACKER_DELETED, properties as unknown as Record<string, unknown>);
+}
+
+/**
+ * Track tracker unfollow from trackers page
+ *
+ * Call this after successfully unfollowing a curated tracker from the trackers page.
+ *
+ * @example
+ * ```ts
+ * // In TrackersContent after successful unfollow
+ * trackTrackerUnfollowedFromTrackers({
+ *   tracker_id: tracker.id,
+ *   tracker_title: tracker.title,
+ *   category: tracker.template_category ?? "Uncategorized",
+ * });
+ * ```
+ */
+export function trackTrackerUnfollowedFromTrackers(
+  properties: TrackerUnfollowedFromTrackersProperties
+): void {
+  trackEvent(AnalyticsEvent.TRACKER_UNFOLLOWED_FROM_TRACKERS, properties as unknown as Record<string, unknown>);
 }

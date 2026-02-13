@@ -27,6 +27,13 @@ import {
   TrackerGrid,
 } from "@/components/tracker";
 import { SlotAssignmentDialog } from "@/components/tracker/SlotAssignmentDialog";
+import {
+  trackTrackersPageViewed,
+  trackDigestOpenedFromTrackers,
+  trackTrackerScheduleChanged,
+  trackTrackerDeleted,
+  trackTrackerUnfollowedFromTrackers,
+} from "@/lib/analytics";
 import type { TrackersPageData, TrackerStatus } from "./types";
 import type { SubscriptionTier } from "@/lib/tier/limits";
 import type { Database } from "@/lib/db/types";
@@ -69,6 +76,17 @@ export function TrackersContent() {
 
       if (result.success) {
         setData(result.data);
+
+        // Track page view after successful data fetch
+        trackTrackersPageViewed({
+          user_id: result.data.profile.user_id,
+          custom_tracker_count: result.data.user_trackers.length,
+          followed_tracker_count: result.data.followed_curated_trackers.length,
+          subscription_tier: result.data.profile.subscription_tier,
+          daily_slots_used: result.data.slot_usage.daily,
+          weekly_slots_used: result.data.slot_usage.weekly,
+          credits_remaining: result.data.profile.credits_remaining,
+        });
       } else {
         throw new Error(result.error || "Failed to fetch trackers");
       }
@@ -123,6 +141,14 @@ export function TrackersContent() {
         throw new Error(errorData.error || "Failed to assign slot");
       }
 
+      // Track schedule change
+      trackTrackerScheduleChanged({
+        tracker_id: selectedTrackerForSchedule.id,
+        previous_cadence: selectedTrackerForSchedule.cadence,
+        new_cadence: slotType,
+        source: "trackers_page",
+      });
+
       // Refresh trackers
       await fetchTrackers();
       setSlotDialogOpen(false);
@@ -151,12 +177,32 @@ export function TrackersContent() {
         throw new Error("Failed to unfollow tracker");
       }
 
+      // Track unfollow action
+      trackTrackerUnfollowedFromTrackers({
+        tracker_id: tracker.id,
+        tracker_title: tracker.title,
+        category: tracker.template_category ?? "Uncategorized",
+      });
+
       // Refresh trackers
       await fetchTrackers();
     } catch (err) {
       console.error("Unfollow error:", err);
       alert(err instanceof Error ? err.message : "Failed to unfollow tracker");
     }
+  };
+
+  // Handle digest view
+  const handleDigestView = (tracker: TrackerStatus) => {
+    if (!tracker.last_digest_id) return;
+
+    trackDigestOpenedFromTrackers({
+      tracker_id: tracker.id,
+      digest_id: tracker.last_digest_id,
+      tracker_type: tracker.owner_user_id ? "custom" : "curated",
+      unread_count: tracker.unread_development_count,
+      cadence: tracker.cadence as "daily" | "weekly" | "manual",
+    });
   };
 
   // Handle delete custom tracker
@@ -177,6 +223,14 @@ export function TrackersContent() {
       if (!response.ok) {
         throw new Error("Failed to delete tracker");
       }
+
+      // Track deletion
+      trackTrackerDeleted({
+        tracker_id: tracker.id,
+        cadence: tracker.cadence as "daily" | "weekly" | "manual",
+        had_digests: !!tracker.last_digest_id,
+        source: "trackers_page",
+      });
 
       // Refresh trackers
       await fetchTrackers();
@@ -248,6 +302,14 @@ export function TrackersContent() {
 
   return (
     <div className="space-y-8">
+      {/* Page Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold tracking-tight">My Trackers</h1>
+        <p className="text-muted-foreground mt-2">
+          Manage your custom trackers and followed curated trackers
+        </p>
+      </div>
+
       {/* Overview Stats */}
       <OverviewStats data={data} />
 
@@ -298,6 +360,7 @@ export function TrackersContent() {
                   </div>
                 }
                 availableCredits={data.tier_limits.flex_credits}
+                onDigestView={handleDigestView}
               />
             ))}
           </TrackerGrid>
@@ -342,6 +405,7 @@ export function TrackersContent() {
                   </Button>
                 }
                 availableCredits={data.tier_limits.flex_credits}
+                onDigestView={handleDigestView}
               />
             ))}
           </TrackerGrid>
