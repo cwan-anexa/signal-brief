@@ -79,13 +79,13 @@ export function TrackersContent() {
 
         // Track page view after successful data fetch
         trackTrackersPageViewed({
-          user_id: result.data.profile.user_id,
+          user_id: result.data.user_id,
           custom_tracker_count: result.data.user_trackers.length,
-          followed_tracker_count: result.data.followed_curated_trackers.length,
-          subscription_tier: result.data.profile.subscription_tier,
-          daily_slots_used: result.data.slot_usage.daily,
-          weekly_slots_used: result.data.slot_usage.weekly,
-          credits_remaining: result.data.profile.credits_remaining,
+          followed_tracker_count: result.data.followed_trackers.length,
+          subscription_tier: result.data.subscription_tier,
+          daily_slots_used: result.data.daily_slots_used,
+          weekly_slots_used: result.data.weekly_slots_used,
+          credits_remaining: result.data.tier_limits.flex_credits,
         });
       } else {
         throw new Error(result.error || "Failed to fetch trackers");

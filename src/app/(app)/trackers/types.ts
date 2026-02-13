@@ -52,4 +52,8 @@ export interface TrackersPageData {
     flex_credits: number;
     flex_credits_allowance: number;
   };
+
+  // User profile info
+  subscription_tier: string;
+  user_id: string;
 }

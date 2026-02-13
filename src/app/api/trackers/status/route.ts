@@ -69,8 +69,7 @@ export async function GET() {
       supabase
         .from("user_tracker_subscriptions")
         .select("tracker_id")
-        .eq("user_id", user.id)
-        .eq("is_active", true),
+        .eq("user_id", user.id),
     ]);
 
     // Handle profile errors
@@ -188,6 +187,8 @@ export async function GET() {
         flex_credits: profile.flex_credits_remaining ?? 0,
         flex_credits_allowance: profile.flex_credits_monthly_allowance ?? 0,
       },
+      subscription_tier: profile.subscription_tier,
+      user_id: user.id,
     };
 
     return NextResponse.json({
