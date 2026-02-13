@@ -24,8 +24,13 @@ const clientEnvSchema = z.object({
   // Supabase - Client-safe variables
   // NEXT_PUBLIC_SUPABASE_URL: API endpoint for Supabase (local: http://127.0.0.1:54321, prod: https://xxx.supabase.co)
   // NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: Publishable/anon key - safe for client, respects Row Level Security (RLS)
-  NEXT_PUBLIC_SUPABASE_URL: z.string().url().optional(),
-  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().optional(),
+  NEXT_PUBLIC_SUPABASE_URL: z.string().url({
+    message:
+      "NEXT_PUBLIC_SUPABASE_URL must be a valid URL (e.g., http://127.0.0.1:54321 or https://xxx.supabase.co)",
+  }),
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(1, {
+    message: "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY is required",
+  }),
 
   // Preview System - Enable preview components from v0.dev
   // Set to "true" in development to enable preview toolbar and feature flags
