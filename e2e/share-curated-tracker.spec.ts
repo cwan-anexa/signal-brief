@@ -208,7 +208,8 @@ test.describe("Share Curated Tracker", () => {
     });
 
     // Update share to be expired (direct database update)
-    const supabase = await import("@/lib/db/client").then((m) => m.getSupabaseServerClient());
+    const { getSupabaseAdmin } = await import("./helpers/auth");
+    const supabase = getSupabaseAdmin();
     await supabase
       .from("shares")
       .update({ expires_at: expiredDate.toISOString() })

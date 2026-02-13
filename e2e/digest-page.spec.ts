@@ -247,9 +247,8 @@ test.describe("Digest Page - Authenticated Flow", () => {
     db,
   }) => {
     // Setup: Create tracker with digest containing high importance developments
-    const supabase = await import("@/lib/db/client").then((m) =>
-      m.getSupabaseServerClient()
-    );
+    const { getSupabaseAdmin } = await import("./helpers/auth");
+    const supabase = getSupabaseAdmin();
 
     const { tracker } = await db.createCuratedTracker({
       title: "High Impact Test Tracker",
@@ -333,12 +332,12 @@ test.describe("Digest Page - Authenticated Flow", () => {
       // Verify HIGH IMPACT section exists
       const highImpactSection = page.locator("[data-testid='digest-section-high-impact']");
       await expect(highImpactSection).toBeVisible();
-      await expect(highImpactSection.getByRole('heading', { name: /high impact/i })).toBeVisible();
+      await expect(highImpactSection.getByRole('heading', { name: 'High Impact', exact: true })).toBeVisible();
 
       // Verify UPDATES section exists
       const updatesSection = page.locator("[data-testid='digest-section-updates']");
       await expect(updatesSection).toBeVisible();
-      await expect(updatesSection.getByRole('heading', { name: /updates/i })).toBeVisible();
+      await expect(updatesSection.getByRole('heading', { name: 'Updates', exact: true })).toBeVisible();
 
       // Verify correct cards in each section
       const highImpactCards = highImpactSection.locator("[data-testid='digest-development-card']");
@@ -392,9 +391,8 @@ test.describe("Digest Page - Authenticated Flow", () => {
     db,
   }) => {
     // Setup: Create tracker with empty digest
-    const supabase = await import("@/lib/db/client").then((m) =>
-      m.getSupabaseServerClient()
-    );
+    const { getSupabaseAdmin } = await import("./helpers/auth");
+    const supabase = getSupabaseAdmin();
 
     const { tracker } = await db.createCuratedTracker({
       title: "Empty Digest Test Tracker",
@@ -469,9 +467,8 @@ test.describe("Digest Page - Authenticated Flow", () => {
     db,
   }) => {
     // Setup: Create tracker with digest containing structured summary and significance
-    const supabase = await import("@/lib/db/client").then((m) =>
-      m.getSupabaseServerClient()
-    );
+    const { getSupabaseAdmin } = await import("./helpers/auth");
+    const supabase = getSupabaseAdmin();
 
     const { tracker } = await db.createCuratedTracker({
       title: "Phase 2 Features Test Tracker",

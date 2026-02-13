@@ -223,9 +223,8 @@ baseTest.describe("Share Page - Anonymous Flow", () => {
   }) => {
     // Setup: Create tracker with multiple developments
     const testUser = await createTestUser();
-    const supabase = await import("@/lib/db/client").then((m) =>
-      m.getSupabaseServerClient()
-    );
+    const { getSupabaseAdmin } = await import("./helpers/auth");
+    const supabase = getSupabaseAdmin();
 
     const { tracker } = await database.createCuratedTracker({
       title: "Inline CTA Test Tracker",
@@ -494,9 +493,8 @@ baseTest.describe("Share Page - Anonymous Flow", () => {
     });
 
     // Update share to be expired
-    const supabase = await import("@/lib/db/client").then((m) =>
-      m.getSupabaseServerClient()
-    );
+    const { getSupabaseAdmin } = await import("./helpers/auth");
+    const supabase = getSupabaseAdmin();
     const expiredDate = new Date();
     expiredDate.setDate(expiredDate.getDate() - 1); // Yesterday
 
@@ -613,9 +611,8 @@ baseTest.describe("Share Page - Anonymous Flow", () => {
   }) => {
     // Setup: Create user, tracker, and digest with Phase 2 features
     const testUser = await createTestUser();
-    const supabase = await import("@/lib/db/client").then((m) =>
-      m.getSupabaseServerClient()
-    );
+    const { getSupabaseAdmin } = await import("./helpers/auth");
+    const supabase = getSupabaseAdmin();
 
     const { tracker } = await database.createCuratedTracker({
       title: "Share Phase 2 Test Tracker",
