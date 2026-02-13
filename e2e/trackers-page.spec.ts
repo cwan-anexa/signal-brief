@@ -61,10 +61,10 @@ test.describe("Trackers Page - Smoke Tests", () => {
     await page.waitForLoadState("networkidle");
 
     // Verify overview stats cards are present
-    await expect(page.getByText(/custom trackers/i)).toBeVisible();
-    await expect(page.getByText(/daily automation/i)).toBeVisible();
-    await expect(page.getByText(/weekly automation/i)).toBeVisible();
-    await expect(page.getByText(/flex credits/i)).toBeVisible();
+    await expect(page.getByText(/custom trackers/i).first()).toBeVisible();
+    await expect(page.getByText(/daily automation/i).first()).toBeVisible();
+    await expect(page.getByText(/weekly automation/i).first()).toBeVisible();
+    await expect(page.getByText(/flex credits/i).first()).toBeVisible();
   });
 
   test("should display custom trackers section", async ({
@@ -122,9 +122,9 @@ test.describe("Trackers Page - Smoke Tests", () => {
       page.getByText(/create a custom tracker to stay updated/i)
     ).toBeVisible();
 
-    // Verify "Create Tracker" button in empty state
+    // Verify "Create Tracker" link in empty state
     await expect(
-      page.getByRole("button", { name: /create tracker/i }).first()
+      page.getByRole("link", { name: /create tracker/i }).first()
     ).toBeVisible();
   });
 
@@ -177,9 +177,9 @@ test.describe("Trackers Page - Smoke Tests", () => {
       page.getByText(/browse expert-curated trackers/i)
     ).toBeVisible();
 
-    // Verify "Browse Curated Trackers" button
+    // Verify "Browse Curated Trackers" link
     await expect(
-      page.getByRole("button", { name: /browse curated trackers/i })
+      page.getByRole("link", { name: /browse curated trackers/i }).first()
     ).toBeVisible();
   });
 });
@@ -193,9 +193,9 @@ test.describe("Trackers Page - Navigation", () => {
     await page.goto("/trackers");
     await page.waitForLoadState("networkidle");
 
-    // Click "Create Tracker" button
+    // Click "Create Tracker" link
     const createButton = page
-      .getByRole("button", { name: /create tracker/i })
+      .getByRole("link", { name: /create tracker/i })
       .first();
     await createButton.click();
 
@@ -212,14 +212,17 @@ test.describe("Trackers Page - Navigation", () => {
     await page.goto("/trackers");
     await page.waitForLoadState("networkidle");
 
-    // Click "Browse Curated Trackers" button
-    const browseButton = page.getByRole("button", {
-      name: /browse curated trackers/i,
-    });
+    // Click "Browse Curated Trackers" link
+    const browseButton = page
+      .getByRole("link", {
+        name: /browse curated trackers/i,
+      })
+      .first();
     await browseButton.click();
 
-    // Verify navigation to explore page
-    await page.waitForURL(/\/explore/i, { timeout: 5000 });
+    // Verify navigation to explore page (allow time for Turbopack compilation)
+    await page.waitForURL(/\/explore/i, { timeout: 15000 });
+    await page.waitForLoadState("networkidle");
     await expect(page).toHaveURL(/\/explore/i);
   });
 
@@ -433,14 +436,14 @@ test.describe("Trackers Page - Responsive Design", () => {
     await page.goto("/trackers");
     await page.waitForLoadState("networkidle");
 
-    // Get the stats container
+    // Get the stats container by finding the grid with stat cards
     const statsContainer = page.locator(
-      'div:has-text("Custom Trackers"):has-text("Daily Automation")'
+      'div.grid:has([role="progressbar"])'
     ).first();
 
     // Stats should stack vertically on mobile (grid-cols-1)
     const containerClass = await statsContainer.getAttribute("class");
-    expect(containerClass).toContain("grid");
+    expect(containerClass).toMatch(/grid-cols-1/);
   });
 });
 
@@ -470,7 +473,7 @@ test.describe("Trackers Page - Error Handling", () => {
 
     // Verify error message is displayed
     await expect(
-      page.getByText(/error.*internal server error/i)
+      page.getByText(/error.*failed to fetch trackers/i)
     ).toBeVisible({ timeout: 5000 });
 
     // Verify retry button is available
@@ -488,8 +491,8 @@ test.describe("Trackers Page - Error Handling", () => {
     // Try to navigate to trackers page
     await page.goto("/trackers");
 
-    // Should redirect to sign-in
-    await page.waitForURL(/\/auth\/sign-in/i, { timeout: 5000 });
-    await expect(page).toHaveURL(/\/auth\/sign-in/i);
+    // Should redirect to login
+    await page.waitForURL(/\/login/i, { timeout: 5000 });
+    await expect(page).toHaveURL(/\/login/i);
   });
 });

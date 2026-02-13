@@ -66,7 +66,7 @@ export function TrackersContent() {
 
       if (!response.ok) {
         if (response.status === 401) {
-          router.push("/auth/sign-in");
+          router.push("/login");
           return;
         }
         throw new Error("Failed to fetch trackers");
