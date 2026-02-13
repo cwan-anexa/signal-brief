@@ -115,6 +115,9 @@ export const KeyDevelopmentSchema = z
     publishedAt: z.string().datetime().optional(),
     imageUrl: z.string().url().optional(),
     topics: z.array(z.string()).optional(),
+
+    // Importance tier (AI-generated impact assessment)
+    importance: z.enum(["high", "medium", "low"]).default("medium").optional(),
   })
   .strict();
 
@@ -157,6 +160,8 @@ export const DigestResponseSchema = z
   .object({
     id: z.string().min(1, "Digest ID cannot be empty"),
     trackerId: z.string().min(1, "Tracker ID cannot be empty").optional(),
+    trackerTitle: z.string().optional(),
+    trackerDescription: z.string().optional(),
     developments: z
       .array(KeyDevelopmentSchema)
       .min(1, "At least one development is required"),

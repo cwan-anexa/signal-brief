@@ -164,6 +164,58 @@ For each key development, provide:
 **Purpose**: For "Based on N sources" badge in UI
 **Constraints**: Must equal the number of sources in the sources array
 
+### 7. Importance Tier
+**Purpose**: Impact assessment to guide reader attention and prioritization
+
+**3-tier system**:
+- **high**: Must-read developments with immediate business impact or strategic significance
+  - Regulatory deadlines affecting the business
+  - Competitive moves that shift market dynamics
+  - Technology breakthroughs enabling new capabilities
+  - Maximum 1-2 developments per digest should be "high"
+- **medium**: Should-read developments with relevant but less urgent implications
+  - Market trends worth monitoring
+  - Product launches or partnerships
+  - Industry analysis and research findings
+  - Typically 2-3 developments per digest
+- **low**: Background context or minor updates
+  - Routine announcements
+  - Incremental improvements
+  - Supporting context for major developments
+  - Typically 1-2 developments per digest
+
+**Scoring criteria**:
+1. **Urgency**: Does this require immediate action or response?
+2. **Impact**: Will this materially affect business operations, strategy, or competitive position?
+3. **Relevance**: How directly does this relate to the tracking focus?
+4. **Novelty**: Is this a significant change or just incremental progress?
+
+**Distribution guideline**: In a typical 5-7 development digest:
+- 1-2 "high" importance
+- 2-3 "medium" importance
+- 1-2 "low" importance
+
+## EXECUTIVE SUMMARY
+
+Generate a 2-4 sentence executive summary for the digest that answers these **four questions**:
+
+1. **Scope**: How many developments, covering what breadth?
+   - Example: "This brief covers 7 developments across regulatory action, competitive moves, and market shifts."
+
+2. **Top signal**: What is the single most actionable finding?
+   - Example: "The SEC finalized AI disclosure requirements with a Q3 2026 compliance deadline — this directly affects public companies."
+
+3. **Pattern or theme**: Is there a connecting thread?
+   - Example: "A common theme: regulators and incumbents are both accelerating AI governance, creating both compliance burden and competitive opportunity."
+
+4. **Action orientation**: What should the reader do?
+   - Example: "Two developments require immediate attention from legal and compliance teams."
+
+**Example output**:
+"7 developments this period. The headline: SEC finalized new AI disclosure requirements affecting all public companies, with a Q3 2026 compliance deadline. Meanwhile, Google launched enterprise AI compliance agents and two regional banks reported 30%+ AI cost savings — signaling rapid industry adoption. Two items flagged as high impact require attention from legal and compliance teams."
+
+**If no significant developments**: "No significant developments found for this period. Your tracker will check again on its next scheduled run."
+
 ## CONSTRAINTS
 - Generate exactly 3-7 key developments (targeting ${maxStories})
 - Each development must have 2-4 preview bullets
@@ -171,6 +223,9 @@ For each key development, provide:
 - Each development must have 3-5 "why it matters" bullets
 - Every development MUST cite at least 1 source with a valid URL
 - Source count MUST equal sources.length
+- Every development MUST include an importance tier (high/medium/low)
+- Maximum 2 developments may be marked as "high" importance
+- Executive summary is REQUIRED (not optional) - must answer all 4 questions: scope, top signal, pattern, action orientation
 - Use concise, professional language (avoid marketing speak or hype)
 - If information is uncertain, use qualifying language ("appears to", "reportedly", "according to")
 - Do NOT speculate beyond what sources support

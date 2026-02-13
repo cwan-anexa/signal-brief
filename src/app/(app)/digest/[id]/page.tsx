@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { type DigestResponse } from "@/contracts/digest";
-import { DigestView } from "../../trackers/DigestView";
+import { DigestContent } from "@/components/digest";
 
 type PageState =
   | { status: "loading" }
@@ -15,7 +15,7 @@ type PageState =
 
 function LoadingSkeleton() {
   return (
-    <>
+    <div data-testid="digest-page-loading">
       <div className="mb-8">
         <div className="h-8 w-48 animate-pulse rounded bg-muted mb-2" />
         <div className="h-4 w-72 animate-pulse rounded bg-muted" />
@@ -29,12 +29,13 @@ function LoadingSkeleton() {
           />
         ))}
       </div>
-    </>
+    </div>
   );
 }
 
 export default function DigestPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const [state, setState] = useState<PageState>({ status: "loading" });
 
   useEffect(() => {
@@ -76,7 +77,7 @@ export default function DigestPage() {
 
   if (state.status === "not_found") {
     return (
-      <Card>
+      <Card data-testid="digest-page-not-found">
         <CardContent className="flex flex-col items-center justify-center py-12 text-center">
           <p className="mb-2 text-lg font-semibold">Digest Not Found</p>
           <p className="mb-4 text-sm text-muted-foreground">
@@ -92,7 +93,7 @@ export default function DigestPage() {
 
   if (state.status === "error") {
     return (
-      <Card className="border-destructive/50">
+      <Card className="border-destructive/50" data-testid="digest-page-error">
         <CardContent className="flex flex-col items-center justify-center py-12 text-center">
           <p className="mb-4 text-sm text-destructive">{state.message}</p>
           <Button
@@ -109,5 +110,25 @@ export default function DigestPage() {
     );
   }
 
-  return <DigestView digest={state.digest} />;
+  // Construct DigestPageData from DigestResponse
+  const data = {
+    digest: state.digest,
+    trackerTitle: state.digest.trackerTitle ?? "Tracker",
+    trackerDescription: state.digest.trackerDescription,
+    cadence: "Manual" as const, // TODO: Add cadence to DigestResponse schema
+    totalSources: state.digest.developments.reduce(
+      (acc, dev) => acc + dev.sources.length,
+      0
+    ),
+  };
+
+  return (
+    <DigestContent
+      viewContext={{
+        mode: "authenticated",
+        onBack: () => router.push("/trackers"),
+      }}
+      data={data}
+    />
+  );
 }

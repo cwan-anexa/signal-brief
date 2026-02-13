@@ -1,0 +1,405 @@
+/**
+ * Digest Page E2E Tests (Authenticated Flow)
+ *
+ * Tests the authenticated digest page flow including:
+ * - Page load with all UI elements
+ * - Navigation: back to trackers
+ * - Development card click → development detail
+ * - Share button functionality
+ * - Importance grouping (HIGH IMPACT / UPDATES sections)
+ *
+ * NOTE: Run with --workers=1 to avoid race conditions:
+ *   pnpm exec playwright test e2e/digest-page.spec.ts --workers=1
+ *
+ * @group e2e
+ */
+
+import { test, expect } from "./fixtures";
+import { waitForComponentLoad, waitForDialog } from "./helpers/wait";
+
+test.describe("Digest Page - Authenticated Flow", () => {
+  test("should load digest page with all UI elements", async ({
+    page,
+    authenticatedUser,
+    db,
+  }) => {
+    // Setup: Create tracker with digest
+    const { tracker, digest } = await db.createCuratedTracker({
+      title: "E2E Digest Test Tracker",
+      description: "Test tracker for digest page E2E",
+      settings: { topics: ["AI", "Technology"] },
+      template_type: "general_news",
+      template_category: "Technology",
+      createDigest: true,
+    });
+
+    try {
+      // Navigate to digest page
+      await page.goto(`/digest/${digest!.id}`);
+
+      // 🎯 GOLD STANDARD - Wait for component to load
+      await waitForComponentLoad(page, "digest-content");
+
+      // Verify digest content is loaded
+      await expect(page.locator("[data-testid='digest-content-loaded']")).toBeVisible();
+
+      // Verify header elements
+      const header = page.locator("[data-testid='digest-header']");
+      await expect(header).toBeVisible();
+
+      // Verify back link (authenticated mode)
+      const backLink = page.locator("[data-testid='digest-header-back-link']");
+      await expect(backLink).toBeVisible();
+      await expect(backLink).toHaveText(/back to trackers/i);
+
+      // Verify NO "Shared Brief" badge (authenticated mode)
+      await expect(page.locator("[data-testid='digest-header-shared-badge']")).not.toBeVisible();
+
+      // Verify tracker title
+      const title = page.locator("[data-testid='digest-header-title']");
+      await expect(title).toBeVisible();
+      await expect(title).toHaveText("E2E Digest Test Tracker");
+
+      // Verify timestamp
+      await expect(page.locator("[data-testid='digest-header-timestamp']")).toBeVisible();
+
+      // Verify metrics
+      const metrics = page.locator("[data-testid='digest-header-metrics']");
+      await expect(metrics).toBeVisible();
+      await expect(metrics).toContainText(/development/i);
+      await expect(metrics).toContainText(/source/i);
+
+      // Verify share button (authenticated mode)
+      await expect(page.locator("[data-testid='digest-header-share']")).toBeVisible();
+
+      // Verify development list
+      const developmentList = page.locator("[data-testid='digest-development-list']");
+      await expect(developmentList).toBeVisible();
+
+      // Verify at least one development card exists
+      const developmentCards = page.locator("[data-testid='digest-development-card']");
+      await expect(developmentCards.first()).toBeVisible();
+
+      // Verify NO inline CTA (authenticated mode)
+      await expect(page.locator("[data-testid='digest-inline-cta']")).not.toBeVisible();
+
+      // Verify NO bottom CTA (authenticated mode)
+      await expect(page.locator("[data-testid='digest-bottom-cta']")).not.toBeVisible();
+    } finally {
+      // Cleanup
+      await db.deleteTracker(tracker.id);
+    }
+  });
+
+  test("should navigate back to trackers when clicking back link", async ({
+    page,
+    authenticatedUser,
+    db,
+  }) => {
+    // Setup: Create tracker with digest
+    const { tracker, digest } = await db.createCuratedTracker({
+      title: "Navigation Test Tracker",
+      description: "Test back navigation",
+      settings: { topics: ["Test"] },
+      template_type: "general_news",
+      createDigest: true,
+    });
+
+    try {
+      // Navigate to digest page
+      await page.goto(`/digest/${digest!.id}`);
+      await waitForComponentLoad(page, "digest-content");
+
+      // Click back link
+      const backLink = page.locator("[data-testid='digest-header-back-link']");
+      await expect(backLink).toBeVisible();
+      await backLink.click();
+
+      // Verify navigation to /trackers
+      await page.waitForURL(/\/trackers/);
+      expect(page.url()).toContain("/trackers");
+    } finally {
+      // Cleanup
+      await db.deleteTracker(tracker.id);
+    }
+  });
+
+  test("should navigate to development detail when clicking card", async ({
+    page,
+    authenticatedUser,
+    db,
+  }) => {
+    // Setup: Create tracker with digest
+    const { tracker, digest } = await db.createCuratedTracker({
+      title: "Card Click Test Tracker",
+      description: "Test development card navigation",
+      settings: { topics: ["Test"] },
+      template_type: "general_news",
+      createDigest: true,
+    });
+
+    try {
+      // Navigate to digest page
+      await page.goto(`/digest/${digest!.id}`);
+      await waitForComponentLoad(page, "digest-content");
+
+      // Click first development card
+      const firstCard = page.locator("[data-testid='digest-development-card']").first();
+      await expect(firstCard).toBeVisible();
+      await firstCard.click();
+
+      // Verify navigation to development detail page with digestId query param
+      await page.waitForURL(/\/development\/.*\?digestId=/);
+      expect(page.url()).toContain(`/development/`);
+      expect(page.url()).toContain(`digestId=${digest!.id}`);
+    } finally {
+      // Cleanup
+      await db.deleteTracker(tracker.id);
+    }
+  });
+
+  test("should open share dialog when clicking share button", async ({
+    page,
+    authenticatedUser,
+    db,
+  }) => {
+    // Setup: Create tracker with digest
+    const { tracker, digest } = await db.createCuratedTracker({
+      title: "Share Test Tracker",
+      description: "Test share functionality",
+      settings: { topics: ["Test"] },
+      template_type: "general_news",
+      createDigest: true,
+    });
+
+    try {
+      // Navigate to digest page
+      await page.goto(`/digest/${digest!.id}`);
+      await waitForComponentLoad(page, "digest-content");
+
+      // Click share button
+      const shareButton = page.getByRole("button", { name: /share/i });
+      await expect(shareButton).toBeVisible();
+      await shareButton.click();
+
+      // Wait for dialog to open
+      await waitForDialog(page, "visible");
+
+      // Verify modal shows loading state
+      await expect(page.getByText("Creating Share Link...")).toBeVisible();
+
+      // Wait for share link creation
+      await expect(page.getByText("Share Link Created")).toBeVisible();
+
+      // Verify share link format
+      const shareUrlElement = page.locator("code").filter({ hasText: /\/share\// });
+      await expect(shareUrlElement).toBeVisible();
+
+      const shareUrl = await shareUrlElement.textContent();
+      expect(shareUrl).toMatch(/\/share\/[A-Za-z0-9_-]{21}/);
+
+      // Verify "Copy Link" button
+      await expect(page.getByRole("button", { name: /copy link/i })).toBeVisible();
+
+      // Verify "Open" button
+      await expect(page.getByRole("button", { name: /open/i })).toBeVisible();
+    } finally {
+      // Cleanup
+      await db.deleteTracker(tracker.id);
+    }
+  });
+
+  test("should display HIGH IMPACT section when developments have high importance", async ({
+    page,
+    authenticatedUser,
+    db,
+  }) => {
+    // Setup: Create tracker with digest containing high importance developments
+    const supabase = await import("@/lib/db/client").then((m) =>
+      m.getSupabaseServerClient()
+    );
+
+    const { tracker } = await db.createCuratedTracker({
+      title: "High Impact Test Tracker",
+      description: "Test importance grouping",
+      settings: { topics: ["Test"] },
+      template_type: "general_news",
+      createDigest: false, // Create custom digest
+    });
+
+    // Create digest with mixed importance levels
+    const { data: digest, error } = await supabase
+      .from("digests")
+      .insert({
+        tracker_id: tracker.id,
+        status: "completed",
+        run_date: new Date().toISOString().split("T")[0],
+        content: {
+          title: "Test Digest with Importance",
+          summary: "Test digest with importance grouping",
+          developments: [
+            {
+              id: "high-1",
+              title: "High Impact Development 1",
+              bullets: ["Critical change"],
+              summary: ["Summary"],
+              whyItMatters: ["High impact reason"],
+              importance: "high",
+              sourceCount: 5,
+              sources: [],
+            },
+            {
+              id: "medium-1",
+              title: "Regular Update 1",
+              bullets: ["Standard update"],
+              summary: ["Summary"],
+              whyItMatters: ["Regular reason"],
+              importance: "medium",
+              sourceCount: 2,
+              sources: [],
+            },
+          ],
+        },
+        sources: [],
+        token_usage: 0,
+      })
+      .select()
+      .single();
+
+    if (error) {
+      throw new Error(`Failed to create digest: ${error.message}`);
+    }
+
+    try {
+      // Navigate to digest page
+      await page.goto(`/digest/${digest.id}`);
+      await waitForComponentLoad(page, "digest-content");
+
+      // Verify HIGH IMPACT section exists
+      const highImpactSection = page.locator("[data-testid='digest-section-high-impact']");
+      await expect(highImpactSection).toBeVisible();
+      await expect(highImpactSection.getByText(/high impact/i)).toBeVisible();
+
+      // Verify UPDATES section exists
+      const updatesSection = page.locator("[data-testid='digest-section-updates']");
+      await expect(updatesSection).toBeVisible();
+      await expect(updatesSection.getByText(/updates/i)).toBeVisible();
+
+      // Verify correct cards in each section
+      const highImpactCards = highImpactSection.locator("[data-testid='digest-development-card']");
+      await expect(highImpactCards).toHaveCount(1);
+      await expect(highImpactCards.first()).toContainText("High Impact Development 1");
+
+      const updateCards = updatesSection.locator("[data-testid='digest-development-card']");
+      await expect(updateCards).toHaveCount(1);
+      await expect(updateCards.first()).toContainText("Regular Update 1");
+    } finally {
+      // Cleanup
+      await db.deleteTracker(tracker.id);
+    }
+  });
+
+  test("should display flat list when all developments have same importance", async ({
+    page,
+    authenticatedUser,
+    db,
+  }) => {
+    // Setup: Create tracker with digest (all developments have default medium importance)
+    const { tracker, digest } = await db.createCuratedTracker({
+      title: "Flat List Test Tracker",
+      description: "Test flat list without grouping",
+      settings: { topics: ["Test"] },
+      template_type: "general_news",
+      createDigest: true, // Default creates medium importance
+    });
+
+    try {
+      // Navigate to digest page
+      await page.goto(`/digest/${digest!.id}`);
+      await waitForComponentLoad(page, "digest-content");
+
+      // Verify NO section headers (flat list)
+      await expect(page.locator("[data-testid='digest-section-high-impact']")).not.toBeVisible();
+      await expect(page.locator("[data-testid='digest-section-updates']")).not.toBeVisible();
+
+      // Verify development cards exist (in flat list)
+      const developmentCards = page.locator("[data-testid='digest-development-card']");
+      await expect(developmentCards.first()).toBeVisible();
+    } finally {
+      // Cleanup
+      await db.deleteTracker(tracker.id);
+    }
+  });
+
+  test("should handle empty digest gracefully", async ({
+    page,
+    authenticatedUser,
+    db,
+  }) => {
+    // Setup: Create tracker with empty digest
+    const supabase = await import("@/lib/db/client").then((m) =>
+      m.getSupabaseServerClient()
+    );
+
+    const { tracker } = await db.createCuratedTracker({
+      title: "Empty Digest Test Tracker",
+      description: "Test empty digest state",
+      settings: { topics: ["Test"] },
+      template_type: "general_news",
+      createDigest: false,
+    });
+
+    // Create empty digest
+    const { data: digest, error } = await supabase
+      .from("digests")
+      .insert({
+        tracker_id: tracker.id,
+        status: "completed",
+        run_date: new Date().toISOString().split("T")[0],
+        content: {
+          title: "Empty Digest",
+          summary: null,
+          developments: [], // Empty array
+        },
+        sources: [],
+        token_usage: 0,
+      })
+      .select()
+      .single();
+
+    if (error) {
+      throw new Error(`Failed to create digest: ${error.message}`);
+    }
+
+    try {
+      // Navigate to digest page
+      await page.goto(`/digest/${digest.id}`);
+      await waitForComponentLoad(page, "digest-content");
+
+      // Verify empty state is shown
+      const emptyState = page.locator("[data-testid='digest-empty-state']");
+      await expect(emptyState).toBeVisible();
+
+      // Verify no development cards
+      await expect(page.locator("[data-testid='digest-development-card']")).not.toBeVisible();
+    } finally {
+      // Cleanup
+      await db.deleteTracker(tracker.id);
+    }
+  });
+
+  test("should handle digest not found", async ({ page, authenticatedUser }) => {
+    // Navigate to non-existent digest
+    await page.goto("/digest/non-existent-id");
+
+    // Verify not found state
+    const notFoundState = page.locator("[data-testid='digest-page-not-found']");
+    await expect(notFoundState).toBeVisible();
+    await expect(notFoundState).toContainText(/digest not found/i);
+
+    // Verify "Back to Trackers" button
+    await expect(
+      notFoundState.getByRole("link", { name: /back to trackers/i })
+    ).toBeVisible();
+  });
+});

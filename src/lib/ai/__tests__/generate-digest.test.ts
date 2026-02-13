@@ -161,6 +161,7 @@ describe("AI Output Validation", () => {
       publishedAt: "2026-02-09T10:00:00Z",
       imageUrl: "https://example.com/image.jpg",
       topics: ["AI"],
+      importance: "high" as const,
     };
 
     // Validate structure
@@ -170,6 +171,7 @@ describe("AI Output Validation", () => {
     expect(expectedAIOutput).toHaveProperty("whyItMatters");
     expect(expectedAIOutput).toHaveProperty("sources");
     expect(expectedAIOutput).toHaveProperty("sourceCount");
+    expect(expectedAIOutput).toHaveProperty("importance");
 
     // Validate array lengths
     expect(expectedAIOutput.bullets.length).toBeGreaterThanOrEqual(2);
@@ -180,6 +182,9 @@ describe("AI Output Validation", () => {
 
     // Validate sourceCount matches sources array
     expect(expectedAIOutput.sourceCount).toBe(expectedAIOutput.sources.length);
+
+    // Validate importance tier
+    expect(["high", "medium", "low"]).toContain(expectedAIOutput.importance);
   });
 
   it("validates multi-source clustering structure", () => {
@@ -218,6 +223,7 @@ describe("AI Output Validation", () => {
         },
       ],
       sourceCount: 3,
+      importance: "medium" as const,
     };
 
     // Validate clustering: multiple sources for same development
@@ -226,5 +232,100 @@ describe("AI Output Validation", () => {
     expect(clusteredOutput.sources.every((s) => s.url && s.publisher)).toBe(
       true
     );
+    expect(clusteredOutput.importance).toBe("medium");
+  });
+
+  it("validates importance tier values", () => {
+    const validImportanceTiers = ["high", "medium", "low"] as const;
+
+    validImportanceTiers.forEach((importance) => {
+      const output = {
+        id: "dev_test",
+        title: "Test Development",
+        bullets: ["Bullet 1", "Bullet 2"],
+        fullSummary: ["Summary 1", "Summary 2", "Summary 3"],
+        whyItMatters: ["Reason 1", "Reason 2", "Reason 3"],
+        sources: [
+          {
+            url: "https://example.com",
+            title: "Article",
+            publisher: "Publisher",
+          },
+        ],
+        sourceCount: 1,
+        importance,
+      };
+
+      expect(["high", "medium", "low"]).toContain(output.importance);
+    });
+  });
+});
+
+describe("Prompt Instructions", () => {
+  it("prompt should contain importance tier instructions", () => {
+    // This test ensures the prompt template includes importance tier guidance
+    const { buildDigestPrompt } = require("@/lib/ai/prompts/digest");
+
+    const prompt = buildDigestPrompt({
+      trackerDescription: "Test tracker",
+      locale: { country: "US" },
+      timeframe: "24h" as const,
+      maxStories: 5,
+    });
+
+    // Check for importance tier section
+    expect(prompt).toContain("Importance Tier");
+    expect(prompt).toContain("high");
+    expect(prompt).toContain("medium");
+    expect(prompt).toContain("low");
+    expect(prompt).toContain("Maximum 1-2 developments per digest should be");
+  });
+
+  it("prompt should contain executive summary instructions", () => {
+    const { buildDigestPrompt } = require("@/lib/ai/prompts/digest");
+
+    const prompt = buildDigestPrompt({
+      trackerDescription: "Test tracker",
+      locale: { country: "US" },
+      timeframe: "24h" as const,
+      maxStories: 5,
+    });
+
+    // Check for executive summary section
+    expect(prompt).toContain("EXECUTIVE SUMMARY");
+    expect(prompt).toContain("Scope");
+    expect(prompt).toContain("Top signal");
+    expect(prompt).toContain("Pattern or theme");
+    expect(prompt).toContain("Action orientation");
+  });
+
+  it("prompt should require importance tier in constraints", () => {
+    const { buildDigestPrompt } = require("@/lib/ai/prompts/digest");
+
+    const prompt = buildDigestPrompt({
+      trackerDescription: "Test tracker",
+      locale: { country: "US" },
+      timeframe: "24h" as const,
+      maxStories: 5,
+    });
+
+    // Check constraints mention importance
+    expect(prompt).toContain("MUST include an importance tier");
+    expect(prompt).toContain("Maximum 2 developments may be marked as \"high\" importance");
+  });
+
+  it("prompt should require executive summary in constraints", () => {
+    const { buildDigestPrompt } = require("@/lib/ai/prompts/digest");
+
+    const prompt = buildDigestPrompt({
+      trackerDescription: "Test tracker",
+      locale: { country: "US" },
+      timeframe: "24h" as const,
+      maxStories: 5,
+    });
+
+    // Check constraints mention summary requirement
+    expect(prompt).toContain("Executive summary is REQUIRED");
+    expect(prompt).toContain("not optional");
   });
 });

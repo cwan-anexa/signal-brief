@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { DevelopmentCard } from "@/components/DevelopmentCard";
+import { DigestContent } from "@/components/digest";
 import * as shareRepo from "@/lib/db/repositories/share-repository";
-import { KeyDevelopmentSchema } from "@/contracts/digest";
+import { KeyDevelopmentSchema, DigestResponse } from "@/contracts/digest";
 import { z } from "zod";
 import type { Metadata } from "next";
 
@@ -26,6 +26,8 @@ const DigestContentSchema = z.object({
   developments: z.array(KeyDevelopmentSchema),
   generatedAt: z.string().optional(),
   trackerTitle: z.string().optional(),
+  trackerDescription: z.string().optional(),
+  summary: z.string().optional(),
 });
 
 type DigestContent = z.infer<typeof DigestContentSchema>;
@@ -179,58 +181,60 @@ export default async function SharePage(props: SharePageProps) {
     ? new Date(share.digest.run_date)
     : new Date();
 
+  // Construct DigestResponse from stored content
+  const digestResponse: DigestResponse = {
+    id: share.digest.id,
+    trackerId: share.digest.tracker_id,
+    trackerTitle: digestContent.trackerTitle,
+    trackerDescription: digestContent.trackerDescription,
+    developments: digestContent.developments,
+    generatedAt: digestContent.generatedAt ?? generatedDate.toISOString(),
+    topics: [], // Topics not stored in share content
+    locale: { country: "US" }, // Locale not stored in share content
+    timeframe: "24h", // Timeframe not stored in share content
+    summary: digestContent.summary,
+  };
+
+  // Construct DigestPageData
+  const data = {
+    digest: digestResponse,
+    trackerTitle: digestContent.trackerTitle ?? "News Digest",
+    trackerDescription: digestContent.trackerDescription,
+    cadence: "Manual" as const,
+    totalSources: digestContent.developments.reduce(
+      (acc, dev) => acc + dev.sources.length,
+      0
+    ),
+  };
+
   return (
     <div className="min-h-screen bg-background">
-      {/* Minimal header */}
+      {/* Minimal header with sign up/sign in buttons */}
       <header className="border-b">
-        <div className="container mx-auto flex h-16 items-center px-4">
+        <div className="container mx-auto flex h-16 items-center justify-between px-4">
           <Link href="/" className="text-xl font-bold">
             NewsAgg
           </Link>
+          <div className="flex gap-3">
+            <Link
+              href="/auth/sign-up"
+              className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+            >
+              Sign Up
+            </Link>
+            <Link
+              href="/auth/sign-in"
+              className="inline-flex h-9 items-center justify-center rounded-md px-4 text-sm font-medium hover:bg-accent"
+            >
+              Sign In
+            </Link>
+          </div>
         </div>
       </header>
 
       {/* Main content */}
-      <main className="container mx-auto max-w-4xl px-4 py-8">
-        {/* Brief header */}
-        <div className="mb-8">
-          <div className="mb-2 inline-block rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary">
-            Shared Brief
-          </div>
-          <h1 className="mb-2 text-3xl font-bold md:text-4xl">
-            {digestContent.trackerTitle ?? "News Digest"}
-          </h1>
-          <p className="text-muted-foreground">
-            Generated on {generatedDate.toLocaleDateString()}{" "}
-            {generatedDate.toLocaleTimeString()}
-          </p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            This is an unlisted snapshot link
-          </p>
-        </div>
-
-        {/* Development cards */}
-        <div className="space-y-6">
-          {digestContent.developments.map((development) => (
-            <DevelopmentCard key={development.id} development={development} asLink={false} />
-          ))}
-        </div>
-
-        {/* CTA */}
-        <div className="mt-12 rounded-lg border bg-muted/50 p-8 text-center">
-          <h2 className="mb-2 text-2xl font-bold">
-            Want your own personalized news digest?
-          </h2>
-          <p className="mb-6 text-muted-foreground">
-            Create custom trackers for topics you care about
-          </p>
-          <Link
-            href="/"
-            className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-8 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-          >
-            Create your own tracker
-          </Link>
-        </div>
+      <main className="container mx-auto py-8">
+        <DigestContent viewContext={{ mode: "anonymous" }} data={data} />
       </main>
     </div>
   );

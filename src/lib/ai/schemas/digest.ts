@@ -225,6 +225,16 @@ export const DIGEST_STRUCTURED_OUTPUT_SCHEMA = {
                 type: "string" as const,
               },
             },
+
+            /**
+             * Importance tier (AI-generated impact assessment)
+             * 3-tier system: high = must-read (max 1-2 per digest), medium = should-read, low = background/minor
+             */
+            importance: {
+              type: "string" as const,
+              description: "Impact tier: 'high' = must-read (max 1-2 per digest), 'medium' = should-read, 'low' = background/minor",
+              enum: ["high", "medium", "low"],
+            },
           },
           required: [
             "id",
@@ -234,6 +244,7 @@ export const DIGEST_STRUCTURED_OUTPUT_SCHEMA = {
             "whyItMatters",
             "sources",
             "sourceCount",
+            "importance",
           ],
           additionalProperties: false,
         },
