@@ -1,0 +1,113 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { type DigestResponse } from "@/contracts/digest";
+import { DigestView } from "../../trackers/DigestView";
+
+type PageState =
+  | { status: "loading" }
+  | { status: "error"; message: string }
+  | { status: "not_found" }
+  | { status: "success"; digest: DigestResponse };
+
+function LoadingSkeleton() {
+  return (
+    <>
+      <div className="mb-8">
+        <div className="h-8 w-48 animate-pulse rounded bg-muted mb-2" />
+        <div className="h-4 w-72 animate-pulse rounded bg-muted" />
+      </div>
+      <div className="mb-8 h-48 animate-pulse rounded-xl border bg-muted" />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {[1, 2, 3].map((i) => (
+          <div
+            key={i}
+            className="h-80 animate-pulse rounded-xl border bg-muted"
+          />
+        ))}
+      </div>
+    </>
+  );
+}
+
+export default function DigestPage() {
+  const params = useParams<{ id: string }>();
+  const [state, setState] = useState<PageState>({ status: "loading" });
+
+  useEffect(() => {
+    async function fetchDigest() {
+      try {
+        const response = await fetch(`/api/digest/${params.id}`);
+
+        if (response.status === 404) {
+          setState({ status: "not_found" });
+          return;
+        }
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch digest");
+        }
+
+        const result = await response.json();
+
+        if (result.success) {
+          setState({ status: "success", digest: result.data });
+        } else {
+          throw new Error(result.message || "Failed to load digest");
+        }
+      } catch (error) {
+        setState({
+          status: "error",
+          message:
+            error instanceof Error ? error.message : "Failed to load digest",
+        });
+      }
+    }
+
+    fetchDigest();
+  }, [params.id]);
+
+  if (state.status === "loading") {
+    return <LoadingSkeleton />;
+  }
+
+  if (state.status === "not_found") {
+    return (
+      <Card>
+        <CardContent className="flex flex-col items-center justify-center py-12 text-center">
+          <p className="mb-2 text-lg font-semibold">Digest Not Found</p>
+          <p className="mb-4 text-sm text-muted-foreground">
+            This digest may have been removed or the link is invalid.
+          </p>
+          <Button variant="outline" asChild>
+            <a href="/trackers">Back to Trackers</a>
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (state.status === "error") {
+    return (
+      <Card className="border-destructive/50">
+        <CardContent className="flex flex-col items-center justify-center py-12 text-center">
+          <p className="mb-4 text-sm text-destructive">{state.message}</p>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setState({ status: "loading" });
+              window.location.reload();
+            }}
+          >
+            Retry
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return <DigestView digest={state.digest} />;
+}

@@ -48,7 +48,7 @@ export async function getCreditBalance(
   const { data, error } = await supabase
     .from("profiles")
     .select("flex_credits_remaining, flex_credits_monthly_allowance, credits_reset_date")
-    .eq("id", userId)
+    .eq("user_id", userId)
     .single();
 
   if (error) {
@@ -112,7 +112,7 @@ export async function deductCredits(
   const { error: updateError } = await supabase
     .from("profiles")
     .update(profileUpdate)
-    .eq("id", userId);
+    .eq("user_id", userId);
 
   if (updateError) {
     console.error("Error deducting credits:", updateError);
@@ -178,7 +178,7 @@ export async function addCredits(
   const { error: updateError } = await supabase
     .from("profiles")
     .update(profileUpdate)
-    .eq("id", userId);
+    .eq("user_id", userId);
 
   if (updateError) {
     console.error("Error adding credits:", updateError);
@@ -254,7 +254,7 @@ export async function resetMonthlyCredits(
   const { data: profile, error: fetchError } = await supabase
     .from("profiles")
     .select("subscription_tier, flex_credits_monthly_allowance")
-    .eq("id", userId)
+    .eq("user_id", userId)
     .single();
 
   if (fetchError || !profile) {
@@ -280,7 +280,7 @@ export async function resetMonthlyCredits(
   const { error: updateError } = await supabase
     .from("profiles")
     .update(profileUpdate)
-    .eq("id", userId);
+    .eq("user_id", userId);
 
   if (updateError) {
     console.error("Error resetting monthly credits:", updateError);

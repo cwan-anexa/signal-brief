@@ -102,8 +102,8 @@ export async function GET(
       generatedAt: content?.generatedAt ?? digest.created_at,
       topics: settings?.topics ?? [],
       locale: {
-        country: (settings?.locale ?? "en-US").split("-")[0].toUpperCase(),
-        region: (settings?.locale ?? "en-US").split("-")[1],
+        country: settings?.locale?.country?.toUpperCase() ?? "US",
+        region: settings?.locale?.region,
       },
       timeframe: settings?.timeframe ?? "today",
       summary: content?.summary,
