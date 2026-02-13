@@ -7,7 +7,7 @@
 
 import { test, expect } from "./fixtures";
 import { simulateCheckoutCompleted } from "./helpers/stripe";
-import { waitForDialog, waitForNavigation } from "./helpers/wait";
+import { waitForDialog, waitForNavigation, waitForComponentLoad } from "./helpers/wait";
 
 test.describe("Tracker Cloning - Basic Operations", () => {
   test("should clone tracker without customization - Starter tier 0/5", async ({
@@ -35,6 +35,7 @@ test.describe("Tracker Cloning - Basic Operations", () => {
 
     // Navigate to curated tracker detail page
     await page.goto(`/explore/${tracker.id}`);
+    await waitForComponentLoad(page, "curated-tracker-detail");
 
     // Wait for page to load
     await expect(page.getByText("AI Industry Tracker")).toBeVisible();
@@ -100,6 +101,7 @@ test.describe("Tracker Cloning - Basic Operations", () => {
     });
 
     await page.goto(`/explore/${tracker.id}`);
+    await waitForComponentLoad(page, "curated-tracker-detail");
     await expect(page.getByText("Cloud Computing Trends")).toBeVisible();
 
     // Open clone modal
@@ -147,6 +149,7 @@ test.describe("Tracker Cloning - Basic Operations", () => {
     });
 
     await page.goto(`/explore/${tracker.id}`);
+    await waitForComponentLoad(page, "curated-tracker-detail");
     await expect(page.getByText("Blockchain News")).toBeVisible();
 
     // Open clone modal
@@ -195,6 +198,7 @@ test.describe("Tracker Cloning - Basic Operations", () => {
     });
 
     await page.goto(`/explore/${tracker.id}`);
+    await waitForComponentLoad(page, "curated-tracker-detail");
     await expect(page.getByText("Startup Funding")).toBeVisible();
 
     // Open clone modal
@@ -253,6 +257,7 @@ test.describe("Tracker Cloning - Tier Enforcement", () => {
     });
 
     await page.goto(`/explore/${tracker.id}`);
+    await waitForComponentLoad(page, "curated-tracker-detail");
     await expect(page.getByText("Tech News")).toBeVisible();
 
     // Open clone modal
@@ -298,6 +303,7 @@ test.describe("Tracker Cloning - Tier Enforcement", () => {
     });
 
     await page.goto(`/explore/${tracker.id}`);
+    await waitForComponentLoad(page, "curated-tracker-detail");
     await expect(page.getByText("New Tech Tracker")).toBeVisible();
 
     // Open clone modal
@@ -352,6 +358,7 @@ test.describe("Tracker Cloning - Tier Enforcement", () => {
     });
 
     await page.goto(`/explore/${tracker.id}`);
+    await waitForComponentLoad(page, "curated-tracker-detail");
     await page.getByRole("button", { name: "Clone Tracker" }).click();
 
     // Should recommend starter tier
@@ -386,6 +393,7 @@ test.describe("Tracker Cloning - Tier Enforcement", () => {
     });
 
     await page.goto(`/explore/${tracker.id}`);
+    await waitForComponentLoad(page, "curated-tracker-detail");
     await page.getByRole("button", { name: "Clone Tracker" }).click();
 
     // Should show limit reached with 5/5
@@ -422,6 +430,7 @@ test.describe("Tracker Cloning - Tier Enforcement", () => {
     });
 
     await page.goto(`/explore/${tracker.id}`);
+    await waitForComponentLoad(page, "curated-tracker-detail");
     await page.getByRole("button", { name: "Clone Tracker" }).click();
 
     // Should show limit reached with 25/25
@@ -459,6 +468,7 @@ test.describe("Tracker Cloning - Tier Enforcement", () => {
     });
 
     await page.goto(`/explore/${tracker.id}`);
+    await waitForComponentLoad(page, "curated-tracker-detail");
     await page.getByRole("button", { name: "Clone Tracker" }).click();
 
     // Should NOT show limit alert (99/100)
@@ -478,6 +488,7 @@ test.describe("Tracker Cloning - Tier Enforcement", () => {
 
     // Try to clone 101st - should fail
     await page.goto(`/explore/${tracker.id}`);
+    await waitForComponentLoad(page, "curated-tracker-detail");
     await page.getByRole("button", { name: "Clone Tracker" }).click();
     await expect(page.getByText("Tracker Limit Reached")).toBeVisible();
     await expect(page.getByText(/100\/100 trackers/i)).toBeVisible();
@@ -504,6 +515,7 @@ test.describe("Tracker Cloning - Tier Enforcement", () => {
     });
 
     await page.goto(`/explore/${tracker.id}`);
+    await waitForComponentLoad(page, "curated-tracker-detail");
     await page.getByRole("button", { name: "Clone Tracker" }).click();
 
     // Clone button should be disabled without replacement selection
@@ -552,6 +564,7 @@ test.describe("Tracker Cloning - Tier Enforcement", () => {
     });
 
     await page.goto(`/explore/${tracker.id}`);
+    await waitForComponentLoad(page, "curated-tracker-detail");
     await page.getByRole("button", { name: "Clone Tracker" }).click();
 
     // Select a tracker (but mock will reject it)
@@ -658,6 +671,7 @@ test.describe("Tracker Cloning - Tier Enforcement", () => {
 
     // Clone a tracker
     await page.goto(`/explore/${tracker.id}`);
+    await waitForComponentLoad(page, "curated-tracker-detail");
     await page.getByRole("button", { name: "Clone Tracker" }).click();
     await waitForDialog(page, "visible");
     await page.getByRole("button", { name: "Clone" }).click();
@@ -693,6 +707,7 @@ test.describe("Tracker Cloning - Tier Enforcement", () => {
 
     // Clone tracker with customizations
     await page.goto(`/explore/${tracker.id}`);
+    await waitForComponentLoad(page, "curated-tracker-detail");
     await page.getByRole("button", { name: "Clone Tracker" }).click();
 
     // Customize

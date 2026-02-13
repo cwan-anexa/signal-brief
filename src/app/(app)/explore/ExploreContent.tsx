@@ -130,7 +130,7 @@ export function ExploreContent() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[400px] items-center justify-center">
+      <div className="flex min-h-[400px] items-center justify-center" data-testid="explore-loading">
         <p className="text-muted-foreground">Loading explore page...</p>
       </div>
     );
@@ -138,14 +138,14 @@ export function ExploreContent() {
 
   if (error) {
     return (
-      <div className="flex min-h-[400px] items-center justify-center">
+      <div className="flex min-h-[400px] items-center justify-center" data-testid="explore-error">
         <p className="text-destructive">Error: {error}</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-12" data-testid="explore-loaded">
       {/* Hero section */}
       <section className="space-y-4">
         <h1 className="text-4xl font-bold">Explore Intelligence Briefs</h1>

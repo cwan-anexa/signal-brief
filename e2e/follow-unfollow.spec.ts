@@ -45,7 +45,7 @@ async function navigateToTrackerDetail(
   trackerId: string
 ): Promise<void> {
   await page.goto(`/explore/${trackerId}`);
-  await waitForComponentLoad(page, "tracker-detail");
+  await waitForComponentLoad(page, "curated-tracker-detail");
 }
 
 test.describe("Follow/Unfollow Operations", () => {
@@ -688,7 +688,7 @@ test.describe("Follow/Unfollow Operations", () => {
       for (const { tracker } of trackers) {
         // Navigate and click follow
         await page.goto(`/explore/${tracker.id}`);
-        await waitForComponentLoad(page, "tracker-detail");
+        await waitForComponentLoad(page, "curated-tracker-detail");
 
         const followButton = page.getByRole("button", { name: /^follow$/i });
         if (await followButton.isVisible()) {

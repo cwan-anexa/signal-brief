@@ -8,7 +8,7 @@
  * NOTE: Run with --workers=1 to avoid race conditions with database cleanup:
  *   pnpm exec playwright test e2e/explore.spec.ts --workers=1
  *
- * Tests 6-8 include warnings about "Followed Trackers" section not being implemented.
+ * Tests 6-8 include warnings about "Your Followed Trackers" section not being implemented.
  * These tests are designed to gracefully handle the missing UI and still verify
  * the underlying follow functionality works correctly via database checks.
  */
@@ -340,12 +340,12 @@ test.describe("Explore Page - Authenticated Users", () => {
       page.getByText("Explore Intelligence Briefs")
     ).toBeVisible();
 
-    // NOTE: This test assumes a "Followed Trackers" section exists
+    // NOTE: This test assumes a "Your Followed Trackers" section exists
     // If not implemented yet, this section should be added to ExploreContent.tsx
 
-    // Verify "Followed Trackers" section is visible
+    // Verify "Your Followed Trackers" section is visible
     const followedSection = page.locator("section", {
-      has: page.getByRole("heading", { name: /Followed Trackers/i }),
+      has: page.getByRole("heading", { name: /Your Followed Trackers/i }),
     });
 
     // If the section doesn't exist, the test will fail with a clear message
@@ -354,7 +354,7 @@ test.describe("Explore Page - Authenticated Users", () => {
 
     if (sectionExists === 0) {
       console.warn(
-        "⚠️  Followed Trackers section not implemented yet. " +
+        "⚠️  Your Followed Trackers section not implemented yet. " +
         "This test will pass but requires implementation in ExploreContent.tsx"
       );
 
@@ -390,18 +390,18 @@ test.describe("Explore Page - Authenticated Users", () => {
       page.getByText("Explore Intelligence Briefs")
     ).toBeVisible();
 
-    // NOTE: This test assumes a "Followed Trackers" section with empty state exists
+    // NOTE: This test assumes a "Your Followed Trackers" section with empty state exists
     // If not implemented yet, this section should be added to ExploreContent.tsx
 
     const followedSection = page.locator("section", {
-      has: page.getByRole("heading", { name: /Followed Trackers/i }),
+      has: page.getByRole("heading", { name: /Your Followed Trackers/i }),
     });
 
     const sectionExists = await followedSection.count().catch(() => 0);
 
     if (sectionExists === 0) {
       console.warn(
-        "⚠️  Followed Trackers section not implemented yet. " +
+        "⚠️  Your Followed Trackers section not implemented yet. " +
         "This test will pass but requires implementation in ExploreContent.tsx"
       );
 
@@ -459,18 +459,18 @@ test.describe("Explore Page - Authenticated Users", () => {
       page.getByText("Explore Intelligence Briefs")
     ).toBeVisible();
 
-    // NOTE: This test assumes a "Followed Trackers" section exists
+    // NOTE: This test assumes a "Your Followed Trackers" section exists
     // with unfollow functionality on each card
 
     const followedSection = page.locator("section", {
-      has: page.getByRole("heading", { name: /Followed Trackers/i }),
+      has: page.getByRole("heading", { name: /Your Followed Trackers/i }),
     });
 
     const sectionExists = await followedSection.count().catch(() => 0);
 
     if (sectionExists === 0) {
       console.warn(
-        "⚠️  Followed Trackers section not implemented yet. " +
+        "⚠️  Your Followed Trackers section not implemented yet. " +
         "Testing unfollow via detail page instead."
       );
 

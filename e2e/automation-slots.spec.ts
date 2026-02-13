@@ -10,7 +10,7 @@
  */
 
 import { test, expect } from "./fixtures";
-import { waitForDialog } from "./helpers/wait";
+import { waitForDialog, waitForComponentLoad } from "./helpers/wait";
 
 test.describe("Automation Slots - Tier Limits", () => {
   test("should show 0 daily, 0 weekly slots for free tier", async ({
@@ -28,16 +28,10 @@ test.describe("Automation Slots - Tier Limits", () => {
 
     // Navigate to trackers page
     await page.goto("/trackers");
-
-    // Wait for page to load
-    await expect(
-      page.getByRole("heading", { name: /my trackers/i })
-    ).toBeVisible({ timeout: 5000 });
+    await waitForComponentLoad(page, "trackers");
 
     // Wait for tracker to appear
-    await expect(page.getByText("Free Tier Tracker").first()).toBeVisible({
-      timeout: 5000,
-    });
+    await expect(page.getByText("Free Tier Tracker").first()).toBeVisible();
 
     // Click schedule button to open slot assignment dialog
     const scheduleButton = page
@@ -99,9 +93,8 @@ test.describe("Automation Slots - Tier Limits", () => {
 
     // Navigate to trackers
     await page.goto("/trackers");
-    await expect(page.getByText("Tracker 1").first()).toBeVisible({
-      timeout: 5000,
-    });
+    await waitForComponentLoad(page, "trackers");
+    await expect(page.getByText("Tracker 1").first()).toBeVisible();
 
     // Open slot assignment dialog
     const scheduleButton = page
@@ -144,9 +137,8 @@ test.describe("Automation Slots - Tier Limits", () => {
 
     // Refresh page to see both trackers
     await page.reload();
-    await expect(page.getByText("Tracker 2").first()).toBeVisible({
-      timeout: 5000,
-    });
+    await waitForComponentLoad(page, "trackers");
+    await expect(page.getByText("Tracker 2").first()).toBeVisible();
 
     // Try to assign second tracker to daily slot
     // Tracker 2 should be the first card (sorted by creation time, descending)
@@ -195,9 +187,8 @@ test.describe("Automation Slots - Tier Limits", () => {
 
     // Navigate to trackers
     await page.goto("/trackers");
-    await expect(page.getByText("Weekly Tracker").first()).toBeVisible({
-      timeout: 5000,
-    });
+    await waitForComponentLoad(page, "trackers");
+    await expect(page.getByText("Weekly Tracker").first()).toBeVisible();
 
     // Open slot assignment
     await page.getByRole("button", { name: /change schedule/i }).first().click();
@@ -257,9 +248,8 @@ test.describe("Automation Slots - Tier Limits", () => {
 
     // Navigate to trackers
     await page.goto("/trackers");
-    await expect(page.getByText("Reassignment Tracker").first()).toBeVisible({
-      timeout: 5000,
-    });
+    await waitForComponentLoad(page, "trackers");
+    await expect(page.getByText("Reassignment Tracker").first()).toBeVisible();
 
     // Verify daily badge is shown
     await expect(page.getByText("Daily").first()).toBeVisible();
@@ -373,9 +363,8 @@ test.describe("Automation Slots - Pro Tier", () => {
 
     // Navigate to trackers
     await page.goto("/trackers");
-    await expect(page.getByText("Extra Tracker").first()).toBeVisible({
-      timeout: 5000,
-    });
+    await waitForComponentLoad(page, "trackers");
+    await expect(page.getByText("Extra Tracker").first()).toBeVisible();
 
     // Try to assign to daily slot (should fail)
     // Extra Tracker should be first in the list (newest)
@@ -449,9 +438,8 @@ test.describe("Automation Slots - Pro Tier", () => {
 
     // Navigate to trackers
     await page.goto("/trackers");
-    await expect(page.getByText("Second Tracker").first()).toBeVisible({
-      timeout: 5000,
-    });
+    await waitForComponentLoad(page, "trackers");
+    await expect(page.getByText("Second Tracker").first()).toBeVisible();
 
     // Open slot assignment for second tracker (newest, so first in list)
     const scheduleButtons = page.getByRole("button", { name: /change schedule/i });
@@ -530,9 +518,8 @@ test.describe("Automation Slots - UI/UX", () => {
 
     // Navigate to trackers
     await page.goto("/trackers");
-    await expect(page.getByText("UI Test Tracker").first()).toBeVisible({
-      timeout: 5000,
-    });
+    await waitForComponentLoad(page, "trackers");
+    await expect(page.getByText("UI Test Tracker").first()).toBeVisible();
 
     // Open slot assignment
     const scheduleButtons = page.getByRole("button", { name: /change schedule/i });
@@ -597,9 +584,8 @@ test.describe("Automation Slots - UI/UX", () => {
 
     // Navigate to trackers
     await page.goto("/trackers");
-    await expect(page.getByText("Manual Test Tracker").first()).toBeVisible({
-      timeout: 5000,
-    });
+    await waitForComponentLoad(page, "trackers");
+    await expect(page.getByText("Manual Test Tracker").first()).toBeVisible();
 
     // Verify Daily badge is shown
     await expect(page.getByText("Daily").first()).toBeVisible();

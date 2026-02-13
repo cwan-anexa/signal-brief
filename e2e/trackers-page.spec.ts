@@ -332,18 +332,23 @@ test.describe("Trackers Page - Actions", () => {
     await page.goto("/trackers");
     await waitForComponentLoad(page, "trackers");
 
-    // Setup dialog promise before clicking delete
-    const dialogPromise = page.waitForEvent("dialog");
-
-    // Click "Delete" button
+    // Get the "Delete" button
     const deleteButton = page.getByRole("button", { name: /^delete$/i });
+
+    // Setup dialog handler BEFORE clicking (critical for avoiding race conditions)
+    page.once("dialog", async (dialog) => {
+      expect(dialog.type()).toBe("confirm");
+      expect(dialog.message()).toContain("Delete Test Tracker");
+      await dialog.dismiss(); // Dismiss to avoid actually deleting
+    });
+
+    // Click delete button - dialog will be handled by the listener above
     await deleteButton.click();
 
-    // Wait for dialog and verify
-    const dialog = await dialogPromise;
-    expect(dialog.type()).toBe("confirm");
-    expect(dialog.message()).toContain("Delete Test Tracker");
-    await dialog.dismiss(); // Dismiss to avoid actually deleting
+    // Verify tracker still exists (wasn't deleted since we dismissed the dialog)
+    await page.reload();
+    await waitForComponentLoad(page, "trackers");
+    await expect(page.getByText("Delete Test Tracker")).toBeVisible();
 
     // Cleanup
     await db.deleteTracker(tracker.id);
@@ -370,18 +375,23 @@ test.describe("Trackers Page - Actions", () => {
     await page.goto("/trackers");
     await waitForComponentLoad(page, "trackers");
 
-    // Setup dialog promise before clicking unfollow
-    const dialogPromise = page.waitForEvent("dialog");
-
-    // Click "Unfollow" button
+    // Get the "Unfollow" button
     const unfollowButton = page.getByRole("button", { name: /unfollow/i });
+
+    // Setup dialog handler BEFORE clicking (critical for avoiding race conditions)
+    page.once("dialog", async (dialog) => {
+      expect(dialog.type()).toBe("confirm");
+      expect(dialog.message()).toContain("Unfollow Test Tracker");
+      await dialog.dismiss(); // Dismiss to avoid actually unfollowing
+    });
+
+    // Click unfollow button - dialog will be handled by the listener above
     await unfollowButton.click();
 
-    // Wait for dialog and verify
-    const dialog = await dialogPromise;
-    expect(dialog.type()).toBe("confirm");
-    expect(dialog.message()).toContain("Unfollow Test Tracker");
-    await dialog.dismiss(); // Dismiss to avoid actually unfollowing
+    // Verify tracker is still followed (wasn't unfollowed since we dismissed the dialog)
+    await page.reload();
+    await waitForComponentLoad(page, "trackers");
+    await expect(page.getByText("Unfollow Test Tracker")).toBeVisible();
 
     // Cleanup
     await db.deleteTracker(tracker.id);

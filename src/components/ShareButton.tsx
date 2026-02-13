@@ -120,7 +120,7 @@ export function ShareButton({ digestId, storyCount, variant = "outline", size = 
       </Button>
 
       <Dialog open={dialogOpen} onOpenChange={handleClose}>
-        <DialogContent>
+        <DialogContent data-testid="share-modal">
           <DialogHeader>
             <DialogTitle>
               {shareState.status === "loading" && "Creating Share Link..."}
@@ -136,13 +136,13 @@ export function ShareButton({ digestId, storyCount, variant = "outline", size = 
           </DialogHeader>
 
           {shareState.status === "loading" && (
-            <div className="flex justify-center py-8">
+            <div className="flex justify-center py-8" data-testid="share-modal-creating">
               <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
             </div>
           )}
 
           {shareState.status === "success" && shareState.shareUrl && (
-            <div className="space-y-4">
+            <div className="space-y-4" data-testid="share-modal-success">
               <div className="flex items-center gap-2 rounded-lg border bg-muted p-3">
                 <code className="flex-1 text-sm break-all">
                   {shareState.shareUrl}
@@ -176,7 +176,7 @@ export function ShareButton({ digestId, storyCount, variant = "outline", size = 
           )}
 
           {shareState.status === "error" && (
-            <div className="py-4">
+            <div className="py-4" data-testid="share-modal-error">
               <Button onClick={handleClose} variant="outline" className="w-full">
                 Close
               </Button>

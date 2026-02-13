@@ -10,7 +10,7 @@
 
 import { test, expect } from "./fixtures";
 import * as shareRepo from "@/lib/db/repositories/share-repository";
-import { waitForDialog } from "./helpers/wait";
+import { waitForDialog, waitForComponentLoad } from "./helpers/wait";
 
 test.describe("Share Curated Tracker", () => {
   test("should create share link from detail page", async ({
@@ -154,6 +154,7 @@ test.describe("Share Curated Tracker", () => {
     await page.goto(`/explore/${tracker.id}`);
 
     // Wait for page to load
+    await waitForComponentLoad(page, "curated-tracker-detail");
     await expect(page.getByRole("heading", { name: tracker.title })).toBeVisible();
 
     // Click "Share" button
@@ -162,6 +163,7 @@ test.describe("Share Curated Tracker", () => {
 
     // Wait for modal to open and share link creation
     await waitForDialog(page, "visible");
+    await page.locator('[data-testid="share-modal-success"]').waitFor({ state: "visible" });
     await expect(page.getByText("Share Link Created")).toBeVisible();
 
     // Verify share_created event was tracked
