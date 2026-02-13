@@ -243,7 +243,7 @@ test.describe.skip("Curated Tracker Q&A - Credit System", () => {
     });
 
     // Verify initial balance
-    let balance = await db.getCreditBalance(authenticatedUser.id);
+    const balance = await db.getCreditBalance(authenticatedUser.id);
     expect(balance).toBe(300);
 
     // TODO: Once Q&A UI is implemented, ask 3 questions and verify credits

@@ -121,7 +121,7 @@ export async function proxy(request: NextRequest) {
   // AUTH SESSION REFRESH
   // ============================================================================
 
-  let supabaseResponse = NextResponse.next({
+  const supabaseResponse = NextResponse.next({
     request,
   });
 

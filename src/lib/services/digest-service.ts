@@ -196,7 +196,7 @@ export async function getOrGenerateDigest(
 
   // Step 5: Generate digest via AI
   let aiResponse: DigestResponse;
-  let tokenUsage = 0;
+  const tokenUsage = 0;
 
   try {
     const generateInput: GenerateDigestInput = {
