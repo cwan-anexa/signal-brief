@@ -81,7 +81,7 @@ describe("GenerateNowButton", () => {
 
     await waitFor(() => {
       expect(global.fetch).toHaveBeenCalledWith(
-        "/api/digest/generate-manual",
+        "/api/digest/generate",
         expect.objectContaining({
           method: "POST",
           headers: {

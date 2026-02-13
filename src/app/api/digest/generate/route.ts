@@ -5,10 +5,10 @@
  * Requires explicit tracker_id - no implicit tracker creation.
  *
  * Behavior:
- * 1. Check cache first (free if exists)
- * 2. If cache miss AND authenticated user → deduct credits → generate
- * 3. If cache miss AND anonymous → reject (cannot generate without credits)
- * 4. Credit deduction is atomic with generation (rollback on failure)
+ * 1. Auth required - anonymous users rejected
+ * 2. Check cache first (free if exists)
+ * 3. If cache miss → reserve credits → generate → confirm/release
+ * 4. Credit reservation is atomic (prevents TOCTOU race conditions)
  *
  * Request body:
  * {
@@ -36,8 +36,8 @@ import { DatabaseError } from "@/lib/db/repositories/tracker-repository";
 import { getActor } from "@/lib/auth/get-user";
 import { setSentryRequestContext, captureException } from "@/lib/monitoring/sentry";
 import { createServerClient } from "@/lib/supabase/server";
-import { deductCredits, getCreditBalance, addCredits } from "@/lib/db/repositories/credit-repository";
-import { hasEnoughCredits, CREDIT_COSTS } from "@/lib/tier/limits";
+import { reserveCredits, confirmReservation, releaseReservation, getCreditBalance } from "@/lib/db/repositories/credit-repository";
+import { CREDIT_COSTS } from "@/lib/tier/limits";
 import * as rateLimit from "@/lib/rate-limit";
 import { DIGEST_GENERATION_RATE_LIMITS } from "@/lib/rate-limit";
 
@@ -282,107 +282,130 @@ export async function POST(request: NextRequest) {
     }
 
     // Cache miss - need to generate
-    // For user-owned trackers, check credits first but don't deduct yet
+    // For user-owned trackers, reserve credits BEFORE generation
     // (At this point, we know actor is authenticated)
     const requiredCredits = CREDIT_COSTS.manual_refresh;
-    let shouldChargeCredits = false;
+    let reservationId: string | null = null;
 
     if (tracker.owner_user_id) {
-      // User-owned tracker - requires credits
-      const balance = await getCreditBalance(supabase, actor.userId);
-      if (!balance) {
-        return NextResponse.json(
-          createErrorResponse(
-            "INTERNAL_ERROR",
-            "Failed to check credit balance",
-            requestId
-          ),
-          { status: 500 }
-        );
-      }
-
-      if (!hasEnoughCredits(balance.remaining, requiredCredits)) {
-        log.warn(
-          { required: requiredCredits, available: balance.remaining },
-          "insufficient_credits"
-        );
-        return NextResponse.json(
-          {
-            error: `Insufficient credits. Required: ${requiredCredits}, Available: ${balance.remaining}`,
-            credits_required: requiredCredits,
-            credits_available: balance.remaining,
-          },
-          { status: 402 } // Payment Required
-        );
-      }
-
-      // User has enough credits - will charge after successful generation
-      shouldChargeCredits = true;
-      log.info(
-        { tracker_id, credits_required: requiredCredits, balance: balance.remaining },
-        "credit_check_passed_will_charge_after_generation"
-      );
-    } else if (!tracker.owner_user_id) {
-      // Curated tracker (no owner) - free for authenticated users
-      log.info({ tracker_id, user_id: actor.userId }, "curated_tracker_generation_free");
-    }
-
-    // Generate digest FIRST (before charging)
-    const result = await getOrGenerateDigest({
-      trackerId: tracker_id,
-      runDate,
-      requestId,
-    });
-
-    // Generation succeeded - now deduct credits atomically
-    // (At this point, we know actor is authenticated)
-    let deductionResult: { success: boolean; new_balance: number; transaction_id: string | null; error?: string } | null = null;
-
-    if (shouldChargeCredits) {
-      deductionResult = await deductCredits(
+      // User-owned tracker - reserve credits atomically
+      const reservation = await reserveCredits(
         supabase,
         actor.userId,
         "manual_refresh",
         tracker_id,
         {
           tracker_title: tracker.title,
-          digest_id: result.digest.id,
           requested_at: new Date().toISOString(),
         }
       );
 
-      if (!deductionResult.success) {
-        // Generation succeeded but payment failed
-        // User gets the digest, we log the payment failure for follow-up
-        log.error(
-          new Error(deductionResult.error || "Credit deduction failed after successful generation"),
+      if (!reservation.success) {
+        log.warn(
+          { required: requiredCredits, available: reservation.credits_available, error: reservation.error },
+          "insufficient_credits"
+        );
+        return NextResponse.json(
+          {
+            error: reservation.error || `Insufficient credits. Required: ${requiredCredits}`,
+            credits_required: requiredCredits,
+            credits_available: reservation.credits_available,
+          },
+          { status: 402 } // Payment Required
+        );
+      }
+
+      reservationId = reservation.reservation_id;
+      log.info(
+        {
+          tracker_id,
+          reservation_id: reservationId,
+          credits_reserved: requiredCredits,
+          credits_available: reservation.credits_available,
+        },
+        "credits_reserved_for_generation"
+      );
+    } else {
+      // Curated tracker (no owner) - free for authenticated users
+      log.info({ tracker_id, user_id: actor.userId }, "curated_tracker_generation_free");
+    }
+
+    // Generate digest (credits are reserved, preventing concurrent overspend)
+    let result;
+    try {
+      result = await getOrGenerateDigest({
+        trackerId: tracker_id,
+        runDate,
+        requestId,
+      });
+    } catch (genError) {
+      // Generation failed - release reservation to return credits
+      if (reservationId) {
+        const releaseResult = await releaseReservation(
+          supabase,
+          reservationId,
+          genError instanceof Error ? genError.message : "generation_failed"
+        );
+
+        log.info(
           {
             tracker_id,
+            reservation_id: reservationId,
+            credits_released: releaseResult.credits_released,
+          },
+          "credits_released_after_generation_failure"
+        );
+      }
+
+      // Re-throw to be handled by outer catch
+      throw genError;
+    }
+
+    // Generation succeeded - confirm reservation (converts reserved → deducted)
+    let confirmResult: { success: boolean; new_balance: number; credits_deducted: number; transaction_id: string | null; error?: string } | null = null;
+
+    if (reservationId) {
+      confirmResult = await confirmReservation(
+        supabase,
+        reservationId,
+        {
+          digest_id: result.digest.id,
+          cache_hit: result.cacheHit,
+        }
+      );
+
+      if (!confirmResult.success) {
+        // Reservation confirm failed (e.g., expired) - log but return digest
+        log.error(
+          new Error(confirmResult.error || "Reservation confirm failed"),
+          {
+            tracker_id,
+            reservation_id: reservationId,
             digest_id: result.digest.id,
             credits_owed: requiredCredits,
           },
-          "credit_deduction_failed_after_generation"
+          "credit_reservation_confirm_failed"
         );
 
-        captureException(new Error("Payment failed after digest generation"), {
+        captureException(new Error("Credit reservation confirm failed after digest generation"), {
           feature: "digest_generation",
           endpoint: "/api/digest/generate",
           userId: actor.userId,
           trackerId: tracker_id,
           digestId: result.digest.id,
+          reservationId,
           creditsOwed: requiredCredits,
         });
-
-        // Continue to return the digest - payment can be retried separately
       } else {
         log.info(
           {
             tracker_id,
+            reservation_id: reservationId,
             digest_id: result.digest.id,
-            credits_deducted: requiredCredits,
-            new_balance: deductionResult.new_balance,
+            credits_deducted: confirmResult.credits_deducted,
+            new_balance: confirmResult.new_balance,
           },
-          "credits_deducted_after_successful_generation"
+          "credits_confirmed_after_successful_generation"
         );
       }
     }
@@ -429,20 +452,14 @@ export async function POST(request: NextRequest) {
     }
 
     // Get final credit balance for response
-    // (At this point, we know actor is authenticated)
     let creditsRemaining = 0;
     let creditsDeducted = 0;
 
-    if (deductionResult?.success) {
-      creditsRemaining = deductionResult.new_balance;
-      creditsDeducted = requiredCredits;
-    } else if (shouldChargeCredits) {
-      // Deduction failed - get current balance for response
-      const balance = await getCreditBalance(supabase, actor.userId);
-      creditsRemaining = balance?.remaining ?? 0;
-      creditsDeducted = 0; // Payment failed, so no credits were actually deducted
+    if (confirmResult?.success) {
+      creditsRemaining = confirmResult.new_balance;
+      creditsDeducted = confirmResult.credits_deducted;
     } else {
-      // Curated tracker - get current balance for response
+      // No reservation, confirm failed, or curated tracker - get current balance
       const balance = await getCreditBalance(supabase, actor.userId);
       creditsRemaining = balance?.remaining ?? 0;
     }
@@ -460,7 +477,7 @@ export async function POST(request: NextRequest) {
         developmentCount: validatedResponse.data.developments.length,
         cacheHit: result.cacheHit,
         creditsDeducted,
-        paymentStatus: shouldChargeCredits ? (deductionResult?.success ? "success" : "failed") : "not_required",
+        paymentStatus: reservationId ? (confirmResult?.success ? "success" : "failed") : "not_required",
       },
       "request_succeeded"
     );
