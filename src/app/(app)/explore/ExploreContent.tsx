@@ -3,112 +3,73 @@
 /**
  * ExploreContent Component
  *
- * Client component for explore page that fetches and displays:
- * - User's followed trackers (if authenticated)
- * - Featured trackers
- * - Template library organized by category
+ * Client component for explore page implementing the new design:
+ * - Progressive rendering: header/pills paint instantly, grid after data fetch
+ * - Unified ExploreTrackerCard with Intelligence Recipe block
+ * - Client-side search and category filtering
+ * - Following shelf for authenticated users
+ * - Bottom CTA with auth-aware messaging
  */
 
-import { useEffect, useState } from "react";
-import { CuratedTrackerCard } from "@/components/explore/CuratedTrackerCard";
-import { FollowedTrackerCard } from "@/components/explore/FollowedTrackerCard";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useEffect, useState, useMemo } from "react";
+import { ExploreTrackerCard } from "@/components/explore/ExploreTrackerCard";
+import type { ExploreTrackerData } from "@/components/explore/ExploreTrackerCard";
+import { ExploreHeader } from "@/components/explore/ExploreHeader";
+import { CategoryPills } from "@/components/explore/CategoryPills";
+import { FollowingShelf } from "@/components/explore/FollowingShelf";
+import { BottomCTA } from "@/components/explore/BottomCTA";
 import { trackExplorePageViewed } from "@/lib/analytics";
 import { createBrowserClient } from "@/lib/supabase/browser";
-import type { Database } from "@/lib/db/types";
-
-type Tracker = Database["public"]["Tables"]["trackers"]["Row"];
-
-interface FeaturedTracker {
-  tracker: Tracker;
-  latestDigest: {
-    id: string;
-    generatedAt: string;
-    summary: string;
-    developmentCount: number;
-  } | null;
-}
-
-interface FollowedTracker {
-  id: string;
-  title: string;
-  description: string;
-  template_type: string | null;
-  template_category: string | null;
-  template_outcome: string | null;
-  settings: Record<string, unknown>;
-  created_at: string;
-  latestDigest: {
-    id: string;
-    generatedAt: string;
-    summary: string;
-    developmentCount: number;
-  } | null;
-}
 
 export function ExploreContent() {
-  const [followed, setFollowed] = useState<FollowedTracker[]>([]);
-  const [featured, setFeatured] = useState<FeaturedTracker[]>([]);
+  const [trackers, setTrackers] = useState<ExploreTrackerData[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
-  const [trackers, setTrackers] = useState<Tracker[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [followedTrackers, setFollowedTrackers] = useState<ExploreTrackerData[]>([]);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [activeCategory, setActiveCategory] = useState("All");
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    async function fetchData() {
+    async function load() {
       try {
         setLoading(true);
 
-        // Check authentication
+        // Phase 1: Public data (renders grid)
+        const curatedRes = await fetch("/api/explore/curated");
+        if (!curatedRes.ok) {
+          throw new Error("Failed to fetch curated trackers");
+        }
+        const curatedData = await curatedRes.json();
+        setTrackers(curatedData.data.trackers);
+        setCategories(curatedData.data.categories);
+        setLoading(false); // Grid is now paintable
+
+        // Phase 2: Auth-dependent data (renders shelf)
         const supabase = createBrowserClient();
         const {
           data: { user },
         } = await supabase.auth.getUser();
         setIsAuthenticated(!!user);
 
-        // Fetch followed trackers if authenticated
         if (user) {
-          try {
-            const followedRes = await fetch("/api/explore/followed");
-            if (followedRes.ok) {
-              const followedData = await followedRes.json();
-              if (followedData.success) {
-                setFollowed(followedData.data.trackers);
-              }
+          const followedRes = await fetch("/api/explore/followed");
+          if (followedRes.ok) {
+            const followedData = await followedRes.json();
+            if (followedData.success) {
+              setFollowedTrackers(followedData.data.trackers);
             }
-          } catch (err) {
-            console.error("Error fetching followed trackers:", err);
-            // Don't block the page if followed trackers fail to load
           }
         }
 
-        // Fetch featured trackers
-        const featuredRes = await fetch("/api/explore/featured");
-        if (!featuredRes.ok) {
-          throw new Error("Failed to fetch featured trackers");
-        }
-        const featuredData = await featuredRes.json();
-        setFeatured(featuredData.data.featured);
-
-        // Fetch templates
-        const templatesRes = await fetch("/api/explore/templates");
-        if (!templatesRes.ok) {
-          throw new Error("Failed to fetch templates");
-        }
-        const templatesData = await templatesRes.json();
-        setCategories(templatesData.data.categories);
-        setTrackers(templatesData.data.trackers);
-
-        // Track page view with followed count
+        // Analytics
         let followedCount = 0;
         if (user) {
-          // Get count of followed trackers for analytics
           const { count } = await supabase
             .from("user_tracker_subscriptions")
             .select("*", { count: "exact", head: true })
             .eq("user_id", user.id);
-
           followedCount = count ?? 0;
         }
 
@@ -118,19 +79,44 @@ export function ExploreContent() {
           followed_count: followedCount,
         });
       } catch (err) {
-        console.error("Error fetching explore data:", err);
+        console.error("Error loading explore page:", err);
         setError(err instanceof Error ? err.message : "An error occurred");
-      } finally {
         setLoading(false);
       }
     }
 
-    fetchData();
+    load();
   }, []);
+
+  // Client-side filtering
+  const filteredTrackers = useMemo(() => {
+    let result = trackers;
+
+    if (activeCategory !== "All") {
+      result = result.filter((t) => t.template_category === activeCategory);
+    }
+
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      result = result.filter(
+        (t) =>
+          t.title.toLowerCase().includes(q) ||
+          t.description?.toLowerCase().includes(q) ||
+          (t.settings as { topics?: string[] })?.topics?.some((topic) =>
+            topic.toLowerCase().includes(q)
+          )
+      );
+    }
+
+    return result;
+  }, [trackers, activeCategory, searchQuery]);
 
   if (loading) {
     return (
-      <div className="flex min-h-[400px] items-center justify-center" data-testid="explore-loading">
+      <div
+        className="flex min-h-[400px] items-center justify-center"
+        data-testid="explore-loading"
+      >
         <p className="text-muted-foreground">Loading explore page...</p>
       </div>
     );
@@ -138,94 +124,53 @@ export function ExploreContent() {
 
   if (error) {
     return (
-      <div className="flex min-h-[400px] items-center justify-center" data-testid="explore-error">
+      <div
+        className="flex min-h-[400px] items-center justify-center"
+        data-testid="explore-error"
+      >
         <p className="text-destructive">Error: {error}</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-12" data-testid="explore-loaded">
-      {/* Hero section */}
-      <section className="space-y-4">
-        <h1 className="text-4xl font-bold">Explore Intelligence Briefs</h1>
-        <p className="text-lg text-muted-foreground">
-          Browse curated news trackers or clone templates to create your own
-        </p>
-      </section>
+    <div className="space-y-8" data-testid="explore-loaded">
+      <ExploreHeader
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        isAuthenticated={isAuthenticated}
+      />
 
-      {/* Followed trackers (authenticated users only) */}
-      {isAuthenticated && (
-        <section className="space-y-6">
-          <h2 className="text-2xl font-bold">Your Followed Trackers</h2>
-          {followed.length === 0 ? (
-            <div className="rounded-lg border border-dashed p-8 text-center">
-              <p className="text-muted-foreground">
-                You haven&apos;t followed any trackers yet. Explore featured
-                trackers below to get started.
-              </p>
-            </div>
-          ) : (
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {followed.map((tracker) => (
-                <FollowedTrackerCard key={tracker.id} tracker={tracker} />
-              ))}
-            </div>
-          )}
-        </section>
+      <CategoryPills
+        categories={categories}
+        activeCategory={activeCategory}
+        onCategoryChange={setActiveCategory}
+      />
+
+      {isAuthenticated && followedTrackers.length > 0 && (
+        <FollowingShelf trackers={followedTrackers} />
       )}
 
-      {/* Featured trackers */}
-      {featured.length > 0 && (
-        <section className="space-y-6">
-          <h2 className="text-2xl font-bold">Featured Briefs</h2>
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-            {featured.map(({ tracker, latestDigest }) => (
-              <CuratedTrackerCard
-                key={tracker.id}
-                tracker={tracker}
-                latestDigest={latestDigest}
-              />
+      <section data-testid="explore-tracker-grid">
+        {filteredTrackers.length === 0 ? (
+          <p
+            data-testid="explore-grid-empty"
+            className="py-8 text-center text-muted-foreground"
+          >
+            {searchQuery
+              ? "No trackers match your search."
+              : "No trackers in this category yet."}
+          </p>
+        ) : (
+          <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+            {filteredTrackers.map((tracker) => (
+              <ExploreTrackerCard key={tracker.id} tracker={tracker} />
             ))}
           </div>
-        </section>
-      )}
-
-      {/* Template library */}
-      <section className="space-y-6">
-        <h2 className="text-2xl font-bold">Template Library</h2>
-
-        <Tabs defaultValue="all" className="w-full">
-          <TabsList>
-            <TabsTrigger value="all">All</TabsTrigger>
-            {categories.map((category) => (
-              <TabsTrigger key={category} value={category}>
-                {category}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-
-          <TabsContent value="all" className="mt-6">
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {trackers.map((tracker) => (
-                <CuratedTrackerCard key={tracker.id} tracker={tracker} />
-              ))}
-            </div>
-          </TabsContent>
-
-          {categories.map((category) => (
-            <TabsContent key={category} value={category} className="mt-6">
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {trackers
-                  .filter((t) => t.template_category === category)
-                  .map((tracker) => (
-                    <CuratedTrackerCard key={tracker.id} tracker={tracker} />
-                  ))}
-              </div>
-            </TabsContent>
-          ))}
-        </Tabs>
+        )}
       </section>
+
+      <BottomCTA isAuthenticated={isAuthenticated} />
     </div>
   );
 }

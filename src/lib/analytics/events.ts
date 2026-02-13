@@ -99,7 +99,7 @@ export interface TrackerFollowProperties {
   /** Template category (e.g., "Technology", "Finance") */
   category: string;
   /** Source of the follow action */
-  source: "detail_page" | "followed_list";
+  source: "detail_page" | "followed_list" | "explore_card";
 }
 
 /**
