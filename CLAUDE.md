@@ -292,6 +292,62 @@ Critical reference for payment debugging and testing:
   - **Use for**: Payment bugs, tier upgrade issues, webhook debugging, Stripe testing
   - **Quick reminder**: Local Stripe dev requires BOTH `pnpm dev` AND `pnpm stripe:listen` running simultaneously
 
+### E2E Testing with Playwright
+
+**Primary Reference**: `e2e/README.md` - Complete guide for writing and running E2E tests
+
+**Key Information:**
+- **Test Structure**: Fixtures (auth, db, stripe, posthog) and helpers (wait, database, stripe)
+- **State-Based Waiting**: Use wait helpers instead of hardcoded timeouts
+- **Running Tests**: `pnpm test:e2e` (runs on production build for speed)
+- **Writing Tests**: Follow state-based patterns, add data-testid to components
+- **Coverage**: Auth, onboarding, trackers, Stripe integration, explore, follow/unfollow, sharing
+
+**State-Based Waiting Patterns (Standard):**
+```typescript
+// Import helpers
+import { waitForComponentLoad, waitForNavigation, waitForApiResponse } from "./helpers/wait";
+
+// Wait for component to load (not arbitrary timeout)
+await page.goto("/trackers");
+await waitForComponentLoad(page, "trackers");
+
+// Wait for navigation with network idle
+await button.click();
+await waitForNavigation(page, /\/explore/);
+
+// Wait for API response
+await waitForApiResponse(page, "/api/trackers/status");
+```
+
+**Adding data-testid to Components:**
+```typescript
+// Component with loading states
+if (loading) return <div data-testid="mycomponent-loading">...</div>;
+if (error) return <div data-testid="mycomponent-error">...</div>;
+return <div data-testid="mycomponent-loaded">...</div>;
+```
+
+**Key Helpers:**
+- `waitForComponentLoad(page, name)` - Wait for loading → loaded state
+- `waitForNavigation(page, url)` - URL change + network idle
+- `waitForApiResponse(page, url)` - Specific API call completion
+- `waitForDialog(page, state)` - Dialog visibility changes
+- `waitForButtonState(button, state)` - Button enabled/disabled
+
+**Test Fixtures:**
+- `authenticatedUser` - Auto-creates logged-in test user
+- `db` - Database verification and setup helpers
+- `stripeHelpers` - Webhook simulation for payment flows
+- `posthog` - Analytics event verification (mocked)
+
+**Running on Production Build:**
+Tests run against production build (`pnpm build && pnpm start`) to avoid Turbopack compilation delays. This requires:
+- CSP configured to allow local Supabase (already done in `next.config.ts`)
+- Environment variables properly set in `.env.local`
+
+**Use for**: Writing new E2E tests, debugging test failures, understanding test patterns, state-based waiting
+
 ### General Patterns
 
 For baseline context:
