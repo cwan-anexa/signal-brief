@@ -86,7 +86,8 @@ e2e/
 │   ├── auth.ts        # Authentication helpers
 │   ├── database.ts    # Database query helpers
 │   ├── posthog.ts     # PostHog helper functions
-│   └── stripe.ts      # Stripe webhook simulation
+│   ├── stripe.ts      # Stripe webhook simulation
+│   └── wait.ts        # State-based wait helpers (NEW!)
 └── *.spec.ts          # Test files
     ├── smoke.spec.ts                   # Basic smoke tests
     ├── auth.spec.ts                    # Authentication flows
@@ -369,6 +370,115 @@ GitHub Actions example:
 4. **Wait for state**: Use `waitForProfileState` for async operations
 5. **Simulate webhooks**: Prefer webhook simulation over UI interaction
 6. **Test real flows**: Still include some UI-based tests for critical paths
+7. **State-based waiting**: Use wait helpers instead of hardcoded timeouts (see below)
+
+## State-Based Waiting Patterns (Recommended)
+
+**❌ Avoid hardcoded timeouts:**
+```typescript
+// Bad - arbitrary wait times
+await page.waitForTimeout(3000);
+await page.waitForURL("/explore", { timeout: 15000 });
+await expect(element).toBeVisible({ timeout: 5000 });
+```
+
+**✅ Use state-based waiting:**
+
+### 1. Component Loading States
+
+Add `data-testid` attributes to components for loading/loaded states:
+
+```typescript
+// Component: TrackersContent.tsx
+if (loading) {
+  return <div data-testid="trackers-loading">Loading...</div>;
+}
+return <div data-testid="trackers-loaded">{content}</div>;
+
+// Test: trackers-page.spec.ts
+import { waitForComponentLoad } from "./helpers/wait";
+
+await page.goto("/trackers");
+await waitForComponentLoad(page, "trackers"); // Waits for loading to finish
+```
+
+### 2. Navigation with Network Idle
+
+```typescript
+import { waitForNavigation } from "./helpers/wait";
+
+await button.click();
+await waitForNavigation(page, /\/explore/i);
+// Automatically waits for URL change + network idle state
+```
+
+### 3. API Response Waiting
+
+```typescript
+import { waitForApiResponse } from "./helpers/wait";
+
+await button.click();
+await waitForApiResponse(page, "/api/trackers/status");
+// Waits for specific API call to complete
+```
+
+### 4. Dialog State Changes
+
+```typescript
+import { waitForDialog } from "./helpers/wait";
+
+await button.click();
+await waitForDialog(page, "visible");
+// Waits for dialog to appear
+```
+
+### 5. Button State Changes
+
+```typescript
+import { waitForButtonState } from "./helpers/wait";
+
+await followButton.click();
+await waitForButtonState(followButton, "disabled"); // Loading
+await waitForButtonState(followButton, "enabled");  // Loaded
+```
+
+### Wait Helpers Reference
+
+All helpers are in `e2e/helpers/wait.ts`:
+
+| Helper | Purpose | Example |
+|--------|---------|---------|
+| `waitForComponentLoad` | Wait for component to finish loading | `await waitForComponentLoad(page, "trackers")` |
+| `waitForNavigation` | Wait for URL change + network idle | `await waitForNavigation(page, /\/explore/)` |
+| `waitForApiResponse` | Wait for specific API response | `await waitForApiResponse(page, "/api/trackers")` |
+| `waitForDialog` | Wait for dialog visibility | `await waitForDialog(page, "visible")` |
+| `waitForButtonState` | Wait for button enabled/disabled | `await waitForButtonState(btn, "enabled")` |
+| `waitForLocalStorage` | Wait for localStorage update | `await waitForLocalStorage(page, "prefs.v1")` |
+
+### Adding data-testid to Components
+
+When creating new components, add loading/loaded/error states:
+
+```typescript
+export function MyComponent() {
+  if (loading) return <div data-testid="mycomponent-loading">...</div>;
+  if (error) return <div data-testid="mycomponent-error">...</div>;
+  return <div data-testid="mycomponent-loaded">...</div>;
+}
+```
+
+**Naming convention**: `{componentname}-{state}`
+- States: `loading`, `loaded`, `error`
+- Lowercase, hyphen-separated
+
+### Benefits
+
+1. **Reliability**: Tests wait for actual state changes, not arbitrary time
+2. **Speed**: No unnecessary waiting beyond what's needed
+3. **Maintainability**: Changes to timing don't break tests
+4. **Debugging**: Clearer failure messages (waiting for specific state vs timeout)
+
+**See `e2e/trackers-page.spec.ts` for complete examples of these patterns in action.**
 
 ## Performance
 

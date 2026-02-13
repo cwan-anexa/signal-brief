@@ -24,6 +24,12 @@
  */
 
 import { test, expect } from "./fixtures";
+import {
+  waitForComponentLoad,
+  waitForNavigation,
+  waitForApiResponse,
+  waitForDialog,
+} from "./helpers/wait";
 
 test.describe("Trackers Page - Smoke Tests", () => {
   test("should load trackers page without errors", async ({
@@ -32,12 +38,14 @@ test.describe("Trackers Page - Smoke Tests", () => {
   }) => {
     // Navigate to trackers page
     await page.goto("/trackers");
-    await page.waitForLoadState("networkidle");
+
+    // Wait for component to load (state-based, not timeout-based)
+    await waitForComponentLoad(page, "trackers");
 
     // Verify page title
     await expect(
       page.getByRole("heading", { name: /my trackers/i })
-    ).toBeVisible({ timeout: 5000 });
+    ).toBeVisible();
 
     // Verify no error messages
     await expect(page.getByText(/error/i)).not.toBeVisible();
@@ -58,7 +66,7 @@ test.describe("Trackers Page - Smoke Tests", () => {
 
     // Navigate to trackers page
     await page.goto("/trackers");
-    await page.waitForLoadState("networkidle");
+    await waitForComponentLoad(page, "trackers");
 
     // Verify overview stats cards are present
     await expect(page.getByText(/custom trackers/i).first()).toBeVisible();
@@ -89,7 +97,7 @@ test.describe("Trackers Page - Smoke Tests", () => {
 
     // Navigate to trackers page
     await page.goto("/trackers");
-    await page.waitForLoadState("networkidle");
+    await waitForComponentLoad(page, "trackers");
 
     // Verify section title
     await expect(
@@ -114,7 +122,7 @@ test.describe("Trackers Page - Smoke Tests", () => {
   }) => {
     // Navigate to trackers page (user has no trackers)
     await page.goto("/trackers");
-    await page.waitForLoadState("networkidle");
+    await waitForComponentLoad(page, "trackers");
 
     // Verify empty state message
     await expect(page.getByText(/no custom trackers yet/i)).toBeVisible();
@@ -147,7 +155,7 @@ test.describe("Trackers Page - Smoke Tests", () => {
 
     // Navigate to trackers page
     await page.goto("/trackers");
-    await page.waitForLoadState("networkidle");
+    await waitForComponentLoad(page, "trackers");
 
     // Verify section title
     await expect(
@@ -167,7 +175,7 @@ test.describe("Trackers Page - Smoke Tests", () => {
   }) => {
     // Navigate to trackers page
     await page.goto("/trackers");
-    await page.waitForLoadState("networkidle");
+    await waitForComponentLoad(page, "trackers");
 
     // Verify empty state message
     await expect(
@@ -191,7 +199,7 @@ test.describe("Trackers Page - Navigation", () => {
   }) => {
     // Navigate to trackers page
     await page.goto("/trackers");
-    await page.waitForLoadState("networkidle");
+    await waitForComponentLoad(page, "trackers");
 
     // Click "Create Tracker" link
     const createButton = page
@@ -199,8 +207,8 @@ test.describe("Trackers Page - Navigation", () => {
       .first();
     await createButton.click();
 
-    // Verify navigation to create page
-    await page.waitForURL(/\/tracker\/create/i, { timeout: 5000 });
+    // Wait for navigation (state-based: URL change + network idle)
+    await waitForNavigation(page, /\/tracker\/create/i);
     await expect(page).toHaveURL(/\/tracker\/create/i);
   });
 
@@ -210,7 +218,7 @@ test.describe("Trackers Page - Navigation", () => {
   }) => {
     // Navigate to trackers page
     await page.goto("/trackers");
-    await page.waitForLoadState("networkidle");
+    await waitForComponentLoad(page, "trackers");
 
     // Click "Browse Curated Trackers" link
     const browseButton = page
@@ -220,9 +228,8 @@ test.describe("Trackers Page - Navigation", () => {
       .first();
     await browseButton.click();
 
-    // Verify navigation to explore page (allow time for Turbopack compilation)
-    await page.waitForURL(/\/explore/i, { timeout: 15000 });
-    await page.waitForLoadState("networkidle");
+    // Wait for navigation (no hardcoded timeout - uses network idle state)
+    await waitForNavigation(page, /\/explore/i);
     await expect(page).toHaveURL(/\/explore/i);
   });
 
@@ -249,12 +256,10 @@ test.describe("Trackers Page - Navigation", () => {
 
     // Navigate to trackers page
     await page.goto("/trackers");
-    await page.waitForLoadState("networkidle");
+    await waitForComponentLoad(page, "trackers");
 
     // Wait for tracker card to be visible
-    await expect(page.getByText("Tracker with Digest")).toBeVisible({
-      timeout: 5000,
-    });
+    await expect(page.getByText("Tracker with Digest")).toBeVisible();
 
     // Click "View Latest Brief" button
     const viewButton = page.getByRole("button", {
@@ -262,10 +267,8 @@ test.describe("Trackers Page - Navigation", () => {
     });
     await viewButton.click();
 
-    // Verify navigation to digest page
-    await page.waitForURL(new RegExp(`/digest/${digest.id}`), {
-      timeout: 5000,
-    });
+    // Wait for navigation to digest page
+    await waitForNavigation(page, new RegExp(`/digest/${digest.id}`));
     await expect(page).toHaveURL(new RegExp(`/digest/${digest.id}`));
 
     // Cleanup
@@ -289,7 +292,7 @@ test.describe("Trackers Page - Actions", () => {
 
     // Navigate to trackers page
     await page.goto("/trackers");
-    await page.waitForLoadState("networkidle");
+    await waitForComponentLoad(page, "trackers");
 
     // Click "Change Schedule" button
     const scheduleButton = page.getByRole("button", {
@@ -297,8 +300,9 @@ test.describe("Trackers Page - Actions", () => {
     });
     await scheduleButton.click();
 
-    // Verify dialog opens
-    await expect(page.getByRole("dialog")).toBeVisible({ timeout: 3000 });
+    // Wait for dialog to open (state-based)
+    await waitForDialog(page, "visible");
+    await expect(page.getByRole("dialog")).toBeVisible();
 
     // Verify dialog title contains tracker name
     await expect(
@@ -326,7 +330,7 @@ test.describe("Trackers Page - Actions", () => {
 
     // Navigate to trackers page
     await page.goto("/trackers");
-    await page.waitForLoadState("networkidle");
+    await waitForComponentLoad(page, "trackers");
 
     // Setup dialog listener before clicking delete
     page.on("dialog", async (dialog) => {
@@ -365,7 +369,7 @@ test.describe("Trackers Page - Actions", () => {
 
     // Navigate to trackers page
     await page.goto("/trackers");
-    await page.waitForLoadState("networkidle");
+    await waitForComponentLoad(page, "trackers");
 
     // Setup dialog listener
     page.on("dialog", async (dialog) => {
@@ -405,7 +409,7 @@ test.describe("Trackers Page - Responsive Design", () => {
 
     // Navigate to trackers page
     await page.goto("/trackers");
-    await page.waitForLoadState("networkidle");
+    await waitForComponentLoad(page, "trackers");
 
     // Verify page loads
     await expect(
@@ -434,7 +438,7 @@ test.describe("Trackers Page - Responsive Design", () => {
 
     // Navigate to trackers page
     await page.goto("/trackers");
-    await page.waitForLoadState("networkidle");
+    await waitForComponentLoad(page, "trackers");
 
     // Get the stats container by finding the grid with stat cards
     const statsContainer = page.locator(

@@ -242,7 +242,7 @@ export function TrackersContent() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-12">
+      <div className="flex items-center justify-center py-12" data-testid="trackers-loading">
         <div className="text-center">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent mx-auto mb-4" />
           <p className="text-muted-foreground">Loading trackers...</p>
@@ -253,7 +253,7 @@ export function TrackersContent() {
 
   if (error) {
     return (
-      <div className="text-center py-12">
+      <div className="text-center py-12" data-testid="trackers-error">
         <Alert variant="destructive" className="mb-4">
           <AlertDescription>Error: {error}</AlertDescription>
         </Alert>
@@ -301,7 +301,7 @@ export function TrackersContent() {
     : null;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8" data-testid="trackers-loaded">
       {/* Page Header */}
       <div className="mb-8">
         <h1 className="text-3xl font-bold tracking-tight">My Trackers</h1>
