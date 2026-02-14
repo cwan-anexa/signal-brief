@@ -1,0 +1,71 @@
+export function ProductVisual() {
+  const sampleData = {
+    bottomLine:
+      "Major banks accelerating AI adoption in customer service, credit decisioning, and fraud detection. BlackRock, JPMorgan lead institutional AI integration. Regulatory frameworks lagging technology deployment.",
+    whyItMatters:
+      "Financial services transformation affects your competitive positioning, operational efficiency, and regulatory compliance. Early adopters gaining 20-30% efficiency improvements in back-office operations.",
+    actionNeeded:
+      "Review current AI readiness. Assess vendor AI capabilities in core banking platforms. Monitor competitor AI initiatives in customer experience.",
+    whatToWatch:
+      "SEC guidance on AI disclosure requirements (expected Q2 2026). European AI Act implementation timeline. Major vendor AI partnerships and acquisitions.",
+  };
+
+  return (
+    <div
+      className="shadow-lg border border-border rounded-md overflow-hidden bg-card"
+      data-testid="product-visual"
+    >
+      {/* Mini header bar */}
+      <div
+        className="px-4 pt-3 pb-2 border-b border-border/50"
+        data-testid="product-visual-header"
+      >
+        <div className="text-sm font-semibold">
+          AI Disruption in Financial Services
+        </div>
+        <div className="text-xs text-muted-foreground mt-0.5">
+          Friday, February 14, 2026 · 6:00 AM
+        </div>
+      </div>
+
+      {/* Executive Summary content */}
+      <div className="p-4 space-y-3">
+        <div className="flex flex-col sm:flex-row gap-1 sm:gap-3">
+          <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap min-w-[110px] shrink-0 pt-0.5">
+            BOTTOM LINE
+          </div>
+          <div className="text-sm leading-relaxed text-foreground flex-1">
+            {sampleData.bottomLine}
+          </div>
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-1 sm:gap-3">
+          <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap min-w-[110px] shrink-0 pt-0.5">
+            WHY IT MATTERS
+          </div>
+          <div className="text-sm leading-relaxed text-foreground flex-1">
+            {sampleData.whyItMatters}
+          </div>
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-1 sm:gap-3">
+          <div className="text-xs font-semibold uppercase tracking-wider text-highlight whitespace-nowrap min-w-[110px] shrink-0 pt-0.5">
+            ACTION NEEDED
+          </div>
+          <div className="text-sm leading-relaxed text-foreground flex-1">
+            {sampleData.actionNeeded}
+          </div>
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-1 sm:gap-3">
+          <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap min-w-[110px] shrink-0 pt-0.5">
+            WATCH FOR
+          </div>
+          <div className="text-sm leading-relaxed text-foreground flex-1">
+            {sampleData.whatToWatch}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
