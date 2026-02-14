@@ -26,6 +26,9 @@ import {
 } from "@/contracts/intelligence-assist";
 import { AI_MODEL } from "@/lib/ai/config";
 import { z } from "zod";
+import { getActor } from "@/lib/auth/get-user";
+import * as rateLimit from "@/lib/rate-limit";
+import { AI_ASSIST_RATE_LIMITS } from "@/lib/rate-limit";
 
 interface RouteContext {
   params: Promise<{
@@ -89,7 +92,29 @@ export async function POST(
       );
     }
 
-    // 2. Parse and validate request body
+    // 2. Check rate limit (protects against runaway OpenAI costs)
+    const actor = await getActor();
+    const rateLimitStatus = await rateLimit.checkRateLimit(
+      actor,
+      "ai_assist",
+      AI_ASSIST_RATE_LIMITS
+    );
+
+    if (rateLimitStatus.exceeded) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Rate limit exceeded. You've used ${rateLimitStatus.used}/${rateLimitStatus.limit} AI queries today. Limit resets tomorrow.`,
+          code: "RATE_LIMITED",
+          used: rateLimitStatus.used,
+          limit: rateLimitStatus.limit,
+          remaining: rateLimitStatus.remaining,
+        },
+        { status: 429 }
+      );
+    }
+
+    // 3. Parse and validate request body
     const body = await request.json();
     const parseResult = IntelligenceAssistRequestSchema.safeParse(body);
 
@@ -315,7 +340,11 @@ export async function POST(
         // Non-fatal: continue with response
       }
 
-      // 10. Return structured response
+      // 10. Record rate limit attempt (successful query)
+      // Pass tier from earlier checkRateLimit to avoid redundant DB query
+      rateLimit.recordAttempt(actor, "ai_assist", rateLimitStatus.tier);
+
+      // 11. Return structured response
       const responseData: IntelligenceAssistResponse = {
         analysis,
         implications,

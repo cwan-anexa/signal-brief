@@ -56,6 +56,28 @@ export const DIGEST_GENERATION_RATE_LIMITS: Record<string, RateLimitTier> = {
 };
 
 /**
+ * Rate limit configuration for AI Intelligence Assist queries
+ *
+ * Protects against:
+ * - Runaway OpenAI costs from excessive queries
+ * - Abuse of AI features
+ * - Resource exhaustion
+ *
+ * Notes:
+ * - Anonymous users not allowed (auth required)
+ * - Limits are separate from credit system (credits prevent usage, this prevents abuse)
+ * - Conservative limits to control costs while allowing normal usage
+ * - Each query counts as 1 regardless of tier (instant vs deep)
+ */
+export const AI_ASSIST_RATE_LIMITS: Record<string, RateLimitTier> = {
+  anonymous: { daily: 0 }, // Not allowed - auth required
+  free: { daily: 10 }, // Allow experimentation
+  starter: { daily: 50 },
+  pro: { daily: 200 },
+  business: { daily: 500 },
+};
+
+/**
  * Rate limit attempt record
  */
 interface RateLimitEntry {
