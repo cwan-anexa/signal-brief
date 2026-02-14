@@ -1,8 +1,101 @@
-# Core Design Philosophy
+# Core Design Philosophy: SignalBrief
 
 **Purpose:** This document is the backbone of all UX/UI design decisions across the app. Every page-level design doc should reference and align with these principles. When in doubt, return here.
 
-**Established from:** [Digest Page Design](digest-page-design.md) and [Explore Page Design](explore-page-design.md) — the two pages where this unified paradigm was first codified.
+**Established from:** [Digest Page Design](digest-page-design.md), [Explore Page Design](explore-page-design.md), and [Landing Page Design](landing-page-design.md) — the pages where this unified paradigm was first codified.
+
+---
+
+## Vocabulary & Naming Decisions (Research-Based)
+
+### Word Choices
+
+| Decision | Choice | Evidence |
+|----------|--------|----------|
+| Delivery format | **"Brief"** (keep) | Strongest delivery-format word for executives — Presidential Daily Brief association. McKinsey, BCG, Deloitte all use "brief." No better alternative exists. |
+| Core descriptor | **"Clarity"** over "intelligence" | "Intelligence" risks BI-tool association and implies spy/military. "Clarity" is what executives actually buy from consultants. Consulting firms sell clarity, not data. |
+| Positioning keyword | **"Decision-ready"** (keep) | Unoccupied in competitor vocabulary. Concrete, measurable, implies work-already-done. |
+| What the product does | **"Surfaces" / "Distills"** | Active verbs that describe the transformation from noise → signal. Not "aggregates" (that's RSS). Not "curates" (that's editorial). |
+| What user gets | **"Signal" / "Insight"** | "Signal" implies noise-reduction (our core value). "Insight" is universally understood. |
+| Technology framing | **Outcome-first, technology-buried** | 42% of companies abandoned AI initiatives (Deloitte 2025). "AI-powered" is now a negative credibility signal. Lead with what executives GET, mention AI only as mechanism. |
+
+### Words to NEVER use
+
+| Banned | Why | Use instead |
+|--------|-----|-------------|
+| News | Raw, unprocessed, abundant — opposite of our value prop | Briefs, signals, insights |
+| AI-powered | AI fatigue — triggers skepticism, not trust | Omit or use "automated" sparingly |
+| Smart / Intelligent | Empty modifiers that signal marketing, not substance | Specific outcomes instead |
+| Revolutionary / Game-changing | Hyperbole destroys executive trust instantly | Concrete claims with specifics |
+| Comprehensive / End-to-end | Vague scale claims signal BS at early stage | Precise numbers ("50+ watches") |
+| Solution | The most overused word in B2B SaaS | Name the specific thing |
+| Empower | Meaningless consulting-speak | Show the actual capability |
+| Leverage | Corporate jargon — executives notice and distrust it | "Use" |
+
+### App Name: **SignalBrief** (DECIDED)
+
+- **Meaning:** Signal (noise→clarity) + Brief (delivery format) — directly encodes our core value proposition
+- **SEO:** EASY — zero competing products, instantly ownable search term
+- **Executive feel:** "My SignalBrief arrived" — natural, newsletter-like adoption
+- **Research basis:** Compound names dramatically outperform single-word names for SEO. All single-word candidates (Vantage, Dispatch, Arbiter, Precis) face 8-15+ established competitors. SignalBrief has zero.
+
+### Unified Nomenclature (DECIDED)
+
+The brand name encodes the product taxonomy: **Signal** (what's detected) + **Brief** (how it's delivered).
+
+| Concept | Old term | New term | Definition |
+|---------|----------|----------|------------|
+| What you set up | Tracker | **Watch** | A natural-language instruction defining what to monitor. "I have 3 watches set up." Intelligence/executive standard — matches recipe language ("Watch for..."). |
+| What's detected | Development | **Signal** | An individual event or development detected by a watch. "Your watch detected 5 new signals." Maps directly to brand name. |
+| What's delivered | Digest | **Brief** | The structured daily output (BOTTOM LINE → WHY IT MATTERS → ACTION NEEDED → WATCH FOR). "Your morning brief arrived." |
+
+**The chain:** Watch → detects Signals → delivered as a Brief
+
+> "Your watches detected 12 new signals. Here's your brief."
+
+**UI language examples:**
+- "Create a Watch" (was: Create a Tracker)
+- "Your Watches" (was: Your Trackers)
+- "5 signals detected" (was: 5 signals)
+- "View latest brief" (was: View latest digest)
+- "Follow this watch" (was: Follow this tracker)
+- Curated watches (was: Curated trackers)
+
+**Note:** This nomenclature applies to **user-facing copy only** (landing page, UI labels, marketing). Internal code can retain existing variable/table names — renaming database columns and API routes is a separate migration task.
+
+---
+
+## Design Principles (Evidence-Based)
+
+| Principle | Evidence | Implication |
+|-----------|----------|-------------|
+| 5-8 second decision window | NN/g, Contentsquare 2024 | Above the fold must carry the FULL conversion argument |
+| ~50% of page goes unseen | Contentsquare 2024 Digital Experience Benchmark | Top half must convert independently; bottom half is supporting evidence only |
+| Show product OUTPUT, not UI chrome | 88% won't demo without seeing product (Howdygo); intelligence platforms show results, not config screens | Hero shows a real rendered intelligence brief, not an interface screenshot |
+| Never say "news" | AlphaSense, CB Insights, Tegus all avoid it — "news" = raw, unprocessed, abundant | Use: intelligence, insights, briefs, signals. Zero instances of "news" on the page |
+| Time compression = universal executive value | "5 minutes" (Morning Brew), "weeks into minutes" (Tegus) | Frame value as time returned, not features gained |
+| Specificity > scale for early-stage | Precise small numbers signal honesty; vague large claims signal BS | "50+ curated watches" not "thousands of insights" |
+| Transparent pricing builds trust | Biggest B2B conversion killer = hidden pricing (Unbounce 2025) | Show pricing on the page |
+| Simple copy converts 2x | 5th-7th grade reading level: 11.1% vs 5.3% conversion (Unbounce) | Short sentences, concrete nouns, no jargon |
+| Dual CTA for SaaS | Enterprise intelligence pattern (AlphaSense, Palantir) | Low-commitment "Explore Briefs" + high-commitment "Get Started Free" |
+
+---
+
+## Positioning (The Unoccupied Gap)
+
+```
+Enterprise Intelligence          YOUR PRODUCT              Free Newsletters
+(AlphaSense, CB Insights)                                  (Morning Brew, Daily Upside)
+$20K+/year                       $0-$50/mo                 $0
+Requires analyst operators       Delivered to the executive Generic, same for everyone
+Query-based (you search)         Monitor-based (it watches) Curated by editors
+```
+
+**Our position:** Structured clarity delivered directly to the decision-maker. No analyst required. No query required. Describe what matters → get decision-ready briefs with action items.
+
+**The word we own:** "Decision-ready." Not "breaking." Not "curated." Not "real-time." Decision-ready briefs.
+
+**AI fatigue counter-positioning (critical):** Executives don't need another AI tool. They need a tool that clarifies ambiguity, defines risk boundaries, and fits into their existing workflow without spill-over complexity. Lead with outcome: **clarity before your morning meeting.** AI is mentioned exactly once, as mechanism ("monitors, distills, and delivers"), not as value proposition.
 
 ---
 

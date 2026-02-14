@@ -14,6 +14,7 @@ import {
 import { Sparkles, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { generateDigestAction } from "@/app/actions/digest-actions";
 
 interface GenerateNowButtonProps {
   trackerId: string;
@@ -48,19 +49,10 @@ export function GenerateNowButton({
     setError(null);
 
     try {
-      const response = await fetch("/api/digest/generate", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ tracker_id: trackerId }),
-      });
+      const result = await generateDigestAction(trackerId);
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(
-          errorData.message || "Failed to generate digest. Please try again."
-        );
+      if (!result.success) {
+        throw new Error(result.error || "Failed to generate digest. Please try again.");
       }
 
       // Success - refresh tracker data to show new digest

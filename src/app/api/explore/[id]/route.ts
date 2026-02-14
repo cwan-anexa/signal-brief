@@ -9,6 +9,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@/lib/supabase/server";
 import { getCuratedTrackerWithDigest } from "@/lib/db/repositories/curated-tracker-repository";
+import { DigestResponseSchema, type DigestResponse } from "@/contracts/digest";
+import * as digestRepo from "@/lib/db/repositories/digest-repository";
+import type { DigestContent, TrackerSettings } from "@/lib/db/types/digest-types";
 
 interface RouteContext {
   params: Promise<{
@@ -19,7 +22,7 @@ interface RouteContext {
 /**
  * GET /api/explore/[id]
  *
- * Returns full curated tracker details with latest digest.
+ * Returns full curated tracker details with latest digest formatted as DigestResponse.
  * Include full digest content (not just preview).
  *
  * Response:
@@ -27,7 +30,8 @@ interface RouteContext {
  *   success: true,
  *   data: {
  *     tracker: Tracker,
- *     latestDigest: Digest | null
+ *     latestDigest: Digest | null,
+ *     digestResponse: DigestResponse | null
  *   }
  * }
  *
@@ -57,12 +61,62 @@ export async function GET(
 
     const { latestDigest, ...tracker } = result;
 
+    // Transform digest to DigestResponse format using same logic as /api/digest/[id]
+    // This ensures consistency between custom and curated tracker digests
+    let digestResponse: DigestResponse | null = null;
+    let validationWarning: string | undefined;
+
+    if (latestDigest) {
+      // Use the same transformation logic as /api/digest/[id]
+      // Type-safe casting with proper interfaces
+      const content = latestDigest.content as DigestContent;
+      const settings = tracker.settings as TrackerSettings;
+
+      const digestData: DigestResponse = {
+        id: latestDigest.id,
+        trackerId: tracker.id,
+        trackerTitle: tracker.title,
+        trackerDescription: tracker.description ?? undefined,
+        isCuratedTracker: tracker.is_curated ?? false,
+        developments: content?.developments ?? [],
+        generatedAt: content?.generatedAt ?? latestDigest.created_at,
+        topics: settings?.topics ?? [],
+        locale: {
+          country: settings?.locale?.country?.toUpperCase() ?? "US",
+          region: settings?.locale?.region,
+        },
+        timeframe: (settings?.timeframe ?? "24h") as "today" | "24h" | "7d",
+        summary: content?.summary as string | { bottomLine: string; whyItMatters: string; actionNeeded: string; whatToWatch: string; } | undefined,
+      };
+
+      // Validate response against schema (same as /api/digest/[id])
+      const validatedResponse = DigestResponseSchema.safeParse(digestData);
+
+      if (!validatedResponse.success) {
+        console.error(
+          "Schema validation failed for curated digest:",
+          validatedResponse.error
+        );
+        console.error("Digest ID:", latestDigest.id);
+        console.error("Validation errors:", validatedResponse.error.flatten().fieldErrors);
+        console.error("This digest may need regeneration with updated schema");
+
+        // Set warning for client and continue without digestResponse
+        validationWarning = "This digest may not display all features. Please try regenerating it.";
+      } else {
+        digestResponse = validatedResponse.data;
+      }
+    }
+
     return NextResponse.json({
       success: true,
       data: {
         tracker,
         latestDigest,
+        digestResponse,
       },
+      // Include validation warning if digest failed schema validation
+      ...(validationWarning && { warning: validationWarning }),
     });
   } catch (error) {
     console.error("Error in GET /api/explore/[id]:", error);

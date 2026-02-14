@@ -4,6 +4,7 @@ import { SubscriptionManagement } from "@/components/SubscriptionManagement";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { SignOutButton } from "@/components/SignOutButton";
+import { ProfileSection } from "@/components/settings/ProfileSection";
 
 export const metadata = {
   title: "Settings - News Aggregator",
@@ -92,6 +93,9 @@ export default async function SettingsPage() {
               <SignOutButton />
             </div>
           </section>
+
+          {/* Profile Section */}
+          <ProfileSection />
 
           {/* Flex Credits Section */}
           <section className="rounded-lg bg-white p-6 shadow-sm">

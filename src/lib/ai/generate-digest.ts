@@ -32,6 +32,7 @@ import {
   AI_TIMEOUT_MS,
   AI_RETRY_ATTEMPTS,
   AI_RETRY_BASE_DELAY_MS,
+  AI_REASONING_EFFORT,
 } from "@/lib/ai/config";
 import {
   toAiError,
@@ -60,7 +61,8 @@ const DigestOutputSchema = z.object({
       fullSummary: z
         .array(z.string())
         .min(3)
-        .describe("Full summary bullets for detail page (3+ bullets, comprehensive)"),
+        .max(6)
+        .describe("Full summary bullets for detail page (3-6 bullets, comprehensive)"),
       whyItMatters: z
         .array(z.string())
         .min(3)
@@ -87,14 +89,22 @@ const DigestOutputSchema = z.object({
         .describe("Impact tier: 'high' = must-read (max 1-2 per digest), 'medium' = should-read, 'low' = background/minor"),
       significance: z.string().describe("1-2 sentence synthesis of facts + business impact for card display"),
       actionHint: z.string().describe("1 sentence: what the reader should do about this development"),
+      actionItems: z.array(z.string()).max(4).nullable().describe("2-4 actionable items with role attribution"),
+      outlook: z.array(z.string()).max(3).nullable().describe("1-3 forward-looking signals or trends to monitor"),
+      suggestedFollowUps: z.array(z.object({
+        label: z.string(),
+        promptKey: z.string(),
+        contextAnswerable: z.boolean(),
+      })).max(3).nullable().describe("2-3 suggested follow-up questions with context-answerability flags"),
+      freeFormExample: z.string().nullable().describe("Example question for free-form input placeholder"),
     })
   ),
   summary: z.object({
-    bottomLine: z.string(),
-    whyItMatters: z.string(),
-    actionNeeded: z.string(),
-    whatToWatch: z.string(),
-  }).nullable().describe("Structured executive summary with 4 decision-first fields"),
+    bottomLine: z.string().nullable().optional(),
+    whyItMatters: z.string().nullable().optional(),
+    actionNeeded: z.string().nullable().optional(),
+    whatToWatch: z.string().nullable().optional(),
+  }).nullable().optional().describe("Structured executive summary with 4 decision-first fields"),
 });
 
 type DigestOutputType = z.infer<typeof DigestOutputSchema>;
@@ -199,6 +209,7 @@ export async function generateDigest(
         return openai.responses.parse({
           model: AI_MODEL,
           max_output_tokens: AI_MAX_OUTPUT_TOKENS,
+          // reasoning_effort: AI_REASONING_EFFORT, // Disabled for testing
           input: [
             {
               role: "user",
@@ -285,6 +296,10 @@ export async function generateDigest(
           importance: dev.importance,
           significance: dev.significance,
           actionHint: dev.actionHint,
+          actionItems: dev.actionItems ?? undefined,
+          outlook: dev.outlook ?? undefined,
+          suggestedFollowUps: dev.suggestedFollowUps ?? undefined,
+          freeFormExample: dev.freeFormExample ?? undefined,
           sources: dev.sources.map((source) => ({
             url: source.url,
             title: source.title ?? undefined,
@@ -296,11 +311,32 @@ export async function generateDigest(
       topics,
       locale,
       timeframe,
-      summary: parsedOutput.summary ?? undefined,
+      summary:
+        parsedOutput.summary &&
+        parsedOutput.summary.bottomLine &&
+        parsedOutput.summary.whyItMatters &&
+        parsedOutput.summary.actionNeeded &&
+        parsedOutput.summary.whatToWatch
+          ? {
+              bottomLine: parsedOutput.summary.bottomLine,
+              whyItMatters: parsedOutput.summary.whyItMatters,
+              actionNeeded: parsedOutput.summary.actionNeeded,
+              whatToWatch: parsedOutput.summary.whatToWatch,
+            }
+          : undefined,
     };
 
     // Step 7: Validate against contract schema (defensive programming)
-    const validated = DigestResponseSchema.parse(digestResponse);
+    const validationResult = DigestResponseSchema.safeParse(digestResponse);
+    if (!validationResult.success) {
+      log.error(
+        validationResult.error,
+        { digestResponse },
+        "digest_schema_validation_failed"
+      );
+      throw validationResult.error;
+    }
+    const validated = validationResult.data;
 
     log.info(
       {

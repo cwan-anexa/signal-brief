@@ -72,6 +72,48 @@ export type Database = {
           },
         ]
       }
+      credit_reservations: {
+        Row: {
+          action_type: string
+          amount: number
+          confirmed_at: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          metadata: Json | null
+          related_id: string | null
+          released_at: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          action_type: string
+          amount: number
+          confirmed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          metadata?: Json | null
+          related_id?: string | null
+          released_at?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          action_type?: string
+          amount?: number
+          confirmed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          metadata?: Json | null
+          related_id?: string | null
+          released_at?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       credit_transactions: {
         Row: {
           action_type: string
@@ -151,7 +193,9 @@ export type Database = {
       }
       profiles: {
         Row: {
+          company_size: string | null
           created_at: string
+          credits_reserved: number
           credits_reset_date: string | null
           daily_slots: number | null
           email_delivery_enabled: boolean
@@ -160,7 +204,9 @@ export type Database = {
           flex_credits_remaining: number | null
           history_retention_days: number | null
           id: string
+          industry: string | null
           last_daily_email_sent_date: string | null
+          role: string | null
           stripe_customer_id: string | null
           stripe_subscription_id: string | null
           subscription_tier: string
@@ -169,7 +215,9 @@ export type Database = {
           weekly_slots: number | null
         }
         Insert: {
+          company_size?: string | null
           created_at?: string
+          credits_reserved?: number
           credits_reset_date?: string | null
           daily_slots?: number | null
           email_delivery_enabled?: boolean
@@ -178,7 +226,9 @@ export type Database = {
           flex_credits_remaining?: number | null
           history_retention_days?: number | null
           id?: string
+          industry?: string | null
           last_daily_email_sent_date?: string | null
+          role?: string | null
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
           subscription_tier?: string
@@ -187,7 +237,9 @@ export type Database = {
           weekly_slots?: number | null
         }
         Update: {
+          company_size?: string | null
           created_at?: string
+          credits_reserved?: number
           credits_reset_date?: string | null
           daily_slots?: number | null
           email_delivery_enabled?: boolean
@@ -196,7 +248,9 @@ export type Database = {
           flex_credits_remaining?: number | null
           history_retention_days?: number | null
           id?: string
+          industry?: string | null
           last_daily_email_sent_date?: string | null
+          role?: string | null
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
           subscription_tier?: string
@@ -391,7 +445,36 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      atomic_deduct_credits_for_digest: {
+        Args: {
+          p_action_type: string
+          p_credits_required: number
+          p_metadata?: Json
+          p_tracker_id: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
+      confirm_credit_reservation: {
+        Args: { p_metadata?: Json; p_reservation_id: string }
+        Returns: Json
+      }
+      expire_stale_credit_reservations: { Args: never; Returns: Json }
+      release_credit_reservation: {
+        Args: { p_reason?: string; p_reservation_id: string }
+        Returns: Json
+      }
+      reserve_credits: {
+        Args: {
+          p_action_type: string
+          p_amount: number
+          p_metadata?: Json
+          p_related_id?: string
+          p_ttl_minutes?: number
+          p_user_id: string
+        }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never

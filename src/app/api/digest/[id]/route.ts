@@ -14,6 +14,7 @@ import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import { DatabaseError } from "@/lib/db/repositories/tracker-repository";
 import { getActor } from "@/lib/auth/get-user";
 import { createServerClient } from "@/lib/supabase/server";
+import type { DigestContent, TrackerSettings } from "@/lib/db/types/digest-types";
 
 export const dynamic = "force-dynamic";
 
@@ -93,13 +94,15 @@ export async function GET(
     }
 
     // Transform database digest to API response format
-    const content = digest.content as any;
-    const settings = tracker.settings as any;
+    // Type-safe casting with proper interfaces
+    const content = digest.content as DigestContent;
+    const settings = tracker.settings as TrackerSettings;
 
     const digestResponse: DigestResponse = {
       id: digest.id,
       trackerTitle: tracker.title,
       trackerDescription: tracker.description ?? undefined,
+      isCuratedTracker: tracker.is_curated ?? false,
       developments: content?.developments ?? [],
       generatedAt: content?.generatedAt ?? digest.created_at,
       topics: settings?.topics ?? [],
@@ -107,8 +110,8 @@ export async function GET(
         country: settings?.locale?.country?.toUpperCase() ?? "US",
         region: settings?.locale?.region,
       },
-      timeframe: settings?.timeframe ?? "today",
-      summary: content?.summary,
+      timeframe: (settings?.timeframe ?? "today") as "today" | "24h" | "7d",
+      summary: content?.summary as string | { bottomLine: string; whyItMatters: string; actionNeeded: string; whatToWatch: string; } | undefined,
     };
 
     // Validate response against schema

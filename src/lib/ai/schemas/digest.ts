@@ -253,6 +253,72 @@ export const DIGEST_STRUCTURED_OUTPUT_SCHEMA = {
               type: "string" as const,
               description: "1 sentence: what the reader should do about this development",
             },
+
+            /**
+             * Development detail page field: actionable items (2-4 role-attributed)
+             * Each item should start with team/role prefix
+             */
+            actionItems: {
+              type: "array" as const,
+              description: "2-4 actionable items with role attribution (e.g., 'Engineering: Review API changes')",
+              items: {
+                type: "string" as const,
+              },
+              minItems: 1,
+              maxItems: 4,
+            },
+
+            /**
+             * Development detail page field: forward-looking outlook (1-3 signals)
+             * What to watch, upcoming developments, or trends to monitor
+             */
+            outlook: {
+              type: "array" as const,
+              description: "1-3 forward-looking signals or trends to monitor",
+              items: {
+                type: "string" as const,
+              },
+              minItems: 1,
+              maxItems: 3,
+            },
+
+            /**
+             * Development detail page field: suggested follow-up questions (2-3)
+             * Pre-generated questions with contextAnswerable flag
+             */
+            suggestedFollowUps: {
+              type: "array" as const,
+              description: "2-3 suggested follow-up questions with context-answerability flags",
+              items: {
+                type: "object" as const,
+                properties: {
+                  label: {
+                    type: "string" as const,
+                    description: "Question text for button display",
+                  },
+                  promptKey: {
+                    type: "string" as const,
+                    description: "Machine-readable key for tracking",
+                  },
+                  contextAnswerable: {
+                    type: "boolean" as const,
+                    description: "True if answerable from context (1 credit), false if requires Deep Research (10 credits)",
+                  },
+                },
+                required: ["label", "promptKey", "contextAnswerable"],
+                additionalProperties: false,
+              },
+              maxItems: 3,
+            },
+
+            /**
+             * Development detail page field: example free-form question
+             * AI-generated example for free-form input placeholder
+             */
+            freeFormExample: {
+              type: "string" as const,
+              description: "Example question for free-form input placeholder (e.g., 'How does this affect mid-cap companies?')",
+            },
           },
           required: [
             "id",

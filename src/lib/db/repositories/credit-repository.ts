@@ -154,13 +154,12 @@ export async function reserveCredits(
 ): Promise<ReserveCreditsResult> {
   const cost = CREDIT_COSTS[action];
 
-  // @ts-expect-error - RPC function added by migration, types will be regenerated
   const { data, error } = await supabase.rpc("reserve_credits", {
     p_user_id: userId,
     p_amount: cost,
     p_action_type: action,
-    p_related_id: relatedId ?? null,
-    p_metadata: (metadata as Json) ?? null,
+    p_related_id: relatedId,
+    p_metadata: metadata as Json | undefined,
     p_ttl_minutes: ttlMinutes,
   });
 
@@ -220,10 +219,9 @@ export async function confirmReservation(
   reservationId: string,
   metadata?: Record<string, unknown>
 ): Promise<ConfirmReservationResult> {
-  // @ts-expect-error - RPC function added by migration, types will be regenerated
   const { data, error } = await supabase.rpc("confirm_credit_reservation", {
     p_reservation_id: reservationId,
-    p_metadata: (metadata as Json) ?? null,
+    p_metadata: metadata as Json | undefined,
   });
 
   if (error) {
@@ -280,7 +278,6 @@ export async function releaseReservation(
   reservationId: string,
   reason = "operation_failed"
 ): Promise<ReleaseReservationResult> {
-  // @ts-expect-error - RPC function added by migration, types will be regenerated
   const { data, error } = await supabase.rpc("release_credit_reservation", {
     p_reservation_id: reservationId,
     p_reason: reason,
@@ -347,13 +344,12 @@ export async function deductCredits(
 ): Promise<DeductCreditsResult> {
   const cost = CREDIT_COSTS[action];
 
-  // @ts-expect-error - RPC function added by migration, types will be regenerated after migration
   const { data, error } = await supabase.rpc('atomic_deduct_credits_for_digest', {
     p_user_id: userId,
     p_credits_required: cost,
     p_action_type: action,
-    p_tracker_id: relatedId ?? null,
-    p_metadata: (metadata as Json) ?? null,
+    p_tracker_id: relatedId ?? '',
+    p_metadata: metadata as Json | undefined,
   });
 
   if (error) {

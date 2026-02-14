@@ -20,11 +20,17 @@ jest.mock("next/navigation", () => ({
   }),
 }));
 
+// Mock Server Action
+const mockGenerateDigestAction = jest.fn();
+
+jest.mock("@/app/actions/digest-actions", () => ({
+  generateDigestAction: (...args: any[]) => mockGenerateDigestAction(...args),
+}));
+
 describe("GenerateNowButton", () => {
   beforeEach(() => {
     // Clear all mocks before each test
     jest.clearAllMocks();
-    global.fetch = jest.fn() as jest.MockedFunction<typeof fetch>;
   });
 
   it("renders generate button with correct text", () => {
@@ -53,10 +59,14 @@ describe("GenerateNowButton", () => {
   });
 
   it("does not show dialog when credits are sufficient", async () => {
-    (global.fetch as jest.MockedFunction<typeof fetch>).mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ success: true }),
-    } as Response);
+    mockGenerateDigestAction.mockResolvedValueOnce({
+      success: true,
+      data: { id: "digest_123", developments: [] },
+      cache_hit: false,
+      credits_deducted: 8,
+      credits_remaining: 42,
+      requestId: "req_123",
+    });
 
     render(<GenerateNowButton trackerId="test-123" availableCredits={50} />);
 
@@ -68,11 +78,15 @@ describe("GenerateNowButton", () => {
     });
   });
 
-  it("calls API with correct payload when generating", async () => {
-    (global.fetch as jest.MockedFunction<typeof fetch>).mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ success: true }),
-    } as Response);
+  it("calls action with correct tracker ID when generating", async () => {
+    mockGenerateDigestAction.mockResolvedValueOnce({
+      success: true,
+      data: { id: "digest_123", developments: [] },
+      cache_hit: false,
+      credits_deducted: 8,
+      credits_remaining: 42,
+      requestId: "req_123",
+    });
 
     render(<GenerateNowButton trackerId="test-123" availableCredits={50} />);
 
@@ -80,21 +94,12 @@ describe("GenerateNowButton", () => {
     fireEvent.click(button);
 
     await waitFor(() => {
-      expect(global.fetch).toHaveBeenCalledWith(
-        "/api/digest/generate",
-        expect.objectContaining({
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ tracker_id: "test-123" }),
-        })
-      );
+      expect(mockGenerateDigestAction).toHaveBeenCalledWith("test-123");
     });
   });
 
   it("shows loading state while generating", async () => {
-    (global.fetch as jest.MockedFunction<typeof fetch>).mockImplementation(
+    mockGenerateDigestAction.mockImplementation(
       () => new Promise(() => {}) // Never resolves
     );
 
@@ -111,10 +116,14 @@ describe("GenerateNowButton", () => {
   });
 
   it("refreshes page on successful generation", async () => {
-    (global.fetch as jest.MockedFunction<typeof fetch>).mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ success: true }),
-    } as Response);
+    mockGenerateDigestAction.mockResolvedValueOnce({
+      success: true,
+      data: { id: "digest_123", developments: [] },
+      cache_hit: false,
+      credits_deducted: 8,
+      credits_remaining: 42,
+      requestId: "req_123",
+    });
 
     render(<GenerateNowButton trackerId="test-123" availableCredits={50} />);
 
@@ -126,13 +135,13 @@ describe("GenerateNowButton", () => {
     });
   });
 
-  it("shows error message on API failure", async () => {
-    (global.fetch as jest.MockedFunction<typeof fetch>).mockResolvedValueOnce({
-      ok: false,
-      json: async () => ({
-        message: "Digest generation failed",
-      }),
-    } as Response);
+  it("shows error message on action failure", async () => {
+    mockGenerateDigestAction.mockResolvedValueOnce({
+      success: false,
+      error: "Digest generation failed",
+      code: "INTERNAL_ERROR",
+      requestId: "req_123",
+    });
 
     render(<GenerateNowButton trackerId="test-123" availableCredits={50} />);
 
@@ -148,11 +157,13 @@ describe("GenerateNowButton", () => {
     expect(error).toHaveTextContent("Digest generation failed");
   });
 
-  it("shows generic error message when API returns no message", async () => {
-    (global.fetch as jest.MockedFunction<typeof fetch>).mockResolvedValueOnce({
-      ok: false,
-      json: async () => ({}),
-    } as Response);
+  it("shows generic error message when action returns no error", async () => {
+    mockGenerateDigestAction.mockResolvedValueOnce({
+      success: false,
+      error: null,
+      code: "INTERNAL_ERROR",
+      requestId: "req_123",
+    });
 
     render(<GenerateNowButton trackerId="test-123" availableCredits={50} />);
 
@@ -166,8 +177,8 @@ describe("GenerateNowButton", () => {
     });
   });
 
-  it("handles network errors gracefully", async () => {
-    (global.fetch as jest.MockedFunction<typeof fetch>).mockRejectedValueOnce(
+  it("handles action errors gracefully", async () => {
+    mockGenerateDigestAction.mockRejectedValueOnce(
       new Error("Network error")
     );
 
@@ -230,10 +241,12 @@ describe("GenerateNowButton", () => {
 
   it("clears error when attempting new generation", async () => {
     // First attempt fails
-    (global.fetch as jest.MockedFunction<typeof fetch>).mockResolvedValueOnce({
-      ok: false,
-      json: async () => ({ message: "First error" }),
-    } as Response);
+    mockGenerateDigestAction.mockResolvedValueOnce({
+      success: false,
+      error: "First error",
+      code: "INTERNAL_ERROR",
+      requestId: "req_123",
+    });
 
     render(<GenerateNowButton trackerId="test-123" availableCredits={50} />);
 
@@ -245,15 +258,50 @@ describe("GenerateNowButton", () => {
     });
 
     // Second attempt
-    (global.fetch as jest.MockedFunction<typeof fetch>).mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ success: true }),
-    } as Response);
+    mockGenerateDigestAction.mockResolvedValueOnce({
+      success: true,
+      data: { id: "digest_123", developments: [] },
+      cache_hit: false,
+      credits_deducted: 8,
+      credits_remaining: 42,
+      requestId: "req_123",
+    });
 
     fireEvent.click(button);
 
     await waitFor(() => {
       expect(screen.queryByText("First error")).not.toBeInTheDocument();
     });
+  });
+
+  it("calls onGenerateComplete callback when provided", async () => {
+    const mockOnComplete = jest.fn();
+
+    mockGenerateDigestAction.mockResolvedValueOnce({
+      success: true,
+      data: { id: "digest_123", developments: [] },
+      cache_hit: false,
+      credits_deducted: 8,
+      credits_remaining: 42,
+      requestId: "req_123",
+    });
+
+    render(
+      <GenerateNowButton
+        trackerId="test-123"
+        availableCredits={50}
+        onGenerateComplete={mockOnComplete}
+      />
+    );
+
+    const button = screen.getByRole("button", { name: /generate now/i });
+    fireEvent.click(button);
+
+    await waitFor(() => {
+      expect(mockOnComplete).toHaveBeenCalled();
+    });
+
+    // Should not call router.refresh when callback is provided
+    expect(mockRefresh).not.toHaveBeenCalled();
   });
 });
