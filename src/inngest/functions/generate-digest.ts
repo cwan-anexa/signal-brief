@@ -227,6 +227,8 @@ export async function generateDigestHandler({ event, step }: { event: any; step:
           developments: aiResponse.developments,
           summary: aiResponse.summary,
           generatedAt: aiResponse.generatedAt,
+          trackerTitle: tracker.title,
+          trackerDescription: tracker.description,
         },
         sources: aiResponse.developments.flatMap((development: any) =>
           development.sources.map((source: any) => ({

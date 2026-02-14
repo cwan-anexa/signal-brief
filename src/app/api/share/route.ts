@@ -287,7 +287,9 @@ export async function POST(request: NextRequest) {
     const shareResponse: ShareResponse = {
       url: shareUrl,
       token: share.share_token,
-      expiresAt: share.expires_at ?? new Date().toISOString(),
+      expiresAt: share.expires_at
+        ? new Date(share.expires_at).toISOString()
+        : new Date().toISOString(),
       rateLimit: {
         used: updatedUsed,
         limit: rateLimitStatus.limit,

@@ -4,3 +4,11 @@
  */
 
 import "@testing-library/jest-dom";
+
+// Mock environment variables for testing
+process.env.NEXT_PUBLIC_APP_URL = "http://localhost:3000";
+process.env.NEXT_PUBLIC_SUPABASE_URL = "https://test.supabase.co";
+process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "test-publishable-key";
+process.env.NEXT_PUBLIC_POSTHOG_KEY = "test-posthog-key";
+process.env.NEXT_PUBLIC_POSTHOG_HOST = "https://test.posthog.com";
+process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key";

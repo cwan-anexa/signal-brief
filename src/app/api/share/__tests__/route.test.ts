@@ -19,6 +19,9 @@ jest.mock("@/lib/db/repositories/digest-repository");
 jest.mock("@/lib/db/repositories/tracker-repository");
 jest.mock("@/lib/rate-limit");
 jest.mock("@/lib/logging/logger");
+jest.mock("@/lib/supabase/server", () => ({
+  createServerClient: jest.fn(() => ({})),
+}));
 
 // Import after mocking
 import { POST } from "../route";
@@ -70,7 +73,7 @@ describe("POST /api/share", () => {
     id: VALID_SHARE_ID,
     share_token: "V1StGXR8_Z5jdHi6B-myT",
     digest_id: VALID_DIGEST_ID,
-    story_id: null,
+    development_id: null,
     created_by: null,
     expires_at: "2026-02-06T00:00:00Z",
     revoked_at: null,
@@ -80,6 +83,7 @@ describe("POST /api/share", () => {
   const mockAnonymousTracker = {
     id: VALID_TRACKER_ID,
     owner_user_id: null,
+    is_curated: true,
     title: "Anonymous Tracker",
     description: null,
     template_type: "daily_digest",
@@ -106,6 +110,7 @@ describe("POST /api/share", () => {
       used: 0,
       limit: 5,
       remaining: 5,
+      tier: { daily: 5 },
     }));
 
     // Default record attempt mock
@@ -130,9 +135,9 @@ describe("POST /api/share", () => {
       mockCheckRateLimit.mockImplementation(async () => {
         callCount++;
         if (callCount === 1) {
-          return { exceeded: false, used: 0, limit: 5, remaining: 5 };
+          return { exceeded: false, used: 0, limit: 5, remaining: 5, tier: { daily: 5 } };
         }
-        return { exceeded: false, used: 1, limit: 5, remaining: 4 };
+        return { exceeded: false, used: 1, limit: 5, remaining: 4, tier: { daily: 5 } };
       });
 
       mockDigestFindById.mockResolvedValueOnce(mockDigest);
@@ -159,7 +164,7 @@ describe("POST /api/share", () => {
       expect(mockShareCreate).toHaveBeenCalledWith({
         digestId: VALID_DIGEST_ID,
         createdBy: null,
-        storyId: null,
+        developmentId: null,
       });
     });
 
@@ -172,9 +177,9 @@ describe("POST /api/share", () => {
       mockCheckRateLimit.mockImplementation(async () => {
         callCount++;
         if (callCount === 1) {
-          return { exceeded: false, used: 0, limit: 20, remaining: 20 };
+          return { exceeded: false, used: 0, limit: 20, remaining: 20, tier: { daily: 20 } };
         }
-        return { exceeded: false, used: 1, limit: 20, remaining: 19 };
+        return { exceeded: false, used: 1, limit: 20, remaining: 19, tier: { daily: 20 } };
       });
 
       mockDigestFindById.mockResolvedValueOnce(mockDigest);
@@ -203,7 +208,7 @@ describe("POST /api/share", () => {
       expect(mockShareCreate).toHaveBeenCalledWith({
         digestId: VALID_DIGEST_ID,
         createdBy: "user-123",
-        storyId: null,
+        developmentId: null,
       });
     });
 
@@ -216,16 +221,16 @@ describe("POST /api/share", () => {
       mockCheckRateLimit.mockImplementation(async () => {
         callCount++;
         if (callCount === 1) {
-          return { exceeded: false, used: 0, limit: 5, remaining: 5 };
+          return { exceeded: false, used: 0, limit: 5, remaining: 5, tier: { daily: 5 } };
         }
-        return { exceeded: false, used: 1, limit: 5, remaining: 4 };
+        return { exceeded: false, used: 1, limit: 5, remaining: 4, tier: { daily: 5 } };
       });
 
       mockDigestFindById.mockResolvedValueOnce(mockDigest);
       mockTrackerFindById.mockResolvedValueOnce(mockAnonymousTracker);
       mockShareCreate.mockResolvedValueOnce({
         ...mockShare,
-        story_id: "story-456",
+        development_id: "story-456",
       });
       mockRecordAttempt.mockResolvedValueOnce(undefined);
 
@@ -247,7 +252,7 @@ describe("POST /api/share", () => {
       expect(mockShareCreate).toHaveBeenCalledWith({
         digestId: VALID_DIGEST_ID,
         createdBy: null,
-        storyId: "story-456",
+        developmentId: "story-456",
       });
     });
   });
@@ -264,6 +269,7 @@ describe("POST /api/share", () => {
         used: 5,
         limit: 5,
         remaining: 0,
+        tier: { daily: 5 },
       });
 
       const request = new NextRequest("http://localhost:3000/api/share", {
@@ -294,6 +300,7 @@ describe("POST /api/share", () => {
         used: 5,
         limit: 5,
         remaining: 0,
+        tier: { daily: 5 },
       });
 
       const request = new NextRequest("http://localhost:3000/api/share", {
@@ -317,6 +324,7 @@ describe("POST /api/share", () => {
         used: 20,
         limit: 20,
         remaining: 0,
+        tier: { daily: 20 },
       });
 
       const request = new NextRequest("http://localhost:3000/api/share", {
@@ -434,9 +442,9 @@ describe("POST /api/share", () => {
       mockCheckRateLimit.mockImplementation(async () => {
         callCount++;
         if (callCount === 1) {
-          return { exceeded: false, used: 0, limit: 20, remaining: 20 };
+          return { exceeded: false, used: 0, limit: 20, remaining: 20, tier: { daily: 20 } };
         }
-        return { exceeded: false, used: 1, limit: 20, remaining: 19 };
+        return { exceeded: false, used: 1, limit: 20, remaining: 19, tier: { daily: 20 } };
       });
 
       mockDigestFindById.mockResolvedValueOnce(mockDigest);
@@ -445,6 +453,7 @@ describe("POST /api/share", () => {
       mockTrackerFindById.mockResolvedValueOnce({
         id: VALID_TRACKER_ID,
         owner_user_id: "owner-user-id",
+        is_curated: false,
         title: "My Tracker",
         description: null,
         template_type: "daily_digest",
@@ -481,6 +490,7 @@ describe("POST /api/share", () => {
       mockTrackerFindById.mockResolvedValueOnce({
         id: VALID_TRACKER_ID,
         owner_user_id: "owner-user-id", // Different from actor
+        is_curated: false,
         title: "Someone Else's Tracker",
         description: null,
         template_type: "daily_digest",
@@ -517,17 +527,18 @@ describe("POST /api/share", () => {
       mockCheckRateLimit.mockImplementation(async () => {
         callCount++;
         if (callCount === 1) {
-          return { exceeded: false, used: 0, limit: 5, remaining: 5 };
+          return { exceeded: false, used: 0, limit: 5, remaining: 5, tier: { daily: 5 } };
         }
-        return { exceeded: false, used: 1, limit: 5, remaining: 4 };
+        return { exceeded: false, used: 1, limit: 5, remaining: 4, tier: { daily: 5 } };
       });
 
       mockDigestFindById.mockResolvedValueOnce(mockDigest);
 
-      // Mock anonymous tracker (owner_user_id is null)
+      // Mock curated tracker (owner_user_id is null AND is_curated is true)
       mockTrackerFindById.mockResolvedValueOnce({
         id: VALID_TRACKER_ID,
-        owner_user_id: null, // Anonymous
+        owner_user_id: null,
+        is_curated: true,
         title: "Anonymous Tracker",
         description: null,
         template_type: "daily_digest",
@@ -560,10 +571,11 @@ describe("POST /api/share", () => {
 
       mockDigestFindById.mockResolvedValueOnce(mockDigest);
 
-      // Mock authenticated tracker
+      // Mock authenticated tracker (not curated)
       mockTrackerFindById.mockResolvedValueOnce({
         id: VALID_TRACKER_ID,
         owner_user_id: "some-user-id", // Authenticated
+        is_curated: false,
         title: "User's Tracker",
         description: null,
         template_type: "daily_digest",
@@ -585,7 +597,7 @@ describe("POST /api/share", () => {
       expect(response.status).toBe(403);
       expect(data.success).toBe(false);
       expect(data.code).toBe("FORBIDDEN");
-      expect(data.message).toContain("you created");
+      expect(data.message).toContain("curated trackers");
 
       // Should not create share
       expect(mockShareCreate).not.toHaveBeenCalled();

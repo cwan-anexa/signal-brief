@@ -48,11 +48,12 @@ describe("Share Page", () => {
   const VALID_TOKEN = "V1StGXR8_Z5jdHi6B-myT";
 
   const mockDigestContent = {
-    stories: [
+    developments: [
       {
-        id: "story-1",
+        id: "dev-1",
         title: "Breaking News Story",
-        summary: ["Summary point 1", "Summary point 2", "Summary point 3"],
+        bullets: ["News bullet 1", "News bullet 2"],
+        fullSummary: ["Summary point 1", "Summary point 2", "Summary point 3"],
         whyItMatters: ["Reason 1", "Reason 2", "Reason 3"],
         sources: [
           {
@@ -61,32 +62,36 @@ describe("Share Page", () => {
             publisher: "Example Publisher",
           },
         ],
+        sourceCount: 1,
         publishedAt: "2026-02-04T10:00:00Z",
         imageUrl: "https://example.com/image.jpg",
         topics: ["Technology", "AI"],
       },
       {
-        id: "story-2",
+        id: "dev-2",
         title: "Second Story",
-        summary: ["Another summary"],
-        whyItMatters: ["Another reason"],
+        bullets: ["Bullet 1", "Bullet 2"],
+        fullSummary: ["Summary 1", "Summary 2", "Summary 3"],
+        whyItMatters: ["Reason 1", "Reason 2", "Reason 3"],
         sources: [
           {
             url: "https://example.com/article2",
             publisher: "News Source",
           },
         ],
+        sourceCount: 1,
       },
     ],
-    trackerTitle: "Tech News Digest",
     generatedAt: "2026-02-04T09:00:00Z",
+    trackerTitle: "Tech News Digest",
+    trackerDescription: "A digest about technology news",
   };
 
   const mockValidShare = {
     id: "share-id",
     share_token: VALID_TOKEN,
     digest_id: "digest-id",
-    story_id: null,
+    development_id: null,
     created_by: null,
     expires_at: "2026-03-04T00:00:00Z", // Future date
     revoked_at: null,
@@ -105,28 +110,21 @@ describe("Share Page", () => {
   });
 
   describe("Valid Share", () => {
-    it("renders digest content with stories", async () => {
+    it("renders digest content with developments", async () => {
       mockFindByToken.mockResolvedValue(mockValidShare);
 
       const props = { params: Promise.resolve({ token: VALID_TOKEN }) };
       render(await SharePage(props));
 
       // Check header
-      expect(screen.getByText("Shared Brief")).toBeInTheDocument();
-      expect(screen.getByText("Tech News Digest")).toBeInTheDocument();
-      expect(
-        screen.getByText(/This is an unlisted snapshot link/i)
-      ).toBeInTheDocument();
+      expect(screen.getByText("NewsAgg")).toBeInTheDocument();
 
-      // Check stories are rendered
+      // Check developments are rendered (titles should appear)
       expect(screen.getByText("Breaking News Story")).toBeInTheDocument();
       expect(screen.getByText("Second Story")).toBeInTheDocument();
 
-      // Check CTA
-      expect(
-        screen.getByText(/Want your own personalized news digest?/i)
-      ).toBeInTheDocument();
-      expect(screen.getByText(/Create your own tracker/i)).toBeInTheDocument();
+      // Check tracker title is displayed
+      expect(screen.getByText("Tech News Digest")).toBeInTheDocument();
     });
 
     it("displays generated date from digest run_date", async () => {
@@ -135,8 +133,10 @@ describe("Share Page", () => {
       const props = { params: Promise.resolve({ token: VALID_TOKEN }) };
       render(await SharePage(props));
 
-      // Check that generated date is displayed (format may vary by locale)
-      expect(screen.getByText(/Generated on/i)).toBeInTheDocument();
+      // Check that digest header is rendered with tracker title
+      expect(screen.getByText("Tech News Digest")).toBeInTheDocument();
+      // Date should be formatted somewhere in the header
+      expect(screen.getByText(/February 4/i)).toBeInTheDocument();
     });
 
     it("renders story cards without links", async () => {
@@ -236,7 +236,7 @@ describe("Share Page", () => {
   });
 
   describe("generateMetadata", () => {
-    it("generates metadata with tracker title and first story", async () => {
+    it("generates metadata with title from content or tracker", async () => {
       mockFindByToken.mockResolvedValue(mockValidShare);
 
       const props = { params: Promise.resolve({ token: VALID_TOKEN }) };
@@ -263,7 +263,7 @@ describe("Share Page", () => {
         ...mockValidShare,
         digest: {
           ...mockValidShare.digest!,
-          content: { stories: [] }, // Empty stories
+          content: { developments: [] }, // Empty developments
         },
       };
 
@@ -299,7 +299,7 @@ describe("Share Page", () => {
   });
 
   describe("Edge Cases", () => {
-    it("handles digest without trackerTitle", async () => {
+    it("handles digest without trackerTitle (fallback to default)", async () => {
       const shareWithoutTitle = {
         ...mockValidShare,
         digest: {
@@ -307,6 +307,7 @@ describe("Share Page", () => {
           content: {
             ...mockDigestContent,
             trackerTitle: undefined,
+            trackerDescription: undefined,
           },
         },
       };
@@ -332,6 +333,53 @@ describe("Share Page", () => {
       render(await SharePage(props));
 
       // Should render normally (no expiry check)
+      expect(screen.getByText("Tech News Digest")).toBeInTheDocument();
+    });
+
+    it("handles digest with string summary", async () => {
+      const shareWithStringSummary = {
+        ...mockValidShare,
+        digest: {
+          ...mockValidShare.digest!,
+          content: {
+            ...mockDigestContent,
+            summary: "This is a simple string summary",
+          },
+        },
+      };
+
+      mockFindByToken.mockResolvedValue(shareWithStringSummary);
+
+      const props = { params: Promise.resolve({ token: VALID_TOKEN }) };
+      render(await SharePage(props));
+
+      // Should render normally
+      expect(screen.getByText("Tech News Digest")).toBeInTheDocument();
+    });
+
+    it("handles digest with ExecutiveSummary object", async () => {
+      const shareWithObjectSummary = {
+        ...mockValidShare,
+        digest: {
+          ...mockValidShare.digest!,
+          content: {
+            ...mockDigestContent,
+            summary: {
+              bottomLine: "Key bottom line insight",
+              whyItMatters: "Importance explanation",
+              actionNeeded: "Action items",
+              whatToWatch: "Watch these trends",
+            },
+          },
+        },
+      };
+
+      mockFindByToken.mockResolvedValue(shareWithObjectSummary);
+
+      const props = { params: Promise.resolve({ token: VALID_TOKEN }) };
+      render(await SharePage(props));
+
+      // Should render normally
       expect(screen.getByText("Tech News Digest")).toBeInTheDocument();
     });
   });

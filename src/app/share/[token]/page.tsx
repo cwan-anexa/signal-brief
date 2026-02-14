@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { DigestContent } from "@/components/digest";
 import * as shareRepo from "@/lib/db/repositories/share-repository";
-import { KeyDevelopmentSchema, DigestResponse } from "@/contracts/digest";
+import { KeyDevelopmentSchema, DigestResponse, ExecutiveSummarySchema } from "@/contracts/digest";
 import { z } from "zod";
 import type { Metadata } from "next";
 
@@ -27,7 +27,7 @@ const DigestContentSchema = z.object({
   generatedAt: z.string().optional(),
   trackerTitle: z.string().optional(),
   trackerDescription: z.string().optional(),
-  summary: z.string().optional(),
+  summary: z.union([z.string(), ExecutiveSummarySchema]).optional(),
 });
 
 type DigestContent = z.infer<typeof DigestContentSchema>;
