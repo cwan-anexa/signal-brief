@@ -11,6 +11,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import { getCuratedTrackerWithDigest } from "@/lib/db/repositories/curated-tracker-repository";
 import { DigestResponseSchema, type DigestResponse } from "@/contracts/digest";
 import * as digestRepo from "@/lib/db/repositories/digest-repository";
+import type { DigestContent, TrackerSettings } from "@/lib/db/types/digest-types";
 
 interface RouteContext {
   params: Promise<{
@@ -63,11 +64,13 @@ export async function GET(
     // Transform digest to DigestResponse format using same logic as /api/digest/[id]
     // This ensures consistency between custom and curated tracker digests
     let digestResponse: DigestResponse | null = null;
+    let validationWarning: string | undefined;
 
     if (latestDigest) {
       // Use the same transformation logic as /api/digest/[id]
-      const content = latestDigest.content as any;
-      const settings = tracker.settings as any;
+      // Type-safe casting with proper interfaces
+      const content = latestDigest.content as DigestContent;
+      const settings = tracker.settings as TrackerSettings;
 
       const digestData: DigestResponse = {
         id: latestDigest.id,
@@ -82,8 +85,8 @@ export async function GET(
           country: settings?.locale?.country?.toUpperCase() ?? "US",
           region: settings?.locale?.region,
         },
-        timeframe: settings?.timeframe ?? "24h",
-        summary: content?.summary,
+        timeframe: (settings?.timeframe ?? "24h") as "today" | "24h" | "7d",
+        summary: content?.summary as string | { bottomLine: string; whyItMatters: string; actionNeeded: string; whatToWatch: string; } | undefined,
       };
 
       // Validate response against schema (same as /api/digest/[id])
@@ -97,7 +100,9 @@ export async function GET(
         console.error("Digest ID:", latestDigest.id);
         console.error("Validation errors:", validatedResponse.error.flatten().fieldErrors);
         console.error("This digest may need regeneration with updated schema");
-        // Continue without digestResponse - fall back to raw content
+
+        // Set warning for client and continue without digestResponse
+        validationWarning = "This digest may not display all features. Please try regenerating it.";
       } else {
         digestResponse = validatedResponse.data;
       }
@@ -110,6 +115,8 @@ export async function GET(
         latestDigest,
         digestResponse,
       },
+      // Include validation warning if digest failed schema validation
+      ...(validationWarning && { warning: validationWarning }),
     });
   } catch (error) {
     console.error("Error in GET /api/explore/[id]:", error);
