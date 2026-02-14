@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { SignOutButton } from "@/components/SignOutButton";
 import { ProfileSection } from "@/components/settings/ProfileSection";
+import { ThemeSettings } from "@/components/settings/ThemeSettings";
 
 export const metadata = {
   title: "Settings - News Aggregator",
@@ -92,6 +93,14 @@ export default async function SettingsPage() {
               )}
               <SignOutButton />
             </div>
+          </section>
+
+          {/* Theme & Appearance Section */}
+          <section className="rounded-lg bg-white p-6 shadow-sm">
+            <h2 className="mb-4 text-xl font-semibold text-gray-900">
+              Theme & Appearance
+            </h2>
+            <ThemeSettings />
           </section>
 
           {/* Profile Section */}

@@ -3,7 +3,8 @@ import { Inter, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { AnalyticsProvider } from "@/components/AnalyticsProvider";
 import { PreviewToolbar } from "@/components/preview/PreviewToolbar";
-import { PaletteHydration } from "@/components/theme/PaletteHydration";
+import { ThemeHydration } from "@/components/theme/ThemeHydration";
+import { ThemeProvider } from "@/lib/theme/theme-context";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -28,13 +29,15 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <PaletteHydration />
+      <ThemeHydration />
       <body
         className={`${inter.variable} ${geistMono.variable} antialiased`}
       >
-        <AnalyticsProvider />
-        {children}
-        <PreviewToolbar />
+        <ThemeProvider>
+          <AnalyticsProvider />
+          {children}
+          <PreviewToolbar />
+        </ThemeProvider>
       </body>
     </html>
   );
