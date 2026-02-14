@@ -16,9 +16,11 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { CloneTrackerModal } from "@/components/explore/CloneTrackerModal";
 import { FollowButton } from "@/components/FollowButton";
 import { ShareButton } from "@/components/ShareButton";
+import { DigestContent, type DigestPageData } from "@/components/digest";
 import { trackCuratedTrackerViewed, trackTrackerCloned } from "@/lib/analytics";
 import type { Database } from "@/lib/db/types";
 import type { SubscriptionTier } from "@/lib/tier/limits";
+import type { DigestResponse } from "@/contracts/digest";
 import { createBrowserClient } from "@/lib/supabase/browser";
 
 type Tracker = Database["public"]["Tables"]["trackers"]["Row"];
@@ -36,6 +38,7 @@ export function CuratedTrackerDetail({
   const router = useRouter();
   const [tracker, setTracker] = useState<Tracker | null>(null);
   const [latestDigest, setLatestDigest] = useState<Digest | null>(null);
+  const [digestResponse, setDigestResponse] = useState<DigestResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -63,6 +66,7 @@ export function CuratedTrackerDetail({
         const data = await res.json();
         setTracker(data.data.tracker);
         setLatestDigest(data.data.latestDigest);
+        setDigestResponse(data.data.digestResponse);
 
         // Check authentication for clone functionality
         const supabase = createBrowserClient();
@@ -194,24 +198,19 @@ export function CuratedTrackerDetail({
   const settings = tracker.settings as { topics?: string[] };
   const topics = settings.topics ?? [];
 
-  const digestContent = latestDigest?.content as
-    | {
-        summary?: string | {
-          bottomLine?: string;
-          whyItMatters?: string;
-          actionNeeded?: string;
-          whatToWatch?: string;
-        };
-        developments?: Array<{
-          id?: string;
-          title?: string;
-          bullets?: string[];
-          summary?: string[];
-          whyItMatters?: string[];
-        }>;
+  // Prepare digest data for DigestContent component
+  const digestData: DigestPageData | null = digestResponse
+    ? {
+        digest: digestResponse,
+        trackerTitle: tracker.title,
+        trackerDescription: tracker.template_outcome ?? tracker.description ?? undefined,
+        cadence: "Manual",
+        totalSources: digestResponse.developments.reduce(
+          (acc, dev) => acc + dev.sources.length,
+          0
+        ),
       }
-    | null
-    | undefined;
+    : null;
 
   return (
     <div className="space-y-8" data-testid="curated-tracker-detail-loaded">
@@ -243,7 +242,7 @@ export function CuratedTrackerDetail({
             {latestDigest && (
               <ShareButton
                 digestId={latestDigest.id}
-                storyCount={digestContent?.developments?.length ?? 0}
+                storyCount={digestResponse?.developments.length ?? 0}
               />
             )}
             {isAuthenticated ? (
@@ -275,101 +274,19 @@ export function CuratedTrackerDetail({
         ))}
       </div>
 
-      {/* Latest digest */}
-      {latestDigest && digestContent ? (
-        <div className="space-y-6" data-testid="digest-content-loaded">
-          <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-bold">Latest Brief</h2>
-            <p className="text-sm text-muted-foreground">
-              Generated: {new Date(latestDigest.created_at).toLocaleDateString()}
-            </p>
-          </div>
-
-          {/* Summary */}
-          {digestContent.summary && (
-            <div className="rounded-lg border p-6">
-              <h3 className="mb-4 text-lg font-semibold">Summary</h3>
-              {typeof digestContent.summary === "string" ? (
-                <p className="text-muted-foreground">{digestContent.summary}</p>
-              ) : (
-                <div className="space-y-3 text-sm text-muted-foreground">
-                  {digestContent.summary.bottomLine && (
-                    <div>
-                      <p className="font-semibold text-foreground">Bottom Line</p>
-                      <p>{digestContent.summary.bottomLine}</p>
-                    </div>
-                  )}
-                  {digestContent.summary.whyItMatters && (
-                    <div>
-                      <p className="font-semibold text-foreground">Why It Matters</p>
-                      <p>{digestContent.summary.whyItMatters}</p>
-                    </div>
-                  )}
-                  {digestContent.summary.actionNeeded && (
-                    <div>
-                      <p className="font-semibold text-foreground">Action Needed</p>
-                      <p>{digestContent.summary.actionNeeded}</p>
-                    </div>
-                  )}
-                  {digestContent.summary.whatToWatch && (
-                    <div>
-                      <p className="font-semibold text-foreground">What to Watch</p>
-                      <p>{digestContent.summary.whatToWatch}</p>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Developments */}
-          {digestContent.developments && digestContent.developments.length > 0 && (
-            <div className="space-y-4">
-              <h3 className="text-lg font-semibold">Key Developments</h3>
-              {digestContent.developments.map((dev, idx) => (
-                <div key={dev.id ?? idx} className="rounded-lg border p-6">
-                  <h4 className="mb-3 text-lg font-semibold">{dev.title}</h4>
-
-                  {dev.bullets && dev.bullets.length > 0 && (
-                    <ul className="mb-3 space-y-1">
-                      {dev.bullets.map((bullet, i) => (
-                        <li key={i} className="text-sm text-muted-foreground">
-                          • {bullet}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-
-                  {dev.summary && dev.summary.length > 0 && (
-                    <div className="mb-3">
-                      <p className="mb-2 text-sm font-medium">Details:</p>
-                      <ul className="space-y-1">
-                        {dev.summary.map((item, i) => (
-                          <li key={i} className="text-sm text-muted-foreground">
-                            • {item}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {dev.whyItMatters && dev.whyItMatters.length > 0 && (
-                    <div>
-                      <p className="mb-2 text-sm font-medium">Why It Matters:</p>
-                      <ul className="space-y-1">
-                        {dev.whyItMatters.map((item, i) => (
-                          <li key={i} className="text-sm text-muted-foreground">
-                            • {item}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+      {/* Latest digest - using DigestContent component */}
+      {digestData ? (
+        <DigestContent
+          data={digestData}
+          viewContext={
+            isAuthenticated
+              ? {
+                  mode: "authenticated",
+                  onBack: () => router.push("/explore"),
+                }
+              : { mode: "anonymous" }
+          }
+        />
       ) : (
         <Alert data-testid="digest-content-error">
           <AlertTitle>No digest available</AlertTitle>

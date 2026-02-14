@@ -5,10 +5,15 @@
  * Uses the same core logic as the Inngest function but runs synchronously.
  *
  * Run with: pnpm generate:curated-digests
+ * Force regenerate: pnpm generate:curated-digests -- --force
  */
 
 import * as dotenv from "dotenv";
 import * as path from "path";
+
+// Parse command line arguments
+const args = process.argv.slice(2);
+const forceRegenerate = args.includes("--force");
 
 // IMPORTANT: Load env vars BEFORE importing any src/ modules
 const envResult = dotenv.config({ path: path.join(process.cwd(), ".env.local") });
@@ -44,7 +49,8 @@ if (
 async function generateDigestForTracker(
   trackerId: string,
   trackerTitle: string,
-  runDate: string
+  runDate: string,
+  force = false
 ) {
   // Dynamic imports to ensure env vars are loaded first
   const { createClient } = await import("@supabase/supabase-js");
@@ -61,15 +67,19 @@ async function generateDigestForTracker(
   });
 
   try {
-    // Check for existing digest (idempotency)
-    const existingDigest = await digestRepo.findByTrackerAndDate(
-      trackerId,
-      runDate
-    );
+    // Check for existing digest (idempotency) - skip if force flag is set
+    if (!force) {
+      const existingDigest = await digestRepo.findByTrackerAndDate(
+        trackerId,
+        runDate
+      );
 
-    if (existingDigest && existingDigest.status === "completed") {
-      console.log(`   ⏭️  ${trackerTitle} - digest already exists`);
-      return { success: true, skipped: true, digestId: existingDigest.id };
+      if (existingDigest && existingDigest.status === "completed") {
+        console.log(`   ⏭️  ${trackerTitle} - digest already exists`);
+        return { success: true, skipped: true, digestId: existingDigest.id };
+      }
+    } else {
+      console.log(`   🔄 ${trackerTitle} - force regenerating...`);
     }
 
     // Call internal API to generate digest using unified path
@@ -159,7 +169,11 @@ async function generateCuratedDigests() {
 
   // Use today's date for digest generation
   const runDate = new Date().toISOString().split("T")[0];
-  console.log(`📅 Generating digests for: ${runDate}\n`);
+  console.log(`📅 Generating digests for: ${runDate}`);
+  if (forceRegenerate) {
+    console.log(`🔥 Force mode: Will regenerate all digests (ignoring existing ones)`);
+  }
+  console.log();
 
   const startTime = Date.now();
   const results = {
@@ -178,7 +192,8 @@ async function generateCuratedDigests() {
     const result = await generateDigestForTracker(
       tracker.id,
       tracker.title,
-      runDate
+      runDate,
+      forceRegenerate
     );
 
     if (result.success && result.skipped) {

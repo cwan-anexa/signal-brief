@@ -24,6 +24,7 @@ export function DevelopmentDetailContent({
   const [trackerDescription, setTrackerDescription] = useState<
     string | undefined
   >(undefined);
+  const [trackerId, setTrackerId] = useState<string | undefined>(undefined);
   const [isCuratedTracker, setIsCuratedTracker] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -67,6 +68,7 @@ export function DevelopmentDetailContent({
 
         // Extract digest metadata
         setTrackerDescription(digest.trackerDescription);
+        setTrackerId(digest.trackerId);
         setIsCuratedTracker(digest.isCuratedTracker ?? false);
 
         // Find the development in the digest
@@ -120,7 +122,14 @@ export function DevelopmentDetailContent({
   return (
     <div data-testid="development-detail-loaded" className="space-y-6">
       {/* Back Navigation */}
-      {digestId && <BackNavigation digestId={digestId} className="mb-6" />}
+      {digestId && (
+        <BackNavigation
+          digestId={digestId}
+          trackerId={trackerId}
+          isCuratedTracker={isCuratedTracker}
+          className="mb-6"
+        />
+      )}
 
       {/* Title + Metadata */}
       <TitleMetadata
