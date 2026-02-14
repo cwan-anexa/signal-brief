@@ -138,12 +138,12 @@ export function PricingTable({ currentTier }: PricingTableProps) {
             key={tier.name}
             className={cn(
               "relative flex flex-col rounded-2xl border bg-white p-8 shadow-sm",
-              tier.highlight && "border-2 border-blue-600 shadow-lg",
+              tier.highlight && "border-2 border-primary shadow-lg",
               !tier.highlight && "border-gray-200"
             )}
           >
             {tier.highlight && (
-              <div className="absolute -top-4 left-0 right-0 mx-auto w-fit rounded-full bg-blue-600 px-4 py-1 text-sm font-semibold text-white">
+              <div className="absolute -top-4 left-0 right-0 mx-auto w-fit rounded-full bg-primary px-4 py-1 text-sm font-semibold text-white">
                 Recommended
               </div>
             )}
@@ -165,7 +165,7 @@ export function PricingTable({ currentTier }: PricingTableProps) {
             <ul className="mb-8 flex-1 space-y-3">
               {tier.features.map((feature) => (
                 <li key={feature} className="flex items-start">
-                  <Check className="mr-3 h-5 w-5 flex-shrink-0 text-green-500" />
+                  <Check className="mr-3 h-5 w-5 flex-shrink-0 text-status-healthy" />
                   <span className="text-sm text-gray-700">{feature}</span>
                 </li>
               ))}
@@ -178,7 +178,7 @@ export function PricingTable({ currentTier }: PricingTableProps) {
               className={cn(
                 "w-full",
                 tier.highlight &&
-                  "bg-blue-600 text-white hover:bg-blue-700",
+                  "bg-primary text-white hover:bg-primary/90",
                 isDisabled && "cursor-not-allowed opacity-50"
               )}
             >

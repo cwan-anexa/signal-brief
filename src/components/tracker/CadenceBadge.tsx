@@ -10,12 +10,12 @@ const cadenceConfig = {
   daily: {
     label: "Daily",
     icon: "🟢",
-    className: "border-green-200 bg-green-50 text-green-700 dark:border-green-800 dark:bg-green-950 dark:text-green-400",
+    className: "border-status-healthy/30 bg-status-healthy/10 text-status-healthy",
   },
   weekly: {
     label: "Weekly",
     icon: "🔵",
-    className: "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-400",
+    className: "border-accent/30 bg-accent/10 text-accent",
   },
   manual: {
     label: "Manual",
@@ -25,7 +25,7 @@ const cadenceConfig = {
   curated: {
     label: "Curated",
     icon: "🌐",
-    className: "border-purple-200 bg-purple-50 text-purple-700 dark:border-purple-800 dark:bg-purple-950 dark:text-purple-400",
+    className: "border-muted-foreground/30 bg-muted text-muted-foreground",
   },
 } as const;
 

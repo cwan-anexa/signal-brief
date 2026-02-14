@@ -28,7 +28,7 @@ describe("TitleMetadata", () => {
 
     const container = screen.getByTestId("development-title-metadata");
     expect(container).toHaveClass("border-l-4");
-    expect(container).toHaveClass("border-amber-500");
+    expect(container).toHaveClass("border-highlight");
     expect(container).toHaveClass("pl-4");
     expect(screen.getByText("HIGH IMPACT")).toBeInTheDocument();
   });

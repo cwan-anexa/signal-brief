@@ -18,7 +18,7 @@ export function SectionLabel({
       className={cn(
         "text-xs font-semibold uppercase tracking-wider",
         variant === "default" && "text-muted-foreground",
-        variant === "action" && "text-amber-600 dark:text-amber-400",
+        variant === "action" && "text-highlight",
         className
       )}
     >

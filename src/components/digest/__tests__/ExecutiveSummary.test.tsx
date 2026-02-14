@@ -35,11 +35,11 @@ describe("ExecutiveSummary", () => {
       expect(element).toHaveTextContent(structuredSummary.whatToWatch);
     });
 
-    it("applies amber color to ACTION NEEDED label", () => {
+    it("applies highlight color to ACTION NEEDED label", () => {
       render(<ExecutiveSummary summary={structuredSummary} />);
 
       const element = screen.getByTestId("digest-executive-summary");
-      const actionLabel = element.querySelector(".text-amber-600");
+      const actionLabel = element.querySelector(".text-highlight");
       expect(actionLabel).toBeInTheDocument();
       expect(actionLabel).toHaveTextContent("ACTION NEEDED");
     });

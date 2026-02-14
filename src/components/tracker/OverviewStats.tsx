@@ -33,7 +33,7 @@ export function OverviewStats({ data }: OverviewStatsProps) {
   // Helper to determine color class based on percentage
   const getValueColor = (percentage: number, isAtLimit: boolean) => {
     if (isAtLimit) return "text-destructive";
-    if (percentage >= 80) return "text-amber-500";
+    if (percentage >= 80) return "text-status-warning";
     return "";
   };
 

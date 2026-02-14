@@ -61,8 +61,8 @@ export function StatusTrackerCard({
 
   // Health status dot color
   const statusColor = {
-    healthy: "bg-green-500",
-    stale: "bg-amber-500",
+    healthy: "bg-status-healthy",
+    stale: "bg-status-warning",
     pending: "bg-gray-400",
   }[health];
 

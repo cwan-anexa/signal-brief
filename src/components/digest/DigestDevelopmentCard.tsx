@@ -32,7 +32,7 @@ export function DigestDevelopmentCard({
         data-testid="digest-development-card"
         className={cn(
           "p-4 sm:p-5 transition-shadow hover:shadow-md cursor-pointer",
-          isHighImpact && "border-l-4 border-amber-500"
+          isHighImpact && "border-l-4 border-highlight"
         )}
       >
         <div className="flex items-start justify-between gap-3 mb-2.5">
@@ -62,7 +62,7 @@ export function DigestDevelopmentCard({
 
         {actionHint && (
           <div className="flex items-start gap-2 mt-3 pt-3 border-t border-border/50">
-            <div className="text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+            <div className="text-xs font-semibold uppercase tracking-wider text-highlight">
               ACTION
             </div>
             <div className="text-sm text-foreground">{actionHint}</div>

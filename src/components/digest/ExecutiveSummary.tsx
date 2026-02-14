@@ -37,7 +37,7 @@ export function ExecutiveSummary({ summary }: ExecutiveSummaryProps) {
               </div>
             </div>
             <div className="flex flex-col sm:flex-row gap-1 sm:gap-3">
-              <div className="text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400 whitespace-nowrap min-w-[110px] shrink-0 pt-0.5">
+              <div className="text-xs font-semibold uppercase tracking-wider text-highlight whitespace-nowrap min-w-[110px] shrink-0 pt-0.5">
                 ACTION NEEDED
               </div>
               <div className="text-sm leading-relaxed text-foreground flex-1">
