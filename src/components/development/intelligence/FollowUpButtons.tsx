@@ -6,7 +6,7 @@ import type { FollowUp } from "./types";
 
 export interface FollowUpButtonsProps {
   followUps: FollowUp[];
-  onFollowUpClick: (promptKey: string) => void;
+  onFollowUpClick: (question: string) => void;
 }
 
 export function FollowUpButtons({
@@ -22,15 +22,15 @@ export function FollowUpButtons({
       className="flex flex-wrap gap-2"
       data-testid="intelligence-followup-buttons"
     >
-      {followUps.map((followUp) => (
+      {followUps.map((followUp, index) => (
         <Button
-          key={followUp.promptKey}
+          key={`${followUp.question}-${index}`}
           variant="outline"
           size="sm"
-          onClick={() => onFollowUpClick(followUp.promptKey)}
+          onClick={() => onFollowUpClick(followUp.question)}
           className="text-sm font-medium w-full sm:w-auto"
         >
-          {followUp.label}
+          {followUp.question}
           {!followUp.contextAnswerable && (
             <Search className="size-3 text-muted-foreground" />
           )}

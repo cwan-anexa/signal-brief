@@ -1,6 +1,11 @@
 /**
  * Intelligence Assist API
  *
+ * ⚠️ DEPRECATED - Use server action instead: src/app/actions/intelligence-assist-actions.ts
+ * This public API endpoint will be removed in a future version.
+ * Public endpoints can be abused by bots/hackers causing unnecessary OpenAI costs.
+ * Server actions are only callable from within the app (more secure).
+ *
  * POST /api/development/[id]/analyze
  * - Requires authentication (401 if anonymous)
  * - Analyzes a specific development from a digest

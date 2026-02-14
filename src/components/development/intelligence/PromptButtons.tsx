@@ -2,11 +2,11 @@
 
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { FollowUp } from "./types";
+import type { SuggestedFollowUp } from "./types";
 
 export interface PromptButtonsProps {
   isCuratedTracker: boolean;
-  suggestedFollowUps?: FollowUp[];
+  suggestedFollowUps?: SuggestedFollowUp[];
   onPromptClick: (promptKey: string) => void;
 }
 

@@ -8,13 +8,14 @@ import { FreeFormInput } from "./FreeFormInput";
 import { ResponseBlock } from "./ResponseBlock";
 import { FollowUpButtons } from "./FollowUpButtons";
 import { AnonymousOverlay } from "./AnonymousOverlay";
-import type { IntelligenceResponse, FollowUp, Tier } from "./types";
+import { generateIntelligentResponse } from "@/app/actions/intelligence-assist-actions";
+import type { IntelligenceResponse, SuggestedFollowUp, Tier } from "./types";
 
 export interface IntelligenceAssistProps {
   developmentId: string;
   digestId: string;
   isCuratedTracker: boolean;
-  suggestedFollowUps?: FollowUp[];
+  suggestedFollowUps?: SuggestedFollowUp[];
   freeFormExample?: string;
   isAuthenticated: boolean;
 }
@@ -54,30 +55,28 @@ export function IntelligenceAssist({
     setError(null);
 
     try {
-      const response = await fetch(
-        `/api/development/${developmentId}/analyze`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            query,
-            tier,
-            digestId,
-          }),
+      // Call server action instead of API endpoint
+      const result = await generateIntelligentResponse({
+        developmentId,
+        digestId,
+        promptKey: query, // Use query as promptKey for tracking
+        query,
+        tier,
+        conversationHistory: undefined, // TODO: Support conversation history
+      });
+
+      if (!result.success) {
+        // Handle error cases
+        if (result.code === "UNAUTHORIZED") {
+          setShowOverlay(true);
+          return;
         }
-      );
-
-      if (!response.ok) {
-        throw new Error("Failed to analyze");
+        throw new Error(result.error);
       }
-
-      const data: IntelligenceResponse = await response.json();
 
       const newResponse: ResponseWithQuery = {
         query,
-        response: data,
+        response: result.data,
         tier,
       };
 
@@ -120,8 +119,8 @@ export function IntelligenceAssist({
     }
   };
 
-  const handleFollowUpClick = (promptKey: string) => {
-    handleQuery(promptKey);
+  const handleFollowUpClick = (question: string) => {
+    handleQuery(question);
   };
 
   const handleSignUp = () => {
