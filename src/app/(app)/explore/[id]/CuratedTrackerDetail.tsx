@@ -16,7 +16,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { CloneTrackerModal } from "@/components/explore/CloneTrackerModal";
 import { FollowButton } from "@/components/FollowButton";
 import { ShareButton } from "@/components/ShareButton";
-import { DigestContent, type DigestPageData } from "@/components/digest";
+import { DigestContentBody } from "@/components/digest";
 import { trackCuratedTrackerViewed, trackTrackerCloned } from "@/lib/analytics";
 import type { Database } from "@/lib/db/types";
 import type { SubscriptionTier } from "@/lib/tier/limits";
@@ -198,19 +198,10 @@ export function CuratedTrackerDetail({
   const settings = tracker.settings as { topics?: string[] };
   const topics = settings.topics ?? [];
 
-  // Prepare digest data for DigestContent component
-  const digestData: DigestPageData | null = digestResponse
-    ? {
-        digest: digestResponse,
-        trackerTitle: tracker.title,
-        trackerDescription: tracker.template_outcome ?? tracker.description ?? undefined,
-        cadence: "Manual",
-        totalSources: digestResponse.developments.reduce(
-          (acc, dev) => acc + dev.sources.length,
-          0
-        ),
-      }
-    : null;
+  // Calculate total sources for digest body
+  const totalSources = digestResponse
+    ? digestResponse.developments.reduce((acc, dev) => acc + dev.sources.length, 0)
+    : 0;
 
   return (
     <div className="space-y-8" data-testid="curated-tracker-detail-loaded">
@@ -274,10 +265,10 @@ export function CuratedTrackerDetail({
         ))}
       </div>
 
-      {/* Latest digest - using DigestContent component */}
-      {digestData ? (
-        <DigestContent
-          data={digestData}
+      {/* Latest digest - using DigestContentBody component */}
+      {digestResponse ? (
+        <DigestContentBody
+          digest={digestResponse}
           viewContext={
             isAuthenticated
               ? {
@@ -286,6 +277,8 @@ export function CuratedTrackerDetail({
                 }
               : { mode: "anonymous" }
           }
+          trackerDescription={tracker.template_outcome ?? tracker.description ?? undefined}
+          totalSources={totalSources}
         />
       ) : (
         <Alert data-testid="digest-content-error">

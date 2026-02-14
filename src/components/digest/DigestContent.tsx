@@ -2,10 +2,7 @@
 
 import { DigestPageData, DigestViewContext } from "./types";
 import { DigestPageHeader } from "./DigestPageHeader";
-import { ExecutiveSummary } from "./ExecutiveSummary";
-import { DigestDevelopmentList } from "./DigestDevelopmentList";
-import { DigestBottomCTA } from "./DigestBottomCTA";
-import { DigestEmptyState } from "./DigestEmptyState";
+import { DigestContentBody } from "./DigestContentBody";
 
 interface DigestContentProps {
   data: DigestPageData;
@@ -41,7 +38,6 @@ export function DigestContent({ data, viewContext, isLoading = false, error }: D
   }
 
   const { digest, trackerTitle, trackerDescription, cadence, totalSources } = data;
-  const hasDevelopments = digest.developments.length > 0;
 
   return (
     <div data-testid="digest-content-loaded" className="max-w-3xl mx-auto px-4 py-6">
@@ -55,24 +51,12 @@ export function DigestContent({ data, viewContext, isLoading = false, error }: D
         digestId={digest.id}
       />
 
-      {hasDevelopments ? (
-        <>
-          {digest.summary && <ExecutiveSummary summary={digest.summary} />}
-
-          <DigestDevelopmentList
-            developments={digest.developments}
-            digestId={digest.id}
-            viewContext={viewContext}
-            totalSources={totalSources}
-          />
-
-          {viewContext.mode === "anonymous" && (
-            <DigestBottomCTA trackerDescription={trackerDescription} />
-          )}
-        </>
-      ) : (
-        <DigestEmptyState viewContext={viewContext} />
-      )}
+      <DigestContentBody
+        digest={digest}
+        viewContext={viewContext}
+        trackerDescription={trackerDescription}
+        totalSources={totalSources}
+      />
     </div>
   );
 }

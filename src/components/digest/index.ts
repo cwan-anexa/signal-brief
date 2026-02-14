@@ -1,4 +1,5 @@
 export { DigestContent } from "./DigestContent";
+export { DigestContentBody } from "./DigestContentBody";
 export { DigestPageHeader } from "./DigestPageHeader";
 export { ExecutiveSummary } from "./ExecutiveSummary";
 export { DigestDevelopmentCard } from "./DigestDevelopmentCard";
