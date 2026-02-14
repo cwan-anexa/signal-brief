@@ -122,6 +122,16 @@ export const KeyDevelopmentSchema = z
     // Decision-first card fields (Phase 2)
     significance: z.string().min(1).optional(),
     actionHint: z.string().min(1).optional(),
+
+    // Development detail page fields (Phase 2)
+    actionItems: z.array(z.string().min(1)).min(1).max(4).optional(),
+    outlook: z.array(z.string().min(1)).min(1).max(3).optional(),
+    suggestedFollowUps: z.array(z.object({
+      label: z.string().min(1),
+      promptKey: z.string().min(1),
+      contextAnswerable: z.boolean(),
+    })).max(3).optional(),
+    freeFormExample: z.string().optional(),
   })
   .strict();
 
@@ -179,6 +189,7 @@ export const DigestResponseSchema = z
     trackerId: z.string().min(1, "Tracker ID cannot be empty").optional(),
     trackerTitle: z.string().optional(),
     trackerDescription: z.string().optional(),
+    isCuratedTracker: z.boolean().optional(),
     developments: z
       .array(KeyDevelopmentSchema)
       .min(1, "At least one development is required"),

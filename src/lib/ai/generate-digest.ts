@@ -87,6 +87,14 @@ const DigestOutputSchema = z.object({
         .describe("Impact tier: 'high' = must-read (max 1-2 per digest), 'medium' = should-read, 'low' = background/minor"),
       significance: z.string().describe("1-2 sentence synthesis of facts + business impact for card display"),
       actionHint: z.string().describe("1 sentence: what the reader should do about this development"),
+      actionItems: z.array(z.string()).min(1).max(4).nullable().describe("2-4 actionable items with role attribution"),
+      outlook: z.array(z.string()).min(1).max(3).nullable().describe("1-3 forward-looking signals or trends to monitor"),
+      suggestedFollowUps: z.array(z.object({
+        label: z.string(),
+        promptKey: z.string(),
+        contextAnswerable: z.boolean(),
+      })).max(3).nullable().describe("2-3 suggested follow-up questions with context-answerability flags"),
+      freeFormExample: z.string().nullable().describe("Example question for free-form input placeholder"),
     })
   ),
   summary: z.object({
@@ -285,6 +293,10 @@ export async function generateDigest(
           importance: dev.importance,
           significance: dev.significance,
           actionHint: dev.actionHint,
+          actionItems: dev.actionItems ?? undefined,
+          outlook: dev.outlook ?? undefined,
+          suggestedFollowUps: dev.suggestedFollowUps ?? undefined,
+          freeFormExample: dev.freeFormExample ?? undefined,
           sources: dev.sources.map((source) => ({
             url: source.url,
             title: source.title ?? undefined,

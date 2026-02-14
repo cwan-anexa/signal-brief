@@ -202,6 +202,37 @@ For each development, generate these additional fields for the digest card displ
 - **significance**: 1-2 sentences. Synthesize the key facts with their business impact into a flowing statement. Do the thinking for the reader — combine "what happened" with "why it matters" into prose. Do NOT use bullet points.
 - **actionHint**: 1 sentence. What the reader should do about this specific development. Be concrete — name teams, functions, or roles when possible.
 
+## PER-DEVELOPMENT DETAIL PAGE FIELDS
+
+For each development, generate these additional fields for the development detail page:
+
+- **actionItems** (2-4 items): Specific, role-attributed actionable tasks. Each item should start with a team/role prefix followed by the action. Examples:
+  - "Engineering: Review API changes and assess migration timeline"
+  - "Product: Evaluate competitive positioning and feature gaps"
+  - "Legal: Assess regulatory compliance requirements"
+  - "Marketing: Update positioning to address new competitor claims"
+
+- **outlook** (1-3 items): Forward-looking signals and trends to monitor. Focus on what's coming next, not what already happened. Examples:
+  - "FDA expected to release final guidance on AI diagnostics by Q2 2025"
+  - "Three major competitors (CardioTech, HeartAI, DiagnosticCorp) likely to accelerate their FDA submissions"
+  - "Medicare reimbursement rates for AI-assisted diagnostics under review"
+
+- **suggestedFollowUps** (2-3 questions): Pre-generated follow-up questions to help readers explore further. Each question must be tagged with **contextAnswerable**:
+  - Set **contextAnswerable: true** if the answer can be deduced from the development data (summary, sources, why it matters). These are 1-credit questions.
+  - Set **contextAnswerable: false** if the answer requires external research, deep analysis, or information not in the development. These recommend Deep Research (10 credits).
+
+  **Format example:**
+  { "label": "How does this compare to competitors' approval timelines?", "promptKey": "competitor_comparison_timeline", "contextAnswerable": false }
+
+  **Examples:**
+  - contextAnswerable: true → "Which hospitals are partnering for the initial deployment?" (mentioned in summary)
+  - contextAnswerable: false → "What are the long-term market share implications for MedTech Corp?" (requires external analysis)
+
+- **freeFormExample**: A single example question specific to this development for the free-form input placeholder. Make it concrete and relevant to the development's domain. Examples:
+  - "How does this affect mid-cap healthcare companies?"
+  - "What are the implications for our Q3 product roadmap?"
+  - "Should we adjust our regulatory strategy based on this approval?"
+
 ## EXECUTIVE SUMMARY
 
 Generate a structured executive summary as a JSON object with exactly 4 fields:
