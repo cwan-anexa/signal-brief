@@ -105,6 +105,7 @@ export function PreviewToolbar() {
     // Reset theme to defaults
     setTheme("light");
     setPalette("teal");
+    // Reload to apply middleware routing (preview mode change)
     window.location.reload();
   };
 
