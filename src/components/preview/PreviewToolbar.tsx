@@ -13,9 +13,8 @@ import {
   disablePreviewMode,
   type PreviewFlagKey,
 } from "@/lib/preview/feature-flags";
-import { PALETTES, type PaletteId } from "@/lib/theme/palettes";
-
-const PALETTE_STORAGE_KEY = "theme-palette";
+import { PALETTES } from "@/lib/theme/palettes";
+import { useTheme } from "@/lib/theme/theme-context";
 
 /**
  * Developer toolbar for toggling preview feature flags
@@ -49,7 +48,7 @@ export function PreviewToolbar() {
   const [flags, setFlags] = useState<Record<PreviewFlagKey, boolean>>(
     {} as any
   );
-  const [currentPalette, setCurrentPalette] = useState<PaletteId>("teal");
+  const { theme, palette, setTheme, setPalette } = useTheme();
 
   useEffect(() => {
     if (!isPreviewEnabled()) return;
@@ -58,37 +57,18 @@ export function PreviewToolbar() {
     setPreviewModeActive(isPreviewModeEnabled());
     setFlags(getAllPreviewFlags());
 
-    // Load current palette
-    const storedPalette = localStorage.getItem(
-      PALETTE_STORAGE_KEY
-    ) as PaletteId | null;
-    if (storedPalette && PALETTES.find((p) => p.id === storedPalette)) {
-      setCurrentPalette(storedPalette);
-    }
-
     // Listen for changes
     const handleChange = () => {
       setPreviewModeActive(isPreviewModeEnabled());
       setFlags(getAllPreviewFlags());
     };
 
-    const handlePaletteChange = () => {
-      const storedPalette = localStorage.getItem(
-        PALETTE_STORAGE_KEY
-      ) as PaletteId | null;
-      if (storedPalette && PALETTES.find((p) => p.id === storedPalette)) {
-        setCurrentPalette(storedPalette);
-      }
-    };
-
     window.addEventListener("storage", handleChange);
     window.addEventListener("preview-flag-change", handleChange);
-    window.addEventListener("palette-change", handlePaletteChange);
 
     return () => {
       window.removeEventListener("storage", handleChange);
       window.removeEventListener("preview-flag-change", handleChange);
-      window.removeEventListener("palette-change", handlePaletteChange);
     };
   }, []);
 
@@ -115,25 +95,6 @@ export function PreviewToolbar() {
     window.dispatchEvent(new Event("preview-flag-change"));
   };
 
-  const changePalette = (paletteId: PaletteId) => {
-    const palette = PALETTES.find((p) => p.id === paletteId);
-    if (!palette) return;
-
-    // Update localStorage
-    localStorage.setItem(PALETTE_STORAGE_KEY, paletteId);
-    setCurrentPalette(paletteId);
-
-    // Update DOM
-    if (palette.dataAttr) {
-      document.documentElement.setAttribute("data-palette", palette.dataAttr);
-    } else {
-      document.documentElement.removeAttribute("data-palette");
-    }
-
-    // Emit custom event
-    window.dispatchEvent(new Event("palette-change"));
-  };
-
   const resetAll = () => {
     // Reset component flags
     Object.values(PreviewFlags).forEach((key) => {
@@ -141,8 +102,10 @@ export function PreviewToolbar() {
     });
     // Disable preview mode
     disablePreviewMode();
-    // Reset palette to default
-    changePalette("teal");
+    // Reset theme to defaults
+    setTheme("light");
+    setPalette("teal");
+    // Reload to apply middleware routing (preview mode change)
     window.location.reload();
   };
 
@@ -242,33 +205,53 @@ export function PreviewToolbar() {
             )}
           </div>
 
-          {/* PALETTE SWITCHER - Theme palette selection */}
+          {/* THEME CONTROLS - Dark mode + Palette */}
           <div className="mb-2 text-sm font-semibold text-muted-foreground">
-            Color Palette
+            Theme Settings
           </div>
-          <div className="mb-4 space-y-2 rounded-lg border border-accent/30 bg-accent/5 p-3">
-            {PALETTES.map((palette) => (
-              <div key={palette.id} className="flex items-center gap-3">
-                <input
-                  type="radio"
-                  id={`palette-${palette.id}`}
-                  name="palette"
-                  value={palette.id}
-                  checked={currentPalette === palette.id}
-                  onChange={() => changePalette(palette.id)}
-                  className="h-4 w-4 cursor-pointer accent-accent"
-                />
-                <label
-                  htmlFor={`palette-${palette.id}`}
-                  className="flex-1 cursor-pointer text-sm"
-                >
-                  <div className="font-medium">{palette.label}</div>
-                  <div className="text-xs text-muted-foreground">
-                    {palette.description}
-                  </div>
-                </label>
+          <div className="mb-4 space-y-3 rounded-lg border border-accent/30 bg-accent/5 p-3">
+            {/* Dark Mode Toggle */}
+            <div className="flex items-center justify-between">
+              <label htmlFor="dark-mode-toolbar" className="text-sm font-medium">
+                Dark Mode
+              </label>
+              <input
+                type="checkbox"
+                id="dark-mode-toolbar"
+                checked={theme === "dark"}
+                onChange={(e) => setTheme(e.target.checked ? "dark" : "light")}
+                className="h-4 w-4 cursor-pointer accent-accent"
+              />
+            </div>
+
+            {/* Palette Selector */}
+            <div className="space-y-2 border-t pt-2">
+              <div className="text-xs font-medium text-muted-foreground">
+                Color Palette
               </div>
-            ))}
+              {PALETTES.map((p) => (
+                <div key={p.id} className="flex items-center gap-3">
+                  <input
+                    type="radio"
+                    id={`palette-${p.id}`}
+                    name="palette"
+                    value={p.id}
+                    checked={palette === p.id}
+                    onChange={() => setPalette(p.id)}
+                    className="h-4 w-4 cursor-pointer accent-accent"
+                  />
+                  <label
+                    htmlFor={`palette-${p.id}`}
+                    className="flex-1 cursor-pointer text-sm"
+                  >
+                    <div className="font-medium">{p.label}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {p.description}
+                    </div>
+                  </label>
+                </div>
+              ))}
+            </div>
           </div>
 
           {/* COMPONENT FLAGS - Component-level toggles */}
