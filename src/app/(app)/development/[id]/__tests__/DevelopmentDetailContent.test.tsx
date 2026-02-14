@@ -1,3 +1,11 @@
+/**
+ * @jest-environment jsdom
+ */
+
+// Mock environment variables BEFORE any imports
+process.env.NEXT_PUBLIC_SUPABASE_URL = "http://localhost:54321";
+process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "test-key";
+
 import { render, screen, waitFor } from "@testing-library/react";
 import { DevelopmentDetailContent } from "../DevelopmentDetailContent";
 import { type KeyDevelopment, type DigestResponse } from "@/contracts/digest";
@@ -6,7 +14,7 @@ import { type KeyDevelopment, type DigestResponse } from "@/contracts/digest";
 global.fetch = jest.fn();
 
 // Mock Supabase client
-jest.mock("@/lib/supabase/client", () => ({
+jest.mock("@/lib/supabase/browser", () => ({
   createBrowserClient: jest.fn(() => ({
     auth: {
       getSession: jest.fn(() =>
@@ -190,7 +198,7 @@ describe("DevelopmentDetailContent", () => {
     });
 
     const titleMetadata = screen.getByTestId("development-title-metadata");
-    expect(titleMetadata).toHaveClass("border-amber-500");
+    expect(titleMetadata).toHaveClass("border-highlight");
   });
 
   it("renders error state when digestId is missing", async () => {

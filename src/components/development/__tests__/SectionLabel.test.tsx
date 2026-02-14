@@ -32,7 +32,7 @@ describe("SectionLabel", () => {
 
     const label = screen.getByText("SITUATION");
     expect(label).toHaveClass("text-muted-foreground");
-    expect(label).not.toHaveClass("text-amber-600");
+    expect(label).not.toHaveClass("text-highlight");
   });
 
   it("should apply action variant styling", () => {
@@ -43,8 +43,7 @@ describe("SectionLabel", () => {
     expect(label).toHaveClass("font-semibold");
     expect(label).toHaveClass("uppercase");
     expect(label).toHaveClass("tracking-wider");
-    expect(label).toHaveClass("text-amber-600");
-    expect(label).toHaveClass("dark:text-amber-400");
+    expect(label).toHaveClass("text-highlight");
   });
 
   it("should accept custom className", () => {

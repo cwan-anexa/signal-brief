@@ -27,10 +27,10 @@ export function PasswordStrengthIndicator({
   if (!password) return null;
 
   const strengthConfig = {
-    weak: { label: "Weak", color: "bg-red-500", bars: 1 },
-    fair: { label: "Fair", color: "bg-orange-500", bars: 2 },
-    good: { label: "Good", color: "bg-yellow-500", bars: 3 },
-    strong: { label: "Strong", color: "bg-green-500", bars: 4 },
+    weak: { label: "Weak", color: "bg-destructive", bars: 1 },
+    fair: { label: "Fair", color: "bg-status-warning/70", bars: 2 },
+    good: { label: "Good", color: "bg-status-warning", bars: 3 },
+    strong: { label: "Strong", color: "bg-status-healthy", bars: 4 },
   };
 
   const config = strengthConfig[strength];

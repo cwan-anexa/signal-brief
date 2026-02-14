@@ -51,7 +51,7 @@ export default async function SettingsPage() {
     console.error("Failed to load profile:", profileError);
     return (
       <div className="p-8">
-        <p className="text-red-600">Failed to load profile settings</p>
+        <p className="text-destructive">Failed to load profile settings</p>
       </div>
     );
   }

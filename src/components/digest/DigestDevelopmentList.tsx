@@ -55,8 +55,8 @@ export function DigestDevelopmentList({
           {highImpact.length > 0 && (
             <div data-testid="digest-section-high-impact">
               <div className="flex items-center gap-2 mb-3">
-                <div className="border-l-2 border-amber-500 pl-2">
-                  <h2 className="text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                <div className="border-l-2 border-highlight pl-2">
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-highlight">
                     High Impact
                   </h2>
                 </div>

@@ -197,7 +197,7 @@ export function ProfileSection() {
           <p className="text-sm text-gray-600">Saving...</p>
         )}
         {error && (
-          <p className="text-sm text-red-600">{error}</p>
+          <p className="text-sm text-destructive">{error}</p>
         )}
       </div>
     </section>

@@ -45,7 +45,7 @@ export function ExploreTrackerCard({ tracker }: ExploreTrackerCardProps) {
           <div className="flex items-center gap-2">
             {tracker.is_featured && (
               <Badge
-                className="bg-amber-500/15 text-amber-700 border-amber-200 dark:bg-amber-500/25 dark:text-amber-400"
+                className="bg-highlight/15 text-highlight border-highlight/30"
                 data-testid="explore-tracker-card-featured-badge"
               >
                 Featured
@@ -82,15 +82,10 @@ export function ExploreTrackerCard({ tracker }: ExploreTrackerCardProps) {
       <CardContent className="flex-1 space-y-3">
         {/* Intelligence Recipe block */}
         <div
-          className="bg-muted/50 rounded-md px-3 py-2"
+          className="bg-muted border-l-3 border-accent rounded-md px-4 py-3 italic text-sm text-foreground"
           data-testid="explore-tracker-card-recipe"
         >
-          <p className="text-xs text-muted-foreground font-medium mb-1">
-            Tracking
-          </p>
-          <p className="text-sm italic line-clamp-4">
-            {tracker.description ?? "No description available"}
-          </p>
+          {tracker.description ?? "No description available"}
         </div>
 
         {/* Metrics row */}

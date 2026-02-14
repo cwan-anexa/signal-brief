@@ -72,11 +72,11 @@ describe("DigestDevelopmentCard", () => {
       expect(screen.queryByText("ACTION")).not.toBeInTheDocument();
     });
 
-    it("ACTION label has amber color class", () => {
+    it("ACTION label has highlight color class", () => {
       const actionHint = "Review immediately.";
       render(<DigestDevelopmentCard {...baseProps} actionHint={actionHint} />);
       const card = screen.getByTestId("digest-development-card");
-      const actionLabel = card.querySelector(".text-amber-600");
+      const actionLabel = card.querySelector(".text-highlight");
       expect(actionLabel).toBeInTheDocument();
       expect(actionLabel).toHaveTextContent("ACTION");
     });
@@ -91,24 +91,24 @@ describe("DigestDevelopmentCard", () => {
   });
 
   describe("Importance accent", () => {
-    it("applies high-impact amber border when importance is high", () => {
+    it("applies high-impact highlight border when importance is high", () => {
       render(<DigestDevelopmentCard {...baseProps} importance="high" />);
       const card = screen.getByTestId("digest-development-card");
-      expect(card).toHaveClass("border-l-4", "border-amber-500");
+      expect(card).toHaveClass("border-l-4", "border-highlight");
     });
 
-    it("does not apply amber border when importance is medium", () => {
+    it("does not apply highlight border when importance is medium", () => {
       render(<DigestDevelopmentCard {...baseProps} importance="medium" />);
       const card = screen.getByTestId("digest-development-card");
       expect(card).not.toHaveClass("border-l-4");
-      expect(card).not.toHaveClass("border-amber-500");
+      expect(card).not.toHaveClass("border-highlight");
     });
 
-    it("does not apply amber border when importance is low", () => {
+    it("does not apply highlight border when importance is low", () => {
       render(<DigestDevelopmentCard {...baseProps} importance="low" />);
       const card = screen.getByTestId("digest-development-card");
       expect(card).not.toHaveClass("border-l-4");
-      expect(card).not.toHaveClass("border-amber-500");
+      expect(card).not.toHaveClass("border-highlight");
     });
 
     it("defaults to medium importance when not specified", () => {

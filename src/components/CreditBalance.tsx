@@ -113,7 +113,7 @@ export function CreditBalance({
             isCritical
               ? "text-destructive"
               : isLow
-                ? "text-orange-500"
+                ? "text-status-warning"
                 : "text-muted-foreground"
           )}
         />
@@ -124,7 +124,7 @@ export function CreditBalance({
               isCritical
                 ? "text-destructive"
                 : isLow
-                  ? "text-orange-500"
+                  ? "text-status-warning"
                   : "text-foreground"
             )}
           >
@@ -200,7 +200,7 @@ export function CreditBalanceCompact({ className }: { className?: string }) {
           isCritical
             ? "text-destructive"
             : isLow
-              ? "text-orange-500"
+              ? "text-status-warning"
               : "text-muted-foreground"
         )}
       />
@@ -210,7 +210,7 @@ export function CreditBalanceCompact({ className }: { className?: string }) {
           isCritical
             ? "text-destructive"
             : isLow
-              ? "text-orange-500"
+              ? "text-status-warning"
               : "text-foreground"
         )}
       >

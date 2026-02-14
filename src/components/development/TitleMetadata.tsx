@@ -25,7 +25,7 @@ export function TitleMetadata({
       data-testid="development-title-metadata"
       className={cn(
         "pb-6 border-b border-border",
-        isHighImportance && "border-l-4 border-amber-500 pl-4",
+        isHighImportance && "border-l-4 border-highlight pl-4",
         className
       )}
     >
@@ -41,7 +41,7 @@ export function TitleMetadata({
       <div className="flex items-center gap-1.5 flex-wrap mt-2 text-sm text-muted-foreground">
         {isHighImportance && (
           <>
-            <Badge className="bg-amber-500/10 text-amber-600 dark:text-amber-400 text-xs font-semibold uppercase border-0">
+            <Badge className="bg-highlight/10 text-highlight text-xs font-semibold uppercase border-0">
               HIGH IMPACT
             </Badge>
             <span>·</span>

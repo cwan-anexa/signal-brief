@@ -13,6 +13,9 @@ import {
   disablePreviewMode,
   type PreviewFlagKey,
 } from "@/lib/preview/feature-flags";
+import { PALETTES, type PaletteId } from "@/lib/theme/palettes";
+
+const PALETTE_STORAGE_KEY = "theme-palette";
 
 /**
  * Developer toolbar for toggling preview feature flags
@@ -46,6 +49,7 @@ export function PreviewToolbar() {
   const [flags, setFlags] = useState<Record<PreviewFlagKey, boolean>>(
     {} as any
   );
+  const [currentPalette, setCurrentPalette] = useState<PaletteId>("teal");
 
   useEffect(() => {
     if (!isPreviewEnabled()) return;
@@ -54,18 +58,37 @@ export function PreviewToolbar() {
     setPreviewModeActive(isPreviewModeEnabled());
     setFlags(getAllPreviewFlags());
 
+    // Load current palette
+    const storedPalette = localStorage.getItem(
+      PALETTE_STORAGE_KEY
+    ) as PaletteId | null;
+    if (storedPalette && PALETTES.find((p) => p.id === storedPalette)) {
+      setCurrentPalette(storedPalette);
+    }
+
     // Listen for changes
     const handleChange = () => {
       setPreviewModeActive(isPreviewModeEnabled());
       setFlags(getAllPreviewFlags());
     };
 
+    const handlePaletteChange = () => {
+      const storedPalette = localStorage.getItem(
+        PALETTE_STORAGE_KEY
+      ) as PaletteId | null;
+      if (storedPalette && PALETTES.find((p) => p.id === storedPalette)) {
+        setCurrentPalette(storedPalette);
+      }
+    };
+
     window.addEventListener("storage", handleChange);
     window.addEventListener("preview-flag-change", handleChange);
+    window.addEventListener("palette-change", handlePaletteChange);
 
     return () => {
       window.removeEventListener("storage", handleChange);
       window.removeEventListener("preview-flag-change", handleChange);
+      window.removeEventListener("palette-change", handlePaletteChange);
     };
   }, []);
 
@@ -92,6 +115,25 @@ export function PreviewToolbar() {
     window.dispatchEvent(new Event("preview-flag-change"));
   };
 
+  const changePalette = (paletteId: PaletteId) => {
+    const palette = PALETTES.find((p) => p.id === paletteId);
+    if (!palette) return;
+
+    // Update localStorage
+    localStorage.setItem(PALETTE_STORAGE_KEY, paletteId);
+    setCurrentPalette(paletteId);
+
+    // Update DOM
+    if (palette.dataAttr) {
+      document.documentElement.setAttribute("data-palette", palette.dataAttr);
+    } else {
+      document.documentElement.removeAttribute("data-palette");
+    }
+
+    // Emit custom event
+    window.dispatchEvent(new Event("palette-change"));
+  };
+
   const resetAll = () => {
     // Reset component flags
     Object.values(PreviewFlags).forEach((key) => {
@@ -99,6 +141,8 @@ export function PreviewToolbar() {
     });
     // Disable preview mode
     disablePreviewMode();
+    // Reset palette to default
+    changePalette("teal");
     window.location.reload();
   };
 
@@ -110,7 +154,7 @@ export function PreviewToolbar() {
       {/* Toggle button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="fixed bottom-4 left-4 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-purple-600 text-white shadow-lg transition-colors hover:bg-purple-700"
+        className="fixed bottom-4 left-4 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-colors hover:bg-primary/90"
         title="Preview Controls"
         aria-label="Toggle preview controls"
       >
@@ -155,7 +199,7 @@ export function PreviewToolbar() {
         <Card className="fixed bottom-20 left-4 z-50 max-h-[32rem] w-80 overflow-auto p-4 shadow-2xl">
           <div className="mb-4 flex items-center justify-between">
             <h3 className="text-lg font-bold">Preview Controls</h3>
-            <span className="rounded-full bg-purple-100 px-2 py-1 text-xs font-bold text-purple-700">
+            <span className="rounded-full bg-primary/10 px-2 py-1 text-xs font-bold text-primary">
               DEV ONLY
             </span>
           </div>
@@ -174,13 +218,13 @@ export function PreviewToolbar() {
           </div>
 
           {/* MASTER TOGGLE - Page-level routing */}
-          <div className="mb-4 rounded-lg border-2 border-purple-300 bg-purple-50 p-3">
+          <div className="mb-4 rounded-lg border-2 border-primary/30 bg-primary/5 p-3">
             <div className="mb-2 flex items-center justify-between">
               <div>
-                <div className="font-semibold text-purple-900">
+                <div className="font-semibold text-foreground">
                   Preview Mode
                 </div>
-                <div className="text-xs text-purple-700">
+                <div className="text-xs text-muted-foreground">
                   Routes to /preview/* pages
                 </div>
               </div>
@@ -188,14 +232,43 @@ export function PreviewToolbar() {
                 type="checkbox"
                 checked={previewModeActive}
                 onChange={(e) => togglePreviewMode(e.target.checked)}
-                className="h-5 w-5 cursor-pointer accent-purple-600"
+                className="h-5 w-5 cursor-pointer accent-primary"
               />
             </div>
             {previewModeActive && (
-              <div className="mt-2 rounded bg-purple-100 px-2 py-1 text-xs text-purple-800">
+              <div className="mt-2 rounded bg-primary/10 px-2 py-1 text-xs text-primary">
                 ✓ Full page previews active
               </div>
             )}
+          </div>
+
+          {/* PALETTE SWITCHER - Theme palette selection */}
+          <div className="mb-2 text-sm font-semibold text-muted-foreground">
+            Color Palette
+          </div>
+          <div className="mb-4 space-y-2 rounded-lg border border-accent/30 bg-accent/5 p-3">
+            {PALETTES.map((palette) => (
+              <div key={palette.id} className="flex items-center gap-3">
+                <input
+                  type="radio"
+                  id={`palette-${palette.id}`}
+                  name="palette"
+                  value={palette.id}
+                  checked={currentPalette === palette.id}
+                  onChange={() => changePalette(palette.id)}
+                  className="h-4 w-4 cursor-pointer accent-accent"
+                />
+                <label
+                  htmlFor={`palette-${palette.id}`}
+                  className="flex-1 cursor-pointer text-sm"
+                >
+                  <div className="font-medium">{palette.label}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {palette.description}
+                  </div>
+                </label>
+              </div>
+            ))}
           </div>
 
           {/* COMPONENT FLAGS - Component-level toggles */}
@@ -215,7 +288,7 @@ export function PreviewToolbar() {
                   type="checkbox"
                   checked={flags[key] || false}
                   onChange={() => toggleFlag(key)}
-                  className="h-4 w-4 cursor-pointer accent-purple-600"
+                  className="h-4 w-4 cursor-pointer"
                 />
               </div>
             ))}
