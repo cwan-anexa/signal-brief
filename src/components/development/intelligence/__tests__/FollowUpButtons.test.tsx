@@ -28,13 +28,11 @@ describe("FollowUpButtons", () => {
   it("renders all follow-up buttons", () => {
     const followUps: FollowUp[] = [
       {
-        label: "First follow-up",
-        promptKey: "first",
+        question: "First follow-up",
         contextAnswerable: true,
       },
       {
-        label: "Second follow-up",
-        promptKey: "second",
+        question: "Second follow-up",
         contextAnswerable: false,
       },
     ];
@@ -53,8 +51,7 @@ describe("FollowUpButtons", () => {
   it("does not show search icon for context-answerable follow-ups", () => {
     const followUps: FollowUp[] = [
       {
-        label: "Context answerable",
-        promptKey: "context",
+        question: "Context answerable",
         contextAnswerable: true,
       },
     ];
@@ -73,8 +70,7 @@ describe("FollowUpButtons", () => {
   it("shows search icon for non-context-answerable follow-ups", () => {
     const followUps: FollowUp[] = [
       {
-        label: "Needs web search",
-        promptKey: "web",
+        question: "Needs web search",
         contextAnswerable: false,
       },
     ];
@@ -90,17 +86,15 @@ describe("FollowUpButtons", () => {
     expect(button?.querySelector("svg")).toBeInTheDocument();
   });
 
-  it("calls onFollowUpClick with correct promptKey", async () => {
+  it("calls onFollowUpClick with correct question", async () => {
     const user = userEvent.setup();
     const followUps: FollowUp[] = [
       {
-        label: "First follow-up",
-        promptKey: "first-key",
+        question: "First follow-up",
         contextAnswerable: true,
       },
       {
-        label: "Second follow-up",
-        promptKey: "second-key",
+        question: "Second follow-up",
         contextAnswerable: false,
       },
     ];
@@ -113,17 +107,16 @@ describe("FollowUpButtons", () => {
     );
 
     await user.click(screen.getByText("First follow-up"));
-    expect(mockOnFollowUpClick).toHaveBeenCalledWith("first-key");
+    expect(mockOnFollowUpClick).toHaveBeenCalledWith("First follow-up");
 
     await user.click(screen.getByText("Second follow-up"));
-    expect(mockOnFollowUpClick).toHaveBeenCalledWith("second-key");
+    expect(mockOnFollowUpClick).toHaveBeenCalledWith("Second follow-up");
   });
 
   it("has correct data-testid", () => {
     const followUps: FollowUp[] = [
       {
-        label: "Test follow-up",
-        promptKey: "test",
+        question: "Test follow-up",
         contextAnswerable: true,
       },
     ];

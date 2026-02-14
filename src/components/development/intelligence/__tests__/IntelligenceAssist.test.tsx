@@ -10,18 +10,25 @@ import userEvent from "@testing-library/user-event";
 import { useRouter } from "next/navigation";
 import { IntelligenceAssist } from "../IntelligenceAssist";
 import type { IntelligenceResponse, FollowUp } from "../types";
+import type { IntelligenceAssistResult } from "@/app/actions/intelligence-assist-actions";
 
 // Mock next/navigation
 jest.mock("next/navigation", () => ({
   useRouter: jest.fn(),
 }));
 
-// Mock fetch
-global.fetch = jest.fn();
+// Mock server action
+jest.mock("@/app/actions/intelligence-assist-actions", () => ({
+  generateIntelligentResponse: jest.fn(),
+}));
+
+import { generateIntelligentResponse } from "@/app/actions/intelligence-assist-actions";
 
 describe("IntelligenceAssist", () => {
   const mockPush = jest.fn();
-  const mockFetch = global.fetch as jest.MockedFunction<typeof fetch>;
+  const mockGenerateIntelligentResponse = generateIntelligentResponse as jest.MockedFunction<
+    typeof generateIntelligentResponse
+  >;
 
   const defaultProps = {
     developmentId: "dev-123",
@@ -75,59 +82,55 @@ describe("IntelligenceAssist", () => {
     expect(mockPush).toHaveBeenCalledWith("/sign-up");
   });
 
-  it("makes API call when authenticated user clicks prompt", async () => {
+  it("calls server action when authenticated user clicks prompt", async () => {
     const user = userEvent.setup();
-    const mockResponse: IntelligenceResponse = {
-      analysis: "Test analysis",
-      bottomLine: "Test bottom line",
-      creditsUsed: 1,
-      creditsRemaining: 99,
+    const mockResult: IntelligenceAssistResult = {
+      success: true,
+      data: {
+        analysis: "Test analysis",
+        bottomLine: "Test bottom line",
+        creditsUsed: 1,
+        creditsRemaining: 99,
+      },
+      requestId: "test-request-id",
     };
 
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: async () => mockResponse,
-    } as Response);
+    mockGenerateIntelligentResponse.mockResolvedValueOnce(mockResult);
 
     render(<IntelligenceAssist {...defaultProps} />);
 
     await user.click(screen.getByText("What are we missing?"));
 
     await waitFor(() => {
-      expect(mockFetch).toHaveBeenCalledWith(
-        "/api/development/dev-123/analyze",
-        expect.objectContaining({
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            query: "What are we missing?",
-            tier: "instant",
-            digestId: "digest-456",
-          }),
-        })
-      );
+      expect(mockGenerateIntelligentResponse).toHaveBeenCalledWith({
+        developmentId: "dev-123",
+        digestId: "digest-456",
+        promptKey: "What are we missing?",
+        query: "What are we missing?",
+        tier: "instant",
+        conversationHistory: undefined,
+      });
     });
   });
 
-  it("displays loading state during API call", async () => {
+  it("displays loading state during server action call", async () => {
     const user = userEvent.setup();
 
-    mockFetch.mockImplementation(
+    mockGenerateIntelligentResponse.mockImplementation(
       () =>
         new Promise((resolve) => {
           setTimeout(
             () =>
               resolve({
-                ok: true,
-                json: async () => ({
+                success: true,
+                data: {
                   analysis: "Test",
                   bottomLine: "Test",
                   creditsUsed: 1,
                   creditsRemaining: 99,
-                }),
-              } as Response),
+                },
+                requestId: "test-request-id",
+              }),
             100
           );
         })
@@ -140,20 +143,21 @@ describe("IntelligenceAssist", () => {
     expect(screen.getByText("Analyzing...")).toBeInTheDocument();
   });
 
-  it("displays response after successful API call", async () => {
+  it("displays response after successful server action call", async () => {
     const user = userEvent.setup();
-    const mockResponse: IntelligenceResponse = {
-      analysis: "Detailed analysis content",
-      implications: ["First implication", "Second implication"],
-      bottomLine: "Key takeaway",
-      creditsUsed: 1,
-      creditsRemaining: 99,
+    const mockResult: IntelligenceAssistResult = {
+      success: true,
+      data: {
+        analysis: "Detailed analysis content",
+        implications: ["First implication", "Second implication"],
+        bottomLine: "Key takeaway",
+        creditsUsed: 1,
+        creditsRemaining: 99,
+      },
+      requestId: "test-request-id",
     };
 
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: async () => mockResponse,
-    } as Response);
+    mockGenerateIntelligentResponse.mockResolvedValueOnce(mockResult);
 
     render(<IntelligenceAssist {...defaultProps} />);
 
@@ -167,12 +171,17 @@ describe("IntelligenceAssist", () => {
     });
   });
 
-  it("displays error message when API call fails", async () => {
+  it("displays error message when server action fails", async () => {
     const user = userEvent.setup();
 
-    mockFetch.mockResolvedValueOnce({
-      ok: false,
-    } as Response);
+    const mockResult: IntelligenceAssistResult = {
+      success: false,
+      error: "Failed to generate response",
+      code: "INTERNAL_ERROR",
+      requestId: "test-request-id",
+    };
+
+    mockGenerateIntelligentResponse.mockResolvedValueOnce(mockResult);
 
     render(<IntelligenceAssist {...defaultProps} />);
 
@@ -185,32 +194,37 @@ describe("IntelligenceAssist", () => {
 
   it("handles deepen flow correctly", async () => {
     const user = userEvent.setup();
-    const instantResponse: IntelligenceResponse = {
-      analysis: "Instant analysis",
-      bottomLine: "Instant bottom line",
-      creditsUsed: 1,
-      creditsRemaining: 99,
+    const instantResult: IntelligenceAssistResult = {
+      success: true,
+      data: {
+        analysis: "Instant analysis",
+        bottomLine: "Instant bottom line",
+        creditsUsed: 1,
+        creditsRemaining: 99,
+      },
+      requestId: "test-request-id-1",
     };
 
-    const deepResponse: IntelligenceResponse = {
-      analysis: "Deep analysis",
-      bottomLine: "Deep bottom line",
-      webSources: [
-        {
-          publisher: "Test Publisher",
-          title: "Test Article",
-          url: "https://example.com/article",
-        },
-      ],
-      creditsUsed: 10,
-      creditsRemaining: 89,
+    const deepResult: IntelligenceAssistResult = {
+      success: true,
+      data: {
+        analysis: "Deep analysis",
+        bottomLine: "Deep bottom line",
+        webSources: [
+          {
+            url: "https://example.com/article",
+            title: "Test Article",
+            publisher: "Test Publisher",
+          },
+        ],
+        creditsUsed: 10,
+        creditsRemaining: 89,
+      },
+      requestId: "test-request-id-2",
     };
 
     // First call returns instant response
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: async () => instantResponse,
-    } as Response);
+    mockGenerateIntelligentResponse.mockResolvedValueOnce(instantResult);
 
     render(<IntelligenceAssist {...defaultProps} />);
 
@@ -221,10 +235,7 @@ describe("IntelligenceAssist", () => {
     });
 
     // Second call returns deep response
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: async () => deepResponse,
-    } as Response);
+    mockGenerateIntelligentResponse.mockResolvedValueOnce(deepResult);
 
     await user.click(screen.getByText(/Deepen with web research/));
 
@@ -238,24 +249,24 @@ describe("IntelligenceAssist", () => {
 
   it("displays follow-up buttons after response", async () => {
     const user = userEvent.setup();
-    const mockResponse: IntelligenceResponse = {
-      analysis: "Test analysis",
-      bottomLine: "Test bottom line",
-      followUps: [
-        {
-          label: "Follow-up question",
-          promptKey: "followup",
-          contextAnswerable: true,
-        },
-      ],
-      creditsUsed: 1,
-      creditsRemaining: 99,
+    const mockResult: IntelligenceAssistResult = {
+      success: true,
+      data: {
+        analysis: "Test analysis",
+        bottomLine: "Test bottom line",
+        followUps: [
+          {
+            question: "Follow-up question",
+            contextAnswerable: true,
+          },
+        ],
+        creditsUsed: 1,
+        creditsRemaining: 99,
+      },
+      requestId: "test-request-id",
     };
 
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: async () => mockResponse,
-    } as Response);
+    mockGenerateIntelligentResponse.mockResolvedValueOnce(mockResult);
 
     render(<IntelligenceAssist {...defaultProps} />);
 
@@ -271,17 +282,18 @@ describe("IntelligenceAssist", () => {
 
   it("handles free-form query submission", async () => {
     const user = userEvent.setup();
-    const mockResponse: IntelligenceResponse = {
-      analysis: "Custom query analysis",
-      bottomLine: "Custom bottom line",
-      creditsUsed: 1,
-      creditsRemaining: 99,
+    const mockResult: IntelligenceAssistResult = {
+      success: true,
+      data: {
+        analysis: "Custom query analysis",
+        bottomLine: "Custom bottom line",
+        creditsUsed: 1,
+        creditsRemaining: 99,
+      },
+      requestId: "test-request-id",
     };
 
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: async () => mockResponse,
-    } as Response);
+    mockGenerateIntelligentResponse.mockResolvedValueOnce(mockResult);
 
     render(<IntelligenceAssist {...defaultProps} />);
 
@@ -294,16 +306,14 @@ describe("IntelligenceAssist", () => {
     await user.click(screen.getByText("Analyze"));
 
     await waitFor(() => {
-      expect(mockFetch).toHaveBeenCalledWith(
-        "/api/development/dev-123/analyze",
-        expect.objectContaining({
-          body: JSON.stringify({
-            query: "Custom question",
-            tier: "instant",
-            digestId: "digest-456",
-          }),
-        })
-      );
+      expect(mockGenerateIntelligentResponse).toHaveBeenCalledWith({
+        developmentId: "dev-123",
+        digestId: "digest-456",
+        promptKey: "Custom question",
+        query: "Custom question",
+        tier: "instant",
+        conversationHistory: undefined,
+      });
     });
   });
 
@@ -312,15 +322,16 @@ describe("IntelligenceAssist", () => {
 
     // Mock 6 successful responses
     for (let i = 0; i < 6; i++) {
-      mockFetch.mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
+      mockGenerateIntelligentResponse.mockResolvedValueOnce({
+        success: true,
+        data: {
           analysis: `Analysis ${i}`,
           bottomLine: `Bottom line ${i}`,
           creditsUsed: 1,
           creditsRemaining: 99 - i,
-        }),
-      } as Response);
+        },
+        requestId: `test-request-id-${i}`,
+      });
     }
 
     render(<IntelligenceAssist {...defaultProps} />);

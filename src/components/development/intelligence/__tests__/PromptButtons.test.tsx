@@ -8,7 +8,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { PromptButtons } from "../PromptButtons";
-import type { FollowUp } from "../types";
+import type { SuggestedFollowUp } from "../types";
 
 describe("PromptButtons", () => {
   const mockOnPromptClick = jest.fn();
@@ -41,7 +41,7 @@ describe("PromptButtons", () => {
   });
 
   it("renders suggested follow-up for custom trackers", () => {
-    const suggestedFollowUps: FollowUp[] = [
+    const suggestedFollowUps: SuggestedFollowUp[] = [
       {
         label: "Custom Question",
         promptKey: "custom",
