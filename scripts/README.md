@@ -155,6 +155,129 @@ NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 
 ---
 
+## Database Seeding
+
+### `seed-curated-trackers.ts`
+
+Seeds 50 high-quality curated trackers into the database for free-tier users to browse and follow.
+
+```bash
+pnpm seed:curated
+```
+
+**Prerequisites:**
+- `.env.local` file configured with:
+  - `NEXT_PUBLIC_SUPABASE_URL`
+  - `SUPABASE_SECRET_KEY` (service role key with admin access)
+
+**Features:**
+- **50 Diverse Trackers**: Covers 10+ categories including Technology, Healthcare, Finance, Climate, Security, Workplace
+- **4 Featured Trackers**: Premium trackers shown prominently to all users
+- **Idempotent**: Safe to run multiple times - skips existing trackers
+- **System-Owned**: Created with `owner_user_id: null` and `is_curated: true`
+
+**Tracker Categories:**
+
+| Category | Count | Examples |
+|----------|-------|----------|
+| Technology | 12 | AI & ML, Quantum Computing, 5G, Robotics, AR/VR, Web3 |
+| Market Intelligence | 10 | SaaS Trends, IPOs, M&A, E-commerce, Real Estate |
+| Healthcare | 4 | FDA Approvals, Gene Therapy, Telemedicine, Mental Health |
+| Financial Services | 4 | Crypto Regulation, FinTech, ESG Investing, Central Banks |
+| Regulation Watch | 5 | Data Privacy, EU Tech Regulation, AI Ethics, Antitrust |
+| Workplace | 4 | Remote Work, Tech Layoffs, DEI, Labor Unions |
+| Climate | 4 | Clean Energy, Electric Vehicles, Nuclear Energy |
+| Security | 2 | Cybersecurity Threats, Security Vulnerabilities |
+| Regional Markets | 3 | China Tech Policy, India Digital Economy, LATAM FinTech |
+| Other | 2 | Space Industry, Developer Tools |
+
+**Example Output:**
+```
+🌱 Seeding 50 curated trackers...
+✅ Created "AI & Machine Learning" (a1b2c3d4-...)
+✅ Created "Climate Tech & Clean Energy" (e5f6g7h8-...)
+⏭️  Skipping "SaaS Market Trends" (already exists)
+...
+🎉 Seeding complete!
+```
+
+---
+
+### `generate-curated-digests.ts`
+
+Generates digests for all active curated trackers by directly calling generation functions (bypasses HTTP API).
+
+```bash
+pnpm generate:curated-digests
+```
+
+**Prerequisites:**
+- `.env.local` file configured with:
+  - `NEXT_PUBLIC_SUPABASE_URL`
+  - `SUPABASE_SECRET_KEY` (service role key with admin access)
+  - `OPENAI_API_KEY` (for AI digest generation)
+
+**What it does:**
+1. Fetches all active curated trackers from database
+2. Directly calls `generateDigest()` function for each tracker (no HTTP API!)
+3. Generates digests using OpenAI API with service role credentials
+
+**Features:**
+- **Server-Side Only**: Uses service role credentials, bypasses authentication
+- **Sequential Processing**: Runs trackers one at a time to respect rate limits
+- **Idempotent**: Checks for existing digests and skips if already completed
+- **Today's Date**: Uses current date as `runDate` for digest generation
+
+**Timeline:**
+- Each digest: ~15-30 seconds (OpenAI API call)
+- Total time: ~25-42 minutes for all 50 trackers (sequential with 1s delay)
+
+**Example Output:**
+```
+🔍 Fetching curated trackers...
+
+📊 Found 50 curated trackers
+
+📅 Generating digests for: 2026-02-13
+
+🚀 Starting digest generation...
+
+[1/50]
+   🔄 AI & Machine Learning - generating...
+   ✅ AI & Machine Learning - completed
+
+[2/50]
+   ⏭️  Climate Tech & Clean Energy - digest already exists
+
+[3/50]
+   🔄 SaaS Market Trends - generating...
+   ✅ SaaS Market Trends - completed
+
+...
+
+========================================================
+📊 Summary
+========================================================
+✅ Completed: 45
+⏭️  Skipped:   5
+❌ Failed:    0
+⏱️  Duration:  38m 24s
+========================================================
+```
+
+**Verify Completion:**
+```sql
+-- Check completed digests
+SELECT COUNT(*) FROM digests
+WHERE run_date = '2026-02-13' AND status = 'completed';
+
+-- Check for failures
+SELECT tracker_id, error_message FROM digests
+WHERE run_date = '2026-02-13' AND status = 'failed';
+```
+
+---
+
 ## Related Files
 
 - **Function implementation**: `src/inngest/functions/generate-digest.ts`

@@ -100,6 +100,7 @@ export async function GET(
       id: digest.id,
       trackerTitle: tracker.title,
       trackerDescription: tracker.description ?? undefined,
+      isCuratedTracker: tracker.is_curated ?? false,
       developments: content?.developments ?? [],
       generatedAt: content?.generatedAt ?? digest.created_at,
       topics: settings?.topics ?? [],

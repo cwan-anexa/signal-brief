@@ -14,7 +14,9 @@
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed",
-    "test:e2e:debug": "playwright test --debug"
+    "test:e2e:debug": "playwright test --debug",
+    "seed:curated": "tsx scripts/seed-curated-trackers.ts",
+    "generate:curated-digests": "tsx scripts/generate-curated-digests.ts"
   },
   "dependencies": {
     "@radix-ui/react-label": "^2.1.8",

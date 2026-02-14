@@ -1,69 +1,92 @@
+"use server";
+
 /**
- * POST /api/digest/generate
+ * Server Actions for Digest Generation
  *
- * Unified digest generation endpoint.
- * Requires explicit tracker_id - no implicit tracker creation.
- *
- * Behavior:
- * 1. Auth required - anonymous users rejected
- * 2. Check cache first (free if exists)
- * 3. If cache miss → reserve credits → generate → confirm/release
- * 4. Credit reservation is atomic (prevents TOCTOU race conditions)
- *
- * Request body:
- * {
- *   tracker_id: string
- * }
- *
- * Response: DigestResponse with cache hit status and credits info
+ * Replaces HTTP endpoint /api/digest/generate with type-safe server actions.
+ * Cannot be called externally - only from server components or client components.
  */
 
-import { NextRequest, NextResponse } from "next/server";
 import {
   DigestResponseSchema,
   type DigestResponse,
 } from "@/contracts/digest";
-import {
-  generateRequestId,
-  createSuccessResponse,
-  createErrorResponse,
-} from "@/lib/api-response";
+import { generateRequestId } from "@/lib/api-response";
 import { createLogger } from "@/lib/logging/logger";
 import { AiError, AiErrorCode } from "@/lib/ai/errors";
-import { getOrGenerateDigest, getCachedDigest } from "@/lib/services/digest-service";
+import {
+  getOrGenerateDigest,
+  getCachedDigest,
+} from "@/lib/services/digest-service";
 import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import { DatabaseError } from "@/lib/db/repositories/tracker-repository";
 import { getActor } from "@/lib/auth/get-user";
 import { setSentryRequestContext, captureException } from "@/lib/monitoring/sentry";
 import { createServerClient } from "@/lib/supabase/server";
-import { reserveCredits, confirmReservation, releaseReservation, getCreditBalance } from "@/lib/db/repositories/credit-repository";
+import {
+  reserveCredits,
+  confirmReservation,
+  releaseReservation,
+  getCreditBalance,
+} from "@/lib/db/repositories/credit-repository";
 import { CREDIT_COSTS } from "@/lib/tier/limits";
 import * as rateLimit from "@/lib/rate-limit";
 import { DIGEST_GENERATION_RATE_LIMITS } from "@/lib/rate-limit";
 
-export const dynamic = "force-dynamic";
-export const runtime = "nodejs";
-export const maxDuration = 60;
+/**
+ * Result type for digest generation action
+ */
+export type GenerateDigestResult =
+  | {
+      success: true;
+      data: DigestResponse;
+      cache_hit: boolean;
+      credits_deducted: number;
+      credits_remaining: number;
+      requestId: string;
+    }
+  | {
+      success: false;
+      error: string;
+      code:
+        | "UNAUTHORIZED"
+        | "RATE_LIMITED"
+        | "BAD_REQUEST"
+        | "NOT_FOUND"
+        | "FORBIDDEN"
+        | "INSUFFICIENT_CREDITS"
+        | "SCHEMA_MISMATCH"
+        | "INTERNAL_ERROR"
+        | "UPSTREAM_ERROR";
+      requestId: string;
+      credits_required?: number;
+      credits_available?: number;
+      validationErrors?: Record<string, string[]>;
+    };
 
-interface GenerateDigestRequest {
-  tracker_id: string;
-}
-
-export async function POST(request: NextRequest) {
+/**
+ * Generate digest for a tracker (Server Action)
+ *
+ * @param trackerId - UUID of the tracker
+ * @returns Result with digest data or error
+ */
+export async function generateDigestAction(
+  trackerId: string
+): Promise<GenerateDigestResult> {
   const requestId = generateRequestId();
   const log = createLogger({
     requestId,
-    method: request.method,
-    path: request.nextUrl.pathname,
+    method: "SERVER_ACTION",
+    path: "generateDigestAction",
   });
 
   setSentryRequestContext({
     requestId,
-    path: request.nextUrl.pathname,
-    method: request.method,
+    path: "generateDigestAction",
+    method: "SERVER_ACTION",
   });
 
-  log.info({}, "request_received");
+  log.info({}, "action_invoked");
 
   try {
     const supabase = await createServerClient();
@@ -72,8 +95,8 @@ export async function POST(request: NextRequest) {
     if (actor.actorType === "user") {
       setSentryRequestContext({
         requestId,
-        path: request.nextUrl.pathname,
-        method: request.method,
+        path: "generateDigestAction",
+        method: "SERVER_ACTION",
         userId: actor.userId,
       });
     }
@@ -86,20 +109,21 @@ export async function POST(request: NextRequest) {
       "actor_identified"
     );
 
-    // Authentication required - anonymous users cannot generate digests
+    // Authentication required
     if (actor.actorType !== "user") {
       log.warn(
-        { actorType: actor.actorType, anonId: actor.actorType === "anon" ? actor.anonId : null },
+        {
+          actorType: actor.actorType,
+          anonId: actor.actorType === "anon" ? actor.anonId : null,
+        },
         "anonymous_user_attempted_generation"
       );
-      return NextResponse.json(
-        createErrorResponse(
-          "BAD_REQUEST",
-          "You must be signed in to generate digests. Sign up for free to get started.",
-          requestId
-        ),
-        { status: 401 }
-      );
+      return {
+        success: false,
+        error: "You must be signed in to generate digests. Sign up for free to get started.",
+        code: "UNAUTHORIZED",
+        requestId,
+      };
     }
 
     // Check rate limit BEFORE any processing
@@ -119,92 +143,79 @@ export async function POST(request: NextRequest) {
         "rate_limit_exceeded"
       );
 
-      return NextResponse.json(
-        createErrorResponse(
-          "RATE_LIMITED",
-          `Rate limit exceeded. You have generated ${rateLimitStatus.used} digests today. Limit: ${rateLimitStatus.limit}.`,
-          requestId
-        ),
-        { status: 429 }
-      );
+      return {
+        success: false,
+        error: `Rate limit exceeded. You have generated ${rateLimitStatus.used} digests today. Limit: ${rateLimitStatus.limit}.`,
+        code: "RATE_LIMITED",
+        requestId,
+      };
     }
 
-    // Parse and validate request body
-    const body = await request.json();
-    const { tracker_id } = body as GenerateDigestRequest;
-
     // Input validation: tracker_id required
-    if (!tracker_id) {
-      return NextResponse.json(
-        createErrorResponse(
-          "BAD_REQUEST",
-          "tracker_id is required",
-          requestId
-        ),
-        { status: 400 }
-      );
+    if (!trackerId) {
+      return {
+        success: false,
+        error: "tracker_id is required",
+        code: "BAD_REQUEST",
+        requestId,
+      };
     }
 
     // Input validation: tracker_id must be a valid UUID
-    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-    if (!uuidRegex.test(tracker_id)) {
+    const uuidRegex =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if (!uuidRegex.test(trackerId)) {
       log.warn(
         {
-          tracker_id,
+          tracker_id: trackerId,
           user_id: actor.userId,
         },
         "invalid_tracker_id_format"
       );
 
-      return NextResponse.json(
-        createErrorResponse(
-          "BAD_REQUEST",
-          "tracker_id must be a valid UUID",
-          requestId
-        ),
-        { status: 400 }
-      );
+      return {
+        success: false,
+        error: "tracker_id must be a valid UUID",
+        code: "BAD_REQUEST",
+        requestId,
+      };
     }
 
     // Load tracker
-    const tracker = await trackerRepo.findById(supabase, tracker_id);
+    const tracker = await trackerRepo.findById(supabase, trackerId);
 
     if (!tracker) {
-      log.warn({ tracker_id }, "tracker_not_found");
-      return NextResponse.json(
-        createErrorResponse(
-          "NOT_FOUND",
-          `Tracker with ID "${tracker_id}" not found`,
-          requestId
-        ),
-        { status: 404 }
-      );
+      log.warn({ tracker_id: trackerId }, "tracker_not_found");
+      return {
+        success: false,
+        error: `Tracker with ID "${trackerId}" not found`,
+        code: "NOT_FOUND",
+        requestId,
+      };
     }
 
     if (!tracker.is_active) {
-      log.warn({ tracker_id }, "tracker_inactive");
-      return NextResponse.json(
-        createErrorResponse(
-          "BAD_REQUEST",
-          "Tracker is inactive",
-          requestId
-        ),
-        { status: 400 }
-      );
+      log.warn({ tracker_id: trackerId }, "tracker_inactive");
+      return {
+        success: false,
+        error: "Tracker is inactive",
+        code: "BAD_REQUEST",
+        requestId,
+      };
     }
 
     // Check ownership for user-owned trackers
-    // (At this point, we know actor is authenticated due to check above)
     if (tracker.owner_user_id && tracker.owner_user_id !== actor.userId) {
-      log.warn({ tracker_id, user_id: actor.userId }, "unauthorized_tracker_access");
-      return NextResponse.json(
-        createErrorResponse(
-          "BAD_REQUEST",
-          "You don't have permission to generate this tracker",
-          requestId
-        ),
-        { status: 403 }
+      log.warn(
+        { tracker_id: trackerId, user_id: actor.userId },
+        "unauthorized_tracker_access"
       );
+      return {
+        success: false,
+        error: "You don't have permission to generate this tracker",
+        code: "FORBIDDEN",
+        requestId,
+      };
     }
 
     log.info(
@@ -217,7 +228,7 @@ export async function POST(request: NextRequest) {
 
     // Check cache first - free for everyone
     const runDate = new Date().toISOString().split("T")[0]; // YYYY-MM-DD
-    const cached = await getCachedDigest(tracker_id, runDate);
+    const cached = await getCachedDigest(trackerId, runDate);
 
     if (cached) {
       // Record rate limit for cache hits too (prevent enumeration attacks)
@@ -239,7 +250,8 @@ export async function POST(request: NextRequest) {
         id: cached.id,
         trackerId: tracker.id,
         trackerTitle: content?.trackerTitle ?? tracker.title,
-        trackerDescription: content?.trackerDescription ?? tracker.description ?? undefined,
+        trackerDescription:
+          content?.trackerDescription ?? tracker.description ?? undefined,
         developments: content?.developments ?? [],
         generatedAt: content?.generatedAt ?? cached.created_at,
         topics: settings?.topics ?? [],
@@ -256,36 +268,34 @@ export async function POST(request: NextRequest) {
       if (!validatedResponse.success) {
         log.error(
           validatedResponse.error,
-          { tracker_id },
+          { tracker_id: trackerId },
           "cached_digest_schema_validation_failed"
         );
 
-        return NextResponse.json(
-          createErrorResponse(
-            "SCHEMA_MISMATCH",
-            "Cached digest does not match response schema",
-            requestId
-          ),
-          { status: 500 }
-        );
+        return {
+          success: false,
+          error: "Cached digest does not match response schema",
+          code: "SCHEMA_MISMATCH",
+          requestId,
+        };
       }
 
       // Get current credit balance for response
-      // (At this point, we know actor is authenticated)
       const balance = await getCreditBalance(supabase, actor.userId);
       const creditsRemaining = balance?.remaining ?? 0;
 
-      return NextResponse.json({
-        ...createSuccessResponse(validatedResponse.data, requestId),
+      return {
+        success: true,
+        data: validatedResponse.data,
         cache_hit: true,
         credits_deducted: 0,
         credits_remaining: creditsRemaining,
-      });
+        requestId,
+      };
     }
 
     // Cache miss - need to generate
     // For user-owned trackers, reserve credits BEFORE generation
-    // (At this point, we know actor is authenticated)
     const requiredCredits = CREDIT_COSTS.manual_refresh;
     let reservationId: string | null = null;
 
@@ -295,7 +305,7 @@ export async function POST(request: NextRequest) {
         supabase,
         actor.userId,
         "manual_refresh",
-        tracker_id,
+        trackerId,
         {
           tracker_title: tracker.title,
           requested_at: new Date().toISOString(),
@@ -304,23 +314,29 @@ export async function POST(request: NextRequest) {
 
       if (!reservation.success) {
         log.warn(
-          { required: requiredCredits, available: reservation.credits_available, error: reservation.error },
+          {
+            required: requiredCredits,
+            available: reservation.credits_available,
+            error: reservation.error,
+          },
           "insufficient_credits"
         );
-        return NextResponse.json(
-          {
-            error: reservation.error || `Insufficient credits. Required: ${requiredCredits}`,
-            credits_required: requiredCredits,
-            credits_available: reservation.credits_available,
-          },
-          { status: 402 } // Payment Required
-        );
+        return {
+          success: false,
+          error:
+            reservation.error ||
+            `Insufficient credits. Required: ${requiredCredits}`,
+          code: "INSUFFICIENT_CREDITS",
+          credits_required: requiredCredits,
+          credits_available: reservation.credits_available,
+          requestId,
+        };
       }
 
       reservationId = reservation.reservation_id;
       log.info(
         {
-          tracker_id,
+          tracker_id: trackerId,
           reservation_id: reservationId,
           credits_reserved: requiredCredits,
           credits_available: reservation.credits_available,
@@ -329,14 +345,17 @@ export async function POST(request: NextRequest) {
       );
     } else {
       // Curated tracker (no owner) - free for authenticated users
-      log.info({ tracker_id, user_id: actor.userId }, "curated_tracker_generation_free");
+      log.info(
+        { tracker_id: trackerId, user_id: actor.userId },
+        "curated_tracker_generation_free"
+      );
     }
 
     // Generate digest (credits are reserved, preventing concurrent overspend)
     let result;
     try {
       result = await getOrGenerateDigest({
-        trackerId: tracker_id,
+        trackerId,
         runDate,
         requestId,
       });
@@ -351,7 +370,7 @@ export async function POST(request: NextRequest) {
 
         log.info(
           {
-            tracker_id,
+            tracker_id: trackerId,
             reservation_id: reservationId,
             credits_released: releaseResult.credits_released,
           },
@@ -364,24 +383,26 @@ export async function POST(request: NextRequest) {
     }
 
     // Generation succeeded - confirm reservation (converts reserved → deducted)
-    let confirmResult: { success: boolean; new_balance: number; credits_deducted: number; transaction_id: string | null; error?: string } | null = null;
+    let confirmResult: {
+      success: boolean;
+      new_balance: number;
+      credits_deducted: number;
+      transaction_id: string | null;
+      error?: string;
+    } | null = null;
 
     if (reservationId) {
-      confirmResult = await confirmReservation(
-        supabase,
-        reservationId,
-        {
-          digest_id: result.digest.id,
-          cache_hit: result.cacheHit,
-        }
-      );
+      confirmResult = await confirmReservation(supabase, reservationId, {
+        digest_id: result.digest.id,
+        cache_hit: result.cacheHit,
+      });
 
       if (!confirmResult.success) {
         // Reservation confirm failed (e.g., expired) - log but return digest
         log.error(
           new Error(confirmResult.error || "Reservation confirm failed"),
           {
-            tracker_id,
+            tracker_id: trackerId,
             reservation_id: reservationId,
             digest_id: result.digest.id,
             credits_owed: requiredCredits,
@@ -389,19 +410,24 @@ export async function POST(request: NextRequest) {
           "credit_reservation_confirm_failed"
         );
 
-        captureException(new Error("Credit reservation confirm failed after digest generation"), {
-          feature: "digest_generation",
-          endpoint: "/api/digest/generate",
-          userId: actor.userId,
-          trackerId: tracker_id,
-          digestId: result.digest.id,
-          reservationId,
-          creditsOwed: requiredCredits,
-        });
+        captureException(
+          new Error(
+            "Credit reservation confirm failed after digest generation"
+          ),
+          {
+            feature: "digest_generation",
+            action: "generateDigestAction",
+            userId: actor.userId,
+            trackerId,
+            digestId: result.digest.id,
+            reservationId,
+            creditsOwed: requiredCredits,
+          }
+        );
       } else {
         log.info(
           {
-            tracker_id,
+            tracker_id: trackerId,
             reservation_id: reservationId,
             digest_id: result.digest.id,
             credits_deducted: confirmResult.credits_deducted,
@@ -420,7 +446,8 @@ export async function POST(request: NextRequest) {
       id: result.digest.id,
       trackerId: tracker.id,
       trackerTitle: content?.trackerTitle ?? tracker.title,
-      trackerDescription: content?.trackerDescription ?? tracker.description ?? undefined,
+      trackerDescription:
+        content?.trackerDescription ?? tracker.description ?? undefined,
       developments: content?.developments ?? [],
       generatedAt: content?.generatedAt ?? result.digest.created_at,
       topics: settings?.topics ?? [],
@@ -438,21 +465,17 @@ export async function POST(request: NextRequest) {
     if (!validatedResponse.success) {
       log.error(
         validatedResponse.error,
-        { tracker_id },
+        { tracker_id: trackerId },
         "schema_validation_failed"
       );
 
-      return NextResponse.json(
-        createErrorResponse(
-          "SCHEMA_MISMATCH",
-          "Generated digest does not match response schema",
-          requestId,
-          {
-            validationErrors: validatedResponse.error.flatten().fieldErrors,
-          }
-        ),
-        { status: 500 }
-      );
+      return {
+        success: false,
+        error: "Generated digest does not match response schema",
+        code: "SCHEMA_MISMATCH",
+        validationErrors: validatedResponse.error.flatten().fieldErrors,
+        requestId,
+      };
     }
 
     // Get final credit balance for response
@@ -481,21 +504,27 @@ export async function POST(request: NextRequest) {
         developmentCount: validatedResponse.data.developments.length,
         cacheHit: result.cacheHit,
         creditsDeducted,
-        paymentStatus: reservationId ? (confirmResult?.success ? "success" : "failed") : "not_required",
+        paymentStatus: reservationId
+          ? confirmResult?.success
+            ? "success"
+            : "failed"
+          : "not_required",
       },
-      "request_succeeded"
+      "action_succeeded"
     );
 
-    return NextResponse.json({
-      ...createSuccessResponse(validatedResponse.data, requestId),
+    return {
+      success: true,
+      data: validatedResponse.data,
       cache_hit: result.cacheHit,
       credits_deducted: creditsDeducted,
       credits_remaining: creditsRemaining,
-    });
+      requestId,
+    };
   } catch (error) {
     captureException(error, {
       feature: "digest_generation",
-      endpoint: "/api/digest/generate",
+      action: "generateDigestAction",
     });
 
     if (error instanceof DatabaseError) {
@@ -508,14 +537,12 @@ export async function POST(request: NextRequest) {
         "database_error"
       );
 
-      return NextResponse.json(
-        createErrorResponse(
-          "INTERNAL_ERROR",
-          "Database error occurred",
-          requestId
-        ),
-        { status: 500 }
-      );
+      return {
+        success: false,
+        error: "Database error occurred",
+        code: "INTERNAL_ERROR",
+        requestId,
+      };
     }
 
     if (error instanceof AiError) {
@@ -531,56 +558,55 @@ export async function POST(request: NextRequest) {
 
       switch (error.code) {
         case AiErrorCode.RATE_LIMITED:
-          return NextResponse.json(
-            createErrorResponse("RATE_LIMITED", error.message, requestId),
-            { status: 429 }
-          );
+          return {
+            success: false,
+            error: error.message,
+            code: "RATE_LIMITED",
+            requestId,
+          };
 
         case AiErrorCode.TIMEOUT:
-          return NextResponse.json(
-            createErrorResponse("UPSTREAM_ERROR", error.message, requestId),
-            { status: 504 }
-          );
-
         case AiErrorCode.UPSTREAM_5XX:
-          return NextResponse.json(
-            createErrorResponse("UPSTREAM_ERROR", error.message, requestId),
-            { status: 502 }
-          );
+          return {
+            success: false,
+            error: error.message,
+            code: "UPSTREAM_ERROR",
+            requestId,
+          };
 
         case AiErrorCode.BAD_REQUEST:
-          return NextResponse.json(
-            createErrorResponse("BAD_REQUEST", error.message, requestId),
-            { status: 400 }
-          );
+          return {
+            success: false,
+            error: error.message,
+            code: "BAD_REQUEST",
+            requestId,
+          };
 
         case AiErrorCode.AUTH:
-          return NextResponse.json(
-            createErrorResponse(
-              "INTERNAL_ERROR",
-              "Service configuration error. Please contact support.",
-              requestId
-            ),
-            { status: 500 }
-          );
+          return {
+            success: false,
+            error: "Service configuration error. Please contact support.",
+            code: "INTERNAL_ERROR",
+            requestId,
+          };
 
         default:
-          return NextResponse.json(
-            createErrorResponse("INTERNAL_ERROR", error.message, requestId),
-            { status: 500 }
-          );
+          return {
+            success: false,
+            error: error.message,
+            code: "INTERNAL_ERROR",
+            requestId,
+          };
       }
     }
 
-    log.error(error, {}, "request_failed");
+    log.error(error, {}, "action_failed");
 
-    return NextResponse.json(
-      createErrorResponse(
-        "INTERNAL_ERROR",
-        error instanceof Error ? error.message : "Unknown error occurred",
-        requestId
-      ),
-      { status: 500 }
-    );
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error occurred",
+      code: "INTERNAL_ERROR",
+      requestId,
+    };
   }
 }

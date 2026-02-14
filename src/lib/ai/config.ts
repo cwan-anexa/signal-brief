@@ -13,9 +13,17 @@
 
 /**
  * OpenAI model to use for digest generation
- * gpt-4o provides good balance of speed, quality, and cost
+ * Using gpt-4o-mini for cost-effective digest generation
  */
-export const AI_MODEL = "gpt-4o";
+export const AI_MODEL = "gpt-4o-mini";
+
+/**
+ * Reasoning effort level for GPT-5 models
+ * Options: "low", "medium", "high"
+ * Higher effort = better quality but slower and more expensive
+ * Currently disabled for testing
+ */
+export const AI_REASONING_EFFORT = "high";
 
 /**
  * Maximum output tokens per request

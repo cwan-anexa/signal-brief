@@ -196,7 +196,12 @@ export function CuratedTrackerDetail({
 
   const digestContent = latestDigest?.content as
     | {
-        summary?: string;
+        summary?: string | {
+          bottomLine?: string;
+          whyItMatters?: string;
+          actionNeeded?: string;
+          whatToWatch?: string;
+        };
         developments?: Array<{
           id?: string;
           title?: string;
@@ -284,7 +289,36 @@ export function CuratedTrackerDetail({
           {digestContent.summary && (
             <div className="rounded-lg border p-6">
               <h3 className="mb-4 text-lg font-semibold">Summary</h3>
-              <p className="text-muted-foreground">{digestContent.summary}</p>
+              {typeof digestContent.summary === "string" ? (
+                <p className="text-muted-foreground">{digestContent.summary}</p>
+              ) : (
+                <div className="space-y-3 text-sm text-muted-foreground">
+                  {digestContent.summary.bottomLine && (
+                    <div>
+                      <p className="font-semibold text-foreground">Bottom Line</p>
+                      <p>{digestContent.summary.bottomLine}</p>
+                    </div>
+                  )}
+                  {digestContent.summary.whyItMatters && (
+                    <div>
+                      <p className="font-semibold text-foreground">Why It Matters</p>
+                      <p>{digestContent.summary.whyItMatters}</p>
+                    </div>
+                  )}
+                  {digestContent.summary.actionNeeded && (
+                    <div>
+                      <p className="font-semibold text-foreground">Action Needed</p>
+                      <p>{digestContent.summary.actionNeeded}</p>
+                    </div>
+                  )}
+                  {digestContent.summary.whatToWatch && (
+                    <div>
+                      <p className="font-semibold text-foreground">What to Watch</p>
+                      <p>{digestContent.summary.whatToWatch}</p>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
