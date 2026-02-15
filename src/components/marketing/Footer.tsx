@@ -36,12 +36,18 @@ export function Footer() {
             </div>
           </div>
 
-          {/* Column 3: Legal */}
+          {/* Column 3: Company */}
           <div>
             <h3 className="mb-3 text-sm font-semibold text-foreground">
-              Legal
+              Company
             </h3>
             <div className="space-y-2">
+              <Link
+                href="/contact"
+                className="block text-sm text-muted-foreground transition-colors hover:text-foreground"
+              >
+                Contact
+              </Link>
               <Link
                 href="/privacy"
                 className="block text-sm text-muted-foreground transition-colors hover:text-foreground"

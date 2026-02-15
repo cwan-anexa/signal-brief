@@ -54,11 +54,19 @@ describe("Footer", () => {
     });
   });
 
-  describe("Legal links", () => {
-    it("displays Legal section heading", () => {
+  describe("Company links", () => {
+    it("displays Company section heading", () => {
       render(<Footer />);
 
-      expect(screen.getByText("Legal")).toBeInTheDocument();
+      expect(screen.getByText("Company")).toBeInTheDocument();
+    });
+
+    it("has Contact link", () => {
+      render(<Footer />);
+
+      const contactLink = screen.getByText("Contact");
+      expect(contactLink).toBeInTheDocument();
+      expect(contactLink).toHaveAttribute("href", "/contact");
     });
 
     it("has Privacy Policy link", () => {
