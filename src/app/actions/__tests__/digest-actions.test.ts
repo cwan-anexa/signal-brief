@@ -20,10 +20,22 @@ jest.mock("@/lib/env", () => ({
   },
 }));
 jest.mock("@/lib/services/digest-service");
+// Preserve classes when mocking digest-generation-service
+jest.mock("@/lib/services/digest-generation-service", () => {
+  const actual = jest.requireActual("@/lib/services/digest-generation-service");
+  return {
+    ...actual,
+    generateDigestWithContext: jest.fn(),
+  };
+});
 jest.mock("@/lib/db/repositories/tracker-repository");
 jest.mock("@/lib/db/repositories/credit-repository");
 jest.mock("@/lib/auth/get-user");
-jest.mock("@/lib/rate-limit");
+jest.mock("@/lib/rate-limit", () => ({
+  checkRateLimit: jest.fn(),
+  recordAttempt: jest.fn(),
+  DIGEST_GENERATION_RATE_LIMITS: {},
+}));
 jest.mock("@/lib/supabase/server", () => ({
   createServerClient: jest.fn().mockResolvedValue({
     from: jest.fn().mockReturnThis(),
@@ -42,6 +54,15 @@ describe("generateDigestAction", () => {
     // Import action
     const actionsModule = await import("../digest-actions");
     generateDigestAction = actionsModule.generateDigestAction;
+
+    // Setup default rate limit mock (can be overridden in individual tests)
+    const rateLimit = await import("@/lib/rate-limit");
+    (rateLimit.checkRateLimit as jest.Mock).mockResolvedValue({
+      exceeded: false,
+      used: 0,
+      limit: 50,
+      tier: "free",
+    });
   });
 
   const mockDevelopmentResponse = {
@@ -99,7 +120,7 @@ describe("generateDigestAction", () => {
       anonId: "anon_123",
     });
 
-    const result = await generateDigestAction("tracker_123");
+    const result = await generateDigestAction("550e8400-e29b-41d4-a716-446655440000");
 
     expect(result.success).toBe(false);
     expect(result.code).toBe("UNAUTHORIZED");
@@ -127,14 +148,6 @@ describe("generateDigestAction", () => {
       userId: "user_123",
     });
 
-    const rateLimit = await import("@/lib/rate-limit");
-    (rateLimit.checkRateLimit as jest.Mock).mockResolvedValue({
-      exceeded: false,
-      used: 0,
-      limit: 50,
-      tier: "free",
-    });
-
     const result = await generateDigestAction("not-a-uuid");
 
     expect(result.success).toBe(false);
@@ -149,27 +162,6 @@ describe("generateDigestAction", () => {
       userId: "user_123",
     });
 
-    const rateLimit = await import("@/lib/rate-limit");
-    (rateLimit.checkRateLimit as jest.Mock).mockResolvedValue({
-      exceeded: false,
-      used: 0,
-      limit: 50,
-      tier: "free",
-    });
-
-    const trackerRepo = await import("@/lib/db/repositories/tracker-repository");
-    (trackerRepo.findById as jest.Mock).mockResolvedValue({
-      id: "tracker_123",
-      title: "AI Tracker",
-      owner_user_id: "user_123",
-      is_active: true,
-      settings: {
-        topics: ["AI"],
-        locale: { country: "US" },
-        timeframe: "today",
-      },
-    });
-
     const { getCachedDigest } = await import("@/lib/services/digest-service");
     (getCachedDigest as jest.Mock).mockResolvedValue({
       id: "digest_cached",
@@ -180,12 +172,25 @@ describe("generateDigestAction", () => {
       created_at: "2026-02-09T10:00:00Z",
     });
 
+    const trackerRepo = await import("@/lib/db/repositories/tracker-repository");
+    (trackerRepo.findById as jest.Mock).mockResolvedValue({
+      id: "550e8400-e29b-41d4-a716-446655440000",
+      title: "AI Tracker",
+      owner_user_id: "user_123",
+      is_active: true,
+      settings: {
+        topics: ["AI"],
+        locale: { country: "US" },
+        timeframe: "today",
+      },
+    });
+
     const creditRepo = await import("@/lib/db/repositories/credit-repository");
     (creditRepo.getCreditBalance as jest.Mock).mockResolvedValue({
       remaining: 42,
     });
 
-    const result = await generateDigestAction("tracker_123");
+    const result = await generateDigestAction("550e8400-e29b-41d4-a716-446655440000");
 
     expect(result.success).toBe(true);
     expect(result.cache_hit).toBe(true);
@@ -200,17 +205,12 @@ describe("generateDigestAction", () => {
       userId: "user_123",
     });
 
-    const rateLimit = await import("@/lib/rate-limit");
-    (rateLimit.checkRateLimit as jest.Mock).mockResolvedValue({
-      exceeded: false,
-      used: 0,
-      limit: 50,
-      tier: "free",
-    });
+    const { getCachedDigest } = await import("@/lib/services/digest-service");
+    (getCachedDigest as jest.Mock).mockResolvedValue(null);
 
     const trackerRepo = await import("@/lib/db/repositories/tracker-repository");
     (trackerRepo.findById as jest.Mock).mockResolvedValue({
-      id: "tracker_123",
+      id: "550e8400-e29b-41d4-a716-446655440000",
       title: "AI Tracker",
       owner_user_id: "user_123",
       is_active: true,
@@ -221,13 +221,13 @@ describe("generateDigestAction", () => {
       },
     });
 
-    const { getCachedDigest, getOrGenerateDigest } = await import(
-      "@/lib/services/digest-service"
+    const { generateDigestWithContext } = await import(
+      "@/lib/services/digest-generation-service"
     );
-    (getCachedDigest as jest.Mock).mockResolvedValue(null);
-    (getOrGenerateDigest as jest.Mock).mockResolvedValue({
+    (generateDigestWithContext as jest.Mock).mockResolvedValue({
       digest: {
         id: "digest_new",
+        tracker_id: "550e8400-e29b-41d4-a716-446655440000",
         content: {
           developments: mockDevelopmentResponse.developments,
           generatedAt: "2026-02-09T10:00:00.000Z",
@@ -235,6 +235,16 @@ describe("generateDigestAction", () => {
         created_at: "2026-02-09T10:00:00Z",
       },
       cacheHit: false,
+      tracker: {
+        id: "550e8400-e29b-41d4-a716-446655440000",
+        title: "AI Tracker",
+        owner_user_id: "user_123",
+        settings: {
+          topics: ["AI"],
+          locale: { country: "US" },
+          timeframe: "today",
+        },
+      },
     });
 
     const creditRepo = await import("@/lib/db/repositories/credit-repository");
@@ -250,7 +260,7 @@ describe("generateDigestAction", () => {
       transaction_id: "txn_123",
     });
 
-    const result = await generateDigestAction("tracker_123");
+    const result = await generateDigestAction("550e8400-e29b-41d4-a716-446655440000");
 
     expect(result.success).toBe(true);
     expect(result.cache_hit).toBe(false);
@@ -262,7 +272,7 @@ describe("generateDigestAction", () => {
       expect.anything(),
       "user_123",
       "manual_refresh",
-      "tracker_123",
+      "550e8400-e29b-41d4-a716-446655440000",
       expect.objectContaining({
         tracker_title: "AI Tracker",
       })
@@ -284,17 +294,12 @@ describe("generateDigestAction", () => {
       userId: "user_123",
     });
 
-    const rateLimit = await import("@/lib/rate-limit");
-    (rateLimit.checkRateLimit as jest.Mock).mockResolvedValue({
-      exceeded: false,
-      used: 0,
-      limit: 50,
-      tier: "free",
-    });
+    const { getCachedDigest } = await import("@/lib/services/digest-service");
+    (getCachedDigest as jest.Mock).mockResolvedValue(null);
 
     const trackerRepo = await import("@/lib/db/repositories/tracker-repository");
     (trackerRepo.findById as jest.Mock).mockResolvedValue({
-      id: "tracker_123",
+      id: "550e8400-e29b-41d4-a716-446655440000",
       title: "AI Tracker",
       owner_user_id: "user_123",
       is_active: true,
@@ -305,11 +310,10 @@ describe("generateDigestAction", () => {
       },
     });
 
-    const { getCachedDigest, getOrGenerateDigest } = await import(
-      "@/lib/services/digest-service"
+    const { generateDigestWithContext } = await import(
+      "@/lib/services/digest-generation-service"
     );
-    (getCachedDigest as jest.Mock).mockResolvedValue(null);
-    (getOrGenerateDigest as jest.Mock).mockRejectedValue(
+    (generateDigestWithContext as jest.Mock).mockRejectedValue(
       new Error("OpenAI API error")
     );
 
@@ -323,7 +327,7 @@ describe("generateDigestAction", () => {
       credits_released: 8,
     });
 
-    const result = await generateDigestAction("tracker_123");
+    const result = await generateDigestAction("550e8400-e29b-41d4-a716-446655440000");
 
     expect(result.success).toBe(false);
     expect(result.code).toBe("INTERNAL_ERROR");
@@ -343,17 +347,9 @@ describe("generateDigestAction", () => {
       userId: "user_123",
     });
 
-    const rateLimit = await import("@/lib/rate-limit");
-    (rateLimit.checkRateLimit as jest.Mock).mockResolvedValue({
-      exceeded: false,
-      used: 0,
-      limit: 50,
-      tier: "free",
-    });
-
     const trackerRepo = await import("@/lib/db/repositories/tracker-repository");
     (trackerRepo.findById as jest.Mock).mockResolvedValue({
-      id: "tracker_123",
+      id: "550e8400-e29b-41d4-a716-446655440000",
       title: "AI Tracker",
       owner_user_id: "user_123",
       is_active: true,
@@ -374,7 +370,7 @@ describe("generateDigestAction", () => {
       credits_available: 5,
     });
 
-    const result = await generateDigestAction("tracker_123");
+    const result = await generateDigestAction("550e8400-e29b-41d4-a716-446655440000");
 
     expect(result.success).toBe(false);
     expect(result.code).toBe("INSUFFICIENT_CREDITS");
@@ -389,17 +385,9 @@ describe("generateDigestAction", () => {
       userId: "user_123",
     });
 
-    const rateLimit = await import("@/lib/rate-limit");
-    (rateLimit.checkRateLimit as jest.Mock).mockResolvedValue({
-      exceeded: false,
-      used: 0,
-      limit: 50,
-      tier: "free",
-    });
-
     const trackerRepo = await import("@/lib/db/repositories/tracker-repository");
     (trackerRepo.findById as jest.Mock).mockResolvedValue({
-      id: "tracker_123",
+      id: "550e8400-e29b-41d4-a716-446655440000",
       title: "AI Tracker",
       owner_user_id: "user_123",
       is_active: true,
@@ -410,13 +398,17 @@ describe("generateDigestAction", () => {
       },
     });
 
-    const { getCachedDigest, getOrGenerateDigest } = await import(
-      "@/lib/services/digest-service"
-    );
+    const { getCachedDigest } = await import("@/lib/services/digest-service");
     (getCachedDigest as jest.Mock).mockResolvedValue(null);
-    (getOrGenerateDigest as jest.Mock).mockResolvedValue({
+
+    // Mock generateDigestWithContext instead of getOrGenerateDigest
+    const { generateDigestWithContext } = await import(
+      "@/lib/services/digest-generation-service"
+    );
+    (generateDigestWithContext as jest.Mock).mockResolvedValue({
       digest: {
         id: "digest_test123",
+        tracker_id: "550e8400-e29b-41d4-a716-446655440000",
         content: {
           developments: mockDevelopmentResponse.developments,
           generatedAt: "2026-02-09T10:00:00.000Z",
@@ -424,6 +416,16 @@ describe("generateDigestAction", () => {
         created_at: "2026-02-09T10:00:00Z",
       },
       cacheHit: false,
+      tracker: {
+        id: "550e8400-e29b-41d4-a716-446655440000",
+        title: "AI Tracker",
+        owner_user_id: "user_123",
+        settings: {
+          topics: ["AI"],
+          locale: { country: "US" },
+          timeframe: "today",
+        },
+      },
     });
 
     const creditRepo = await import("@/lib/db/repositories/credit-repository");
@@ -439,7 +441,7 @@ describe("generateDigestAction", () => {
       transaction_id: "txn_123",
     });
 
-    const result = await generateDigestAction("tracker_123");
+    const result = await generateDigestAction("550e8400-e29b-41d4-a716-446655440000");
 
     expect(result.success).toBe(true);
 
