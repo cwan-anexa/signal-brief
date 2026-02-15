@@ -14,7 +14,8 @@ import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import { DatabaseError } from "@/lib/db/repositories/tracker-repository";
 import { getActor } from "@/lib/auth/get-user";
 import { createServerClient } from "@/lib/supabase/server";
-import type { DigestContent, TrackerSettings } from "@/lib/db/types/digest-types";
+import type { DigestContent } from "@/lib/db/types/digest-types";
+import { extractDigestSettingsWithFallback } from "@/lib/services/settings-extractor";
 
 export const dynamic = "force-dynamic";
 
@@ -96,18 +97,27 @@ export async function GET(
     // Transform database digest to API response format
     // Type-safe casting with proper interfaces
     const content = digest.content as DigestContent;
-    const settings = tracker.settings as TrackerSettings;
+
+    // Extract settings using unified extractor with fallback for legacy format
+    const normalized = extractDigestSettingsWithFallback(
+      tracker.settings,
+      tracker.description
+    );
 
     const digestResponse: DigestResponse = {
       id: digest.id,
       trackerTitle: tracker.title,
-      trackerDescription: tracker.description ?? undefined,
+      trackerDescription: normalized.trackerDescription || undefined,
       isCuratedTracker: tracker.is_curated ?? false,
       developments: content?.developments ?? [],
       generatedAt: content?.generatedAt ?? digest.created_at,
-      topics: [], // Topics are generated per-development by AI, not from tracker settings
-      geographicFocus: settings?.geographicFocus ?? "GLOBAL",
-      timeframe: (settings?.timeframe ?? "7d") as "today" | "24h" | "7d",
+      topics: normalized.topics,
+      geographicFocus:
+        normalized.enrichedContext.geographicFocus ??
+        (normalized.locale.region
+          ? `${normalized.locale.country}:${normalized.locale.region}`
+          : normalized.locale.country),
+      timeframe: normalized.timeframe,
       summary: content?.summary as string | { bottomLine: string; whyItMatters: string; actionNeeded: string; whatToWatch: string; } | undefined,
     };
 

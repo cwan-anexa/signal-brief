@@ -40,6 +40,7 @@ import type { Digest } from "@/lib/db/repositories/digest-repository";
 import { getOrGenerateDigest } from "@/lib/services/digest-service";
 import { createLogger } from "@/lib/logging/logger";
 import { captureException } from "@/lib/monitoring/sentry";
+import { extractDigestSettingsWithFallback } from "@/lib/services/settings-extractor";
 
 /**
  * Context for digest generation
@@ -335,15 +336,10 @@ export async function generateDigestWithContext(
   }
 
   // Step 4: Validate tracker configuration
-  const settings = tracker.settings as {
-    watchFor?: string;
-    geographicFocus?: string;
-    timeframe?: string;
-  };
+  const normalized = extractDigestSettingsWithFallback(tracker.settings, tracker.description);
 
-  const trackerDescription = settings.watchFor ?? "";
-
-  if (!trackerDescription) {
+  // Validate that we have topics (either from enriched watchFor or legacy topics array)
+  if (normalized.topics.length === 0) {
     log.warn(
       {
         trackerId: tracker.id,
@@ -361,7 +357,9 @@ export async function generateDigestWithContext(
   log.info(
     {
       trackerId: tracker.id,
-      trackerDescription,
+      trackerDescription: normalized.trackerDescription,
+      topicCount: normalized.topics.length,
+      hasEnrichedContext: !!normalized.enrichedContext.whyItMatters,
     },
     "tracker_configuration_validated"
   );

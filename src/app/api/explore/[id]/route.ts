@@ -11,7 +11,8 @@ import { createServerClient } from "@/lib/supabase/server";
 import { getCuratedTrackerWithDigest } from "@/lib/db/repositories/curated-tracker-repository";
 import { DigestResponseSchema, type DigestResponse } from "@/contracts/digest";
 import * as digestRepo from "@/lib/db/repositories/digest-repository";
-import type { DigestContent, TrackerSettings } from "@/lib/db/types/digest-types";
+import type { DigestContent } from "@/lib/db/types/digest-types";
+import { extractDigestSettingsWithFallback } from "@/lib/services/settings-extractor";
 
 interface RouteContext {
   params: Promise<{
@@ -70,19 +71,28 @@ export async function GET(
       // Use the same transformation logic as /api/digest/[id]
       // Type-safe casting with proper interfaces
       const content = latestDigest.content as DigestContent;
-      const settings = tracker.settings as TrackerSettings;
+
+      // Extract settings using unified extractor with fallback for legacy format
+      const normalized = extractDigestSettingsWithFallback(
+        tracker.settings,
+        tracker.description
+      );
 
       const digestData: DigestResponse = {
         id: latestDigest.id,
         trackerId: tracker.id,
         trackerTitle: tracker.title,
-        trackerDescription: tracker.description ?? undefined,
+        trackerDescription: normalized.trackerDescription || undefined,
         isCuratedTracker: tracker.is_curated ?? false,
         developments: content?.developments ?? [],
         generatedAt: content?.generatedAt ?? latestDigest.created_at,
-        topics: [], // Topics are generated per-development by AI, not from tracker settings
-        geographicFocus: settings?.geographicFocus ?? "GLOBAL",
-        timeframe: (settings?.timeframe ?? "7d") as "today" | "24h" | "7d",
+        topics: normalized.topics,
+        geographicFocus:
+          normalized.enrichedContext.geographicFocus ??
+          (normalized.locale.region
+            ? `${normalized.locale.country}:${normalized.locale.region}`
+            : normalized.locale.country),
+        timeframe: normalized.timeframe,
         summary: content?.summary as string | { bottomLine: string; whyItMatters: string; actionNeeded: string; whatToWatch: string; } | undefined,
       };
 

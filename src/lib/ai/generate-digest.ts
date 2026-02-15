@@ -123,6 +123,13 @@ export interface GenerateDigestInput {
   maxStories?: number; // Keep param name for API compatibility, but semantically means "max developments"
   /** Request ID for logging/tracing */
   requestId: string;
+  /** Optional enriched context for AI-enhanced digest generation */
+  enrichedContext?: {
+    whyItMatters: string;
+    industry?: string;
+    actionsFor?: string;
+    geographicFocus?: string;
+  };
 }
 
 /**
@@ -133,6 +140,7 @@ export interface GenerateDigestWithOptionsInput extends GenerateDigestInput {
   model?: string;
   /** Optional override for reasoning effort level ("low" | "medium" | "high") */
   reasoningStrength?: "low" | "medium" | "high";
+  /** Optional enriched context for AI-enhanced digest generation (inherited from GenerateDigestInput) */
 }
 
 /**
@@ -164,7 +172,7 @@ export interface GenerateDigestWithOptionsInput extends GenerateDigestInput {
 export async function generateDigest(
   input: GenerateDigestInput
 ): Promise<DigestResponse> {
-  const { trackerDescription, geographicFocus, timeframe, maxStories = 5, requestId } = input;
+  const { trackerDescription, geographicFocus, timeframe, maxStories = 5, requestId, enrichedContext } = input;
 
   const log = createLogger({
     requestId,
@@ -192,6 +200,7 @@ export async function generateDigest(
       geographicFocus,
       timeframe,
       maxStories,
+      enrichedContext,
     };
     const userPrompt = buildDigestPrompt(promptParams);
 
@@ -580,6 +589,7 @@ export async function generateDigestWithOptions(
     requestId,
     model = AI_MODEL,
     reasoningStrength,
+    enrichedContext,
   } = input;
 
   const log = createLogger({
@@ -610,6 +620,7 @@ export async function generateDigestWithOptions(
       geographicFocus,
       timeframe,
       maxStories,
+      enrichedContext,
     };
     const userPrompt = buildDigestPrompt(promptParams);
 

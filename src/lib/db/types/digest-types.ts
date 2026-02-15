@@ -20,13 +20,35 @@ export interface DigestContent {
 }
 
 /**
- * Structure of the tracker.settings JSONB column
+ * Legacy tracker settings format (before enriched watch settings)
+ * Used for backward compatibility with existing trackers in database
  */
-export interface TrackerSettings {
-  watchFor?: string;
-  geographicFocus?: string;
+export interface LegacyTrackerSettings {
+  topics?: string[];
+  locale?: {
+    country: string;
+    region?: string;
+  };
   timeframe?: string;
 }
+
+/**
+ * Enriched tracker settings format (current)
+ * Used for new trackers created with enriched watch settings
+ */
+export interface EnrichedTrackerSettings {
+  watchFor: string;
+  whyItMatters: string;
+  industry?: string | null;
+  actionsFor?: string | null;
+  geographicFocus?: string | null;
+}
+
+/**
+ * Structure of the tracker.settings JSONB column
+ * Supports both legacy and enriched formats for backward compatibility
+ */
+export type TrackerSettings = LegacyTrackerSettings | EnrichedTrackerSettings;
 
 /**
  * Type guard to check if content is valid DigestContent
@@ -37,9 +59,38 @@ export function isValidDigestContent(content: unknown): content is DigestContent
 }
 
 /**
- * Type guard to check if settings is valid TrackerSettings
+ * Type guard to check if settings is valid TrackerSettings (any format)
  */
-export function isValidTrackerSettings(settings: unknown): settings is TrackerSettings {
+export function isValidTrackerSettings(
+  settings: unknown
+): settings is TrackerSettings {
   if (!settings || typeof settings !== "object") return false;
-  return true; // Basic check - Zod validation will catch issues
+  return true; // Basic check - accepts both formats
+}
+
+/**
+ * Type guard to check if settings use enriched format
+ */
+export function isEnrichedTrackerSettings(
+  settings: unknown
+): settings is EnrichedTrackerSettings {
+  return (
+    typeof settings === "object" &&
+    settings !== null &&
+    typeof (settings as any).watchFor === "string"
+  );
+}
+
+/**
+ * Type guard to check if settings use legacy format
+ */
+export function isLegacyTrackerSettings(
+  settings: unknown
+): settings is LegacyTrackerSettings {
+  return (
+    typeof settings === "object" &&
+    settings !== null &&
+    typeof (settings as any).watchFor === "undefined" &&
+    (Array.isArray((settings as any).topics) || (settings as any).locale !== undefined)
+  );
 }

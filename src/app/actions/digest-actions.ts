@@ -34,6 +34,7 @@ import {
 import { CREDIT_COSTS } from "@/lib/tier/limits";
 import * as rateLimit from "@/lib/rate-limit";
 import { DIGEST_GENERATION_RATE_LIMITS } from "@/lib/rate-limit";
+import { extractDigestSettingsWithFallback } from "@/lib/services/settings-extractor";
 
 /**
  * Result type for digest generation action
@@ -229,19 +230,28 @@ export async function generateDigestAction(
 
       // Transform cached digest to API response
       const content = cached.content as any;
-      const settings = tracker.settings as any;
+
+      // Extract settings using unified extractor with fallback for legacy format
+      const normalized = extractDigestSettingsWithFallback(
+        tracker.settings,
+        tracker.description
+      );
 
       const digestResponse: DigestResponse = {
         id: cached.id,
         trackerId: tracker.id,
         trackerTitle: content?.trackerTitle ?? tracker.title,
         trackerDescription:
-          content?.trackerDescription ?? tracker.description ?? undefined,
+          content?.trackerDescription ?? (normalized.trackerDescription || undefined),
         developments: content?.developments ?? [],
         generatedAt: content?.generatedAt ?? cached.created_at,
-        topics: [], // Topics are generated per-development by AI, not from tracker settings
-        geographicFocus: settings?.geographicFocus ?? "GLOBAL",
-        timeframe: settings?.timeframe ?? "7d",
+        topics: normalized.topics,
+        geographicFocus:
+          normalized.enrichedContext.geographicFocus ??
+          (normalized.locale.region
+            ? `${normalized.locale.country}:${normalized.locale.region}`
+            : normalized.locale.country),
+        timeframe: normalized.timeframe,
         summary: content?.summary,
       };
 
@@ -510,19 +520,28 @@ export async function generateDigestAction(
 
     // Transform to API response format
     const content = result.digest.content as any;
-    const settings = result.tracker.settings as any;
+
+    // Extract settings using unified extractor with fallback for legacy format
+    const normalized = extractDigestSettingsWithFallback(
+      result.tracker.settings,
+      result.tracker.description
+    );
 
     const digestResponse: DigestResponse = {
       id: result.digest.id,
       trackerId: result.tracker.id,
       trackerTitle: content?.trackerTitle ?? result.tracker.title,
       trackerDescription:
-        content?.trackerDescription ?? result.tracker.description ?? undefined,
+        content?.trackerDescription ?? (normalized.trackerDescription || undefined),
       developments: content?.developments ?? [],
       generatedAt: content?.generatedAt ?? result.digest.created_at,
-      topics: [], // Topics are generated per-development by AI, not from tracker settings
-      geographicFocus: settings?.geographicFocus ?? "GLOBAL",
-      timeframe: settings?.timeframe ?? "7d",
+      topics: normalized.topics,
+      geographicFocus:
+        normalized.enrichedContext.geographicFocus ??
+        (normalized.locale.region
+          ? `${normalized.locale.country}:${normalized.locale.region}`
+          : normalized.locale.country),
+      timeframe: normalized.timeframe,
       summary: content?.summary,
     };
 

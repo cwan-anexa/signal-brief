@@ -469,4 +469,89 @@ describe("Digest Generation Service", () => {
       expect(error.cause).toBe(cause);
     });
   });
+
+  describe("Enriched Context Support", () => {
+    it("should handle enriched tracker settings", async () => {
+      const userActor = { actorType: "user" as const, userId: "user-456" };
+      const enrichedTracker = {
+        ...mockTracker,
+        settings: {
+          watchFor: "AI regulation developments",
+          whyItMatters: "Critical for product compliance",
+          industry: "Technology",
+          actionsFor: "Product Managers",
+          geographicFocus: "United States",
+        },
+      };
+
+      (trackerRepo.findById as jest.Mock).mockResolvedValue(enrichedTracker);
+      (digestRepo.findByTrackerAndDate as jest.Mock).mockResolvedValue(null);
+      (digestService.getOrGenerateDigest as jest.Mock).mockResolvedValue({
+        digest: mockDigest,
+        cacheHit: false,
+      });
+
+      const result = await generateDigestWithContext("tracker-123", "2026-02-14", {
+        actor: userActor,
+        supabase: mockSupabase,
+        requestId: "req-enriched-001",
+      });
+
+      expect(result.digest.id).toBe("digest-789");
+      expect(digestService.getOrGenerateDigest).toHaveBeenCalled();
+    });
+
+    it("should reject enriched tracker with missing watchFor", async () => {
+      const userActor = { actorType: "user" as const, userId: "user-456" };
+      const invalidTracker = {
+        ...mockTracker,
+        settings: {
+          whyItMatters: "Some reason",
+          industry: "Technology",
+          // Missing watchFor
+        },
+      };
+
+      (trackerRepo.findById as jest.Mock).mockResolvedValue(invalidTracker);
+      (digestRepo.findByTrackerAndDate as jest.Mock).mockResolvedValue(null);
+
+      await expect(
+        generateDigestWithContext("tracker-123", "2026-02-14", {
+          actor: userActor,
+          supabase: mockSupabase,
+          requestId: "req-enriched-002",
+        })
+      ).rejects.toThrow(DigestGenerationError);
+
+      await expect(
+        generateDigestWithContext("tracker-123", "2026-02-14", {
+          actor: userActor,
+          supabase: mockSupabase,
+          requestId: "req-enriched-002",
+        })
+      ).rejects.toMatchObject({
+        code: GenerationErrorCode.TRACKER_MISSING_TOPICS,
+      });
+    });
+
+    it("should handle legacy tracker settings without enriched context", async () => {
+      const userActor = { actorType: "user" as const, userId: "user-456" };
+
+      (trackerRepo.findById as jest.Mock).mockResolvedValue(mockTracker);
+      (digestRepo.findByTrackerAndDate as jest.Mock).mockResolvedValue(null);
+      (digestService.getOrGenerateDigest as jest.Mock).mockResolvedValue({
+        digest: mockDigest,
+        cacheHit: false,
+      });
+
+      const result = await generateDigestWithContext("tracker-123", "2026-02-14", {
+        actor: userActor,
+        supabase: mockSupabase,
+        requestId: "req-legacy-001",
+      });
+
+      expect(result.digest.id).toBe("digest-789");
+      expect(digestService.getOrGenerateDigest).toHaveBeenCalled();
+    });
+  });
 });

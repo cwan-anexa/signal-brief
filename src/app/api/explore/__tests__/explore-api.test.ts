@@ -238,6 +238,75 @@ describe("GET /api/explore/[id]", () => {
     expect(response.status).toBe(404);
     expect(data.success).toBe(false);
   });
+
+  it("should handle enriched tracker settings in digest response", async () => {
+    const mockSupabase = {} as any;
+    mockCreateServerClient.mockResolvedValue(mockSupabase);
+
+    const mockResult = {
+      id: "tracker-1",
+      title: "Enriched Tracker",
+      description: "Old description",
+      is_curated: true,
+      settings: {
+        watchFor: "Quantum computing breakthroughs",
+        whyItMatters: "Critical for competitive advantage",
+        industry: "Technology",
+        geographicFocus: "United States",
+      },
+      latestDigest: {
+        id: "digest-1",
+        tracker_id: "tracker-1",
+        content: {
+          developments: [
+            {
+              id: "dev-1",
+              title: "Quantum Computing Advance",
+              bullets: ["Point 1", "Point 2"],
+              fullSummary: ["Summary 1", "Summary 2", "Summary 3"],
+              whyItMatters: ["Why 1", "Why 2", "Why 3"],
+              sources: [
+                {
+                  url: "https://example.com/article1",
+                  title: "Article 1",
+                  publisher: "Publisher 1",
+                },
+              ],
+              sourceCount: 1,
+            },
+          ],
+          generatedAt: "2026-02-13T10:00:00Z",
+        },
+        created_at: "2026-02-13T10:00:00Z",
+      },
+    };
+
+    (curatedRepo.getCuratedTrackerWithDigest as jest.Mock).mockResolvedValue(
+      mockResult
+    );
+
+    const mockRequest = {} as any;
+    const mockContext = {
+      params: Promise.resolve({ id: "tracker-1" }),
+    };
+
+    const response = await getTrackerDetail(mockRequest, mockContext);
+    const data = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(data.success).toBe(true);
+    expect(data.data.tracker.title).toBe("Enriched Tracker");
+    expect(data.data.digestResponse).toBeTruthy();
+
+    // Verify enriched settings are properly extracted
+    expect(data.data.digestResponse.trackerDescription).toBe(
+      "Quantum computing breakthroughs"
+    );
+    expect(data.data.digestResponse.topics).toEqual([
+      "Quantum computing breakthroughs",
+    ]);
+    expect(data.data.digestResponse.locale.country).toBe("US");
+  });
 });
 
 describe("POST /api/explore/[id]/clone", () => {
