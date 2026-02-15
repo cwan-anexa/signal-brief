@@ -1,3 +1,29 @@
+/**
+ * Generate dynamic date string for ProductVisual header
+ * Shows yesterday at 6:00 AM in format: "Tuesday, February 13, 2026 · 6:00 AM"
+ */
+function getYesterday6AM(): string {
+  const now = new Date();
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  yesterday.setHours(6, 0, 0, 0);
+
+  const dateStr = yesterday.toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+
+  const timeStr = yesterday.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+
+  return `${dateStr} · ${timeStr}`;
+}
+
 export function ProductVisual() {
   const sampleData = {
     bottomLine:
@@ -24,7 +50,7 @@ export function ProductVisual() {
           AI Disruption in Financial Services
         </div>
         <div className="text-xs text-muted-foreground mt-0.5">
-          Friday, February 14, 2026 · 6:00 AM
+          {getYesterday6AM()}
         </div>
       </div>
 

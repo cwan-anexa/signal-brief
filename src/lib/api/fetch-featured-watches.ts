@@ -1,11 +1,16 @@
 /**
- * Fetch Featured Watches (Server-side)
+ * Fetch Featured Watches (Server-side, Static)
  *
  * Server-side utility to fetch featured trackers for the landing page.
  * Returns exactly 3 featured trackers with their latest digests.
+ *
+ * IMPORTANT: Uses anonymous client (no cookies) for static rendering.
+ * Landing page must be statically generated for SEO/performance.
  */
 
-import { createServerClient } from "@/lib/supabase/server";
+import { createClient } from "@supabase/supabase-js";
+import { clientEnv } from "@/lib/env";
+import type { Database } from "@/lib/db/types";
 import {
   getFeaturedTrackers,
   type TrackerWithDigest,
@@ -29,7 +34,13 @@ import {
  */
 export async function fetchFeaturedWatches(): Promise<TrackerWithDigest[]> {
   try {
-    const supabase = await createServerClient();
+    // Use anonymous client (no cookies) for static rendering
+    // This allows the landing page to be statically generated
+    const supabase = createClient<Database>(
+      clientEnv.NEXT_PUBLIC_SUPABASE_URL,
+      clientEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+    );
+
     const trackers = await getFeaturedTrackers(supabase);
 
     // Return first 3 featured trackers

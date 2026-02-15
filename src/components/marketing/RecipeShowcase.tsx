@@ -35,15 +35,29 @@ export async function RecipeShowcase() {
           </p>
         </div>
 
-        {/* Featured tracker cards - 3 column grid */}
-        <div
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12"
-          data-testid="recipe-showcase-grid"
-        >
-          {trackers.map((tracker) => (
-            <RecipeCard key={tracker.id} tracker={tracker} />
-          ))}
-        </div>
+        {/* Featured tracker cards - 3 column grid OR empty state */}
+        {trackers.length === 0 ? (
+          <div
+            className="text-center py-12 mb-12"
+            data-testid="recipe-showcase-empty"
+          >
+            <p className="text-muted-foreground text-lg mb-4">
+              Featured intelligence recipes are being prepared.
+            </p>
+            <p className="text-muted-foreground text-sm">
+              In the meantime, describe your own custom tracker below to get started.
+            </p>
+          </div>
+        ) : (
+          <div
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12"
+            data-testid="recipe-showcase-grid"
+          >
+            {trackers.map((tracker) => (
+              <RecipeCard key={tracker.id} tracker={tracker} />
+            ))}
+          </div>
+        )}
 
         {/* Custom tracker input */}
         <div className="max-w-3xl mx-auto">
