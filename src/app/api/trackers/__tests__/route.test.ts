@@ -36,7 +36,13 @@ describe("GET /api/trackers", () => {
         owner_user_id: "user-123",
         title: "Tech News",
         description: "Latest tech updates",
-        settings: { topics: ["AI", "Web3"] },
+        settings: {
+          watchFor: "Track tech developments",
+          whyItMatters: "Tech is transforming our industry",
+          industry: "Technology",
+          actionsFor: "CTO",
+          geographicFocus: "US",
+        },
         template_type: "daily_digest",
         is_active: true,
         is_curated: false,
@@ -123,7 +129,13 @@ describe("POST /api/trackers", () => {
       owner_user_id: "user-123",
       title: "New Tracker",
       description: "Test tracker",
-      settings: { topics: ["Test"] },
+      settings: {
+        watchFor: "Track test developments",
+        whyItMatters: "Test is important",
+        industry: "Technology",
+        actionsFor: "Team",
+        geographicFocus: "US",
+      },
       template_type: "daily_digest",
       is_active: true,
       is_curated: false,
@@ -138,7 +150,13 @@ describe("POST /api/trackers", () => {
       json: jest.fn().mockResolvedValue({
         title: "New Tracker",
         description: "Test tracker",
-        settings: { topics: ["Test"] },
+        settings: {
+          watchFor: "Track test developments",
+          whyItMatters: "Test is important",
+          industry: "Technology",
+          actionsFor: "Team",
+          geographicFocus: "US",
+        },
         template_type: "daily_digest",
       }),
     } as any;
@@ -174,7 +192,13 @@ describe("POST /api/trackers", () => {
     const mockRequest = {
       json: jest.fn().mockResolvedValue({
         title: "New Tracker",
-        settings: { topics: ["Test"] },
+        settings: {
+          watchFor: "Track test developments",
+          whyItMatters: "Test is important",
+          industry: "Technology",
+          actionsFor: "Team",
+          geographicFocus: "US",
+        },
         template_type: "daily_digest",
       }),
     } as any;
@@ -203,7 +227,14 @@ describe("POST /api/trackers", () => {
     const mockRequest = {
       json: jest.fn().mockResolvedValue({
         title: "New Tracker",
-        // Missing settings and template_type
+        settings: {
+          watchFor: "Track test developments",
+          whyItMatters: "Test is important",
+          industry: "Technology",
+          actionsFor: "Team",
+          geographicFocus: "US",
+        },
+        // Missing template_type
       }),
     } as any;
 
@@ -229,7 +260,13 @@ describe("POST /api/trackers", () => {
     const mockRequest = {
       json: jest.fn().mockResolvedValue({
         title: "New Tracker",
-        settings: { topics: ["Test"] },
+        settings: {
+          watchFor: "Track test developments",
+          whyItMatters: "Test is important",
+          industry: "Technology",
+          actionsFor: "Team",
+          geographicFocus: "US",
+        },
         template_type: "daily_digest",
       }),
     } as any;

@@ -35,7 +35,6 @@ interface CloneTrackerModalProps {
   userTrackers: Tracker[];
   onClone: (data: {
     title?: string;
-    topics?: string[];
     replaceTrackerId?: string;
   }) => Promise<void>;
 }
@@ -50,33 +49,26 @@ export function CloneTrackerModal({
   const limits = TIER_LIMITS[userTier];
   const isAtLimit = currentTrackerCount >= limits.trackers_max;
 
-  const settings = tracker.settings as { topics?: string[] };
-  const defaultTopics = settings.topics ?? [];
+  const settings = tracker.settings as { watchFor?: string; whyItMatters?: string };
 
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [title, setTitle] = useState(tracker.title);
-  const [topics, setTopics] = useState<string[]>(defaultTopics);
   const [replaceTrackerId, setReplaceTrackerId] = useState<string | undefined>();
 
   // Reset form when modal opens/closes
   useEffect(() => {
     if (open) {
       setTitle(tracker.title);
-      setTopics(defaultTopics);
       setReplaceTrackerId(undefined);
     }
-  }, [open, tracker.title, defaultTopics]);
+  }, [open, tracker.title]);
 
   const handleClone = async () => {
     setLoading(true);
     try {
       await onClone({
         title: title !== tracker.title ? title : undefined,
-        topics:
-          JSON.stringify(topics) !== JSON.stringify(defaultTopics)
-            ? topics
-            : undefined,
         replaceTrackerId,
       });
       setOpen(false);
@@ -110,23 +102,6 @@ export function CloneTrackerModal({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Enter tracker title"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="topics">Topics (comma-separated)</Label>
-            <Input
-              id="topics"
-              value={topics.join(", ")}
-              onChange={(e) =>
-                setTopics(
-                  e.target.value
-                    .split(",")
-                    .map((t) => t.trim())
-                    .filter(Boolean)
-                )
-              }
-              placeholder="AI, Machine Learning, Tech"
             />
           </div>
 

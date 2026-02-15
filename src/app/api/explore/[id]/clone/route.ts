@@ -28,7 +28,6 @@ interface RouteContext {
  * Request body:
  * {
  *   title?: string,           // Optional custom title
- *   topics?: string[],        // Optional custom topics
  *   replaceTrackerId?: string // Required if user at limit
  * }
  *
@@ -70,13 +69,12 @@ export async function POST(
 
     // Parse request body
     const body = await request.json();
-    const { title, topics, replaceTrackerId } = body;
+    const { title, replaceTrackerId } = body;
 
     // Clone tracker
     try {
       const result = await cloneCuratedTracker(supabase, user.id, id, {
         title,
-        topics,
         replaceTrackerId,
       });
 
