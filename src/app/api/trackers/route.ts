@@ -16,6 +16,7 @@ import {
   getTrackersWithSlots,
   canCreateTrackerCheck,
   create as createTracker,
+  update,
 } from "@/lib/db/repositories/tracker-repository";
 import type { TrackerInsert } from "@/lib/db/repositories/tracker-repository";
 import {
@@ -269,12 +270,16 @@ export async function POST(request: NextRequest) {
       try {
         await assignSlot(supabase, user.id, tracker.id, cadence);
       } catch (error) {
-        // Log error but don't fail the request
-        // Tracker exists with generation_cadence set but no slot (graceful fallback to manual)
+        // Slot assignment failed - update tracker to manual to keep state consistent
+        // This ensures generation_cadence matches the actual slot state
         console.error(
           `Failed to assign ${cadence} slot to tracker ${tracker.id}:`,
           error
         );
+
+        // Update tracker generation_cadence to null (manual)
+        await update(supabase, tracker.id, { generation_cadence: null });
+
         slotValidationError = `Tracker created but ${cadence} slot assignment failed. Defaulting to manual generation.`;
       }
     }

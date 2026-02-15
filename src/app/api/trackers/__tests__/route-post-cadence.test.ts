@@ -254,6 +254,12 @@ describe("POST /api/trackers - Cadence Integration", () => {
         new Error("Database constraint violation")
       );
 
+      // Mock update to set cadence to null (our fix)
+      (trackerRepo.update as jest.Mock).mockResolvedValue({
+        ...mockTracker,
+        generation_cadence: null,
+      });
+
       const mockRequest = {
         json: jest.fn().mockResolvedValue({
           settings: validWatchSettings,
@@ -274,6 +280,13 @@ describe("POST /api/trackers - Cadence Integration", () => {
       expect(data.warning).toBeDefined();
       expect(data.warning).toContain("daily slot assignment failed");
       expect(data.warning).toContain("Defaulting to manual generation");
+
+      // CRITICAL: Verify cadence was reset to null (manual) to keep state consistent
+      expect(trackerRepo.update).toHaveBeenCalledWith(
+        expect.anything(),
+        "tracker-new",
+        { generation_cadence: null }
+      );
     });
   });
 

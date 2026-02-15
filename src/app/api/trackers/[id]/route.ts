@@ -160,6 +160,8 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
     // Handle cadence changes
     let slotWarning: string | null = null;
+    let slotAssignmentFailed = false; // Track if slot assignment failed
+
     if (cadence !== undefined) {
       const existingSlot = await getTrackerSlot(supabase, id);
       const currentCadence = tracker.generation_cadence;
@@ -230,6 +232,9 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
               `Failed to assign ${cadence} slot to tracker ${id}:`,
               error
             );
+
+            // Mark that slot assignment failed - will override cadence to manual
+            slotAssignmentFailed = true;
             slotWarning = `Failed to assign ${cadence} slot. Defaulting to manual generation.`;
           }
         }
@@ -252,7 +257,12 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       updates.is_active = is_active;
     }
     if (cadence !== undefined) {
-      updates.generation_cadence = cadence === "manual" ? null : cadence;
+      // If slot assignment failed, force cadence to manual to keep state consistent
+      updates.generation_cadence = slotAssignmentFailed
+        ? null
+        : cadence === "manual"
+          ? null
+          : cadence;
     }
     if (title_source !== undefined) {
       updates.title_source = title_source;
