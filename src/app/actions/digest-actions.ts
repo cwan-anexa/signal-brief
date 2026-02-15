@@ -14,10 +14,12 @@ import {
 import { generateRequestId } from "@/lib/api-response";
 import { createLogger } from "@/lib/logging/logger";
 import { AiError, AiErrorCode } from "@/lib/ai/errors";
+import { getCachedDigest } from "@/lib/services/digest-service";
 import {
-  getOrGenerateDigest,
-  getCachedDigest,
-} from "@/lib/services/digest-service";
+  generateDigestWithContext,
+  DigestGenerationError,
+  GenerationErrorCode,
+} from "@/lib/services/digest-generation-service";
 import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import { DatabaseError } from "@/lib/db/repositories/tracker-repository";
 import { getActor } from "@/lib/auth/get-user";
@@ -181,56 +183,39 @@ export async function generateDigestAction(
       };
     }
 
-    // Load tracker
-    const tracker = await trackerRepo.findById(supabase, trackerId);
-
-    if (!tracker) {
-      log.warn({ tracker_id: trackerId }, "tracker_not_found");
-      return {
-        success: false,
-        error: `Tracker with ID "${trackerId}" not found`,
-        code: "NOT_FOUND",
-        requestId,
-      };
-    }
-
-    if (!tracker.is_active) {
-      log.warn({ tracker_id: trackerId }, "tracker_inactive");
-      return {
-        success: false,
-        error: "Tracker is inactive",
-        code: "BAD_REQUEST",
-        requestId,
-      };
-    }
-
-    // Check ownership for user-owned trackers
-    if (tracker.owner_user_id && tracker.owner_user_id !== actor.userId) {
-      log.warn(
-        { tracker_id: trackerId, user_id: actor.userId },
-        "unauthorized_tracker_access"
-      );
-      return {
-        success: false,
-        error: "You don't have permission to generate this tracker",
-        code: "FORBIDDEN",
-        requestId,
-      };
-    }
-
-    log.info(
-      {
-        trackerId: tracker.id,
-        trackerTitle: tracker.title,
-      },
-      "tracker_loaded"
-    );
-
-    // Check cache first - free for everyone
+    // Check cache first - free for everyone (optimization to avoid credit reservation)
     const runDate = new Date().toISOString().split("T")[0]; // YYYY-MM-DD
     const cached = await getCachedDigest(trackerId, runDate);
 
     if (cached) {
+      // Cache hit - load tracker for response transformation
+      // Note: We still validate ownership to prevent unauthorized access to cached digests
+      const tracker = await trackerRepo.findById(supabase, trackerId);
+
+      if (!tracker) {
+        log.warn({ tracker_id: trackerId }, "tracker_not_found_for_cached_digest");
+        return {
+          success: false,
+          error: `Tracker with ID "${trackerId}" not found`,
+          code: "NOT_FOUND",
+          requestId,
+        };
+      }
+
+      // Check ownership for user-owned trackers (prevent unauthorized cache access)
+      if (tracker.owner_user_id && tracker.owner_user_id !== actor.userId) {
+        log.warn(
+          { tracker_id: trackerId, user_id: actor.userId },
+          "unauthorized_cached_digest_access"
+        );
+        return {
+          success: false,
+          error: "You don't have permission to access this tracker",
+          code: "FORBIDDEN",
+          requestId,
+        };
+      }
+
       // Record rate limit for cache hits too (prevent enumeration attacks)
       rateLimit.recordAttempt(actor, "digest", rateLimitStatus.tier);
 
@@ -295,6 +280,19 @@ export async function generateDigestAction(
     }
 
     // Cache miss - need to generate
+    // First, load tracker to determine if credit reservation is needed
+    const tracker = await trackerRepo.findById(supabase, trackerId);
+
+    if (!tracker) {
+      log.warn({ tracker_id: trackerId }, "tracker_not_found");
+      return {
+        success: false,
+        error: `Tracker with ID "${trackerId}" not found`,
+        code: "NOT_FOUND",
+        requestId,
+      };
+    }
+
     // For user-owned trackers, reserve credits BEFORE generation
     const requiredCredits = CREDIT_COSTS.manual_refresh;
     let reservationId: string | null = null;
@@ -351,12 +349,12 @@ export async function generateDigestAction(
       );
     }
 
-    // Generate digest (credits are reserved, preventing concurrent overspend)
+    // Generate digest using core service (credits are reserved, preventing concurrent overspend)
     let result;
     try {
-      result = await getOrGenerateDigest({
-        trackerId,
-        runDate,
+      result = await generateDigestWithContext(trackerId, runDate, {
+        actor,
+        supabase,
         requestId,
       });
     } catch (genError) {
@@ -376,6 +374,44 @@ export async function generateDigestAction(
           },
           "credits_released_after_generation_failure"
         );
+      }
+
+      // Handle DigestGenerationError from core service
+      if (genError instanceof DigestGenerationError) {
+        switch (genError.code) {
+          case GenerationErrorCode.TRACKER_NOT_FOUND:
+            return {
+              success: false,
+              error: genError.message,
+              code: "NOT_FOUND",
+              requestId,
+            };
+          case GenerationErrorCode.TRACKER_FORBIDDEN:
+            return {
+              success: false,
+              error: genError.message,
+              code: "FORBIDDEN",
+              requestId,
+            };
+          case GenerationErrorCode.TRACKER_INACTIVE:
+          case GenerationErrorCode.TRACKER_MISSING_TOPICS:
+            return {
+              success: false,
+              error: genError.message,
+              code: "BAD_REQUEST",
+              requestId,
+            };
+          case GenerationErrorCode.DATABASE_ERROR:
+            return {
+              success: false,
+              error: "Database error occurred",
+              code: "INTERNAL_ERROR",
+              requestId,
+            };
+          case GenerationErrorCode.AI_ERROR:
+            // Let it fall through to be handled by outer catch as AiError
+            throw genError.cause || genError;
+        }
       }
 
       // Re-throw to be handled by outer catch
@@ -440,14 +476,14 @@ export async function generateDigestAction(
 
     // Transform to API response format
     const content = result.digest.content as any;
-    const settings = tracker.settings as any;
+    const settings = result.tracker.settings as any;
 
     const digestResponse: DigestResponse = {
       id: result.digest.id,
-      trackerId: tracker.id,
-      trackerTitle: content?.trackerTitle ?? tracker.title,
+      trackerId: result.tracker.id,
+      trackerTitle: content?.trackerTitle ?? result.tracker.title,
       trackerDescription:
-        content?.trackerDescription ?? tracker.description ?? undefined,
+        content?.trackerDescription ?? result.tracker.description ?? undefined,
       developments: content?.developments ?? [],
       generatedAt: content?.generatedAt ?? result.digest.created_at,
       topics: settings?.topics ?? [],
@@ -500,7 +536,7 @@ export async function generateDigestAction(
     log.info(
       {
         digestId: result.digest.id,
-        trackerId: tracker.id,
+        trackerId: result.tracker.id,
         developmentCount: validatedResponse.data.developments.length,
         cacheHit: result.cacheHit,
         creditsDeducted,

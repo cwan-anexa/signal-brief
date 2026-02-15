@@ -6,17 +6,28 @@
 
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
 
-// Mock dependencies before importing the function
-jest.mock("@/lib/db/repositories/digest-repository");
-jest.mock("@/lib/db/repositories/tracker-repository");
-jest.mock("@/lib/ai/generate-digest");
+// Mock logger and db client
 jest.mock("@/lib/logging/logger");
+jest.mock("@/lib/db/client");
 
-import * as digestRepo from "@/lib/db/repositories/digest-repository";
-import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
-import { generateDigest } from "@/lib/ai/generate-digest";
+// Import REAL classes first (before mocking the module)
+import { DigestGenerationError, GenerationErrorCode } from "@/lib/services/digest-generation-service";
+
+// Now mock only the function, not the entire module
+jest.mock("@/lib/services/digest-generation-service", () => {
+  // Get actual exports to preserve classes
+  const actual = jest.requireActual("@/lib/services/digest-generation-service");
+  return {
+    ...actual,
+    generateDigestWithContext: jest.fn(), // Only mock the function
+  };
+});
+
+import { generateDigestWithContext } from "@/lib/services/digest-generation-service";
 import { createLogger } from "@/lib/logging/logger";
+import { getSupabaseServerClient } from "@/lib/db/client";
 import { generateDigestHandler } from "../generate-digest";
+import { NonRetriableError } from "inngest";
 
 describe("Generate Digest Inngest Function", () => {
   // Mock logger
@@ -29,6 +40,8 @@ describe("Generate Digest Inngest Function", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     (createLogger as jest.Mock<any>).mockReturnValue(mockLogger);
+    // Mock Supabase client
+    (getSupabaseServerClient as jest.Mock<any>).mockReturnValue({} as any);
   });
 
   // Helper to create mock step.run that executes callbacks immediately
@@ -43,7 +56,7 @@ describe("Generate Digest Inngest Function", () => {
   };
 
   describe("Idempotency", () => {
-    it("should skip generation if digest already exists with status 'completed'", async () => {
+    it("should skip generation if digest already exists (cache hit)", async () => {
       // Arrange
       const existingDigest = {
         id: "digest-123",
@@ -55,9 +68,30 @@ describe("Generate Digest Inngest Function", () => {
         token_usage: 1000,
         created_at: "2026-01-30T10:00:00Z",
         updated_at: "2026-01-30T10:00:00Z",
+        email_sent_at: null,
       };
 
-      (digestRepo.findByTrackerAndDate as jest.Mock<any>).mockResolvedValue(existingDigest);
+      const mockTracker = {
+        id: "tracker-456",
+        title: "Test Tracker",
+        description: "Test description",
+        owner_user_id: "user-123",
+        is_active: true,
+        template_type: "competitor_moves",
+        settings: {
+          topics: ["AI developments"],
+          locale: { country: "US" },
+          timeframe: "today",
+        },
+        created_at: "2026-01-01T00:00:00Z",
+        updated_at: "2026-01-01T00:00:00Z",
+      };
+
+      (generateDigestWithContext as jest.Mock<any>).mockResolvedValue({
+        digest: existingDigest,
+        cacheHit: true,
+        tracker: mockTracker,
+      });
 
       const mockEvent = {
         id: "event-001",
@@ -80,30 +114,20 @@ describe("Generate Digest Inngest Function", () => {
         message: "Digest already exists",
       });
 
-      // Should check for existing digest
-      expect(mockStep.run).toHaveBeenCalledWith("check-existing", expect.any(Function));
-
-      // Should NOT call generateDigest
-      expect(generateDigest as jest.Mock<any>).not.toHaveBeenCalled();
-
-      // Should NOT call upsert
-      expect(digestRepo.upsert).not.toHaveBeenCalled();
+      // Should call core service
+      expect(mockStep.run).toHaveBeenCalledWith("generate-digest", expect.any(Function));
+      expect(generateDigestWithContext).toHaveBeenCalledWith(
+        "tracker-456",
+        "2026-01-30",
+        expect.objectContaining({
+          actor: null,
+          requestId: "event-001",
+        })
+      );
     });
 
-    it("should proceed with generation if digest exists but status is not 'completed'", async () => {
+    it("should proceed with generation if digest does not exist (cache miss)", async () => {
       // Arrange
-      const pendingDigest = {
-        id: "digest-123",
-        tracker_id: "tracker-456",
-        run_date: "2026-01-30",
-        status: "pending",
-        content: null,
-        sources: null,
-        token_usage: 0,
-        created_at: "2026-01-30T10:00:00Z",
-        updated_at: "2026-01-30T10:00:00Z",
-      };
-
       const mockTracker = {
         id: "tracker-456",
         title: "Test Tracker",
@@ -113,52 +137,46 @@ describe("Generate Digest Inngest Function", () => {
         template_type: "competitor_moves",
         settings: {
           topics: ["AI developments"],
-          locale: "en-US",
+          locale: { country: "US" },
           timeframe: "today",
-          maxStories: 5,
         },
         created_at: "2026-01-01T00:00:00Z",
         updated_at: "2026-01-01T00:00:00Z",
       };
 
-      const mockAiResponse = {
-        id: "digest-ai-123",
-        developments: [
-          {
-            id: "dev-1",
-            title: "Test Development",
-            bullets: ["Bullet 1", "Bullet 2"],
-            fullSummary: ["Summary point 1", "Summary point 2", "Summary point 3"],
-            whyItMatters: ["Why it matters 1", "Why it matters 2", "Why it matters 3"],
-            sources: [{ url: "https://example.com", title: "Source 1", publisher: "Example" }],
-            sourceCount: 1,
-            publishedAt: "2026-01-30T08:00:00Z",
-            imageUrl: undefined,
-            topics: undefined,
-          },
-        ],
-        generatedAt: "2026-01-30T10:00:00Z",
-        topics: ["AI developments"],
-        locale: { country: "US" },
-        timeframe: "today" as const,
-        summary: undefined,
-      };
-
       const savedDigest = {
-        ...pendingDigest,
+        id: "digest-new-123",
+        tracker_id: "tracker-456",
+        run_date: "2026-01-30",
         status: "completed",
         content: {
-          developments: mockAiResponse.developments,
-          summary: mockAiResponse.summary,
-          generatedAt: mockAiResponse.generatedAt,
+          developments: [
+            {
+              id: "dev-1",
+              title: "Test Development",
+              bullets: ["Bullet 1", "Bullet 2"],
+              fullSummary: ["Summary point 1", "Summary point 2", "Summary point 3"],
+              whyItMatters: ["Why it matters 1", "Why it matters 2", "Why it matters 3"],
+              sources: [{ url: "https://example.com", title: "Source 1", publisher: "Example" }],
+              sourceCount: 1,
+              publishedAt: "2026-01-30T08:00:00Z",
+            },
+          ],
+          summary: undefined,
+          generatedAt: "2026-01-30T10:00:00Z",
         },
-        sources: mockAiResponse.developments.flatMap((d) => d.sources),
+        sources: [{ url: "https://example.com", title: "Source 1", publisher: "Example" }],
+        token_usage: 1500,
+        created_at: "2026-01-30T10:00:00Z",
+        updated_at: "2026-01-30T10:00:00Z",
+        email_sent_at: null,
       };
 
-      (digestRepo.findByTrackerAndDate as jest.Mock<any>).mockResolvedValue(pendingDigest);
-      (trackerRepo.findById as jest.Mock<any>).mockResolvedValue(mockTracker);
-      (generateDigest as jest.Mock<any>).mockResolvedValue(mockAiResponse);
-      (digestRepo.upsert as jest.Mock<any>).mockResolvedValue(savedDigest);
+      (generateDigestWithContext as jest.Mock<any>).mockResolvedValue({
+        digest: savedDigest,
+        cacheHit: false,
+        tracker: mockTracker,
+      });
 
       const mockEvent = {
         id: "event-002",
@@ -181,31 +199,28 @@ describe("Generate Digest Inngest Function", () => {
         message: "Digest generated and saved successfully",
       });
 
-      // Should call all steps
-      expect(mockStep.run).toHaveBeenCalledWith("check-existing", expect.any(Function));
-      expect(mockStep.run).toHaveBeenCalledWith("load-tracker", expect.any(Function));
-      expect(mockStep.run).toHaveBeenCalledWith("generate-content", expect.any(Function));
-      expect(mockStep.run).toHaveBeenCalledWith("save-digest", expect.any(Function));
-
-      // Should call generateDigest
-      expect(generateDigest as jest.Mock<any>).toHaveBeenCalledWith({
-        topics: ["AI developments"],
-        locale: { country: "EN", region: "US" },
-        timeframe: "today",
-        maxStories: 5,
-        requestId: "event-002",
-      });
-
-      // Should call upsert
-      expect(digestRepo.upsert).toHaveBeenCalled();
+      // Should call core service
+      expect(mockStep.run).toHaveBeenCalledWith("generate-digest", expect.any(Function));
+      expect(generateDigestWithContext).toHaveBeenCalledWith(
+        "tracker-456",
+        "2026-01-30",
+        expect.objectContaining({
+          actor: null,
+          requestId: "event-002",
+        })
+      );
     });
   });
 
   describe("Error Handling", () => {
     it("should throw NonRetriableError when tracker not found", async () => {
       // Arrange
-      (digestRepo.findByTrackerAndDate as jest.Mock<any>).mockResolvedValue(null);
-      (trackerRepo.findById as jest.Mock<any>).mockResolvedValue(null);
+      const error = new DigestGenerationError(
+        GenerationErrorCode.TRACKER_NOT_FOUND,
+        "Tracker not found: non-existent-tracker"
+      );
+
+      (generateDigestWithContext as jest.Mock<any>).mockRejectedValue(error);
 
       const mockEvent = {
         id: "event-003",
@@ -219,34 +234,27 @@ describe("Generate Digest Inngest Function", () => {
 
       // Act & Assert
       await expect(generateDigestHandler({ event: mockEvent, step: mockStep } as any)).rejects.toThrow(
-        "Tracker not found"
+        NonRetriableError
       );
 
-      expect(trackerRepo.findById as jest.Mock<any>).toHaveBeenCalledWith("non-existent-tracker");
-      expect(generateDigest as jest.Mock<any>).not.toHaveBeenCalled();
+      expect(generateDigestWithContext).toHaveBeenCalledWith(
+        "non-existent-tracker",
+        "2026-01-30",
+        expect.objectContaining({
+          actor: null,
+          requestId: "event-003",
+        })
+      );
     });
 
     it("should throw NonRetriableError when tracker is inactive", async () => {
       // Arrange
-      const inactiveTracker = {
-        id: "tracker-789",
-        title: "Inactive Tracker",
-        description: "Test description",
-        owner_user_id: "user-123",
-        is_active: false, // INACTIVE
-        template_type: "competitor_moves",
-        settings: {
-          topics: ["AI developments"],
-          locale: "en-US",
-          timeframe: "today",
-          maxStories: 5,
-        },
-        created_at: "2026-01-01T00:00:00Z",
-        updated_at: "2026-01-01T00:00:00Z",
-      };
+      const error = new DigestGenerationError(
+        GenerationErrorCode.TRACKER_INACTIVE,
+        "Tracker is inactive: Inactive Tracker"
+      );
 
-      (digestRepo.findByTrackerAndDate as jest.Mock<any>).mockResolvedValue(null);
-      (trackerRepo.findById as jest.Mock<any>).mockResolvedValue(inactiveTracker);
+      (generateDigestWithContext as jest.Mock<any>).mockRejectedValue(error);
 
       const mockEvent = {
         id: "event-004",
@@ -260,33 +268,18 @@ describe("Generate Digest Inngest Function", () => {
 
       // Act & Assert
       await expect(generateDigestHandler({ event: mockEvent, step: mockStep } as any)).rejects.toThrow(
-        "Tracker is inactive"
+        NonRetriableError
       );
-
-      expect(generateDigest as jest.Mock<any>).not.toHaveBeenCalled();
     });
 
     it("should throw NonRetriableError when tracker has no topics", async () => {
       // Arrange
-      const trackerWithoutTopics = {
-        id: "tracker-999",
-        title: "Tracker Without Topics",
-        description: "Test description",
-        owner_user_id: "user-123",
-        is_active: true,
-        template_type: "competitor_moves",
-        settings: {
-          topics: [], // NO TOPICS
-          locale: "en-US",
-          timeframe: "today",
-          maxStories: 5,
-        },
-        created_at: "2026-01-01T00:00:00Z",
-        updated_at: "2026-01-01T00:00:00Z",
-      };
+      const error = new DigestGenerationError(
+        GenerationErrorCode.TRACKER_MISSING_TOPICS,
+        "Tracker has no topics configured: Tracker Without Topics"
+      );
 
-      (digestRepo.findByTrackerAndDate as jest.Mock<any>).mockResolvedValue(null);
-      (trackerRepo.findById as jest.Mock<any>).mockResolvedValue(trackerWithoutTopics);
+      (generateDigestWithContext as jest.Mock<any>).mockRejectedValue(error);
 
       const mockEvent = {
         id: "event-005",
@@ -300,10 +293,58 @@ describe("Generate Digest Inngest Function", () => {
 
       // Act & Assert
       await expect(generateDigestHandler({ event: mockEvent, step: mockStep } as any)).rejects.toThrow(
-        "Tracker has no topics configured"
+        NonRetriableError
+      );
+    });
+
+    it("should throw retriable error for database errors", async () => {
+      // Arrange
+      const error = new DigestGenerationError(
+        GenerationErrorCode.DATABASE_ERROR,
+        "Database connection failed"
       );
 
-      expect(generateDigest as jest.Mock<any>).not.toHaveBeenCalled();
+      (generateDigestWithContext as jest.Mock<any>).mockRejectedValue(error);
+
+      const mockEvent = {
+        id: "event-006",
+        data: {
+          trackerId: "tracker-123",
+          runDate: "2026-01-30",
+        },
+      };
+
+      const mockStep = createMockStep();
+
+      // Act & Assert - should throw the error (retriable)
+      await expect(generateDigestHandler({ event: mockEvent, step: mockStep } as any)).rejects.toThrow(
+        DigestGenerationError
+      );
+    });
+
+    it("should throw retriable error for AI errors", async () => {
+      // Arrange
+      const error = new DigestGenerationError(
+        GenerationErrorCode.AI_ERROR,
+        "OpenAI rate limit exceeded"
+      );
+
+      (generateDigestWithContext as jest.Mock<any>).mockRejectedValue(error);
+
+      const mockEvent = {
+        id: "event-007",
+        data: {
+          trackerId: "tracker-123",
+          runDate: "2026-01-30",
+        },
+      };
+
+      const mockStep = createMockStep();
+
+      // Act & Assert - should throw the error (retriable)
+      await expect(generateDigestHandler({ event: mockEvent, step: mockStep } as any)).rejects.toThrow(
+        DigestGenerationError
+      );
     });
   });
 
@@ -319,35 +360,11 @@ describe("Generate Digest Inngest Function", () => {
         template_type: "competitor_moves",
         settings: {
           topics: ["AI developments", "Web3"],
-          locale: "en-US",
+          locale: { country: "US" },
           timeframe: "7d",
-          maxStories: 3,
         },
         created_at: "2026-01-01T00:00:00Z",
         updated_at: "2026-01-01T00:00:00Z",
-      };
-
-      const mockAiResponse = {
-        id: "digest-ai-456",
-        developments: [
-          {
-            id: "dev-1",
-            title: "AI Breakthrough",
-            bullets: ["Major AI advancement", "Industry impact"],
-            fullSummary: ["Major AI advancement", "Could change industry", "Full details here"],
-            whyItMatters: ["Could change industry", "Sets new standard", "Impacts multiple sectors"],
-            sources: [{ url: "https://ai.example.com", title: "AI News", publisher: "TechCo" }],
-            sourceCount: 1,
-            publishedAt: "2026-01-30T08:00:00Z",
-            imageUrl: "https://example.com/image.jpg",
-            topics: ["AI"],
-          },
-        ],
-        generatedAt: "2026-01-30T10:30:00Z",
-        topics: ["AI developments", "Web3"],
-        locale: { country: "US" },
-        timeframe: "7d" as const,
-        summary: "Weekly tech roundup",
       };
 
       const savedDigest = {
@@ -356,23 +373,38 @@ describe("Generate Digest Inngest Function", () => {
         run_date: "2026-01-30",
         status: "completed",
         content: {
-          developments: mockAiResponse.developments,
-          summary: mockAiResponse.summary,
-          generatedAt: mockAiResponse.generatedAt,
+          developments: [
+            {
+              id: "dev-1",
+              title: "AI Breakthrough",
+              bullets: ["Major AI advancement", "Industry impact"],
+              fullSummary: ["Major AI advancement", "Could change industry", "Full details here"],
+              whyItMatters: ["Could change industry", "Sets new standard", "Impacts multiple sectors"],
+              sources: [{ url: "https://ai.example.com", title: "AI News", publisher: "TechCo" }],
+              sourceCount: 1,
+              publishedAt: "2026-01-30T08:00:00Z",
+              imageUrl: "https://example.com/image.jpg",
+              topics: ["AI"],
+            },
+          ],
+          summary: "Weekly tech roundup",
+          generatedAt: "2026-01-30T10:30:00Z",
         },
-        sources: mockAiResponse.developments.flatMap((d) => d.sources),
-        token_usage: 0,
+        sources: [{ url: "https://ai.example.com", title: "AI News", publisher: "TechCo" }],
+        token_usage: 1500,
         created_at: "2026-01-30T10:30:00Z",
         updated_at: "2026-01-30T10:30:00Z",
+        email_sent_at: null,
       };
 
-      (digestRepo.findByTrackerAndDate as jest.Mock<any>).mockResolvedValue(null);
-      (trackerRepo.findById as jest.Mock<any>).mockResolvedValue(mockTracker);
-      (generateDigest as jest.Mock<any>).mockResolvedValue(mockAiResponse);
-      (digestRepo.upsert as jest.Mock<any>).mockResolvedValue(savedDigest);
+      (generateDigestWithContext as jest.Mock<any>).mockResolvedValue({
+        digest: savedDigest,
+        cacheHit: false,
+        tracker: mockTracker,
+      });
 
       const mockEvent = {
-        id: "event-006",
+        id: "event-008",
         data: {
           trackerId: "tracker-123",
           runDate: "2026-01-30",
@@ -392,31 +424,16 @@ describe("Generate Digest Inngest Function", () => {
         message: "Digest generated and saved successfully",
       });
 
-      // Verify all steps were executed
-      expect(mockStep.run).toHaveBeenCalledTimes(4);
-      expect(mockStep.run).toHaveBeenCalledWith("check-existing", expect.any(Function));
-      expect(mockStep.run).toHaveBeenCalledWith("load-tracker", expect.any(Function));
-      expect(mockStep.run).toHaveBeenCalledWith("generate-content", expect.any(Function));
-      expect(mockStep.run).toHaveBeenCalledWith("save-digest", expect.any(Function));
-
-      // Verify generateDigest was called with correct parameters
-      expect(generateDigest).toHaveBeenCalledWith({
-        topics: ["AI developments", "Web3"],
-        locale: { country: "EN", region: "US" },
-        timeframe: "7d",
-        maxStories: 3,
-        requestId: "event-006",
-      });
-
-      // Verify upsert was called
-      expect(digestRepo.upsert).toHaveBeenCalledWith({
-        tracker_id: "tracker-123",
-        run_date: "2026-01-30",
-        status: "completed",
-        content: expect.any(Object),
-        sources: expect.any(Array),
-        token_usage: 0,
-      } as any);
+      // Verify core service was called
+      expect(mockStep.run).toHaveBeenCalledWith("generate-digest", expect.any(Function));
+      expect(generateDigestWithContext).toHaveBeenCalledWith(
+        "tracker-123",
+        "2026-01-30",
+        expect.objectContaining({
+          actor: null,
+          requestId: "event-008",
+        })
+      );
     });
   });
 });
