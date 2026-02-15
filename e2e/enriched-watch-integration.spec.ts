@@ -32,7 +32,7 @@ test.describe("Enriched Watch Integration", () => {
         settings: {
           watchFor: "AI regulation changes affecting financial services compliance",
           whyItMatters: "Regulatory changes directly impact our product roadmap and 40% of revenue",
-          industry: "financial_services",
+          industry: "Finance",
           actionsFor: "Compliance and product teams",
           geographicFocus: "United States",
         },
@@ -48,7 +48,7 @@ test.describe("Enriched Watch Integration", () => {
         expect(saved).toBeDefined();
         expect(saved?.settings?.watchFor).toBe("AI regulation changes affecting financial services compliance");
         expect(saved?.settings?.whyItMatters).toContain("40% of revenue");
-        expect(saved?.settings?.industry).toBe("financial_services");
+        expect(saved?.settings?.industry).toBe("Finance");
         expect(saved?.settings?.actionsFor).toBe("Compliance and product teams");
         expect(saved?.settings?.geographicFocus).toBe("United States");
       } finally {
@@ -73,7 +73,7 @@ test.describe("Enriched Watch Integration", () => {
         settings: {
           watchFor: "AI disruption in banking advisory services",
           whyItMatters: "Advisory revenue is 40% of our business",
-          industry: "financial_services",
+          industry: "Finance",
           actionsFor: "Strategy team and partners",
           geographicFocus: "North America",
         },
@@ -92,7 +92,7 @@ test.describe("Enriched Watch Integration", () => {
         // Alternative: Check if the text exists on the page (simpler approach)
         await expect(page.getByText("AI disruption in banking advisory services")).toBeVisible();
         await expect(page.getByText("Advisory revenue is 40% of our business")).toBeVisible();
-        await expect(page.getByText("financial_services").or(page.getByText("Financial Services"))).toBeVisible();
+        await expect(page.getByText("Finance")).toBeVisible();
         await expect(page.getByText("Strategy team and partners")).toBeVisible();
         await expect(page.getByText("North America")).toBeVisible();
       } finally {
@@ -151,7 +151,7 @@ test.describe("Enriched Watch Integration", () => {
           watchFor: "AI applications in healthcare diagnostics",
           whyItMatters:
             "We're developing AI-powered diagnostic tools for radiology",
-          industry: "healthcare",
+          industry: "Healthcare",
           actionsFor: "Product and R&D teams",
           geographicFocus: "United States",
         },
@@ -210,7 +210,7 @@ test.describe("Enriched Watch Integration", () => {
           watchFor: "Cryptocurrency regulation changes",
           whyItMatters:
             "Our platform processes $10M in crypto transactions monthly",
-          industry: "financial_services",
+          industry: "Finance",
           actionsFor: "Legal and compliance teams",
           geographicFocus: "Europe",
         },
@@ -277,7 +277,11 @@ test.describe("Enriched Watch Integration", () => {
           watchFor:
             "Carbon capture technology breakthroughs and policy changes",
           whyItMatters: "Our portfolio includes 5 climate tech startups",
-          industry: "clean_energy",
+          industry: "Energy",
+          // Include legacy fields for digest generation
+          topics: ["Climate Tech", "Carbon Capture"],
+          locale: { country: "US" },
+          timeframe: "24h",
         },
         template_type: "news",
       });
@@ -294,6 +298,21 @@ test.describe("Enriched Watch Integration", () => {
               id: "dev-1",
               title: "New Carbon Capture Method",
               bullets: ["Point 1", "Point 2"],
+              fullSummary: [
+                "New carbon capture technology announced",
+                "Reduces costs by 40% compared to existing methods",
+                "Expected to scale commercially by 2027"
+              ],
+              whyItMatters: [
+                "Lower costs enable wider adoption",
+                "Critical for climate tech portfolio companies",
+                "Regulatory incentives aligned with technology maturity"
+              ],
+              sources: [
+                { url: "https://example.com/1", title: "Source 1" },
+                { url: "https://example.com/2", title: "Source 2" },
+                { url: "https://example.com/3", title: "Source 3" },
+              ],
               significance:
                 "This breakthrough could reduce capture costs by 40%",
               sourceCount: 3,
@@ -365,6 +384,20 @@ test.describe("Enriched Watch Integration", () => {
               id: "dev-1",
               title: "AI Development",
               bullets: ["Bullet 1", "Bullet 2"],
+              fullSummary: [
+                "AI development progressing rapidly",
+                "Machine learning models improving accuracy",
+                "New applications emerging across industries"
+              ],
+              whyItMatters: [
+                "Impacts technology sector growth",
+                "Creates new market opportunities",
+                "Requires updated regulatory frameworks"
+              ],
+              sources: [
+                { url: "https://example.com/1", title: "AI News Source 1" },
+                { url: "https://example.com/2", title: "AI News Source 2" },
+              ],
               sourceCount: 2,
             },
           ],
@@ -400,7 +433,7 @@ test.describe("Enriched Watch Integration", () => {
         settings: {
           watchFor: "AI developments",
           whyItMatters: "Business impact",
-          industry: "technology",
+          industry: "Technology",
         },
         template_type: "news",
       });
