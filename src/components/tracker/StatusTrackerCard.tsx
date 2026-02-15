@@ -81,6 +81,7 @@ export function StatusTrackerCard({
             <div className="flex items-center gap-2">
               <span
                 className={cn("h-2.5 w-2.5 rounded-full", statusColor)}
+                role="status"
                 aria-label={statusLabel}
               />
               <CardTitle className="truncate text-base">
@@ -168,7 +169,7 @@ export function StatusTrackerCard({
             ) : variant === "curated" ? (
               <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
                 <CalendarClock className="size-3.5 text-muted-foreground" />
-                <span>Updated {tracker.cadence}</span>
+                <span>Updated {tracker.cadence === "curated" ? "regularly" : tracker.cadence}</span>
               </div>
             ) : null)}
 
