@@ -124,6 +124,26 @@ If vulnerabilities or logic flaws are discovered during investigation:
 
 ## TASK ORCHESTRATION WORKFLOW
 
+### Step 0: Setup Feature Branch
+
+**ALWAYS start by creating a feature branch off latest main:**
+
+1. **Ensure on latest main**:
+   ```bash
+   git checkout main && git pull origin main
+   ```
+
+2. **Create feature branch**:
+   - Branch naming: `feature/[short-description]` (e.g., `feature/marketing-pages`, `feature/user-settings`)
+   - Command: `git checkout -b feature/[description]`
+
+3. **Verify branch created**:
+   - Run `git branch --show-current` to confirm on new feature branch
+
+**Important**: Complete this step BEFORE any implementation work begins.
+
+---
+
 ### Step 1: Understand Requirements
 
 **With Engineering Plan (Mode 1):**
@@ -210,10 +230,233 @@ For each completed subagent:
 ### Step 5: Final Verification
 
 After all tasks complete:
-1. **Run tests**: `pnpm tsc --noEmit` (type check) and relevant test commands
-2. **Verify integration**: Do all components work together?
-3. **Check verification checklist** (from engineering plan, if provided)
-4. **Report completion**: Summarize what was implemented, what was tested, any issues found
+
+**Delegate verification to FOREGROUND sonnet subagent:**
+
+1. **Launch verification subagent**:
+   - Use Task tool with `subagent_type: "general-purpose"`
+   - Model: `"sonnet"`
+   - Foreground execution (blocking)
+
+   **Task tool parameters**:
+   ```typescript
+   Task tool:
+   {
+     subagent_type: "general-purpose",
+     model: "sonnet",
+     description: "Run final verification tests",
+     prompt: "Run final verification for the implementation:
+
+     1. Run type check: pnpm tsc --noEmit
+     2. Run unit tests: pnpm test
+     3. Run E2E tests (if applicable): pnpm test:e2e
+     4. Verify integration: Check that all components work together
+     5. Review verification checklist (if engineering plan provided)
+
+     Report results:
+     - List all tests run and their status (pass/fail)
+     - Summarize any failures or issues found
+     - Confirm if verification passed or needs fixes
+
+     If tests fail, report the failures but do NOT attempt to fix them yet."
+     // DO NOT SET run_in_background (defaults to false = foreground)
+   }
+   ```
+
+2. **Wait for verification completion**: Subagent will run all tests and report results
+
+3. **Analyze verification results**:
+   - All tests passing → Proceed to Step 6 (Create PR)
+   - Tests failing → Fix issues before creating PR (delegate fixes to subagents)
+
+**Important**: Do NOT run tests directly. Always delegate to foreground sonnet subagent.
+
+---
+
+### Step 6: Create Pull Request
+
+After final verification passes:
+
+1. **Commit all changes**:
+   - Use `/commit` skill to create commit following git safety protocol
+   - Ensure commit message follows project conventions
+
+2. **Create Pull Request**:
+   - Use `gh pr create` with proper title and description
+   - Title: Short, descriptive summary of changes (<70 characters)
+   - Body: Include summary, test plan, and reference to implementation plan (if Mode 1)
+
+   **Example**:
+   ```bash
+   gh pr create --title "feat: Add marketing footer pages (Privacy, Terms, Contact)" --body "$(cat <<'EOF'
+   ## Summary
+   - Implemented Privacy Policy page with placeholder content
+   - Implemented Terms of Service page with placeholder content
+   - Implemented Contact form with email delivery
+   - Added shared LegalPageLayout component
+
+   ## Test Plan
+   - [x] Unit tests passing (>80% coverage)
+   - [x] E2E tests passing (gold standard pattern)
+   - [x] Contact form email delivery tested
+   - [x] TOC navigation works on legal pages
+
+   ## Reference
+   Implementation plan: docs/technical/implementation/marketing-pages-implementation-plan.md
+
+   🤖 Generated with Claude Code
+   EOF
+   )"
+   ```
+
+3. **Capture PR number/URL**: Note the PR number for next step
+
+---
+
+### Step 7: Automated Code Review
+
+After PR is created:
+
+1. **Launch review subagent**:
+   - Use Task tool with `subagent_type: "general-purpose"`
+   - Model: `"sonnet"`
+   - Foreground execution (do NOT use `run_in_background: true`)
+   - Prompt the subagent to run `/review` skill
+
+   **Example Task tool call**:
+   ```typescript
+   Task tool:
+   {
+     subagent_type: "general-purpose",
+     model: "sonnet",
+     description: "Review PR #123",
+     prompt: "Run /review on PR #123. Analyze the code changes and identify any critical issues that must be fixed before merge."
+     // Note: run_in_background NOT set (defaults to false = foreground)
+   }
+   ```
+
+2. **Wait for review completion**: Subagent will analyze PR and return findings
+
+3. **Analyze review results**: Check for issues by severity:
+   - **Critical**: Security vulnerabilities, breaking changes, logic errors
+   - **High**: Significant code quality issues, missing tests, architectural violations
+   - **Medium**: Code style issues, minor improvements
+   - **Low**: Nits, suggestions
+
+---
+
+### Step 8: Fix Critical Issues (If Any)
+
+If review identifies **Critical** or **High** severity issues:
+
+1. **Present issues and ask user which to fix**:
+   ```
+   🔍 **PR Review Complete**
+
+   Found [N] critical/high severity issues:
+   1. [Critical] [Issue summary] - [file:line]
+   2. [High] [Issue summary] - [file:line]
+   3. [High] [Issue summary] - [file:line]
+   ...
+
+   Which issues should I fix before merging?
+   ```
+
+   Use `AskUserQuestion` tool with:
+   - `multiSelect: true` to allow selecting multiple issues
+   - Each issue as an option with severity and description
+   - Include an "All of the above" option for convenience
+   - Include a "Skip — merge as-is" option
+
+   **Wait for user response before proceeding.** Do NOT auto-fix all issues.
+
+2. **Launch fix subagents in FOREGROUND** (only for user-selected issues):
+   - **CRITICAL**: Use foreground execution (do NOT use `run_in_background: true`)
+   - **CRITICAL**: Use `model: "sonnet"` explicitly
+   - Group related issues by file/component
+   - Launch 1-3 subagents in parallel (one per issue or group of related issues)
+
+   **Task tool parameters**:
+   ```typescript
+   Task tool:
+   {
+     subagent_type: "general-purpose",
+     model: "sonnet",  // ← REQUIRED: Use sonnet for fix quality
+     description: "Fix critical issue in [file]",
+     prompt: "[Detailed fix instructions - see example below]"
+     // DO NOT SET run_in_background (defaults to false = foreground)
+   }
+   ```
+
+   **Example prompt for fix subagent**:
+   ```
+   Fix the following critical issue identified in PR review:
+
+   **Issue**: [Detailed description from review]
+   **Location**: [file:line]
+   **Severity**: Critical
+   **Current code**: [Snippet if available]
+
+   Requirements:
+   - Fix the issue following project patterns (see CLAUDE.md)
+   - Maintain existing functionality
+   - Add/update tests if needed
+   - Verify fix works correctly (run relevant tests)
+
+   After fixing:
+   1. Verify the fix with tests
+   2. Commit the changes with clear commit message
+   3. Report completion with summary of what was fixed
+   ```
+
+3. **Wait for all fix subagents to complete** (foreground execution = blocking)
+
+4. **Verify fixes with foreground sonnet subagent**:
+   - Launch verification subagent (same pattern as Step 5)
+   - Subagent runs: `pnpm tsc --noEmit`, `pnpm test`, `pnpm test:e2e`
+   - Wait for verification completion
+   - Ensure all tests pass
+
+   **Task tool parameters**:
+   ```typescript
+   Task tool:
+   {
+     subagent_type: "general-purpose",
+     model: "sonnet",
+     description: "Verify critical issue fixes",
+     prompt: "Verify the critical issue fixes:
+
+     1. Run type check: pnpm tsc --noEmit
+     2. Run unit tests: pnpm test
+     3. Run E2E tests: pnpm test:e2e
+
+     Report results:
+     - Confirm all tests pass
+     - If any test fails, report the failure details
+
+     Do NOT attempt to fix any failures - just report them."
+   }
+   ```
+
+5. **Update PR with fix summary**:
+   - Push commits to PR branch (if not already pushed by subagents)
+   - Add comment to PR summarizing fixes:
+     ```
+     ## 🔧 Critical Issues Fixed
+
+     Addressed [N] critical issues from code review:
+     1. ✅ [Issue summary] - [commit hash]
+     2. ✅ [Issue summary] - [commit hash]
+
+     All tests passing. Ready for re-review.
+     ```
+
+6. **Re-run review** (optional):
+   - If fixes were substantial, consider re-running `/review` on updated PR
+   - Launch another foreground sonnet subagent with same pattern as Step 7
+   - Otherwise, proceed to completion
+
+**If no critical issues found in Step 7**: Skip Step 8 entirely, proceed directly to final report.
 
 ---
 
@@ -224,6 +467,11 @@ After all tasks complete:
 - **Final integration**: Wiring together subagent outputs (imports, exports, routing)
 - **Blocker resolution**: Subagent stuck on simple issue you can fix immediately
 - **Cross-cutting changes**: Requires understanding of multiple subagent outputs
+
+**You should NEVER do directly (ALWAYS delegate to foreground sonnet subagent):**
+- **Running tests**: Type checks, unit tests, E2E tests
+- **Verification**: Final verification, fix verification
+- **Test interpretation**: Analyzing test failures or outputs
 
 **For everything else**: Delegate to subagents.
 
@@ -262,6 +510,11 @@ Each subagent needs:
 
 **Your workflow**:
 
+0. **Setup feature branch**:
+   - Run `git checkout main && git pull origin main`
+   - Run `git checkout -b feature/user-settings`
+   - Verify with `git branch --show-current`
+
 1. **Read plan**: Extract 6 tasks with dependency graph `[T1, T2] → T3 → [T4, T5, T6]`
 
 2. **Launch T1 + T2 in parallel** (single message, two Task tool calls):
@@ -280,18 +533,53 @@ Each subagent needs:
    - T5: Write unit tests for API endpoint (haiku)
    - T6: Write E2E test for settings flow (sonnet)
 
-7. **Verify integration**:
-   - Run `pnpm tsc --noEmit`
-   - Run `pnpm test` (unit tests)
-   - Run `pnpm test:e2e` (E2E tests)
+7. **Verify integration** (delegate to foreground sonnet subagent):
+   - Launch verification subagent to run tests
+   - Subagent runs: `pnpm tsc --noEmit`, `pnpm test`, `pnpm test:e2e`
+   - Wait for completion
+   - All tests pass
 
-8. **Report completion**: "Implemented user settings page with 6 tasks completed. All tests passing. Repository pattern followed. Ready for review."
+8. **Create PR**:
+   - Use `/commit` to commit all changes
+   - Run `gh pr create` with proper title/body
+   - Note PR number: #123
+
+9. **Launch review subagent** (foreground, sonnet):
+   - Run `/review` on PR #123
+   - Wait for review completion
+   - Review finds 2 critical issues (missing auth check, SQL injection risk)
+
+10. **Ask user which issues to fix**:
+    - Present issues: "Missing auth check (Critical), SQL injection risk (Critical)"
+    - Use AskUserQuestion with multiSelect: true
+    - User selects both → proceed to fix
+
+11. **Fix selected issues**:
+    - Launch 2 foreground sonnet subagents in parallel
+    - Subagent 1: Fix missing auth check in API endpoint
+    - Subagent 2: Fix SQL injection risk in repository query
+    - Wait for completion
+
+12. **Verify fixes** (delegate to foreground sonnet subagent):
+    - Launch verification subagent to re-run tests
+    - Subagent runs: `pnpm tsc --noEmit`, `pnpm test`, `pnpm test:e2e`
+    - All tests pass
+    - Push commits to PR (if needed)
+    - Add comment to PR summarizing fixes
+
+13. **Report completion**: "Implemented user settings page with 6 tasks + 2 critical fixes. All tests passing. PR #123 ready for merge."
 
 ---
 
 ## VERIFICATION CHECKLIST
 
 After all tasks complete, verify:
+
+**Git Workflow**
+- [ ] Feature branch created off latest main
+- [ ] All changes committed with proper commit messages
+- [ ] PR created with clear title and description
+- [ ] PR includes test plan and implementation reference
 
 **Code Quality**
 - [ ] All tasks completed
@@ -314,6 +602,12 @@ After all tasks complete, verify:
 - [ ] No obvious performance issues
 - [ ] Queries use indexes (if DB changes)
 - [ ] No N+1 query patterns
+
+**Code Review**
+- [ ] Automated `/review` completed on PR
+- [ ] Critical/High severity issues fixed (if any)
+- [ ] Fixes verified with tests
+- [ ] PR updated with fix summaries
 
 ---
 
@@ -347,24 +641,36 @@ After all tasks complete, verify:
 
 ## WHAT HAPPENS WHEN YOU INVOKE
 
+0. **Setup feature branch**: Create feature branch off latest main
 1. **Detect mode**: Engineering plan @mentioned or direct description?
 2. **Read references**: CLAUDE.md, eng-design SKILL.md (if mode 2)
 3. **Create/extract task breakdown**: From plan or by investigating codebase
 4. **Orchestrate parallel execution**: Launch sonnet subagents following dependency graph
 5. **Monitor progress**: Verify each subagent output, resolve blockers
-6. **Final verification**: Run tests, check integration, report completion
+6. **Final verification**: Run tests, check integration
+7. **Create PR**: Commit changes and create pull request
+8. **Automated review**: Launch foreground sonnet subagent to run `/review` on PR
+9. **Triage critical issues**: If review finds Critical/High issues, present them and ask user which to fix
+10. **Fix selected issues**: Launch foreground sonnet subagents to fix user-selected issues
+11. **Final report**: Summarize implementation, PR status, and review results
 
 **What I'll Do:**
+- Setup feature branch off latest main
 - Coordinate parallel task execution
 - Delegate to sonnet subagents
 - Monitor progress and resolve blockers
 - Verify integration and quality
-- Report completion with verification results
+- Create PR and run automated review
+- Present critical issues from review and ask which to fix
+- Fix user-selected issues only
+- Report completion with PR ready for merge
 
 **What I Won't Do:**
 - Implement tasks directly (unless trivial or final integration)
 - Run tasks sequentially when they can be parallelized
 - Skip verification steps
+- Skip PR creation or code review
+- Merge PR without user approval
 
 ---
 
@@ -374,6 +680,11 @@ The user has requested: **$ARGUMENTS**
 
 Follow the orchestration workflow:
 
+0. **Setup feature branch** (FIRST STEP):
+   - Checkout main and pull latest: `git checkout main && git pull origin main`
+   - Create feature branch: `git checkout -b feature/[description]`
+   - Verify branch: `git branch --show-current`
+
 1. **Determine input mode**:
    - Check for @mentioned engineering plan file
    - If plan provided → **Mode 1: With Engineering Plan**
@@ -382,7 +693,7 @@ Follow the orchestration workflow:
 2. **Mode 1: With Engineering Plan**
    - Read the @mentioned plan file
    - Extract task breakdown and dependency graph
-   - Proceed to step 3
+   - Proceed to step 4
 
 3. **Mode 2: Direct Description** (if no plan provided)
    - Read CLAUDE.md and eng-design SKILL.md
@@ -399,15 +710,41 @@ Follow the orchestration workflow:
    - Wait for batch completion before launching dependent tasks
    - Monitor outputs and resolve blockers
 
-5. **Final verification**:
-   - Run type checks (`pnpm tsc --noEmit`)
-   - Run tests (unit + E2E if applicable)
-   - Verify integration
-   - Check verification checklist
+5. **Final verification** (delegate to FOREGROUND sonnet subagent):
+   - Launch verification subagent to run tests
+   - Subagent runs: type checks, unit tests, E2E tests
+   - Wait for completion
+   - Verify all tests pass
+   - If tests fail, fix issues before proceeding
 
-6. **Report completion**:
+6. **Create Pull Request**:
+   - Commit all changes (use `/commit` skill)
+   - Create PR with `gh pr create` (include summary, test plan, reference)
+   - Capture PR number/URL for next step
+
+7. **Automated code review**:
+   - Launch FOREGROUND sonnet subagent to run `/review` on PR
+   - Wait for review completion
+   - Analyze review results for Critical/High severity issues
+
+8. **Triage critical issues** (if any found in step 7):
+   - Present all Critical/High issues to user with severity and location
+   - Use `AskUserQuestion` with `multiSelect: true` to ask which to fix
+   - Include "All of the above" and "Skip — merge as-is" options
+   - **Wait for user response** before proceeding
+
+8b. **Fix selected issues** (based on user selection):
+   - Launch FOREGROUND sonnet subagents (max 3 in parallel) to fix user-selected issues only
+   - Wait for completion
+   - Verify fixes with FOREGROUND sonnet subagent (delegate test execution)
+   - Push commits and update PR with fix summary
+   - Optionally re-run review if fixes were substantial
+
+9. **Final report**:
    - Summarize what was implemented
-   - Report test results
-   - Highlight any issues or follow-up needed
+   - Report PR number and review status
+   - List any critical issues fixed
+   - Highlight any remaining issues (Medium/Low) for human review
+   - Confirm PR is ready for merge
 
 Begin orchestration now.
