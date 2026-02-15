@@ -44,6 +44,9 @@ export async function POST(request: NextRequest) {
       weekly_slots: 0,
       history_retention_days: 14,
       email_delivery_enabled: false,
+      has_completed_onboarding: false,
+      first_brief_used: false,
+      primary_market: null,
     });
 
     if (profileError) {

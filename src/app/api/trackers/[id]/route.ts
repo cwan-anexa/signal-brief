@@ -179,7 +179,8 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
               `Failed to remove existing slot for tracker ${id}:`,
               error
             );
-            slotWarning = "Failed to remove existing automation slot.";
+            // Set warning but continue - tracker update will still succeed
+            slotWarning = "Tracker updated but failed to remove existing automation slot.";
           }
         }
 
@@ -235,7 +236,9 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
             // Mark that slot assignment failed - will override cadence to manual
             slotAssignmentFailed = true;
-            slotWarning = `Failed to assign ${cadence} slot. Defaulting to manual generation.`;
+            // Set warning but continue - tracker update will still succeed
+            // This matches the error handling pattern in POST /api/trackers
+            slotWarning = `Tracker updated but ${cadence} slot assignment failed. Defaulting to manual generation.`;
           }
         }
       }

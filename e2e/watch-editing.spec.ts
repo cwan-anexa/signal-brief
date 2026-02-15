@@ -11,7 +11,7 @@
  */
 
 import { test, expect } from "./fixtures";
-import { waitForComponentLoad, waitForNavigation } from "./helpers/wait";
+import { waitForComponentLoad, waitForNavigation, waitForApiResponse } from "./helpers/wait";
 
 test.describe("Watch Editing", () => {
   test("should navigate to edit page from tracker card dropdown", async ({
@@ -110,20 +110,21 @@ test.describe("Watch Editing", () => {
     const titleInput = page.getByTestId("edit-title-input");
     await expect(titleInput).toHaveValue("Original Title");
 
-    // Click Regenerate button
+    // Click Regenerate button and wait for API response
     const regenerateButton = page.getByTestId("regenerate-title-button");
+
+    // Wait for the regenerate title API call to complete
+    const responsePromise = waitForApiResponse(
+      page,
+      `/api/trackers/${tracker.id}/regenerate-title`,
+      { method: "POST" }
+    );
+
     await regenerateButton.click();
+    await responsePromise;
 
-    // Wait for title to update (AI generation)
-    // The new title will be different from original
-    await page.waitForTimeout(2000); // Give AI time to respond
-
-    // Verify title changed (should not be "Original Title")
-    const updatedTitleInput = page.getByTestId("edit-title-input");
-    const newValue = await updatedTitleInput.inputValue();
-
-    // Title should have changed or regenerate button should be hidden
-    // (In some cases AI might return same title, so we check button visibility)
+    // Verify title changed or regenerate button is hidden
+    // (In some cases AI might return same title, so we check button state)
     await expect(page.getByTestId("regenerate-title-button")).not.toBeVisible();
 
     // Cleanup

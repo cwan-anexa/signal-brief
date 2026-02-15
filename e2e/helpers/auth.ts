@@ -58,6 +58,12 @@ export async function createTestUser(
 
   const { userId } = await response.json();
 
+  // Mark test user as having completed onboarding to avoid redirect
+  const { updateProfile } = await import("./database");
+  await updateProfile(userId, {
+    has_completed_onboarding: true,
+  });
+
   return {
     id: userId,
     email,
@@ -96,8 +102,8 @@ export async function loginViaUI(
   // Click sign in button
   await page.getByRole("button", { name: /sign in with email/i }).click();
 
-  // Wait for redirect after successful login
-  await page.waitForURL(/\/(trackers|feed|settings)/, { timeout: 15000 });
+  // Wait for redirect after successful login (includes onboarding for new users)
+  await page.waitForURL(/\/(trackers|feed|settings|onboarding)/, { timeout: 15000 });
 
   // Wait for the target page to actually render
   await page.waitForLoadState("networkidle");

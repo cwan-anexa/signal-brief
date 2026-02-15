@@ -98,6 +98,18 @@ export async function generateWatchTitle(params: {
 }
 
 /**
+ * Sanitize user input to prevent prompt injection
+ * Escapes quotes, removes newlines, and limits length
+ */
+function sanitizeInput(input: string, maxLength: number = 200): string {
+  return input
+    .replace(/"/g, '\\"') // Escape double quotes
+    .replace(/\n/g, ' ')  // Replace newlines with spaces
+    .replace(/\r/g, '')   // Remove carriage returns
+    .substring(0, maxLength); // Limit length
+}
+
+/**
  * Build title generation prompt from watch parameters
  * Provides context and examples for AI title generation
  */
@@ -107,6 +119,9 @@ function buildTitlePrompt(params: {
   geographicFocus: string | null;
 }): string {
   const { watchFor, industry, geographicFocus } = params;
+
+  // Sanitize user input to prevent prompt injection
+  const sanitizedWatchFor = sanitizeInput(watchFor, 200);
 
   // Map geographic codes to readable names
   const geoMap: Record<string, string> = {
@@ -143,7 +158,7 @@ Rules:
 - Format: [Geo?] [Industry?] [Core Topic] [Angle]
 - Professional tone, suitable for executives
 
-Watch description: "${watchFor}"
+Watch description: "${sanitizedWatchFor}"
 Industry: ${ind}
 Geographic focus: ${geo || "Global"}
 
