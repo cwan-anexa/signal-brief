@@ -136,37 +136,38 @@ export function PricingTable({ currentTier }: PricingTableProps) {
         return (
           <div
             key={tier.name}
+            data-testid={`pricing-tier-${tier.tierKey}`}
             className={cn(
-              "relative flex flex-col rounded-2xl border bg-white p-8 shadow-sm",
-              tier.highlight && "border-2 border-primary shadow-lg",
-              !tier.highlight && "border-gray-200"
+              "relative flex flex-col rounded-md border bg-card p-8 shadow-sm",
+              tier.highlight && "border-2 border-primary shadow-md",
+              !tier.highlight && "border-border"
             )}
           >
             {tier.highlight && (
-              <div className="absolute -top-4 left-0 right-0 mx-auto w-fit rounded-full bg-primary px-4 py-1 text-sm font-semibold text-white">
+              <div className="absolute -top-4 left-0 right-0 mx-auto w-fit rounded-full bg-primary px-4 py-1 text-sm font-semibold text-primary-foreground">
                 Recommended
               </div>
             )}
 
             <div className="mb-6">
-              <h3 className="text-2xl font-bold text-gray-900">{tier.name}</h3>
-              <p className="mt-2 text-sm text-gray-600">{tier.description}</p>
+              <h3 className="text-2xl font-bold text-card-foreground">{tier.name}</h3>
+              <p className="mt-2 text-sm text-muted-foreground">{tier.description}</p>
             </div>
 
             <div className="mb-6">
               <div className="flex items-baseline">
-                <span className="text-4xl font-bold text-gray-900">
+                <span className="text-4xl font-bold text-card-foreground">
                   {tier.price}
                 </span>
               </div>
-              <p className="mt-1 text-sm text-gray-600">{tier.period}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{tier.period}</p>
             </div>
 
             <ul className="mb-8 flex-1 space-y-3">
               {tier.features.map((feature) => (
                 <li key={feature} className="flex items-start">
-                  <Check className="mr-3 h-5 w-5 flex-shrink-0 text-status-healthy" />
-                  <span className="text-sm text-gray-700">{feature}</span>
+                  <Check className="mr-3 h-5 w-5 flex-shrink-0 text-accent" />
+                  <span className="text-sm text-foreground">{feature}</span>
                 </li>
               ))}
             </ul>
@@ -178,7 +179,7 @@ export function PricingTable({ currentTier }: PricingTableProps) {
               className={cn(
                 "w-full",
                 tier.highlight &&
-                  "bg-primary text-white hover:bg-primary/90",
+                  "bg-primary text-primary-foreground hover:bg-primary/90",
                 isDisabled && "cursor-not-allowed opacity-50"
               )}
             >

@@ -18,8 +18,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "News Aggregator",
-  description: "Your personalized news aggregator with AI-powered insights",
+  title: "SignalBrief",
+  description: "Clarity before your morning meeting. Track what matters with Decision-First Intelligence.",
 };
 
 export default function RootLayout({
