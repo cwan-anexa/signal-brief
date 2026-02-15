@@ -73,7 +73,7 @@ export function StatusTrackerCard({
   }[health];
 
   return (
-    <Card className="transition-shadow hover:shadow-md">
+    <Card className="transition-shadow hover:shadow-md" data-tracker-id={tracker.id}>
       <CardHeader>
         <div className="flex items-start justify-between gap-2">
           <div className="flex-1 space-y-1">

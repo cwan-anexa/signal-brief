@@ -24,6 +24,12 @@ export interface DigestPromptParams {
   geographicFocus: string; // Geographic scope (e.g., "US", "GLOBAL", "REGION:North America")
   timeframe: "today" | "24h" | "7d"; // Time window for news recency
   maxStories?: number; // Maximum developments to include (default: 5, renamed for clarity but kept for API compat)
+  enrichedContext?: {
+    whyItMatters: string;
+    industry?: string;
+    actionsFor?: string;
+    geographicFocus?: string;
+  }; // Optional enriched context for AI-enhanced digest generation
 }
 
 /**
@@ -43,16 +49,32 @@ export interface DigestPromptParams {
  * ```
  */
 export function buildDigestPrompt(params: DigestPromptParams): string {
-  const { trackerDescription, geographicFocus, timeframe, maxStories = 5 } = params;
+  const { trackerDescription, geographicFocus, timeframe, maxStories = 5, enrichedContext } = params;
 
   // Format timeframe for readability
   const timeframeStr = formatTimeframe(timeframe);
+
+  // Build business context section if enrichedContext is provided
+  const businessContextSection = enrichedContext
+    ? `
+
+## BUSINESS CONTEXT
+**Why This Matters**: ${enrichedContext.whyItMatters}
+${enrichedContext.industry ? `**Industry**: ${enrichedContext.industry}` : ""}${enrichedContext.actionsFor ? `\n**Target Audience**: ${enrichedContext.actionsFor}` : ""}${enrichedContext.geographicFocus ? `\n**Geographic Focus**: ${enrichedContext.geographicFocus}` : ""}
+
+Use this business context to:
+- Prioritize developments most relevant to the stated business significance
+- Tailor "why it matters" bullets to the target audience's role/function
+- Focus geographic coverage on the specified region when applicable
+- Frame action items for the target audience's responsibilities
+`
+    : "";
 
   return `You are a senior business intelligence analyst creating an executive news brief with intelligent source clustering.
 
 ## TRACKING FOCUS
 ${trackerDescription}
-
+${businessContextSection}
 ## GEOGRAPHIC SCOPE
 ${geographicFocus}
 

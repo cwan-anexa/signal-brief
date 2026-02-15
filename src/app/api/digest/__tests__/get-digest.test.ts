@@ -206,6 +206,155 @@ describe("GET /api/digest/[id]", () => {
       expect(json.data.trackerTitle).toBe("Test Tracker");
       expect(json.data.trackerDescription).toBeUndefined();
     });
+
+    it("should handle enriched tracker settings format", async () => {
+      const mockDigest = {
+        id: mockDigestId,
+        tracker_id: mockTrackerId,
+        run_date: "2026-02-13",
+        status: "completed",
+        content: {
+          developments: [
+            {
+              id: "dev_001",
+              title: "AI Development",
+              bullets: ["Point 1", "Point 2"],
+              fullSummary: ["Summary 1", "Summary 2", "Summary 3"],
+              whyItMatters: ["Why 1", "Why 2", "Why 3"],
+              sources: [
+                {
+                  url: "https://example.com/article1",
+                  title: "Article 1",
+                  publisher: "Publisher 1",
+                },
+              ],
+              sourceCount: 1,
+            },
+          ],
+          generatedAt: "2026-02-13T10:00:00Z",
+        },
+        sources: null,
+        email_sent_at: null,
+        token_usage: 100,
+        created_at: "2026-02-13T10:00:00Z",
+        updated_at: "2026-02-13T10:00:00Z",
+      };
+
+      const mockTracker = {
+        id: mockTrackerId,
+        title: "Enriched Tracker",
+        description: "Old description (unused)",
+        is_curated: false,
+        owner_user_id: "user_123",
+        settings: {
+          watchFor: "AI regulation developments in healthcare",
+          whyItMatters: "Impacts product roadmap",
+          industry: "Healthcare",
+          actionsFor: "Product Team",
+          geographicFocus: "United States",
+        },
+        is_active: true,
+        created_at: "2026-01-01T00:00:00Z",
+        updated_at: "2026-01-01T00:00:00Z",
+      };
+
+      (digestRepo.findById as jest.Mock).mockResolvedValue(mockDigest);
+      (trackerRepo.findById as jest.Mock).mockResolvedValue(mockTracker);
+
+      const request = new NextRequest("http://localhost:3000/api/digest/digest_abc123");
+      const context = { params: Promise.resolve({ id: mockDigestId }) };
+
+      const response = await GET(request, context);
+      const json = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(json.success).toBe(true);
+
+      // Validate schema
+      const validation = DigestResponseSchema.safeParse(json.data);
+      expect(validation.success).toBe(true);
+
+      // trackerDescription should use watchFor from enriched settings
+      expect(json.data.trackerTitle).toBe("Enriched Tracker");
+      expect(json.data.trackerDescription).toBe("AI regulation developments in healthcare");
+
+      // topics should contain the watchFor value
+      expect(json.data.topics).toEqual(["AI regulation developments in healthcare"]);
+
+      // locale should be derived from geographicFocus
+      expect(json.data.locale.country).toBe("US");
+    });
+
+    it("should gracefully fall back to legacy format when enriched settings are invalid", async () => {
+      const mockDigest = {
+        id: mockDigestId,
+        tracker_id: mockTrackerId,
+        run_date: "2026-02-13",
+        status: "completed",
+        content: {
+          developments: [
+            {
+              id: "dev_001",
+              title: "Test Development",
+              bullets: ["Point 1", "Point 2"],
+              fullSummary: ["Summary 1", "Summary 2", "Summary 3"],
+              whyItMatters: ["Why 1", "Why 2", "Why 3"],
+              sources: [
+                {
+                  url: "https://example.com/article1",
+                  title: "Article 1",
+                  publisher: "Publisher 1",
+                },
+              ],
+              sourceCount: 1,
+            },
+          ],
+          generatedAt: "2026-02-13T10:00:00Z",
+        },
+        sources: null,
+        email_sent_at: null,
+        token_usage: 100,
+        created_at: "2026-02-13T10:00:00Z",
+        updated_at: "2026-02-13T10:00:00Z",
+      };
+
+      const mockTracker = {
+        id: mockTrackerId,
+        title: "Legacy Tracker",
+        description: "Tracking legacy topics",
+        is_curated: false,
+        owner_user_id: "user_123",
+        settings: {
+          topics: ["Legacy", "Topics"],
+          locale: { country: "CA" },
+          timeframe: "24h",
+        },
+        is_active: true,
+        created_at: "2026-01-01T00:00:00Z",
+        updated_at: "2026-01-01T00:00:00Z",
+      };
+
+      (digestRepo.findById as jest.Mock).mockResolvedValue(mockDigest);
+      (trackerRepo.findById as jest.Mock).mockResolvedValue(mockTracker);
+
+      const request = new NextRequest("http://localhost:3000/api/digest/digest_abc123");
+      const context = { params: Promise.resolve({ id: mockDigestId }) };
+
+      const response = await GET(request, context);
+      const json = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(json.success).toBe(true);
+
+      // Validate schema
+      const validation = DigestResponseSchema.safeParse(json.data);
+      expect(validation.success).toBe(true);
+
+      // Should use legacy topics
+      expect(json.data.topics).toEqual(["Legacy", "Topics"]);
+      expect(json.data.locale.country).toBe("CA");
+      expect(json.data.timeframe).toBe("24h");
+    });
   });
 
   describe("error cases", () => {

@@ -304,6 +304,7 @@ export function DigestEmail({
               </Text>
             )}
             <Text style={footerTextStyles}>
+              {/* Topics array contains the watchFor value for enriched watches, or legacy topics array */}
               Topics: {digest.topics.join(", ")} • {digest.timeframe === "24h" ? "Last 24 hours" : digest.timeframe === "7d" ? "Last 7 days" : "Today"}
             </Text>
           </Section>

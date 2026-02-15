@@ -25,6 +25,7 @@ import { createLogger } from "@/lib/logging/logger";
 import type { DigestResponse } from "@/contracts/digest";
 import { AiError } from "@/lib/ai/errors";
 import { getSupabaseServerClient } from "@/lib/db/client";
+import { extractDigestSettingsWithFallback } from "@/lib/services/settings-extractor";
 
 
 /**
@@ -173,19 +174,10 @@ export async function getOrGenerateDigest(
   );
 
   // Step 4: Extract settings for AI generation
-  const settings = tracker.settings as {
-    watchFor?: string;
-    geographicFocus?: string;
-    timeframe?: string;
-    maxStories?: number;
-  };
+  const normalized = extractDigestSettingsWithFallback(tracker.settings, tracker.description);
 
-  const trackerDescription = settings.watchFor ?? "";
-  const geographicFocus = settings.geographicFocus ?? "GLOBAL";
-  const timeframe = (settings.timeframe ?? "7d") as "today" | "24h" | "7d";
-  const maxStories = settings.maxStories ?? 5;
-
-  if (!trackerDescription) {
+  // Validate we have tracker description
+  if (!normalized.trackerDescription) {
     const error = new Error(`Tracker has no watch description configured: ${tracker.title}`);
     log.error(
       error,
@@ -194,6 +186,16 @@ export async function getOrGenerateDigest(
     );
     throw error;
   }
+
+  // Map normalized settings to generateDigest input format
+  const trackerDescription = normalized.trackerDescription;
+  const geographicFocus =
+    normalized.enrichedContext.geographicFocus ??
+    (normalized.locale.region
+      ? `${normalized.locale.country}:${normalized.locale.region}`
+      : normalized.locale.country);
+  const timeframe = normalized.timeframe;
+  const maxStories = normalized.maxStories;
 
   // Step 5: Generate digest via AI
   let aiResponse: DigestResponse;
@@ -206,6 +208,7 @@ export async function getOrGenerateDigest(
       timeframe,
       maxStories,
       requestId,
+      enrichedContext: normalized.enrichedContext,
     };
 
     log.info(
@@ -214,6 +217,7 @@ export async function getOrGenerateDigest(
         geographicFocus,
         timeframe,
         maxStories,
+        hasEnrichedContext: !!normalized.enrichedContext.whyItMatters,
       },
       "ai_generation_started"
     );
