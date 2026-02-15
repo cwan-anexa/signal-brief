@@ -35,6 +35,10 @@ import { CREDIT_COSTS } from "@/lib/tier/limits";
 import * as rateLimit from "@/lib/rate-limit";
 import { DIGEST_GENERATION_RATE_LIMITS } from "@/lib/rate-limit";
 import { extractDigestSettingsWithFallback } from "@/lib/services/settings-extractor";
+import {
+  type DigestContent,
+  isValidDigestContent,
+} from "@/lib/db/types/digest-types";
 
 /**
  * Result type for digest generation action
@@ -229,7 +233,11 @@ export async function generateDigestAction(
       );
 
       // Transform cached digest to API response
-      const content = cached.content as any;
+      // Type-safe casting with runtime validation
+      if (!isValidDigestContent(cached.content)) {
+        throw new Error(`Invalid digest content structure for cached digest ${cached.id}`);
+      }
+      const content = cached.content as DigestContent;
 
       // Extract settings using unified extractor with fallback for legacy format
       const normalized = extractDigestSettingsWithFallback(
@@ -252,7 +260,10 @@ export async function generateDigestAction(
             ? `${normalized.locale.country}:${normalized.locale.region}`
             : normalized.locale.country),
         timeframe: normalized.timeframe,
-        summary: content?.summary,
+        summary: content?.summary as
+          | string
+          | { bottomLine: string; whyItMatters: string; actionNeeded: string; whatToWatch: string }
+          | undefined,
       };
 
       const validatedResponse = DigestResponseSchema.safeParse(digestResponse);
@@ -519,7 +530,11 @@ export async function generateDigestAction(
     }
 
     // Transform to API response format
-    const content = result.digest.content as any;
+    // Type-safe casting with runtime validation
+    if (!isValidDigestContent(result.digest.content)) {
+      throw new Error(`Invalid digest content structure for digest ${result.digest.id}`);
+    }
+    const content = result.digest.content as DigestContent;
 
     // Extract settings using unified extractor with fallback for legacy format
     const normalized = extractDigestSettingsWithFallback(
@@ -542,7 +557,10 @@ export async function generateDigestAction(
           ? `${normalized.locale.country}:${normalized.locale.region}`
           : normalized.locale.country),
       timeframe: normalized.timeframe,
-      summary: content?.summary,
+      summary: content?.summary as
+        | string
+        | { bottomLine: string; whyItMatters: string; actionNeeded: string; whatToWatch: string }
+        | undefined,
     };
 
     // Validate response

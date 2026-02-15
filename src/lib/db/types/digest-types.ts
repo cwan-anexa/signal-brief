@@ -9,6 +9,8 @@ import type { KeyDevelopment } from "@/contracts/digest";
  * Structure of the digest.content JSONB column
  */
 export interface DigestContent {
+  trackerTitle?: string;
+  trackerDescription?: string;
   developments?: KeyDevelopment[];
   generatedAt?: string;
   summary?: {

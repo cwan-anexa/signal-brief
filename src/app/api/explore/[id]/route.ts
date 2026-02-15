@@ -11,7 +11,10 @@ import { createServerClient } from "@/lib/supabase/server";
 import { getCuratedTrackerWithDigest } from "@/lib/db/repositories/curated-tracker-repository";
 import { DigestResponseSchema, type DigestResponse } from "@/contracts/digest";
 import * as digestRepo from "@/lib/db/repositories/digest-repository";
-import type { DigestContent } from "@/lib/db/types/digest-types";
+import {
+  type DigestContent,
+  isValidDigestContent,
+} from "@/lib/db/types/digest-types";
 import { extractDigestSettingsWithFallback } from "@/lib/services/settings-extractor";
 
 interface RouteContext {
@@ -69,7 +72,11 @@ export async function GET(
 
     if (latestDigest) {
       // Use the same transformation logic as /api/digest/[id]
-      // Type-safe casting with proper interfaces
+      // Type-safe casting with runtime validation
+      if (!isValidDigestContent(latestDigest.content)) {
+        console.warn(`Invalid digest content for curated tracker ${id}, digest ${latestDigest.id}`);
+        validationWarning = "Latest digest has invalid content structure";
+      }
       const content = latestDigest.content as DigestContent;
 
       // Extract settings using unified extractor with fallback for legacy format

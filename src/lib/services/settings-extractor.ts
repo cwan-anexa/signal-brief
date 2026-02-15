@@ -151,6 +151,13 @@ export function extractDigestSettings(
     maxStories: 5, // Default max stories
   };
 
+  // Validate that topics array is not empty (data integrity check)
+  if (normalized.topics.length === 0) {
+    throw new Error(
+      "Normalized settings must have at least one topic for digest generation"
+    );
+  }
+
   return normalized;
 }
 

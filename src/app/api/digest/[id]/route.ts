@@ -14,7 +14,10 @@ import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import { DatabaseError } from "@/lib/db/repositories/tracker-repository";
 import { getActor } from "@/lib/auth/get-user";
 import { createServerClient } from "@/lib/supabase/server";
-import type { DigestContent } from "@/lib/db/types/digest-types";
+import {
+  type DigestContent,
+  isValidDigestContent,
+} from "@/lib/db/types/digest-types";
 import { extractDigestSettingsWithFallback } from "@/lib/services/settings-extractor";
 
 export const dynamic = "force-dynamic";
@@ -95,7 +98,23 @@ export async function GET(
     }
 
     // Transform database digest to API response format
-    // Type-safe casting with proper interfaces
+    // Type-safe casting with runtime validation
+    if (!isValidDigestContent(digest.content)) {
+      log.error(
+        new Error("Invalid digest content structure"),
+        { digestId: id },
+        "invalid_digest_content"
+      );
+
+      return NextResponse.json(
+        createErrorResponse(
+          "INTERNAL_ERROR",
+          "Invalid digest content structure",
+          requestId
+        ),
+        { status: 500 }
+      );
+    }
     const content = digest.content as DigestContent;
 
     // Extract settings using unified extractor with fallback for legacy format
