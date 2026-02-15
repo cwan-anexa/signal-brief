@@ -12,3 +12,4 @@ process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "test-publishable-key";
 process.env.NEXT_PUBLIC_POSTHOG_KEY = "test-posthog-key";
 process.env.NEXT_PUBLIC_POSTHOG_HOST = "https://test.posthog.com";
 process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key";
+process.env.RESEND_API_KEY = "re_test_mock_api_key_for_jest";
