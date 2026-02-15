@@ -244,6 +244,41 @@ When asked to perform an engineering task, follow this workflow:
 
 **Goal:** Maintain architectural integrity while building a scalable, maintainable SaaS foundation.
 
+## Skills
+
+### Engineering Design Skills
+
+The `/eng-design` skill uses a router pattern to automatically delegate to specialized skills based on input:
+
+- **`eng-design`** (Router): Analyzes input and routes to appropriate specialist
+  - Detects if design plan is @mentioned
+  - If design plan: reads it to check for iteration indicators
+  - Routes to original-plan, iteration-plan, or from-description specialist
+
+- **`eng-design-with-original-plan`** (Internal): Creates engineering plans from original/fresh UX design documents
+  - Used when: @mentioned design plan has NO iteration indicators
+  - Workflow: Standard full engineering planning (all 9 deliverables)
+
+- **`eng-design-with-iteration-plan`** (Internal): Creates engineering plans from iteration UX design documents (v2, v3, etc.)
+  - Used when: @mentioned design plan has "Changes from vX" section or "Supersedes" field
+  - Workflow: Delta-focused planning with verification subagent
+  - Launches foreground sonnet subagent to verify previous version implementation
+  - Creates Delta Tasks (new changes) + Gap Tasks (fixes from verification)
+
+- **`eng-design-from-description`** (Internal): Creates engineering plans from direct descriptions
+  - Used when: NO design plan is @mentioned
+  - Workflow: Prompts user to confirm approach before planning
+
+**Usage**: Users should invoke `/eng-design` directly. The router handles all delegation automatically.
+
+**Shared Reference**: All engineering design skills reference `.claude/skills/shared/engineering-planning-reference.md` for:
+- All 6 engineering principles (code reuse, repository/actor patterns, etc.)
+- All 9 deliverable sections (implementation overview, architecture, testing strategy, etc.)
+- Security & quality gates
+- Saving engineering plans workflow
+
+---
+
 ## Reference
 
 ### Technical Design Documents
