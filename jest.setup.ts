@@ -5,6 +5,13 @@
 
 import "@testing-library/jest-dom";
 
+// Polyfill ResizeObserver for jsdom (required by Radix UI components)
+global.ResizeObserver = class ResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+
 // Mock environment variables for testing
 process.env.NEXT_PUBLIC_APP_URL = "http://localhost:3000";
 process.env.NEXT_PUBLIC_SUPABASE_URL = "https://test.supabase.co";
