@@ -17,10 +17,10 @@ export function TrackerSection({
     <section className="space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-baseline gap-3">
-          <h2 className="text-xl font-semibold">{title}</h2>
+          <h2 className="text-lg font-semibold">{title}</h2>
           {count !== undefined && (
             <span className="text-sm text-muted-foreground">
-              {count} {count === 1 ? "tracker" : "trackers"}
+              {count} {count === 1 ? "watch" : "watches"}
             </span>
           )}
         </div>

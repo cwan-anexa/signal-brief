@@ -44,7 +44,7 @@ test.describe("Trackers Page - Smoke Tests", () => {
 
     // Verify page title
     await expect(
-      page.getByRole("heading", { name: /my trackers/i })
+      page.getByRole("heading", { name: /my watches/i })
     ).toBeVisible();
 
     // Verify no error messages
@@ -68,11 +68,9 @@ test.describe("Trackers Page - Smoke Tests", () => {
     await page.goto("/trackers");
     await waitForComponentLoad(page, "trackers");
 
-    // Verify overview stats cards are present
-    await expect(page.getByText(/custom trackers/i).first()).toBeVisible();
-    await expect(page.getByText(/daily automation/i).first()).toBeVisible();
-    await expect(page.getByText(/weekly automation/i).first()).toBeVisible();
-    await expect(page.getByText(/flex credits/i).first()).toBeVisible();
+    // Verify watches header stats are present (new inline format)
+    await expect(page.getByText(/active/i).first()).toBeVisible();
+    await expect(page.getByText(/credits/i).first()).toBeVisible();
   });
 
   test("should display custom trackers section", async ({
@@ -101,11 +99,11 @@ test.describe("Trackers Page - Smoke Tests", () => {
 
     // Verify section title
     await expect(
-      page.getByRole("heading", { name: /my custom trackers/i })
+      page.getByRole("heading", { name: /my custom watches/i })
     ).toBeVisible();
 
     // Verify tracker count
-    await expect(page.getByText(/2 trackers/i)).toBeVisible();
+    await expect(page.getByText(/2 watches/i)).toBeVisible();
 
     // Verify both trackers are displayed
     await expect(page.getByText("Custom Tracker 1")).toBeVisible();
@@ -125,14 +123,14 @@ test.describe("Trackers Page - Smoke Tests", () => {
     await waitForComponentLoad(page, "trackers");
 
     // Verify empty state message
-    await expect(page.getByText(/no custom trackers yet/i)).toBeVisible();
+    await expect(page.getByText(/no custom watches yet/i)).toBeVisible();
     await expect(
-      page.getByText(/create a custom tracker to stay updated/i)
+      page.getByText(/create a custom watch to stay updated/i)
     ).toBeVisible();
 
-    // Verify "Create Tracker" link in empty state
+    // Verify "Create Watch" link in empty state
     await expect(
-      page.getByRole("link", { name: /create tracker/i }).first()
+      page.getByRole("link", { name: /create watch/i }).first()
     ).toBeVisible();
   });
 
@@ -159,7 +157,7 @@ test.describe("Trackers Page - Smoke Tests", () => {
 
     // Verify section title
     await expect(
-      page.getByRole("heading", { name: /following curated trackers/i })
+      page.getByRole("heading", { name: /following curated watches/i })
     ).toBeVisible();
 
     // Verify tracker is displayed
@@ -179,15 +177,15 @@ test.describe("Trackers Page - Smoke Tests", () => {
 
     // Verify empty state message
     await expect(
-      page.getByText(/not following any curated trackers/i)
+      page.getByText(/not following any curated watches/i)
     ).toBeVisible();
     await expect(
-      page.getByText(/browse expert-curated trackers/i)
+      page.getByText(/browse expert-curated watches/i)
     ).toBeVisible();
 
-    // Verify "Browse Curated Trackers" link
+    // Verify "Browse Watches" link
     await expect(
-      page.getByRole("link", { name: /browse curated trackers/i }).first()
+      page.getByRole("link", { name: /browse watches/i }).first()
     ).toBeVisible();
   });
 });
@@ -201,9 +199,9 @@ test.describe("Trackers Page - Navigation", () => {
     await page.goto("/trackers");
     await waitForComponentLoad(page, "trackers");
 
-    // Click "Create Tracker" link
+    // Click "Create Watch" link
     const createButton = page
-      .getByRole("link", { name: /create tracker/i })
+      .getByRole("link", { name: /create watch/i })
       .first();
     await createButton.click();
 
@@ -220,10 +218,10 @@ test.describe("Trackers Page - Navigation", () => {
     await page.goto("/trackers");
     await waitForComponentLoad(page, "trackers");
 
-    // Click "Browse Curated Trackers" link
+    // Click "Browse Watches" link
     const browseButton = page
       .getByRole("link", {
-        name: /browse curated trackers/i,
+        name: /browse watches/i,
       })
       .first();
     await browseButton.click();
@@ -421,7 +419,7 @@ test.describe("Trackers Page - Responsive Design", () => {
 
     // Verify page loads
     await expect(
-      page.getByRole("heading", { name: /my trackers/i })
+      page.getByRole("heading", { name: /my watches/i })
     ).toBeVisible();
 
     // Verify tracker is visible
@@ -437,7 +435,7 @@ test.describe("Trackers Page - Responsive Design", () => {
     expect(scrollWidth).toBeLessThanOrEqual(clientWidth + 1); // Allow 1px tolerance
   });
 
-  test("should display stats cards in single column on mobile", async ({
+  test("should display watches header on mobile", async ({
     page,
     authenticatedUser,
   }) => {
@@ -448,14 +446,12 @@ test.describe("Trackers Page - Responsive Design", () => {
     await page.goto("/trackers");
     await waitForComponentLoad(page, "trackers");
 
-    // Get the stats container by finding the grid with stat cards
-    const statsContainer = page.locator(
-      'div.grid:has([role="progressbar"])'
-    ).first();
-
-    // Stats should stack vertically on mobile (grid-cols-1)
-    const containerClass = await statsContainer.getAttribute("class");
-    expect(containerClass).toMatch(/grid-cols-1/);
+    // Verify watches header is visible with inline stats format
+    await expect(
+      page.getByRole("heading", { name: /my watches/i })
+    ).toBeVisible();
+    await expect(page.getByText(/active/i).first()).toBeVisible();
+    await expect(page.getByText(/credits/i).first()).toBeVisible();
   });
 });
 
@@ -485,7 +481,7 @@ test.describe("Trackers Page - Error Handling", () => {
 
     // Verify error message is displayed
     await expect(
-      page.getByText(/error.*failed to fetch trackers/i)
+      page.getByText(/error.*failed to fetch watches/i)
     ).toBeVisible({ timeout: 5000 });
 
     // Verify retry button is available
