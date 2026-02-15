@@ -17,21 +17,11 @@
  */
 
 /**
- * Locale information for geographically relevant news
- */
-export interface LocaleInfo {
-  country: string; // ISO 3166-1 alpha-2 (e.g., "US", "CA", "GB")
-  region?: string; // State/province (e.g., "California", "Ontario")
-  city?: string; // City name (e.g., "San Francisco", "Toronto")
-  timezone?: string; // IANA timezone (e.g., "America/Toronto")
-}
-
-/**
  * Parameters for building the digest prompt
  */
 export interface DigestPromptParams {
   trackerDescription: string; // What the user wants to track (e.g., "AI developments in healthcare")
-  locale: LocaleInfo; // Geographic focus for news relevance
+  geographicFocus: string; // Geographic scope (e.g., "US", "GLOBAL", "REGION:North America")
   timeframe: "today" | "24h" | "7d"; // Time window for news recency
   maxStories?: number; // Maximum developments to include (default: 5, renamed for clarity but kept for API compat)
 }
@@ -46,17 +36,14 @@ export interface DigestPromptParams {
  * ```ts
  * const prompt = buildDigestPrompt({
  *   trackerDescription: "AI developments in healthcare, especially FDA approvals and clinical trials",
- *   locale: { country: "US", region: "California" },
+ *   geographicFocus: "US",
  *   timeframe: "7d",
  *   maxStories: 5
  * });
  * ```
  */
 export function buildDigestPrompt(params: DigestPromptParams): string {
-  const { trackerDescription, locale, timeframe, maxStories = 5 } = params;
-
-  // Format locale for readability
-  const localeStr = formatLocale(locale);
+  const { trackerDescription, geographicFocus, timeframe, maxStories = 5 } = params;
 
   // Format timeframe for readability
   const timeframeStr = formatTimeframe(timeframe);
@@ -67,7 +54,7 @@ export function buildDigestPrompt(params: DigestPromptParams): string {
 ${trackerDescription}
 
 ## GEOGRAPHIC SCOPE
-${localeStr}
+${geographicFocus}
 
 ## TIME WINDOW
 ${timeframeStr}
@@ -266,7 +253,7 @@ Prioritize developments that:
 2. Are covered by credible, established news sources
 3. Include concrete facts and data (not just opinions or analysis)
 4. Represent meaningful events or trends (not minor updates or routine announcements)
-5. Are geographically relevant to ${localeStr}
+5. Are geographically relevant to ${geographicFocus}
 6. Can be validated by multiple sources (higher confidence)
 
 ## CLUSTERING QUALITY GUIDELINES
@@ -296,22 +283,6 @@ Remember: This brief will inform strategic decisions. Accuracy, relevance, and i
 }
 
 /**
- * Formats locale information for human readability
- */
-function formatLocale(locale: LocaleInfo): string {
-  const parts: string[] = [];
-
-  if (locale.city) parts.push(locale.city);
-  if (locale.region) parts.push(locale.region);
-  parts.push(locale.country);
-
-  const location = parts.join(", ");
-  const timezone = locale.timezone ? ` (${locale.timezone})` : "";
-
-  return `${location}${timezone}`;
-}
-
-/**
  * Formats timeframe for human readability
  */
 function formatTimeframe(timeframe: "today" | "24h" | "7d"): string {
@@ -336,12 +307,7 @@ export function getExamplePrompt(): string {
   return buildDigestPrompt({
     trackerDescription:
       "AI developments in healthcare, focusing on FDA approvals, clinical trials, and AI diagnostic tools",
-    locale: {
-      country: "US",
-      region: "California",
-      city: "San Francisco",
-      timezone: "America/Los_Angeles",
-    },
+    geographicFocus: "US",
     timeframe: "7d",
     maxStories: 5,
   });

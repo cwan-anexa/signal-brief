@@ -26,17 +26,6 @@ import type { DigestResponse } from "@/contracts/digest";
 import { AiError } from "@/lib/ai/errors";
 import { getSupabaseServerClient } from "@/lib/db/client";
 
-/**
- * Map geographic focus setting to locale format
- *
- * @param geo - Geographic focus setting (e.g., "GLOBAL", "US", "REGION:North America")
- * @returns Locale object with country code
- */
-function mapGeographicFocusToLocale(geo: string | null): { country: string; region?: string } {
-  if (!geo || geo === "GLOBAL") return { country: "US" };
-  if (geo.startsWith("REGION:")) return { country: "US" };
-  return { country: geo }; // Country code like "US", "CA", "GB"
-}
 
 /**
  * Input parameters for getOrGenerateDigest
@@ -187,14 +176,12 @@ export async function getOrGenerateDigest(
   const settings = tracker.settings as {
     watchFor?: string;
     geographicFocus?: string;
-    // Keep locale/timeframe for any edge cases during transition
-    locale?: { country?: string; region?: string; city?: string; timezone?: string };
     timeframe?: string;
     maxStories?: number;
   };
 
   const trackerDescription = settings.watchFor ?? "";
-  const locale = settings.locale ?? mapGeographicFocusToLocale(settings.geographicFocus ?? null);
+  const geographicFocus = settings.geographicFocus ?? "GLOBAL";
   const timeframe = (settings.timeframe ?? "7d") as "today" | "24h" | "7d";
   const maxStories = settings.maxStories ?? 5;
 
@@ -215,10 +202,7 @@ export async function getOrGenerateDigest(
   try {
     const generateInput: GenerateDigestInput = {
       trackerDescription,
-      locale: {
-        country: locale.country?.toUpperCase() ?? "US",
-        region: locale.region,
-      },
+      geographicFocus,
       timeframe,
       maxStories,
       requestId,
@@ -227,7 +211,7 @@ export async function getOrGenerateDigest(
     log.info(
       {
         trackerDescription,
-        locale: generateInput.locale,
+        geographicFocus,
         timeframe,
         maxStories,
       },

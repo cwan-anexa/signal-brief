@@ -111,7 +111,7 @@ function validateAlignment() {
     console.log(`  - Digest ID: ${validated.id}`);
     console.log(`  - Developments: ${validated.developments.length}`);
     console.log(`  - Topics: ${validated.topics.join(", ")}`);
-    console.log(`  - Locale: ${validated.locale.city}, ${validated.locale.country}`);
+    console.log(`  - Geographic Focus: ${validated.geographicFocus}`);
     console.log(`  - Timeframe: ${validated.timeframe}`);
     console.log(`  - Generated at: ${validated.generatedAt}`);
     console.log(`  - Has summary: ${!!validated.summary}`);

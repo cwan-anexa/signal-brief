@@ -43,8 +43,8 @@ async function main() {
       description: "Testing cache-first logic",
       template_type: "daily_digest",
       settings: {
-        topics: ["Artificial Intelligence", "Machine Learning"],
-        locale: "en-US",
+        watchFor: "Artificial Intelligence and Machine Learning developments",
+        geographicFocus: "GLOBAL",
         timeframe: "today",
         maxStories: 3,
       },

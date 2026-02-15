@@ -70,7 +70,7 @@ describe("DevelopmentDetailContent", () => {
     developments: [mockDevelopment],
     generatedAt: "2026-02-14T09:00:00Z",
     topics: ["AI Policy"],
-    locale: { country: "US" },
+    geographicFocus: "US",
     timeframe: "today",
   };
 

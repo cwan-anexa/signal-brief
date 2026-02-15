@@ -240,10 +240,7 @@ export async function generateDigestAction(
         developments: content?.developments ?? [],
         generatedAt: content?.generatedAt ?? cached.created_at,
         topics: [], // Topics are generated per-development by AI, not from tracker settings
-        locale: {
-          country: settings?.locale?.country?.toUpperCase() ?? "US",
-          region: settings?.locale?.region,
-        },
+        geographicFocus: settings?.geographicFocus ?? "GLOBAL",
         timeframe: settings?.timeframe ?? "7d",
         summary: content?.summary,
       };
@@ -524,10 +521,7 @@ export async function generateDigestAction(
       developments: content?.developments ?? [],
       generatedAt: content?.generatedAt ?? result.digest.created_at,
       topics: [], // Topics are generated per-development by AI, not from tracker settings
-      locale: {
-        country: settings?.locale?.country?.toUpperCase() ?? "US",
-        region: settings?.locale?.region,
-      },
+      geographicFocus: settings?.geographicFocus ?? "GLOBAL",
       timeframe: settings?.timeframe ?? "7d",
       summary: content?.summary,
     };

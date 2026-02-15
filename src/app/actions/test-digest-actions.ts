@@ -82,10 +82,7 @@ export async function testDigestGeneration(input: TestDigestInput): Promise<
     // Call generateDigestWithOptions
     const result = await generateDigestWithOptions({
       trackerDescription: trackerDescription,
-      locale: {
-        country: country.toUpperCase(),
-        city,
-      },
+      geographicFocus: country.toUpperCase(),
       timeframe,
       maxStories,
       requestId,

@@ -405,7 +405,7 @@ describe("Prompt Instructions", () => {
 
     const prompt = buildDigestPrompt({
       trackerDescription: "Test tracker",
-      locale: { country: "US" },
+      geographicFocus: "US",
       timeframe: "24h" as const,
       maxStories: 5,
     });
@@ -423,7 +423,7 @@ describe("Prompt Instructions", () => {
 
     const prompt = buildDigestPrompt({
       trackerDescription: "Test tracker",
-      locale: { country: "US" },
+      geographicFocus: "US",
       timeframe: "24h" as const,
       maxStories: 5,
     });
@@ -442,7 +442,7 @@ describe("Prompt Instructions", () => {
 
     const prompt = buildDigestPrompt({
       trackerDescription: "Test tracker",
-      locale: { country: "US" },
+      geographicFocus: "US",
       timeframe: "24h" as const,
       maxStories: 5,
     });
@@ -457,7 +457,7 @@ describe("Prompt Instructions", () => {
 
     const prompt = buildDigestPrompt({
       trackerDescription: "Test tracker",
-      locale: { country: "US" },
+      geographicFocus: "US",
       timeframe: "24h" as const,
       maxStories: 5,
     });
@@ -473,7 +473,7 @@ describe("Prompt Instructions", () => {
 
     const prompt = buildDigestPrompt({
       trackerDescription: "Test tracker",
-      locale: { country: "US" },
+      geographicFocus: "US",
       timeframe: "24h" as const,
       maxStories: 5,
     });
@@ -491,7 +491,7 @@ describe("Prompt Instructions", () => {
 
     const prompt = buildDigestPrompt({
       trackerDescription: "Test tracker",
-      locale: { country: "US" },
+      geographicFocus: "US",
       timeframe: "24h" as const,
       maxStories: 5,
     });

@@ -14,7 +14,7 @@ import { DIGEST_STRUCTURED_OUTPUT_SCHEMA } from "./digest";
  */
 export async function generateDigestWithStructuredOutput(
   topics: string[],
-  locale: { country: string; region?: string },
+  geographicFocus: string,
   timeframe: "today" | "24h" | "7d"
 ) {
   const openai = new OpenAI({
@@ -30,7 +30,7 @@ export async function generateDigestWithStructuredOutput(
         content: `You are a news aggregator that generates concise, factual news digests.
 
 Generate a digest for topics: ${topics.join(", ")}
-Locale: ${locale.country}
+Geographic Focus: ${geographicFocus}
 Timeframe: ${timeframe}
 
 Requirements:
@@ -87,7 +87,7 @@ Requirements:
  */
 export async function generateDigestWithErrorHandling(
   topics: string[],
-  locale: { country: string },
+  geographicFocus: string,
   timeframe: "today" | "24h" | "7d"
 ) {
   const openai = new OpenAI({

@@ -445,10 +445,7 @@ describe("Digest Contracts", () => {
       developments: [validDevelopment],
       generatedAt: "2026-02-09T10:00:00Z",
       topics: ["AI", "Tech"],
-      locale: {
-        country: "en",
-        region: "US",
-      },
+      geographicFocus: "US",
       timeframe: "today",
       summary: "Today's top AI developments",
     };
@@ -492,17 +489,17 @@ describe("Digest Contracts", () => {
       );
     });
 
-    it("validates locale structure", () => {
-      const validLocales = [
-        { country: "en", region: "US" },
-        { country: "en", region: "GB" },
-        { country: "fr", region: null },
-      ];
+    it("validates geographicFocus string", () => {
+      const validFocuses = ["US", "GB", "GLOBAL"];
 
-      validLocales.forEach((locale) => {
-        const digest = { ...validDigest, locale };
+      validFocuses.forEach((geographicFocus) => {
+        const digest = { ...validDigest, geographicFocus };
         expect(DigestResponseSchema.safeParse(digest).success).toBe(true);
       });
+
+      // Empty string should fail (min 1 char)
+      const emptyFocus = { ...validDigest, geographicFocus: "" };
+      expect(DigestResponseSchema.safeParse(emptyFocus).success).toBe(false);
     });
 
     it("validates timeframe enum", () => {

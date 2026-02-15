@@ -115,13 +115,8 @@ type DigestOutputType = z.infer<typeof DigestOutputSchema>;
 export interface GenerateDigestInput {
   /** Natural language description of what to track (e.g., "Track AI developments in healthcare and FDA approvals") */
   trackerDescription: string;
-  /** Geographic scope for news relevance */
-  locale: {
-    country: string; // ISO 3166-1 alpha-2 (e.g., "US", "CA")
-    region?: string;
-    city?: string;
-    timezone?: string;
-  };
+  /** Geographic scope for news relevance (e.g., "US", "GLOBAL", "REGION:North America") */
+  geographicFocus: string;
   /** Time window for news recency */
   timeframe: "today" | "24h" | "7d";
   /** Maximum number of key developments to generate (default: 5) */
@@ -159,7 +154,7 @@ export interface GenerateDigestWithOptionsInput extends GenerateDigestInput {
  * ```ts
  * const digest = await generateDigest({
  *   trackerDescription: "Track AI developments in healthcare and FDA approvals",
- *   locale: { country: "US", region: "California" },
+ *   geographicFocus: "US",
  *   timeframe: "7d",
  *   maxStories: 5,
  *   requestId: "req_123",
@@ -169,7 +164,7 @@ export interface GenerateDigestWithOptionsInput extends GenerateDigestInput {
 export async function generateDigest(
   input: GenerateDigestInput
 ): Promise<DigestResponse> {
-  const { trackerDescription, locale, timeframe, maxStories = 5, requestId } = input;
+  const { trackerDescription, geographicFocus, timeframe, maxStories = 5, requestId } = input;
 
   const log = createLogger({
     requestId,
@@ -181,7 +176,7 @@ export async function generateDigest(
     {
       function: "generateDigest",
       trackerDescription,
-      locale: locale.country,
+      geographicFocus,
       timeframe,
       maxStories,
     },
@@ -194,7 +189,7 @@ export async function generateDigest(
     // Step 1: Build prompt using template (trackerDescription provided by caller)
     const promptParams: DigestPromptParams = {
       trackerDescription,
-      locale,
+      geographicFocus,
       timeframe,
       maxStories,
     };
@@ -282,7 +277,7 @@ export async function generateDigest(
     }
 
     // Step 6: Generate deterministic IDs and build final response
-    const digestId = generateDigestId(trackerDescription, locale.country, timeframe);
+    const digestId = generateDigestId(trackerDescription, geographicFocus, timeframe);
     const generatedAt = new Date().toISOString();
 
     const digestResponse: DigestResponse = {
@@ -316,7 +311,7 @@ export async function generateDigest(
       }),
       generatedAt,
       topics: [], // Topics are AI-generated output tags, not input settings
-      locale,
+      geographicFocus,
       timeframe,
       summary:
         parsedOutput.summary &&
@@ -366,7 +361,7 @@ export async function generateDigest(
       {
         duration,
         trackerDescription,
-        locale: locale.country,
+        geographicFocus,
         timeframe,
         errorCode: aiError.code,
         errorStatus: aiError.status,
@@ -505,15 +500,15 @@ async function withRetryAndTimeout<T>(
 }
 
 /**
- * Generate deterministic digest ID from tracker description, locale, and timeframe
+ * Generate deterministic digest ID from tracker description, geographic focus, and timeframe
  * Same inputs → same ID (enables caching and deep linking)
  */
 function generateDigestId(
   trackerDescription: string,
-  country: string,
+  geographicFocus: string,
   timeframe: string
 ): string {
-  const key = `${trackerDescription}:${country}:${timeframe}`;
+  const key = `${trackerDescription}:${geographicFocus}:${timeframe}`;
   const hash = createHash("sha256").update(key).digest("hex");
   return `digest_${hash.slice(0, 12)}`;
 }
@@ -555,7 +550,7 @@ function generateStoryId(title: string, sourceUrl: string): string {
  * ```ts
  * const digest = await generateDigestWithOptions({
  *   trackerDescription: "Track AI developments in healthcare and FDA approvals",
- *   locale: { country: "US", region: "California" },
+ *   geographicFocus: "US",
  *   timeframe: "7d",
  *   maxStories: 5,
  *   requestId: "req_123",
@@ -579,7 +574,7 @@ export async function generateDigestWithOptions(
 }> {
   const {
     trackerDescription,
-    locale,
+    geographicFocus,
     timeframe,
     maxStories = 5,
     requestId,
@@ -597,7 +592,7 @@ export async function generateDigestWithOptions(
     {
       function: "generateDigestWithOptions",
       trackerDescription,
-      locale: locale.country,
+      geographicFocus,
       timeframe,
       maxStories,
       model,
@@ -612,7 +607,7 @@ export async function generateDigestWithOptions(
     // Step 1: Build prompt using template (trackerDescription provided by caller)
     const promptParams: DigestPromptParams = {
       trackerDescription,
-      locale,
+      geographicFocus,
       timeframe,
       maxStories,
     };
@@ -714,7 +709,7 @@ export async function generateDigestWithOptions(
     }
 
     // Step 6: Generate deterministic IDs and build final response
-    const digestId = generateDigestId(trackerDescription, locale.country, timeframe);
+    const digestId = generateDigestId(trackerDescription, geographicFocus, timeframe);
     const generatedAt = new Date().toISOString();
 
     const digestResponse: DigestResponse = {
@@ -748,7 +743,7 @@ export async function generateDigestWithOptions(
       }),
       generatedAt,
       topics: [], // Topics are AI-generated output tags, not input settings
-      locale,
+      geographicFocus,
       timeframe,
       summary:
         parsedOutput.summary &&
@@ -804,7 +799,7 @@ export async function generateDigestWithOptions(
       {
         duration,
         trackerDescription,
-        locale: locale.country,
+        geographicFocus,
         timeframe,
         model,
         reasoningStrength,

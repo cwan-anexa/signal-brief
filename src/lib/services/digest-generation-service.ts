@@ -338,7 +338,6 @@ export async function generateDigestWithContext(
   const settings = tracker.settings as {
     watchFor?: string;
     geographicFocus?: string;
-    locale?: { country?: string; region?: string };
     timeframe?: string;
   };
 

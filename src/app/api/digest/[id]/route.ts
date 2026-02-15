@@ -106,10 +106,7 @@ export async function GET(
       developments: content?.developments ?? [],
       generatedAt: content?.generatedAt ?? digest.created_at,
       topics: [], // Topics are generated per-development by AI, not from tracker settings
-      locale: {
-        country: settings?.locale?.country?.toUpperCase() ?? "US",
-        region: settings?.locale?.region,
-      },
+      geographicFocus: settings?.geographicFocus ?? "GLOBAL",
       timeframe: (settings?.timeframe ?? "7d") as "today" | "24h" | "7d",
       summary: content?.summary as string | { bottomLine: string; whyItMatters: string; actionNeeded: string; whatToWatch: string; } | undefined,
     };

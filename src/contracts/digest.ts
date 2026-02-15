@@ -148,17 +148,10 @@ export type KeyDevelopment = z.infer<typeof KeyDevelopmentSchema>;
 const TimeframeResponseSchema = z.enum(["today", "24h", "7d"]);
 
 /**
- * Locale schema with country (required) and optional/nullable region/city/timezone
- * Re-export from request schema for use in response
+ * Geographic focus schema for digest response
+ * Simple string representing the geographic scope (e.g., "US", "GLOBAL", "REGION:North America")
  */
-const LocaleResponseSchema = z
-  .object({
-    country: z.string().length(2),
-    region: z.string().min(1).nullish(),
-    city: z.string().min(1).nullish(),
-    timezone: z.string().min(1).nullish(),
-  })
-  .strict();
+const GeographicFocusResponseSchema = z.string().min(1);
 
 /**
  * Topic configuration for digest response
@@ -195,7 +188,7 @@ export const DigestResponseSchema = z
       .min(1, "At least one development is required"),
     generatedAt: z.string().datetime(),
     topics: z.array(TopicSchema).min(1, "At least one topic is required"),
-    locale: LocaleResponseSchema,
+    geographicFocus: GeographicFocusResponseSchema,
     timeframe: TimeframeResponseSchema,
     summary: z.union([z.string(), ExecutiveSummarySchema]).optional(),
     cacheKey: z.string().min(1).optional(),
