@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
 
     await resend.emails.send({
       from,
-      to: "support@anexalabs.ai",
+      to: process.env.SUPPORT_EMAIL!,
       subject,
       react: ContactSubmissionEmail({
         name: parsed.data.name,

@@ -5,6 +5,18 @@ export const metadata: Metadata = {
   title: "Privacy Policy | SignalBrief",
   description:
     "Learn how SignalBrief collects, uses, and protects your personal information. Updated February 15, 2026.",
+  openGraph: {
+    title: "Privacy Policy | SignalBrief",
+    description:
+      "Learn how SignalBrief collects, uses, and protects your personal information.",
+    type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: "Privacy Policy | SignalBrief",
+    description:
+      "Learn how SignalBrief collects, uses, and protects your personal information.",
+  },
 };
 
 export default function PrivacyPage() {

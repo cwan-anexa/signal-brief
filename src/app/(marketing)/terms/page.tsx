@@ -5,6 +5,18 @@ export const metadata: Metadata = {
   title: "Terms of Service | SignalBrief",
   description:
     "Terms of Service for SignalBrief - AI-powered intelligence briefing platform. Learn about account usage, billing, free tier, and acceptable use policies.",
+  openGraph: {
+    title: "Terms of Service | SignalBrief",
+    description:
+      "Terms of Service for SignalBrief - AI-powered intelligence briefing platform.",
+    type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: "Terms of Service | SignalBrief",
+    description:
+      "Terms of Service for SignalBrief - AI-powered intelligence briefing platform.",
+  },
 };
 
 export default function TermsPage() {

@@ -5,6 +5,16 @@ import { ContactForm } from "./ContactForm";
 export const metadata: Metadata = {
   title: "Contact Us | SignalBrief",
   description: "Get in touch with the SignalBrief team",
+  openGraph: {
+    title: "Contact Us | SignalBrief",
+    description: "Get in touch with the SignalBrief team",
+    type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: "Contact Us | SignalBrief",
+    description: "Get in touch with the SignalBrief team",
+  },
 };
 
 export default function ContactPage() {

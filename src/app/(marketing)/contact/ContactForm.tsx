@@ -15,7 +15,7 @@ import {
   CardDescription,
 } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import type { ContactFormData } from "@/contracts/contact";
+import { ContactFormSchema, type ContactFormData } from "@/contracts/contact";
 
 interface ContactFormProps {
   userEmail?: string;
@@ -45,6 +45,14 @@ export function ContactForm({ userEmail }: ContactFormProps) {
     e.preventDefault();
     setLoading(true);
     setError(null);
+
+    // ✅ Validate client-side first
+    const validation = ContactFormSchema.safeParse(formData);
+    if (!validation.success) {
+      setError(validation.error.errors[0].message);
+      setLoading(false);
+      return;
+    }
 
     try {
       const response = await fetch("/api/contact", {
@@ -76,6 +84,11 @@ export function ContactForm({ userEmail }: ContactFormProps) {
     value: string
   ) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
+  };
+
+  // Type guard for inquiry_type
+  const isInquiryType = (value: string): value is ContactFormData["inquiry_type"] => {
+    return ["business_plan", "general_question", "feature_request", "other"].includes(value);
   };
 
   if (loading) {
@@ -199,12 +212,11 @@ export function ContactForm({ userEmail }: ContactFormProps) {
             <Label>Inquiry type</Label>
             <RadioGroup
               value={formData.inquiry_type}
-              onValueChange={(value) =>
-                handleChange(
-                  "inquiry_type",
-                  value as ContactFormData["inquiry_type"]
-                )
-              }
+              onValueChange={(value) => {
+                if (isInquiryType(value)) {
+                  handleChange("inquiry_type", value);
+                }
+              }}
             >
               <div className="flex items-center space-x-2">
                 <RadioGroupItem value="business_plan" id="business_plan" />
