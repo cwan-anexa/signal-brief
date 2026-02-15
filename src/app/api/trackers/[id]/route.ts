@@ -17,6 +17,15 @@ import {
   deleteTracker,
 } from "@/lib/db/repositories/tracker-repository";
 import type { TrackerUpdate } from "@/lib/db/repositories/tracker-repository";
+import {
+  assignSlot,
+  removeSlot,
+  getTrackerSlot,
+  countSlotsByType,
+} from "@/lib/db/repositories/automation-slot-repository";
+import { canAssignSlot, getRecommendedUpgradeTier } from "@/lib/tier/limits";
+import type { SubscriptionTier } from "@/lib/tier/limits";
+import type { CadenceType } from "@/contracts/watch";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -90,6 +99,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
  * PATCH /api/trackers/[id]
  *
  * Updates tracker settings.
+ * Handles cadence changes with atomic slot management.
  * User must own the tracker.
  *
  * Request body:
@@ -97,7 +107,9 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
  *   title?: string,
  *   description?: string,
  *   settings?: object,
- *   is_active?: boolean
+ *   is_active?: boolean,
+ *   cadence?: 'daily' | 'weekly' | 'manual',
+ *   title_source?: string
  * }
  *
  * Response:
@@ -144,7 +156,85 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
     // Parse request body
     const body = await request.json();
-    const { title, description, settings, is_active } = body;
+    const { title, description, settings, is_active, cadence, title_source } = body;
+
+    // Handle cadence changes
+    let slotWarning: string | null = null;
+    if (cadence !== undefined) {
+      const existingSlot = await getTrackerSlot(supabase, id);
+      const currentCadence = tracker.generation_cadence;
+      const newCadence: CadenceType | null =
+        cadence === "manual" ? null : cadence;
+
+      // Only process if cadence actually changed
+      if (currentCadence !== newCadence) {
+        // Remove existing slot if changing away from daily/weekly
+        if (existingSlot) {
+          try {
+            await removeSlot(supabase, existingSlot.id);
+          } catch (error) {
+            console.error(
+              `Failed to remove existing slot for tracker ${id}:`,
+              error
+            );
+            slotWarning = "Failed to remove existing automation slot.";
+          }
+        }
+
+        // Create new slot if changing to daily/weekly
+        if (cadence === "daily" || cadence === "weekly") {
+          // Get user tier for slot validation
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("subscription_tier")
+            .eq("user_id", user.id)
+            .single();
+
+          if (!profile) {
+            return NextResponse.json(
+              { success: false, error: "Failed to fetch user profile" },
+              { status: 500 }
+            );
+          }
+
+          const tier = profile.subscription_tier as SubscriptionTier;
+          const currentCount = await countSlotsByType(supabase, user.id, cadence);
+          const canAssign = canAssignSlot(tier, cadence, currentCount);
+
+          if (!canAssign) {
+            const recommendedTier = getRecommendedUpgradeTier(
+              tier as SubscriptionTier,
+              cadence === "daily" ? "daily_slots" : "weekly_slots"
+            );
+
+            return NextResponse.json(
+              {
+                success: false,
+                error: `${cadence} slot limit exceeded`,
+                code: "SLOT_LIMIT_EXCEEDED",
+                meta: {
+                  slotType: cadence,
+                  currentCount,
+                  currentTier: tier,
+                  recommendedTier,
+                },
+              },
+              { status: 403 }
+            );
+          }
+
+          try {
+            await assignSlot(supabase, user.id, id, cadence);
+          } catch (error) {
+            console.error(
+              `Failed to assign ${cadence} slot to tracker ${id}:`,
+              error
+            );
+            slotWarning = `Failed to assign ${cadence} slot. Defaulting to manual generation.`;
+          }
+        }
+      }
+    }
 
     // Build update object (only include provided fields)
     const updates: TrackerUpdate = {};
@@ -161,6 +251,12 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     if (is_active !== undefined) {
       updates.is_active = is_active;
     }
+    if (cadence !== undefined) {
+      updates.generation_cadence = cadence === "manual" ? null : cadence;
+    }
+    if (title_source !== undefined) {
+      updates.title_source = title_source;
+    }
 
     // Update tracker
     const updatedTracker = await update(supabase, id, updates);
@@ -175,6 +271,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     return NextResponse.json({
       success: true,
       data: updatedTracker,
+      ...(slotWarning && { warning: slotWarning }),
     });
   } catch (error) {
     console.error("Error in PATCH /api/trackers/[id]:", error);

@@ -26,38 +26,20 @@ import {
   TrackerSection,
   TrackerGrid,
 } from "@/components/tracker";
-import { SlotAssignmentDialog } from "@/components/tracker/SlotAssignmentDialog";
 import { ConfirmDialog } from "@/components/tracker/ConfirmDialog";
 import {
   trackTrackersPageViewed,
   trackDigestOpenedFromTrackers,
-  trackTrackerScheduleChanged,
   trackTrackerDeleted,
   trackTrackerUnfollowedFromTrackers,
 } from "@/lib/analytics";
 import type { TrackersPageData, TrackerStatus } from "./types";
-import type { SubscriptionTier } from "@/lib/tier/limits";
-import type { Database } from "@/lib/db/types";
-
-type Tracker = Database["public"]["Tables"]["trackers"]["Row"];
-type AutomationSlot = Database["public"]["Tables"]["automation_slots"]["Row"];
 
 export function TrackersContent() {
   const router = useRouter();
   const [data, setData] = React.useState<TrackersPageData | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
-
-  // Slot assignment dialog state
-  const [slotDialogOpen, setSlotDialogOpen] = React.useState(false);
-  const [selectedTrackerForSchedule, setSelectedTrackerForSchedule] =
-    React.useState<{
-      id: string;
-      title: string;
-      description: string | null;
-      cadence: "daily" | "weekly" | "manual";
-      owner_user_id: string | null;
-    } | null>(null);
 
   // Confirm dialog state
   const [confirmDialog, setConfirmDialog] = React.useState<{
@@ -111,63 +93,6 @@ export function TrackersContent() {
   React.useEffect(() => {
     fetchTrackers();
   }, [fetchTrackers]);
-
-  // Handle schedule change
-  const handleChangeSchedule = (tracker: TrackerStatus) => {
-    // Only allow schedule changes for user's own trackers
-    if (!tracker.owner_user_id) {
-      return;
-    }
-
-    setSelectedTrackerForSchedule({
-      id: tracker.id,
-      title: tracker.title,
-      description: tracker.description,
-      cadence: tracker.cadence as "daily" | "weekly" | "manual",
-      owner_user_id: tracker.owner_user_id,
-    });
-    setSlotDialogOpen(true);
-  };
-
-  // Handle slot assignment
-  const handleSlotAssignment = async (
-    slotType: "daily" | "weekly" | "manual"
-  ) => {
-    if (!selectedTrackerForSchedule) return;
-
-    try {
-      const response = await fetch(
-        `/api/trackers/${selectedTrackerForSchedule.id}/schedule`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ slotType }),
-        }
-      );
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to assign slot");
-      }
-
-      // Track schedule change
-      trackTrackerScheduleChanged({
-        tracker_id: selectedTrackerForSchedule.id,
-        previous_cadence: selectedTrackerForSchedule.cadence,
-        new_cadence: slotType,
-        source: "trackers_page",
-      });
-
-      // Refresh trackers
-      await fetchTrackers();
-      setSlotDialogOpen(false);
-    } catch (err) {
-      console.error("Slot assignment error:", err);
-      alert(err instanceof Error ? err.message : "Failed to assign slot");
-    }
-  };
 
   // Handle unfollow curated tracker
   const handleUnfollow = (tracker: TrackerStatus) => {
@@ -265,40 +190,6 @@ export function TrackersContent() {
     return null;
   }
 
-  // Convert tracker cadence string to slot type for dialog
-  const currentSlot: AutomationSlot | null = selectedTrackerForSchedule
-    ? ({
-        id: "temp",
-        slot_type:
-          selectedTrackerForSchedule.cadence === "manual"
-            ? null
-            : selectedTrackerForSchedule.cadence,
-        tracker_id: selectedTrackerForSchedule.id,
-        user_id: selectedTrackerForSchedule.owner_user_id || "",
-        created_at: new Date().toISOString(),
-      } as AutomationSlot)
-    : null;
-
-  // Convert selected tracker to Tracker type for dialog
-  const selectedTrackerAsTracker: Tracker | null = selectedTrackerForSchedule
-    ? ({
-        id: selectedTrackerForSchedule.id,
-        title: selectedTrackerForSchedule.title,
-        description: selectedTrackerForSchedule.description,
-        owner_user_id: selectedTrackerForSchedule.owner_user_id,
-        is_active: true,
-        is_curated: false,
-        settings: {},
-        template_type: "custom", // Default value for user trackers
-        template_category: null,
-        template_outcome: null,
-        is_featured: false,
-        generation_cadence: selectedTrackerForSchedule.cadence,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      } as Tracker)
-    : null;
-
   return (
     <div className="space-y-8" data-testid="trackers-loaded">
       {/* Page Header */}
@@ -341,7 +232,6 @@ export function TrackersContent() {
                 tracker={tracker}
                 variant="user"
                 availableCredits={data.tier_limits.flex_credits}
-                onChangeSchedule={handleChangeSchedule}
                 onDelete={handleDelete}
                 onDigestView={handleDigestView}
                 onGenerateComplete={refreshTrackers}
@@ -388,30 +278,6 @@ export function TrackersContent() {
           </TrackerGrid>
         )}
       </TrackerSection>
-
-      {/* Slot Assignment Dialog */}
-      {selectedTrackerAsTracker && (
-        <SlotAssignmentDialog
-          open={slotDialogOpen}
-          onOpenChange={setSlotDialogOpen}
-          tracker={selectedTrackerAsTracker}
-          currentSlot={currentSlot}
-          userTier={
-            (data.tier_limits.max_trackers === 3
-              ? "free"
-              : data.tier_limits.max_trackers === 10
-                ? "starter"
-                : data.tier_limits.max_trackers === 50
-                  ? "pro"
-                  : "business") as SubscriptionTier
-          }
-          usedSlots={{
-            daily: data.daily_slots_used,
-            weekly: data.weekly_slots_used,
-          }}
-          onAssign={handleSlotAssignment}
-        />
-      )}
 
       {/* Confirm Dialog */}
       <ConfirmDialog

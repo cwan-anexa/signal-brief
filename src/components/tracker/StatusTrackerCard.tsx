@@ -115,10 +115,10 @@ export function StatusTrackerCard({
               <DropdownMenuContent align="end">
                 {variant === "user" ? (
                   <>
-                    <DropdownMenuItem
-                      onClick={() => onChangeSchedule?.(tracker)}
-                    >
-                      Change Schedule
+                    <DropdownMenuItem asChild>
+                      <a href={`/watch/${tracker.id}/edit`}>
+                        Edit Watch
+                      </a>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem

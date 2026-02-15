@@ -200,12 +200,15 @@ export type Database = {
           daily_slots: number | null
           email_delivery_enabled: boolean
           email_send_time: string | null
+          first_brief_used: boolean
           flex_credits_monthly_allowance: number | null
           flex_credits_remaining: number | null
+          has_completed_onboarding: boolean
           history_retention_days: number | null
           id: string
           industry: string | null
           last_daily_email_sent_date: string | null
+          primary_market: string | null
           role: string | null
           stripe_customer_id: string | null
           stripe_subscription_id: string | null
@@ -222,12 +225,15 @@ export type Database = {
           daily_slots?: number | null
           email_delivery_enabled?: boolean
           email_send_time?: string | null
+          first_brief_used?: boolean
           flex_credits_monthly_allowance?: number | null
           flex_credits_remaining?: number | null
+          has_completed_onboarding?: boolean
           history_retention_days?: number | null
           id?: string
           industry?: string | null
           last_daily_email_sent_date?: string | null
+          primary_market?: string | null
           role?: string | null
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
@@ -244,12 +250,15 @@ export type Database = {
           daily_slots?: number | null
           email_delivery_enabled?: boolean
           email_send_time?: string | null
+          first_brief_used?: boolean
           flex_credits_monthly_allowance?: number | null
           flex_credits_remaining?: number | null
+          has_completed_onboarding?: boolean
           history_retention_days?: number | null
           id?: string
           industry?: string | null
           last_daily_email_sent_date?: string | null
+          primary_market?: string | null
           role?: string | null
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
@@ -319,6 +328,7 @@ export type Database = {
           template_outcome: string | null
           template_type: string
           title: string
+          title_source: string | null
           unread_development_count: number | null
           updated_at: string
         }
@@ -339,6 +349,7 @@ export type Database = {
           template_outcome?: string | null
           template_type?: string
           title: string
+          title_source?: string | null
           unread_development_count?: number | null
           updated_at?: string
         }
@@ -359,6 +370,7 @@ export type Database = {
           template_outcome?: string | null
           template_type?: string
           title?: string
+          title_source?: string | null
           unread_development_count?: number | null
           updated_at?: string
         }

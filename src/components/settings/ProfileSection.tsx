@@ -11,12 +11,16 @@ import {
   type Role,
   type CompanySize,
 } from "@/contracts/user-profile";
+import { GEOGRAPHIC_FOCUS_OPTIONS } from "@/lib/onboarding/geographic-focus-options";
 
 export function ProfileSection() {
   const [profile, setProfile] = useState<UserProfile>({
     industry: null,
     role: null,
     companySize: null,
+    primaryMarket: null,
+    hasCompletedOnboarding: false,
+    firstBriefUsed: false,
   });
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -189,6 +193,51 @@ export function ProfileSection() {
                 {option}
               </option>
             ))}
+          </Select>
+        </div>
+
+        {/* Primary Market */}
+        <div>
+          <label
+            htmlFor="primaryMarket"
+            className="block text-sm font-medium text-gray-700 mb-1"
+          >
+            Primary Market
+          </label>
+          <Select
+            id="primaryMarket"
+            data-testid="settings-profile-primary-market"
+            value={profile.primaryMarket ?? ""}
+            onChange={(e) =>
+              handleChange(
+                "primaryMarket",
+                e.target.value || null
+              )
+            }
+            disabled={isSaving}
+          >
+            <option value="">Select market...</option>
+            <optgroup label="Global">
+              {GEOGRAPHIC_FOCUS_OPTIONS.filter((opt) => opt.group === "global").map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="Regions">
+              {GEOGRAPHIC_FOCUS_OPTIONS.filter((opt) => opt.group === "region").map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="Countries">
+              {GEOGRAPHIC_FOCUS_OPTIONS.filter((opt) => opt.group === "country").map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </optgroup>
           </Select>
         </div>
 

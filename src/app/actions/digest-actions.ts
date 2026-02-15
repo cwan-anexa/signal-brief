@@ -293,11 +293,20 @@ export async function generateDigestAction(
       };
     }
 
-    // For user-owned trackers, reserve credits BEFORE generation
+    // Check if this is the user's first brief (free)
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("first_brief_used, subscription_tier")
+      .eq("user_id", actor.userId)
+      .single();
+
+    const isFirstBriefFree = !profile?.first_brief_used;
+
+    // For user-owned trackers, reserve credits BEFORE generation (unless first brief)
     const requiredCredits = CREDIT_COSTS.manual_refresh;
     let reservationId: string | null = null;
 
-    if (tracker.owner_user_id) {
+    if (tracker.owner_user_id && !isFirstBriefFree) {
       // User-owned tracker - reserve credits atomically
       const reservation = await reserveCredits(
         supabase,
@@ -340,6 +349,12 @@ export async function generateDigestAction(
           credits_available: reservation.credits_available,
         },
         "credits_reserved_for_generation"
+      );
+    } else if (tracker.owner_user_id && isFirstBriefFree) {
+      // First brief is free - no reservation needed
+      log.info(
+        { tracker_id: trackerId, user_id: actor.userId },
+        "first_brief_free_no_reservation"
       );
     } else {
       // Curated tracker (no owner) - free for authenticated users
@@ -474,6 +489,28 @@ export async function generateDigestAction(
       }
     }
 
+    // If this was the first brief (free), set the flag after successful generation
+    if (isFirstBriefFree && tracker.owner_user_id) {
+      const { error: updateError } = await supabase
+        .from("profiles")
+        .update({ first_brief_used: true })
+        .eq("user_id", actor.userId);
+
+      if (updateError) {
+        log.error(
+          updateError,
+          { user_id: actor.userId, digest_id: result.digest.id },
+          "failed_to_set_first_brief_used_flag"
+        );
+        // Don't fail the request - digest was generated successfully
+      } else {
+        log.info(
+          { user_id: actor.userId, digest_id: result.digest.id },
+          "first_brief_used_flag_set"
+        );
+      }
+    }
+
     // Transform to API response format
     const content = result.digest.content as any;
     const settings = result.tracker.settings as any;
@@ -518,7 +555,12 @@ export async function generateDigestAction(
     let creditsRemaining = 0;
     let creditsDeducted = 0;
 
-    if (confirmResult?.success) {
+    if (isFirstBriefFree && tracker.owner_user_id) {
+      // First brief was free - no credits deducted
+      const balance = await getCreditBalance(supabase, actor.userId);
+      creditsRemaining = balance?.remaining ?? 0;
+      creditsDeducted = 0;
+    } else if (confirmResult?.success) {
       creditsRemaining = confirmResult.new_balance;
       creditsDeducted = confirmResult.credits_deducted;
     } else {

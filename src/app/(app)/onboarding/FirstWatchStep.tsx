@@ -1,0 +1,331 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { WatchForm } from "@/components/watch/WatchForm";
+import type { WatchFormData } from "@/components/watch/WatchForm";
+import { InspirationCard } from "./InspirationCard";
+import { SuccessState } from "./SuccessState";
+import { getRecommendedCategories } from "@/lib/onboarding/watch-recommendations";
+
+export interface FirstWatchStepProps {
+  profileData: {
+    industry: string | null;
+    role: string | null;
+    primaryMarket: string | null;
+  };
+  onBack: () => void;
+  onComplete: (watchId: string) => void;
+}
+
+interface CuratedTracker {
+  id: string;
+  title: string;
+  description: string | null;
+  template_category: string | null;
+  last_digest_generated_at: string | null;
+}
+
+interface SuccessData {
+  watchId: string;
+  title: string;
+  watchFor: string;
+}
+
+export function FirstWatchStep({
+  profileData,
+  onBack,
+  onComplete,
+}: FirstWatchStepProps) {
+  const router = useRouter();
+
+  // Form state
+  const [formData, setFormData] = useState<Partial<WatchFormData>>({
+    watchFor: "",
+    whyItMatters: "",
+  });
+
+  // Success state
+  const [successData, setSuccessData] = useState<SuccessData | null>(null);
+
+  // Loading state
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Inspiration cards state
+  const [inspirationCards, setInspirationCards] = useState<CuratedTracker[]>(
+    []
+  );
+  const [isLoadingCards, setIsLoadingCards] = useState(true);
+
+  // Fetch inspiration cards on mount
+  useEffect(() => {
+    const fetchInspirationCards = async () => {
+      try {
+        const res = await fetch("/api/explore/curated");
+        if (!res.ok) {
+          throw new Error("Failed to fetch curated trackers");
+        }
+
+        const data = await res.json();
+        if (!data.success) {
+          throw new Error(data.error ?? "Unknown error");
+        }
+
+        // Filter trackers by recommended categories for user's industry
+        const recommendedCategories = getRecommendedCategories(
+          profileData.industry
+        );
+        const filtered = data.data.trackers.filter(
+          (tracker: CuratedTracker) =>
+            tracker.template_category &&
+            recommendedCategories.includes(tracker.template_category)
+        );
+
+        // Take first 3 cards
+        setInspirationCards(filtered.slice(0, 3));
+      } catch (error) {
+        console.error("Failed to fetch inspiration cards:", error);
+        setInspirationCards([]);
+      } finally {
+        setIsLoadingCards(false);
+      }
+    };
+
+    fetchInspirationCards();
+  }, [profileData.industry]);
+
+  // Handle "Use this" from inspiration card
+  const handleUseThis = (watchFor: string, whyItMatters: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      watchFor,
+      whyItMatters,
+    }));
+  };
+
+  // Handle form submission
+  const handleSubmit = async (data: WatchFormData) => {
+    setIsSubmitting(true);
+    try {
+      // Create watch with enriched settings and manual cadence
+      const res = await fetch("/api/trackers", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          settings: {
+            watchFor: data.watchFor,
+            whyItMatters: data.whyItMatters,
+            industry: data.industry,
+            actionsFor: data.actionsFor,
+            geographicFocus: data.geographicFocus,
+          },
+          cadence: "manual",
+          template_type: "custom",
+        }),
+      });
+
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.error ?? "Failed to create watch");
+      }
+
+      const result = await res.json();
+      if (!result.success) {
+        throw new Error(result.error ?? "Failed to create watch");
+      }
+
+      // Transition to success state
+      setSuccessData({
+        watchId: result.data.id,
+        title: result.data.title,
+        watchFor: data.watchFor,
+      });
+    } catch (error) {
+      console.error("Failed to create watch:", error);
+      // TODO: Show error toast
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Handle rename in success state
+  const handleRename = async (newTitle: string) => {
+    if (!successData) return;
+
+    try {
+      const res = await fetch(`/api/trackers/${successData.watchId}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          title: newTitle,
+          title_source: "user_edited",
+        }),
+      });
+
+      if (!res.ok) {
+        throw new Error("Failed to rename watch");
+      }
+
+      const result = await res.json();
+      if (!result.success) {
+        throw new Error(result.error ?? "Failed to rename watch");
+      }
+
+      // Update local state
+      setSuccessData((prev) =>
+        prev ? { ...prev, title: newTitle } : null
+      );
+    } catch (error) {
+      console.error("Failed to rename watch:", error);
+      throw error; // Re-throw for SuccessState to handle
+    }
+  };
+
+  // Handle "Go to My Watches" button
+  const handleGoToWatches = async () => {
+    if (!successData) return;
+
+    try {
+      // Mark onboarding as complete
+      const res = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          hasCompletedOnboarding: true,
+        }),
+      });
+
+      if (!res.ok) {
+        throw new Error("Failed to update profile");
+      }
+
+      // Call onComplete callback
+      onComplete(successData.watchId);
+    } catch (error) {
+      console.error("Failed to complete onboarding:", error);
+      // TODO: Show error toast
+    }
+  };
+
+  // Handle escape hatch
+  const handleBrowseWatches = async () => {
+    try {
+      // Mark onboarding as complete
+      const res = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          hasCompletedOnboarding: true,
+        }),
+      });
+
+      if (!res.ok) {
+        throw new Error("Failed to update profile");
+      }
+
+      // Navigate to explore page
+      router.push("/explore");
+    } catch (error) {
+      console.error("Failed to skip onboarding:", error);
+      // TODO: Show error toast
+    }
+  };
+
+  return (
+    <div className="space-y-6" data-testid="first-watch-step">
+      {/* Section Label */}
+      <div className="space-y-1">
+        <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          YOUR FIRST WATCH
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Create a watch by describing what your business needs to track. Our
+          AI will surface the most relevant developments from thousands of
+          sources.
+        </p>
+      </div>
+
+      {/* Success State or Form */}
+      {successData ? (
+        <SuccessState
+          watchId={successData.watchId}
+          title={successData.title}
+          watchFor={successData.watchFor}
+          onRename={handleRename}
+          onGoToWatches={handleGoToWatches}
+        />
+      ) : (
+        <>
+          {/* WatchForm */}
+          <WatchForm
+            mode="onboarding"
+            profileDefaults={{
+              industry: profileData.industry,
+              role: profileData.role,
+              primaryMarket: profileData.primaryMarket,
+            }}
+            initialValues={formData}
+            onSubmit={handleSubmit}
+            submitLabel="Create Watch"
+            showTitleField={false}
+            showBriefPreview={true}
+            showCadencePicker={false}
+          />
+
+          {/* Inspiration Cards Section */}
+          {!isLoadingCards && inspirationCards.length > 0 && (
+            <>
+              {/* Divider */}
+              <div className="flex items-center gap-4 my-8">
+                <div className="flex-1 border-t border-border"></div>
+                <div className="text-xs font-medium uppercase text-muted-foreground">
+                  Need inspiration?
+                </div>
+                <div className="flex-1 border-t border-border"></div>
+              </div>
+
+              {/* Inspiration Cards */}
+              <div className="space-y-3" data-testid="inspiration-cards">
+                {inspirationCards.map((tracker) => (
+                  <InspirationCard
+                    key={tracker.id}
+                    tracker={{
+                      id: tracker.id,
+                      title: tracker.title,
+                      description: tracker.description,
+                      template_category: tracker.template_category,
+                      latestDigest: tracker.last_digest_generated_at
+                        ? { created_at: tracker.last_digest_generated_at }
+                        : null,
+                    }}
+                    onUseThis={handleUseThis}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+
+          {/* Escape Hatch */}
+          <div className="text-center text-sm text-muted-foreground mt-4">
+            <button
+              onClick={handleBrowseWatches}
+              className="underline hover:text-foreground transition-colors"
+              data-testid="browse-watches-link"
+              type="button"
+            >
+              I'll browse watches first
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

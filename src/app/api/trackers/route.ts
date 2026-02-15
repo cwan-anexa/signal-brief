@@ -18,8 +18,17 @@ import {
   create as createTracker,
 } from "@/lib/db/repositories/tracker-repository";
 import type { TrackerInsert } from "@/lib/db/repositories/tracker-repository";
-import { getRecommendedUpgradeTier } from "@/lib/tier/limits";
+import {
+  getRecommendedUpgradeTier,
+  canAssignSlot,
+} from "@/lib/tier/limits";
 import type { SubscriptionTier } from "@/lib/tier/limits";
+import {
+  assignSlot,
+  countSlotsByType,
+} from "@/lib/db/repositories/automation-slot-repository";
+import { CreateWatchRequestSchema } from "@/contracts/watch";
+import { generateWatchTitle } from "@/lib/ai/generate-title";
 
 /**
  * GET /api/trackers
@@ -90,13 +99,14 @@ export async function GET() {
  *
  * Creates a new tracker for the authenticated user.
  * Enforces tier-based tracker limits.
+ * Atomically creates automation slot if cadence is daily/weekly.
  *
  * Request body:
  * {
- *   title: string,
- *   description?: string,
- *   settings: { topics: string[] },
- *   template_type: string
+ *   settings: WatchSettings,
+ *   cadence?: 'daily' | 'weekly' | 'manual',
+ *   template_type?: string,
+ *   title_source?: string
  * }
  *
  * Response:
@@ -107,7 +117,7 @@ export async function GET() {
  *
  * Error responses:
  * - 401: Unauthorized
- * - 403: Tracker limit exceeded
+ * - 403: Tracker limit exceeded or slot limit exceeded
  * - 400: Invalid request body
  */
 export async function POST(request: NextRequest) {
@@ -129,18 +139,49 @@ export async function POST(request: NextRequest) {
 
     // Parse request body
     const body = await request.json();
-    const { title, description, settings, template_type } = body;
 
-    // Validate required fields
-    if (!title || !settings || !template_type) {
+    // Validate request using CreateWatchRequestSchema
+    const validation = CreateWatchRequestSchema.safeParse(body);
+    if (!validation.success) {
       return NextResponse.json(
         {
           success: false,
-          error: "Missing required fields: title, settings, template_type",
+          error: "Invalid request body",
+          code: "VALIDATION_ERROR",
+          details: validation.error.format(),
         },
         { status: 400 }
       );
     }
+
+    const { settings, cadence, template_type } = validation.data;
+
+    // Generate title from settings.watchFor if enriched format
+    let title: string;
+    let title_source: string = "user_edited";
+
+    if (settings.watchFor) {
+      // Enriched watch format - generate AI title
+      try {
+        title = await generateWatchTitle({
+          watchFor: settings.watchFor,
+          industry: settings.industry ?? null,
+          geographicFocus: settings.geographicFocus ?? null,
+        });
+        title_source = "ai_generated";
+      } catch (error) {
+        // Fallback to first 100 chars of watchFor
+        console.error("AI title generation failed, using fallback:", error);
+        title = settings.watchFor.substring(0, 100);
+        title_source = "user_edited";
+      }
+    } else {
+      // Legacy format or explicit title provided
+      title = body.title ?? "Untitled Watch";
+    }
+
+    // Set description = watchFor for card recipe display
+    const description = settings.watchFor ?? null;
 
     // Check tracker creation limit
     const limitCheck = await canCreateTrackerCheck(supabase, user.id);
@@ -167,24 +208,82 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Validate slot availability if cadence is daily or weekly
+    let slotValidationError: string | null = null;
+    if (cadence === "daily" || cadence === "weekly") {
+      const currentCount = await countSlotsByType(supabase, user.id, cadence);
+      const canAssign = canAssignSlot(
+        limitCheck.tier,
+        cadence,
+        currentCount
+      );
+
+      if (!canAssign) {
+        const recommendedTier = getRecommendedUpgradeTier(
+          limitCheck.tier,
+          cadence === "daily" ? "daily_slots" : "weekly_slots"
+        );
+
+        return NextResponse.json(
+          {
+            success: false,
+            error: `${cadence} slot limit exceeded`,
+            code: "SLOT_LIMIT_EXCEEDED",
+            meta: {
+              slotType: cadence,
+              currentCount,
+              maxAllowed:
+                cadence === "daily"
+                  ? limitCheck.tier === "free"
+                    ? 0
+                    : 1
+                  : limitCheck.tier === "free"
+                    ? 0
+                    : 4,
+              currentTier: limitCheck.tier,
+              recommendedTier,
+            },
+          },
+          { status: 403 }
+        );
+      }
+    }
+
     // Create tracker
     const trackerData: TrackerInsert = {
       owner_user_id: user.id,
       title,
-      description: description ?? null,
+      description,
       settings,
       template_type,
       is_active: true,
       is_curated: false,
-      generation_cadence: null,
+      generation_cadence: cadence === "manual" ? null : cadence,
+      title_source,
     };
 
     const tracker = await createTracker(supabase, trackerData);
+
+    // Attempt to create automation slot if cadence is daily or weekly
+    if (cadence === "daily" || cadence === "weekly") {
+      try {
+        await assignSlot(supabase, user.id, tracker.id, cadence);
+      } catch (error) {
+        // Log error but don't fail the request
+        // Tracker exists with generation_cadence set but no slot (graceful fallback to manual)
+        console.error(
+          `Failed to assign ${cadence} slot to tracker ${tracker.id}:`,
+          error
+        );
+        slotValidationError = `Tracker created but ${cadence} slot assignment failed. Defaulting to manual generation.`;
+      }
+    }
 
     return NextResponse.json(
       {
         success: true,
         data: tracker,
+        ...(slotValidationError && { warning: slotValidationError }),
       },
       { status: 201 }
     );

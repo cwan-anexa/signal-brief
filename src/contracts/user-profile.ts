@@ -52,12 +52,17 @@ export const UserProfileSchema = z.object({
   industry: z.enum(INDUSTRY_OPTIONS).nullable(),
   role: z.enum(ROLE_OPTIONS).nullable(),
   companySize: z.enum(COMPANY_SIZE_OPTIONS).nullable(),
+  primaryMarket: z.string().max(20).nullable(),
+  hasCompletedOnboarding: z.boolean(),
+  firstBriefUsed: z.boolean(),
 });
 
 export const UpdateUserProfileRequestSchema = z.object({
   industry: z.enum(INDUSTRY_OPTIONS).nullable().optional(),
   role: z.enum(ROLE_OPTIONS).nullable().optional(),
   companySize: z.enum(COMPANY_SIZE_OPTIONS).nullable().optional(),
+  primaryMarket: z.string().max(20).nullable().optional(),
+  hasCompletedOnboarding: z.boolean().optional(),
 });
 
 // ============================================================================

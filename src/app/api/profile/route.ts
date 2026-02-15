@@ -29,7 +29,7 @@ export async function GET() {
 
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
-      .select("industry, role, company_size")
+      .select("industry, role, company_size, primary_market, has_completed_onboarding, first_brief_used")
       .eq("user_id", user.id)
       .single();
 
@@ -46,6 +46,9 @@ export async function GET() {
       industry: profile?.industry ?? null,
       role: profile?.role ?? null,
       companySize: profile?.company_size ?? null,
+      primaryMarket: profile?.primary_market ?? null,
+      hasCompletedOnboarding: profile?.has_completed_onboarding ?? false,
+      firstBriefUsed: profile?.first_brief_used ?? false,
     };
 
     // Validate response
@@ -102,7 +105,7 @@ export async function PATCH(request: Request) {
     }
 
     // Transform camelCase to snake_case for database
-    const updates: Record<string, string | null> = {};
+    const updates: Record<string, string | boolean | null> = {};
     if (validated.data.industry !== undefined) {
       updates.industry = validated.data.industry;
     }
@@ -112,13 +115,19 @@ export async function PATCH(request: Request) {
     if (validated.data.companySize !== undefined) {
       updates.company_size = validated.data.companySize;
     }
+    if (validated.data.primaryMarket !== undefined) {
+      updates.primary_market = validated.data.primaryMarket;
+    }
+    if (validated.data.hasCompletedOnboarding !== undefined) {
+      updates.has_completed_onboarding = validated.data.hasCompletedOnboarding;
+    }
 
     // Update profile
     const { data: updatedProfile, error: updateError } = await supabase
       .from("profiles")
       .update(updates)
       .eq("user_id", user.id)
-      .select("industry, role, company_size")
+      .select("industry, role, company_size, primary_market, has_completed_onboarding, first_brief_used")
       .single();
 
     if (updateError) {
@@ -134,6 +143,9 @@ export async function PATCH(request: Request) {
       industry: updatedProfile?.industry ?? null,
       role: updatedProfile?.role ?? null,
       companySize: updatedProfile?.company_size ?? null,
+      primaryMarket: updatedProfile?.primary_market ?? null,
+      hasCompletedOnboarding: updatedProfile?.has_completed_onboarding ?? false,
+      firstBriefUsed: updatedProfile?.first_brief_used ?? false,
     };
 
     return NextResponse.json(response);

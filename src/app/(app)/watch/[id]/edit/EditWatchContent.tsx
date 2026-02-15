@@ -1,0 +1,196 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { WatchForm } from "@/components/watch/WatchForm";
+import type { WatchFormData } from "@/components/watch/WatchForm";
+import type { SubscriptionTier } from "@/lib/tier/limits";
+
+
+interface EditWatchContentProps {
+  tracker: {
+    id: string;
+    title: string;
+    description: string | null;
+    settings: unknown;
+    title_source?: string | null;
+  };
+  profileDefaults: {
+    industry: string | null;
+    role: string | null;
+    primaryMarket: string | null;
+  };
+  tierContext: {
+    tier: SubscriptionTier;
+    dailySlotsUsed: number;
+    dailySlotsMax: number;
+    weeklySlotsUsed: number;
+    weeklySlotsMax: number;
+    creditsRemaining: number;
+  };
+  currentCadence: "daily" | "weekly" | "manual";
+}
+
+function extractInitialValues(
+  tracker: EditWatchContentProps["tracker"],
+  profile: EditWatchContentProps["profileDefaults"]
+): WatchFormData {
+  const settings = (tracker.settings as Record<string, unknown>) ?? {};
+  const isEnriched = !!settings?.watchFor;
+
+  return {
+    watchFor: isEnriched
+      ? String(settings.watchFor)
+      : ((settings?.topics as string[])?.[0] ?? tracker.title ?? ""),
+    whyItMatters: isEnriched ? String(settings.whyItMatters ?? "") : "",
+    industry: isEnriched ? String(settings.industry ?? "") : profile.industry,
+    actionsFor: isEnriched ? String(settings.actionsFor ?? "") : null,
+    geographicFocus: isEnriched
+      ? String(settings.geographicFocus ?? "")
+      : profile.primaryMarket,
+  };
+}
+
+export function EditWatchContent({
+  tracker,
+  profileDefaults,
+  tierContext,
+  currentCadence,
+}: EditWatchContentProps) {
+  const [title, setTitle] = useState(tracker.title);
+  const [titleSource, setTitleSource] = useState(
+    tracker.title_source ?? "user_provided"
+  );
+  const [hasRegenerated, setHasRegenerated] = useState(false);
+  const [isRegenerating, setIsRegenerating] = useState(false);
+  const [showSuccessBanner, setShowSuccessBanner] = useState(false);
+
+  const initialValues = extractInitialValues(tracker, profileDefaults);
+
+  const handleRegenerateTitle = async () => {
+    setIsRegenerating(true);
+    try {
+      const response = await fetch(
+        `/api/trackers/${tracker.id}/regenerate-title`,
+        {
+          method: "POST",
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("Failed to regenerate title");
+      }
+
+      const data = await response.json();
+      setTitle(data.title);
+      setTitleSource("ai_generated");
+      setHasRegenerated(true);
+    } catch (error) {
+      console.error("Error regenerating title:", error);
+    } finally {
+      setIsRegenerating(false);
+    }
+  };
+
+  const handleSave = async (formData: WatchFormData) => {
+    const response = await fetch(`/api/trackers/${tracker.id}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        title,
+        title_source: titleSource,
+        cadence: formData.cadence ?? currentCadence,
+        settings: {
+          watchFor: formData.watchFor,
+          whyItMatters: formData.whyItMatters,
+          industry: formData.industry,
+          actionsFor: formData.actionsFor,
+          geographicFocus: formData.geographicFocus,
+        },
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error("Failed to save changes");
+    }
+
+    // Show success banner for 3 seconds
+    setShowSuccessBanner(true);
+    setTimeout(() => {
+      setShowSuccessBanner(false);
+    }, 3000);
+  };
+
+  return (
+    <div data-testid="edit-watch-loaded" className="container mx-auto px-4 py-8">
+      <Link
+        href="/trackers"
+        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-6"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        Back to My Watches
+      </Link>
+
+      <h1 className="text-3xl font-bold mb-8">EDIT WATCH</h1>
+
+      {showSuccessBanner && (
+        <div
+          data-testid="save-success-banner"
+          className="mb-6 rounded-lg bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 p-4"
+        >
+          <p className="text-sm text-green-800 dark:text-green-200">
+            Changes saved successfully
+          </p>
+        </div>
+      )}
+
+      <div className="mb-6">
+        <label
+          htmlFor="watch-title"
+          className="block text-sm font-medium mb-2"
+        >
+          Watch Title
+        </label>
+        <div className="flex gap-2">
+          <Input
+            id="watch-title"
+            data-testid="edit-title-input"
+            value={title}
+            onChange={(e) => {
+              setTitle(e.target.value);
+              setTitleSource("user_provided");
+            }}
+            placeholder="Enter watch title"
+            className="flex-1"
+          />
+          {!hasRegenerated && (
+            <Button
+              data-testid="regenerate-title-button"
+              onClick={handleRegenerateTitle}
+              disabled={isRegenerating}
+              variant="outline"
+            >
+              {isRegenerating ? "Regenerating..." : "Regenerate"}
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <WatchForm
+        mode="edit"
+        showTitleField={false}
+        showBriefPreview={true}
+        showCadencePicker={true}
+        initialValues={{ ...initialValues, cadence: currentCadence }}
+        tierContext={tierContext}
+        submitLabel="Save Changes"
+        onSubmit={handleSave}
+      />
+    </div>
+  );
+}

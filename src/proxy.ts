@@ -37,7 +37,7 @@ import { ensureAnonSessionCookie } from "@/lib/auth/anonymous";
 /**
  * Protected route paths that require authentication
  */
-const PROTECTED_PATHS = ["/feed", "/tracker", "/settings"];
+const PROTECTED_PATHS = ["/feed", "/tracker", "/settings", "/onboarding"];
 
 /**
  * Routes where a valid session should auto-redirect to /trackers
@@ -170,16 +170,55 @@ export async function proxy(request: NextRequest) {
     return redirectResponse;
   }
 
-  // ── Flow 2: Valid cookie → auto-redirect to /trackers ──
+  // ── Flow 2: Valid cookie → auto-redirect to /trackers or /onboarding ──
   // Authenticated users shouldn't see landing/login/signup pages.
   if (user && shouldRedirectAuthenticated(pathname)) {
+    const onboardingCookie = request.cookies.get("onboarding-complete");
     const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = "/trackers";
+    redirectUrl.pathname = onboardingCookie ? "/trackers" : "/onboarding";
     const redirectResponse = NextResponse.redirect(redirectUrl);
     supabaseResponse.cookies.getAll().forEach((cookie) => {
       redirectResponse.cookies.set(cookie);
     });
     return redirectResponse;
+  }
+
+  // ── Flow 2b: Onboarding redirect for authenticated users ──
+  // Check if user has completed onboarding. Cookie optimization:
+  // - If "onboarding-complete" cookie exists → skip DB query
+  // - If not → query profiles.has_completed_onboarding
+  //   → true: set cookie, proceed normally
+  //   → false: redirect to /onboarding
+  if (user && !pathname.startsWith("/onboarding") && !pathname.startsWith("/api/")) {
+    const onboardingCookie = request.cookies.get("onboarding-complete");
+
+    if (!onboardingCookie) {
+      // No cookie — check DB
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("has_completed_onboarding")
+        .eq("user_id", user.id)
+        .single();
+
+      if (profile?.has_completed_onboarding) {
+        // User is onboarded — set cookie for future requests
+        supabaseResponse.cookies.set("onboarding-complete", "true", {
+          path: "/",
+          maxAge: 60 * 60 * 24 * 365, // 1 year
+          httpOnly: false, // Readable by client if needed
+          sameSite: "lax",
+        });
+      } else {
+        // User NOT onboarded — redirect to onboarding
+        const redirectUrl = request.nextUrl.clone();
+        redirectUrl.pathname = "/onboarding";
+        const redirectResponse = NextResponse.redirect(redirectUrl);
+        supabaseResponse.cookies.getAll().forEach((cookie) => {
+          redirectResponse.cookies.set(cookie);
+        });
+        return redirectResponse;
+      }
+    }
   }
 
   // ── Flow 3: No cookie / unauthenticated ──
