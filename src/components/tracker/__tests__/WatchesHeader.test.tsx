@@ -36,6 +36,11 @@ describe("WatchesHeader", () => {
       ).toBeInTheDocument();
     });
 
+    it("renders with data-testid for E2E testing", () => {
+      render(<WatchesHeader {...defaultProps} />);
+      expect(screen.getByTestId("watches-header-loaded")).toBeInTheDocument();
+    });
+
     it("renders all stats sections", () => {
       render(<WatchesHeader {...defaultProps} />);
       // Should show counts-only format since below 80%
@@ -210,13 +215,13 @@ describe("WatchesHeader", () => {
       expect(screen.getAllByText(/5 credits left/)[0]).toBeInTheDocument();
     });
 
-    it("shows alert icon when credits are low", () => {
+    it("shows alert icon with aria-label when credits are low", () => {
       const { container } = render(
         <WatchesHeader {...defaultProps} flexCreditsRemaining={5} />
       );
-      // AlertTriangle icon should be present
       const alertIcon = container.querySelector('svg');
       expect(alertIcon).toBeInTheDocument();
+      expect(alertIcon).toHaveAttribute("aria-label", "Warning: low credits");
     });
 
     it("applies warning color class when credits are low", () => {

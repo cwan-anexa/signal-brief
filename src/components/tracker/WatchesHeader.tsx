@@ -27,10 +27,13 @@ export function WatchesHeader({
   subscriptionTier,
 }: WatchesHeaderProps) {
   // Escalation thresholds
+  const NEAR_LIMIT_RATIO = 0.8;
+  const LOW_CREDITS_THRESHOLD = 10;
+
   const isNearLimit = (used: number, max: number) =>
-    max > 0 && used / max >= 0.8;
+    max > 0 && used / max >= NEAR_LIMIT_RATIO;
   const isAtLimit = (used: number, max: number) => used >= max;
-  const isLowCredits = (remaining: number) => remaining < 10;
+  const isLowCredits = (remaining: number) => remaining < LOW_CREDITS_THRESHOLD;
 
   // Calculate escalation states
   const watchesNearLimit = isNearLimit(
@@ -85,7 +88,7 @@ export function WatchesHeader({
   const stats = [watchesText, dailyText, weeklyText].filter(Boolean);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3" data-testid="watches-header-loaded">
       {/* Title and stats line */}
       <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
         <div className="flex flex-col gap-1">
@@ -106,7 +109,7 @@ export function WatchesHeader({
               creditsLow ? "text-amber-600 dark:text-amber-500" : "text-foreground"
             )}
           >
-            {creditsLow && <AlertTriangle className="size-4" />}
+            {creditsLow && <AlertTriangle className="size-4" aria-label="Warning: low credits" />}
             {creditsText}
           </div>
         </div>
@@ -121,7 +124,7 @@ export function WatchesHeader({
             creditsLow ? "text-amber-600 dark:text-amber-500" : "text-foreground"
           )}
         >
-          {creditsLow && <AlertTriangle className="size-4" />}
+          {creditsLow && <AlertTriangle className="size-4" aria-label="Warning: low credits" />}
           {creditsText}
         </div>
       </div>
