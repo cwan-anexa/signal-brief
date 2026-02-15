@@ -52,8 +52,15 @@ export async function createTestUser(
   });
 
   if (!response.ok) {
-    const error = await response.json();
-    throw new Error(`Failed to create test user: ${error.error}`);
+    let errorMessage = `HTTP ${response.status}`;
+    try {
+      const error = await response.json();
+      errorMessage = error.error || error.message || JSON.stringify(error);
+    } catch (e) {
+      const text = await response.text();
+      errorMessage = text || errorMessage;
+    }
+    throw new Error(`Failed to create test user: ${errorMessage}`);
   }
 
   const { userId } = await response.json();
@@ -72,9 +79,45 @@ export async function createTestUser(
 }
 
 /**
- * Delete a test user (cleanup)
+ * Delete a test user and all associated data (cleanup)
+ *
+ * Since trackers.owner_user_id has no FK CASCADE to auth.users,
+ * we must explicitly delete user's trackers before deleting the auth user.
+ * Tracker deletion cascades to digests and shares via FK constraints.
  */
 export async function deleteTestUser(userId: string): Promise<void> {
+  // 1. Delete user's trackers (cascades to digests → shares)
+  //    No FK cascade from trackers → auth.users, so we do this manually
+  const { error: trackersError } = await supabaseAdmin
+    .from("trackers")
+    .delete()
+    .eq("owner_user_id", userId);
+
+  if (trackersError) {
+    console.warn(`Failed to delete trackers for ${userId}:`, trackersError.message);
+  }
+
+  // 2. Delete user's tracker subscriptions
+  const { error: subsError } = await supabaseAdmin
+    .from("user_tracker_subscriptions")
+    .delete()
+    .eq("user_id", userId);
+
+  if (subsError) {
+    console.warn(`Failed to delete subscriptions for ${userId}:`, subsError.message);
+  }
+
+  // 3. Delete user's automation slots
+  const { error: slotsError } = await supabaseAdmin
+    .from("automation_slots")
+    .delete()
+    .eq("user_id", userId);
+
+  if (slotsError) {
+    console.warn(`Failed to delete automation slots for ${userId}:`, slotsError.message);
+  }
+
+  // 4. Delete the auth user (invalidates all sessions, cascades to profile)
   const { error } = await supabaseAdmin.auth.admin.deleteUser(userId);
 
   if (error) {
@@ -84,16 +127,20 @@ export async function deleteTestUser(userId: string): Promise<void> {
 
 /**
  * Login via UI (realistic user flow)
+ * Uses gold standard: data-testid + waitForSelector instead of networkidle
  */
 export async function loginViaUI(
   page: Page,
   email: string,
   password: string
 ): Promise<void> {
-  await page.goto("/login", { waitUntil: "networkidle" });
+  await page.goto("/login");
 
-  // Wait for login page to load
-  await page.waitForSelector('input[id="email"]', { timeout: 10000 });
+  // Wait for login form to be rendered (gold standard: data-testid)
+  await page.waitForSelector('[data-testid="login-form-loaded"]', {
+    state: "visible",
+    timeout: 15000,
+  });
 
   // Fill login form using specific selectors
   await page.getByLabel("Email").fill(email);
@@ -102,11 +149,8 @@ export async function loginViaUI(
   // Click sign in button
   await page.getByRole("button", { name: /sign in with email/i }).click();
 
-  // Wait for redirect after successful login (includes onboarding for new users)
+  // Wait for redirect after successful login
   await page.waitForURL(/\/(trackers|feed|settings|onboarding)/, { timeout: 15000 });
-
-  // Wait for the target page to actually render
-  await page.waitForLoadState("networkidle");
 }
 
 /**

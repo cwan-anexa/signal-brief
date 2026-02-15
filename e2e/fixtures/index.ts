@@ -39,17 +39,24 @@ interface TestFixtures {
 export const test = base.extend<TestFixtures>({
   // Authenticated user fixture
   // Creates a new test user and logs them in before each test
+  // Cleanup deletes all user data (trackers, subscriptions, slots, auth user)
   authenticatedUser: async ({ page }, use) => {
     const user = await createTestUser();
 
     try {
-      // Login via UI (more reliable for E2E tests)
+      // Login via UI for realistic E2E flow
       await loginViaUI(page, user.email, user.password);
 
       // Make user available to test
       await use(user);
     } finally {
-      // Cleanup: delete test user after test
+      // Clear browser session to prevent stale auth state
+      await page.evaluate(() => {
+        try { localStorage.clear(); } catch {}
+        try { sessionStorage.clear(); } catch {}
+      }).catch(() => {});
+
+      // Cleanup: delete test user and all associated data
       await deleteTestUser(user.id);
     }
   },

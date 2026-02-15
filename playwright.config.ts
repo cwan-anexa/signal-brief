@@ -19,6 +19,9 @@ export default defineConfig({
   // Test directory
   testDir: "./e2e",
 
+  // Global teardown: clean up orphaned test users after all tests
+  globalTeardown: "./e2e/global-teardown.ts",
+
   // Run tests in files in parallel
   fullyParallel: true,
 
