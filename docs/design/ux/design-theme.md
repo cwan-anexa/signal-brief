@@ -351,16 +351,24 @@ Sources:
 - [Button States — Nielsen Norman Group](https://www.nngroup.com/articles/button-states-communicate-interaction/)
 - [Button Accessibility — Carbon Design System](https://carbondesignsystem.com/components/button/accessibility/)
 
-### Variants (4 total)
+### Variants (Primary + Secondary + Tertiary + Destructive)
 
-Remove existing `secondary` and `link` variants — they overlap with `outline` and `ghost`, adding cognitive load without visual benefit.
+Enterprise SaaS conventions rely on a predictable action hierarchy. To reduce user hesitation (and internal design churn), keep **semantic variants** even when they share the same visual treatment.
+
+**Implementation note (recommended):** Keep `secondary` as a **visual alias** of `outline` (same classes) for consistency and backwards compatibility. Prefer using `secondary` as the product’s “main alternative” action in new UI.
 
 | Variant | Background | Text | Border | Use Case |
 |---------|-----------|------|--------|----------|
 | **default** (primary) | `bg-primary` | `text-primary-foreground` | None | Main CTA: "Generate Brief", "Create Tracker" |
-| **outline** | `bg-transparent` | `text-foreground` | `border border-input` | Secondary: "View Brief", "Clone", "Cancel" |
+| **secondary** (alias of `outline`) | `bg-transparent` | `text-foreground` | `border border-input` | Main alternative: "View Brief", "Clone", "Cancel" |
 | **ghost** | `bg-transparent` | `text-muted-foreground` | None | Tertiary: nav items, icon buttons, dropdown triggers |
 | **destructive** | `bg-destructive` | `text-destructive-foreground` | None | Delete, Unfollow (in confirmation dialogs only) |
+
+### Link Variant (Use Sparingly)
+
+Keep `link` for **textual, low-risk navigation** where a button treatment would add noise (e.g., "View all", "Learn more"). Do **not** use `link` for primary or commitment actions.
+
+**Note:** Sources are **not inline links** in this product; sources are presented as **clickable blocks** (see "Source Blocks" spec below).
 
 ### States (all variants)
 
@@ -534,6 +542,45 @@ The tracker description gets special visual treatment — it's the product's uni
   financial advisors, loan officers, or compliance teams. Focus on deployment
   timelines, customer impact, and regulatory response.
 </div>
+```
+
+### Source Blocks (External Links)
+
+Sources are rendered as **clickable blocks** (not inline links). The goal is **quiet but unmistakable** affordance: executives should recognize clickability without loud color or underlines in dense layouts.
+
+**Visual spec:**
+- Entire block is a real `<a>` element (not a `div` with `onClick`) for accessibility and expected browser behaviors.
+- Default: `bg-card` with subtle border (`border-border/60`), no underline.
+- Hover: surface change (e.g., `bg-muted/40`) + border strengthens + title underlines on hover only.
+- External icon (`↗`) on the right; it can tint to `text-accent` on hover for a secondary cue (not the primary cue).
+- Focus-visible: prominent ring on the block (2–3px using `--ring`) and keep the title-underline behavior when focused.
+- Visited: optional subtle de-emphasis (e.g., slightly reduced title emphasis) without introducing purple link styling.
+
+**Tailwind example:**
+
+```tsx
+<a
+  href={url}
+  target="_blank"
+  rel="noreferrer"
+  className={cn(
+    "group block rounded-md border border-border/60 bg-card p-3 transition-colors",
+    "hover:bg-muted/40 hover:border-border",
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+  )}
+  aria-label={`Open source: ${title} (opens in a new tab)`}
+>
+  <div className="flex items-start justify-between gap-3">
+    <div className="min-w-0">
+      <div className="text-xs text-muted-foreground">{domain}</div>
+      <div className="mt-1 line-clamp-2 text-sm font-medium text-foreground group-hover:underline">
+        {title}
+      </div>
+      {meta && <div className="mt-1 text-xs text-muted-foreground">{meta}</div>}
+    </div>
+    <ExternalLink className="mt-0.5 size-4 shrink-0 text-muted-foreground group-hover:text-accent" aria-hidden="true" />
+  </div>
+</a>
 ```
 
 ---
