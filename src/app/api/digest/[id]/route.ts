@@ -105,12 +105,9 @@ export async function GET(
       isCuratedTracker: tracker.is_curated ?? false,
       developments: content?.developments ?? [],
       generatedAt: content?.generatedAt ?? digest.created_at,
-      topics: settings?.topics ?? [],
-      locale: {
-        country: settings?.locale?.country?.toUpperCase() ?? "US",
-        region: settings?.locale?.region,
-      },
-      timeframe: (settings?.timeframe ?? "today") as "today" | "24h" | "7d",
+      topics: [], // Topics are generated per-development by AI, not from tracker settings
+      geographicFocus: settings?.geographicFocus ?? "GLOBAL",
+      timeframe: (settings?.timeframe ?? "7d") as "today" | "24h" | "7d",
       summary: content?.summary as string | { bottomLine: string; whyItMatters: string; actionNeeded: string; whatToWatch: string; } | undefined,
     };
 

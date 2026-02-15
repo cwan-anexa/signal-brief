@@ -23,11 +23,8 @@ export interface DigestContent {
  * Structure of the tracker.settings JSONB column
  */
 export interface TrackerSettings {
-  topics?: string[];
-  locale?: {
-    country: string;
-    region?: string;
-  };
+  watchFor?: string;
+  geographicFocus?: string;
   timeframe?: string;
 }
 

@@ -203,30 +203,26 @@ describe("EditWatchContent", () => {
     );
   });
 
-  it("pre-fills legacy watch (settings with topics array instead of watchFor)", () => {
-    const legacyTracker = {
-      id: "legacy-tracker-123",
-      title: "Legacy Tracker Title",
+  it("pre-fills empty watch (settings without enriched fields)", () => {
+    const emptyTracker = {
+      id: "empty-tracker-123",
+      title: "Empty Tracker Title",
       description: null,
-      settings: {
-        topics: ["First Topic", "Second Topic"],
-      },
+      settings: {},
       title_source: null,
     };
 
     render(
       <EditWatchContent
-        tracker={legacyTracker}
+        tracker={emptyTracker}
         profileDefaults={defaultProfileDefaults}
         tierContext={defaultTierContext}
         currentCadence="weekly"
       />
     );
 
-    // Should extract topics[0] as watchFor
-    expect(screen.getByTestId("watch-form-watchFor").textContent).toBe(
-      "First Topic"
-    );
+    // Should show empty strings for missing fields
+    expect(screen.getByTestId("watch-form-watchFor").textContent).toBe("");
   });
 
   it("shows success banner after save", async () => {

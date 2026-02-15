@@ -87,15 +87,17 @@ export default function CreateTrackerForm() {
       '30d': '7d',
     };
 
-    // Build request body
+    // NOTE: This form is legacy and should be replaced by WatchForm with enriched settings
+    // Build request body with enriched settings format
     const requestBody = {
       title: topic.topic.trim(),
       description: null,
       settings: {
-        topics: [topic.topic.trim()],
-        locale: { country },
-        timeframe: timeframeMap[topic.timeframe] || '24h',
-        maxStories: 5,
+        watchFor: topic.topic.trim(),
+        whyItMatters: "",
+        industry: "",
+        actionsFor: "",
+        geographicFocus: country.toLowerCase(),
       },
       template_type: "daily_digest",
     };

@@ -69,7 +69,13 @@ describe("ExploreContent", () => {
                       template_type: "industry",
                       template_category: "Technology",
                       template_outcome: "Track tech news",
-                      settings: { topics: ["AI"] },
+                      settings: {
+                        watchFor: "Track AI developments",
+                        whyItMatters: "AI is transforming our industry",
+                        industry: "Technology",
+                        actionsFor: "CTO",
+                        geographicFocus: "US",
+                      },
                       created_at: "2026-01-01T00:00:00Z",
                       latestDigest: {
                         id: "digest-1",

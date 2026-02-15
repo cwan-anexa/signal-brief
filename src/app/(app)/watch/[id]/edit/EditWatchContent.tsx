@@ -39,18 +39,13 @@ function extractInitialValues(
   profile: EditWatchContentProps["profileDefaults"]
 ): WatchFormData {
   const settings = (tracker.settings as Record<string, unknown>) ?? {};
-  const isEnriched = !!settings?.watchFor;
 
   return {
-    watchFor: isEnriched
-      ? String(settings.watchFor)
-      : ((settings?.topics as string[])?.[0] ?? tracker.title ?? ""),
-    whyItMatters: isEnriched ? String(settings.whyItMatters ?? "") : "",
-    industry: isEnriched ? String(settings.industry ?? "") : profile.industry,
-    actionsFor: isEnriched ? String(settings.actionsFor ?? "") : null,
-    geographicFocus: isEnriched
-      ? String(settings.geographicFocus ?? "")
-      : profile.primaryMarket,
+    watchFor: String(settings?.watchFor ?? ""),
+    whyItMatters: String(settings.whyItMatters ?? ""),
+    industry: String(settings.industry ?? "") || profile.industry,
+    actionsFor: String(settings.actionsFor ?? "") || null,
+    geographicFocus: String(settings.geographicFocus ?? "") || profile.primaryMarket,
   };
 }
 

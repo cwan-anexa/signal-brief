@@ -105,10 +105,7 @@ describe("generateDigestAction", () => {
     ],
     generatedAt: "2026-02-09T10:00:00Z",
     topics: ["AI", "Technology"],
-    locale: {
-      country: "EN",
-      region: "US",
-    },
+    geographicFocus: "EN",
     timeframe: "today" as const,
     summary: "Today's AI developments",
   };
@@ -179,9 +176,9 @@ describe("generateDigestAction", () => {
       owner_user_id: "user_123",
       is_active: true,
       settings: {
-        topics: ["AI"],
-        locale: { country: "US" },
-        timeframe: "today",
+        watchFor: "Track AI developments",
+        geographicFocus: "US",
+        timeframe: "7d",
       },
     });
 
@@ -215,9 +212,9 @@ describe("generateDigestAction", () => {
       owner_user_id: "user_123",
       is_active: true,
       settings: {
-        topics: ["AI"],
-        locale: { country: "US" },
-        timeframe: "today",
+        watchFor: "Track AI developments",
+        geographicFocus: "US",
+        timeframe: "7d",
       },
     });
 
@@ -241,7 +238,7 @@ describe("generateDigestAction", () => {
         owner_user_id: "user_123",
         settings: {
           topics: ["AI"],
-          locale: { country: "US" },
+          geographicFocus: "US",
           timeframe: "today",
         },
       },
@@ -304,9 +301,9 @@ describe("generateDigestAction", () => {
       owner_user_id: "user_123",
       is_active: true,
       settings: {
-        topics: ["AI"],
-        locale: { country: "US" },
-        timeframe: "today",
+        watchFor: "Track AI developments",
+        geographicFocus: "US",
+        timeframe: "7d",
       },
     });
 
@@ -354,9 +351,9 @@ describe("generateDigestAction", () => {
       owner_user_id: "user_123",
       is_active: true,
       settings: {
-        topics: ["AI"],
-        locale: { country: "US" },
-        timeframe: "today",
+        watchFor: "Track AI developments",
+        geographicFocus: "US",
+        timeframe: "7d",
       },
     });
 
@@ -392,9 +389,9 @@ describe("generateDigestAction", () => {
       owner_user_id: "user_123",
       is_active: true,
       settings: {
-        topics: ["AI"],
-        locale: { country: "US" },
-        timeframe: "today",
+        watchFor: "Track AI developments",
+        geographicFocus: "US",
+        timeframe: "7d",
       },
     });
 
@@ -422,7 +419,7 @@ describe("generateDigestAction", () => {
         owner_user_id: "user_123",
         settings: {
           topics: ["AI"],
-          locale: { country: "US" },
+          geographicFocus: "US",
           timeframe: "today",
         },
       },

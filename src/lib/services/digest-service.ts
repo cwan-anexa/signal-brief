@@ -26,6 +26,7 @@ import type { DigestResponse } from "@/contracts/digest";
 import { AiError } from "@/lib/ai/errors";
 import { getSupabaseServerClient } from "@/lib/db/client";
 
+
 /**
  * Input parameters for getOrGenerateDigest
  */
@@ -173,23 +174,23 @@ export async function getOrGenerateDigest(
 
   // Step 4: Extract settings for AI generation
   const settings = tracker.settings as {
-    topics?: string[];
-    locale?: { country?: string; region?: string; city?: string; timezone?: string };
+    watchFor?: string;
+    geographicFocus?: string;
     timeframe?: string;
     maxStories?: number;
   };
 
-  const topics = settings.topics ?? [];
-  const locale = settings.locale ?? { country: "US" };
-  const timeframe = (settings.timeframe ?? "today") as "today" | "24h" | "7d";
+  const trackerDescription = settings.watchFor ?? "";
+  const geographicFocus = settings.geographicFocus ?? "GLOBAL";
+  const timeframe = (settings.timeframe ?? "7d") as "today" | "24h" | "7d";
   const maxStories = settings.maxStories ?? 5;
 
-  if (topics.length === 0) {
-    const error = new Error(`Tracker has no topics configured: ${tracker.title}`);
+  if (!trackerDescription) {
+    const error = new Error(`Tracker has no watch description configured: ${tracker.title}`);
     log.error(
       error,
       { trackerId, trackerTitle: tracker.title },
-      "tracker_missing_topics"
+      "tracker_missing_watch_description"
     );
     throw error;
   }
@@ -200,13 +201,8 @@ export async function getOrGenerateDigest(
 
   try {
     const generateInput: GenerateDigestInput = {
-      topics,
-      locale: {
-        country: locale.country?.toUpperCase() ?? "US",
-        region: locale.region,
-        city: locale.city,
-        timezone: locale.timezone,
-      },
+      trackerDescription,
+      geographicFocus,
       timeframe,
       maxStories,
       requestId,
@@ -214,8 +210,8 @@ export async function getOrGenerateDigest(
 
     log.info(
       {
-        topics,
-        locale: generateInput.locale,
+        trackerDescription,
+        geographicFocus,
         timeframe,
         maxStories,
       },

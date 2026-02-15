@@ -143,7 +143,7 @@ export function generateMockDigest(topics: TopicConfig[]): DigestResponse {
     id: digestId,
     generatedAt: now,
     topics: topics.map((t) => t.topic),
-    locale: { country },
+    geographicFocus: country,
     timeframe,
     developments,
     summary: `Your personalized digest covering ${topics.length} topic${topics.length > 1 ? "s" : ""} with ${developments.length} developments.`,

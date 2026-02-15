@@ -42,7 +42,13 @@ describe("getFeaturedTrackers", () => {
         is_curated: true,
         is_featured: true,
         template_category: "Technology",
-        settings: { topics: ["AI"] },
+        settings: {
+          watchFor: "Track AI developments and breakthroughs",
+          whyItMatters: "AI is transforming our industry",
+          industry: "Technology",
+          actionsFor: "CTO",
+          geographicFocus: "US",
+        },
         created_at: "2026-02-10T00:00:00Z",
       },
     ];
@@ -423,7 +429,13 @@ describe("cloneCuratedTracker", () => {
       template_type: "daily_digest",
       template_category: "Technology",
       template_outcome: "Track tech news",
-      settings: { topics: ["AI"] },
+      settings: {
+        watchFor: "Track AI developments and breakthroughs",
+        whyItMatters: "AI is transforming our industry",
+        industry: "Technology",
+        actionsFor: "CTO",
+        geographicFocus: "US",
+      },
       is_curated: true,
       generation_cadence: "daily",
     };
@@ -486,7 +498,13 @@ describe("cloneCuratedTracker", () => {
     const mockCuratedTracker = {
       id: "curated-1",
       title: "Original Title",
-      settings: { topics: ["AI"] },
+      settings: {
+        watchFor: "Track AI developments and breakthroughs",
+        whyItMatters: "AI is transforming our industry",
+        industry: "Technology",
+        actionsFor: "CTO",
+        geographicFocus: "US",
+      },
       is_curated: true,
       template_type: "daily_digest",
     };
@@ -494,7 +512,13 @@ describe("cloneCuratedTracker", () => {
     const mockNewTracker = {
       id: "new-tracker-1",
       title: "Custom Title",
-      settings: { topics: ["ML", "AI"] },
+      settings: {
+        watchFor: "Track AI developments and breakthroughs",
+        whyItMatters: "AI is transforming our industry",
+        industry: "Technology",
+        actionsFor: "CTO",
+        geographicFocus: "US",
+      },
     };
 
     (trackerRepo.canCreateTrackerCheck as jest.Mock).mockResolvedValue({
@@ -536,7 +560,6 @@ describe("cloneCuratedTracker", () => {
       "curated-1",
       {
         title: "Custom Title",
-        topics: ["ML", "AI"],
       }
     );
 
@@ -597,7 +620,13 @@ describe("cloneCuratedTracker", () => {
     const mockCuratedTracker = {
       id: "curated-1",
       title: "Curated Tracker",
-      settings: { topics: ["AI"] },
+      settings: {
+        watchFor: "Track AI developments and breakthroughs",
+        whyItMatters: "AI is transforming our industry",
+        industry: "Technology",
+        actionsFor: "CTO",
+        geographicFocus: "US",
+      },
       is_curated: true,
       template_type: "daily_digest",
     };
@@ -678,7 +707,13 @@ describe("cloneCuratedTracker", () => {
     const mockCuratedTracker = {
       id: "curated-1",
       title: "Curated Tracker",
-      settings: { topics: ["AI"] },
+      settings: {
+        watchFor: "Track AI developments and breakthroughs",
+        whyItMatters: "AI is transforming our industry",
+        industry: "Technology",
+        actionsFor: "CTO",
+        geographicFocus: "US",
+      },
       is_curated: true,
       template_type: "daily_digest",
     };

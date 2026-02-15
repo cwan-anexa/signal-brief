@@ -8,7 +8,7 @@ const config: Config = {
   testEnvironment: "node",
 
   // Root directory for tests
-  roots: ["<rootDir>/src"],
+  roots: ["<rootDir>/src", "<rootDir>/scripts"],
 
   // Test file patterns
   testMatch: [

@@ -121,7 +121,6 @@ export function CuratedTrackerDetail({
 
   const handleClone = async (data: {
     title?: string;
-    topics?: string[];
     replaceTrackerId?: string;
   }) => {
     if (!tracker) return;
@@ -143,10 +142,6 @@ export function CuratedTrackerDetail({
       const result = await res.json();
       const clonedTracker = result.data.tracker;
 
-      // Get default topics for comparison
-      const settings = tracker.settings as { topics?: string[] };
-      const defaultTopics = settings.topics ?? [];
-
       // Track clone action
       trackTrackerCloned({
         tracker_id: tracker.id,
@@ -154,10 +149,7 @@ export function CuratedTrackerDetail({
         category: tracker.template_category ?? "Uncategorized",
         schedule: clonedTracker.schedule ?? "manual",
         customized_title: !!(data.title && data.title !== tracker.title),
-        customized_topics: !!(
-          data.topics &&
-          JSON.stringify(data.topics) !== JSON.stringify(defaultTopics)
-        ),
+        customized_topics: false, // No topic customization in enriched format
         is_replacement: !!data.replaceTrackerId,
       });
 
@@ -194,9 +186,6 @@ export function CuratedTrackerDetail({
       </div>
     );
   }
-
-  const settings = tracker.settings as { topics?: string[] };
-  const topics = settings.topics ?? [];
 
   // Calculate total sources for digest body
   const totalSources = digestResponse
@@ -253,17 +242,12 @@ export function CuratedTrackerDetail({
         </div>
       </div>
 
-      {/* Topics */}
-      <div className="flex flex-wrap gap-2">
-        {tracker.template_category && (
+      {/* Category */}
+      {tracker.template_category && (
+        <div className="flex flex-wrap gap-2">
           <Badge variant="secondary">{tracker.template_category}</Badge>
-        )}
-        {topics.map((topic) => (
-          <Badge key={topic} variant="outline">
-            {topic}
-          </Badge>
-        ))}
-      </div>
+        </div>
+      )}
 
       {/* Latest digest - using DigestContentBody component */}
       {digestResponse ? (

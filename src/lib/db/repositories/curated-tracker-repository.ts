@@ -12,7 +12,7 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/db/types";
+import type { Database, Json } from "@/lib/db/types";
 import { DatabaseError } from "./tracker-repository";
 import * as trackerRepo from "./tracker-repository";
 import type { Tables, TablesInsert } from "@/lib/db/client";
@@ -360,7 +360,6 @@ export async function cloneCuratedTracker(
   curatedTrackerId: string,
   customizations?: {
     title?: string;
-    topics?: string[];
     replaceTrackerId?: string;
   }
 ): Promise<{
@@ -424,7 +423,6 @@ export async function cloneCuratedTracker(
 
   // Apply customizations if provided
   const clonedTitle = customizations?.title ?? curatedTracker.title;
-  const clonedTopics = customizations?.topics ?? (settings.topics as string[] | undefined);
 
   const newTrackerData: TrackerInsert = {
     title: clonedTitle,
@@ -432,10 +430,7 @@ export async function cloneCuratedTracker(
     template_type: curatedTracker.template_type,
     template_category: curatedTracker.template_category,
     template_outcome: curatedTracker.template_outcome,
-    settings: {
-      ...settings,
-      topics: clonedTopics,
-    },
+    settings: settings as unknown as Json,
     is_active: true,
     is_curated: false, // User's copy is not curated
     is_featured: false,

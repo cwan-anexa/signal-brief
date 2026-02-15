@@ -99,7 +99,7 @@ export async function generateDigestHandler({ event, step }: { event: any; step:
           const configErrors = [
             GenerationErrorCode.TRACKER_NOT_FOUND,
             GenerationErrorCode.TRACKER_INACTIVE,
-            GenerationErrorCode.TRACKER_MISSING_TOPICS,
+            GenerationErrorCode.TRACKER_MISSING_DESCRIPTION,
           ];
 
           if (configErrors.includes(error.code)) {

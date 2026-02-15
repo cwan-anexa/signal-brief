@@ -239,12 +239,9 @@ export async function generateDigestAction(
           content?.trackerDescription ?? tracker.description ?? undefined,
         developments: content?.developments ?? [],
         generatedAt: content?.generatedAt ?? cached.created_at,
-        topics: settings?.topics ?? [],
-        locale: {
-          country: settings?.locale?.country?.toUpperCase() ?? "US",
-          region: settings?.locale?.region,
-        },
-        timeframe: settings?.timeframe ?? "today",
+        topics: [], // Topics are generated per-development by AI, not from tracker settings
+        geographicFocus: settings?.geographicFocus ?? "GLOBAL",
+        timeframe: settings?.timeframe ?? "7d",
         summary: content?.summary,
       };
 
@@ -409,7 +406,7 @@ export async function generateDigestAction(
               requestId,
             };
           case GenerationErrorCode.TRACKER_INACTIVE:
-          case GenerationErrorCode.TRACKER_MISSING_TOPICS:
+          case GenerationErrorCode.TRACKER_MISSING_DESCRIPTION:
             return {
               success: false,
               error: genError.message,
@@ -523,12 +520,9 @@ export async function generateDigestAction(
         content?.trackerDescription ?? result.tracker.description ?? undefined,
       developments: content?.developments ?? [],
       generatedAt: content?.generatedAt ?? result.digest.created_at,
-      topics: settings?.topics ?? [],
-      locale: {
-        country: settings?.locale?.country?.toUpperCase() ?? "US",
-        region: settings?.locale?.region,
-      },
-      timeframe: settings?.timeframe ?? "today",
+      topics: [], // Topics are generated per-development by AI, not from tracker settings
+      geographicFocus: settings?.geographicFocus ?? "GLOBAL",
+      timeframe: settings?.timeframe ?? "7d",
       summary: content?.summary,
     };
 

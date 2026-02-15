@@ -79,9 +79,9 @@ describe("Generate Digest Inngest Function", () => {
         is_active: true,
         template_type: "competitor_moves",
         settings: {
-          topics: ["AI developments"],
-          locale: { country: "US" },
-          timeframe: "today",
+          watchFor: "Track AI developments",
+          geographicFocus: "US",
+          timeframe: "7d",
         },
         created_at: "2026-01-01T00:00:00Z",
         updated_at: "2026-01-01T00:00:00Z",
@@ -136,9 +136,9 @@ describe("Generate Digest Inngest Function", () => {
         is_active: true,
         template_type: "competitor_moves",
         settings: {
-          topics: ["AI developments"],
-          locale: { country: "US" },
-          timeframe: "today",
+          watchFor: "Track AI developments",
+          geographicFocus: "US",
+          timeframe: "7d",
         },
         created_at: "2026-01-01T00:00:00Z",
         updated_at: "2026-01-01T00:00:00Z",
@@ -272,11 +272,11 @@ describe("Generate Digest Inngest Function", () => {
       );
     });
 
-    it("should throw NonRetriableError when tracker has no topics", async () => {
+    it("should throw NonRetriableError when tracker has no watch description", async () => {
       // Arrange
       const error = new DigestGenerationError(
-        GenerationErrorCode.TRACKER_MISSING_TOPICS,
-        "Tracker has no topics configured: Tracker Without Topics"
+        GenerationErrorCode.TRACKER_MISSING_DESCRIPTION,
+        "Tracker has no watch description configured: Tracker Without Description"
       );
 
       (generateDigestWithContext as jest.Mock<any>).mockRejectedValue(error);
@@ -359,8 +359,8 @@ describe("Generate Digest Inngest Function", () => {
         is_active: true,
         template_type: "competitor_moves",
         settings: {
-          topics: ["AI developments", "Web3"],
-          locale: { country: "US" },
+          watchFor: "Track AI developments and Web3",
+          geographicFocus: "US",
           timeframe: "7d",
         },
         created_at: "2026-01-01T00:00:00Z",

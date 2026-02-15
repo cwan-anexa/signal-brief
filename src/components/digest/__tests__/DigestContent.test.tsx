@@ -65,7 +65,7 @@ const createMockData = (
       })),
       generatedAt: "2026-02-14T06:00:00Z",
       topics: ["AI", "ML"],
-      locale: { country: "US" },
+      geographicFocus: "US",
       timeframe: "24h" as const,
       summary,
     },

@@ -36,9 +36,9 @@ export function TrackerCard({
   onSchedule,
   onDelete,
 }: TrackerCardProps) {
-  // Parse settings to get topics
-  const settings = tracker.settings as { topics?: string[] } | null;
-  const topics = settings?.topics ?? [];
+  // Parse settings to get enriched watch description
+  const settings = tracker.settings as { watchFor?: string; whyItMatters?: string } | null;
+  const watchDescription = settings?.watchFor ?? "";
 
   // Determine slot badge variant and label
   const getSlotBadge = () => {
@@ -72,14 +72,10 @@ export function TrackerCard({
       </CardHeader>
 
       <CardContent>
-        {/* Topics */}
-        {topics.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {topics.map((topic) => (
-              <Badge key={topic} variant="outline">
-                {topic}
-              </Badge>
-            ))}
+        {/* Watch description */}
+        {watchDescription && (
+          <div className="text-sm text-muted-foreground line-clamp-2">
+            {watchDescription}
           </div>
         )}
 

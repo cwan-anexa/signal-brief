@@ -101,8 +101,8 @@ export enum GenerationErrorCode {
   /** User doesn't own private tracker (access denied) */
   TRACKER_FORBIDDEN = "TRACKER_FORBIDDEN",
 
-  /** Tracker has no topics configured */
-  TRACKER_MISSING_TOPICS = "TRACKER_MISSING_TOPICS",
+  /** Tracker has no watch description configured */
+  TRACKER_MISSING_DESCRIPTION = "TRACKER_MISSING_DESCRIPTION",
 
   /** AI generation failed */
   AI_ERROR = "AI_ERROR",
@@ -336,32 +336,32 @@ export async function generateDigestWithContext(
 
   // Step 4: Validate tracker configuration
   const settings = tracker.settings as {
-    topics?: string[];
-    locale?: { country?: string; region?: string };
+    watchFor?: string;
+    geographicFocus?: string;
     timeframe?: string;
   };
 
-  const topics = settings.topics ?? [];
+  const trackerDescription = settings.watchFor ?? "";
 
-  if (topics.length === 0) {
+  if (!trackerDescription) {
     log.warn(
       {
         trackerId: tracker.id,
         trackerTitle: tracker.title,
       },
-      "tracker_missing_topics"
+      "tracker_missing_watch_description"
     );
 
     throw new DigestGenerationError(
-      GenerationErrorCode.TRACKER_MISSING_TOPICS,
-      `Tracker has no topics configured: ${tracker.title}`
+      GenerationErrorCode.TRACKER_MISSING_DESCRIPTION,
+      `Tracker has no watch description configured: ${tracker.title}`
     );
   }
 
   log.info(
     {
       trackerId: tracker.id,
-      topicCount: topics.length,
+      trackerDescription,
     },
     "tracker_configuration_validated"
   );
