@@ -22,7 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   StatusTrackerCard,
-  OverviewStats,
+  WatchesHeader,
   TrackerSection,
   TrackerGrid,
 } from "@/components/tracker";
@@ -169,7 +169,7 @@ export function TrackersContent() {
       <div className="flex items-center justify-center py-12" data-testid="trackers-loading">
         <div className="text-center">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent mx-auto mb-4" />
-          <p className="text-muted-foreground">Loading trackers...</p>
+          <p className="text-muted-foreground">Loading watches...</p>
         </div>
       </div>
     );
@@ -192,35 +192,34 @@ export function TrackersContent() {
 
   return (
     <div className="space-y-8" data-testid="trackers-loaded">
-      {/* Page Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold tracking-tight">My Trackers</h1>
-        <p className="text-muted-foreground mt-2">
-          Manage your custom trackers and followed curated trackers
-        </p>
-      </div>
-
-      {/* Overview Stats */}
-      <OverviewStats data={data} />
+      {/* Page Header with inline stats */}
+      <WatchesHeader
+        userTrackersCount={data.user_trackers.length}
+        dailyAutomationCount={data.daily_slots_used}
+        weeklyAutomationCount={data.weekly_slots_used}
+        flexCreditsRemaining={data.tier_limits.flex_credits}
+        tierLimits={data.tier_limits}
+        subscriptionTier={data.subscription_tier}
+      />
 
       {/* My Custom Trackers Section */}
       <TrackerSection
-        title="My Custom Trackers"
+        title="My Custom Watches"
         count={data.user_trackers.length}
         action={
           <Button asChild>
-            <Link href="/tracker/create">Create Tracker</Link>
+            <Link href="/tracker/create">Create Watch</Link>
           </Button>
         }
       >
         {data.user_trackers.length === 0 ? (
           <EmptyState
             icon="📊"
-            title="No custom trackers yet"
-            description="Create a custom tracker to stay updated on topics that matter to you"
+            title="No custom watches yet"
+            description="Create a custom watch to stay updated on topics that matter to you"
             action={
               <Button asChild>
-                <Link href="/tracker/create">Create Tracker</Link>
+                <Link href="/tracker/create">Create Watch</Link>
               </Button>
             }
           />
@@ -243,22 +242,22 @@ export function TrackersContent() {
 
       {/* Following Curated Trackers Section */}
       <TrackerSection
-        title="Following Curated Trackers"
+        title="Following Curated Watches"
         count={data.followed_trackers.length}
         action={
           <Button asChild variant="outline">
-            <Link href="/explore">Browse Curated Trackers</Link>
+            <Link href="/explore">Browse Watches</Link>
           </Button>
         }
       >
         {data.followed_trackers.length === 0 ? (
           <EmptyState
             icon="🌐"
-            title="Not following any curated trackers"
-            description="Browse expert-curated trackers to stay informed on key topics"
+            title="Not following any curated watches"
+            description="Browse expert-curated watches to stay informed on key topics"
             action={
               <Button asChild>
-                <Link href="/explore">Browse Curated Trackers</Link>
+                <Link href="/explore">Browse Watches</Link>
               </Button>
             }
           />
@@ -285,10 +284,10 @@ export function TrackersContent() {
         onOpenChange={(open) => {
           if (!open) setConfirmDialog(prev => ({ ...prev, open: false }));
         }}
-        title={confirmDialog.type === "delete" ? "Delete Tracker" : "Unfollow Tracker"}
+        title={confirmDialog.type === "delete" ? "Delete Watch" : "Unfollow Watch"}
         description={
           confirmDialog.type === "delete"
-            ? `Are you sure you want to delete "${confirmDialog.tracker?.title}"? This action cannot be undone and all digest history will be lost.`
+            ? `Are you sure you want to delete "${confirmDialog.tracker?.title}"? This action cannot be undone and all brief history will be lost.`
             : `Are you sure you want to unfollow "${confirmDialog.tracker?.title}"? You can follow it again later from the Explore page.`
         }
         confirmLabel={confirmDialog.type === "delete" ? "Delete" : "Unfollow"}

@@ -8,8 +8,8 @@
 import { TrackersContent } from "./TrackersContent";
 
 export const metadata = {
-  title: "My Trackers",
-  description: "Manage your news trackers and automation schedules",
+  title: "My Watches",
+  description: "Manage your watches and automation schedules",
 };
 
 export default function TrackersPage() {
