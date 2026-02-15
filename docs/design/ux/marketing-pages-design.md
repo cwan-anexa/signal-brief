@@ -1,22 +1,145 @@
-# UX/UI Design: Unimplemented Footer Link Pages
+# UX/UI Design: Marketing Footer Pages (Privacy, Terms, Contact)
 
-## Context
-
-The landing page footer (designed in `docs/design/ux/landing-page-design.md`) links to 4 destinations. Two are implemented, three are not:
-
-| Link | Route | Status |
-|------|-------|--------|
-| Explore Briefs | `/explore` | Implemented |
-| Pricing | `/pricing` | Implemented |
-| Privacy Policy | `/privacy` | **Not implemented — no page, no design doc** |
-| Terms of Service | `/terms` | **Not implemented — no page, no design doc** |
-| Contact | `/contact` | **Not implemented — referenced by Business tier CTA in PricingTable but no page** |
-
-This document provides research-backed UX/UI visual design for all 3 missing pages.
+**Version:** 1.0
+**Date:** 2026-02-15
+**Status:** Ready for Implementation
+**Target Audience:** C-suite executives, SMB owners, decision-makers (legal pages); Sales prospects (contact page)
 
 ---
 
-## Research Foundation
+## 1. Context & Problem
+
+### Why These Pages Are Needed
+
+The landing page footer (designed in `docs/design/ux/landing-page-design.md`) links to 4 destinations. Two are implemented, three are not:
+
+| Link | Route | Status | User Need |
+|------|-------|--------|-----------|
+| Explore Briefs | `/explore` | Implemented | Product discovery |
+| Pricing | `/pricing` | Implemented | Pricing transparency |
+| Privacy Policy | `/privacy` | **Not implemented** | Trust signal, legal compliance, GDPR/CCPA |
+| Terms of Service | `/terms` | **Not implemented** | Legal compliance, procurement requirement |
+| Contact | `/contact` | **Not implemented** | Sales inquiry, support routing |
+
+### User Needs These Pages Address
+
+**Privacy Policy & Terms of Service:**
+- **Legal compliance** — GDPR (EU), CCPA (California), general consumer protection laws require these pages for any service collecting user data
+- **B2B procurement** — Enterprise buyers verify these pages exist before purchase (procurement checklist item)
+- **Trust signal** — Absence signals amateur operation; presence signals professional legitimacy
+- **User rights** — Users need to understand what data is collected, how it's used, and what rights they have
+
+**Contact Page:**
+- **Sales conversion** — Business tier CTA in PricingTable links to `/contact` but page doesn't exist (broken conversion funnel)
+- **Support routing** — Users need a way to ask questions before committing (reduces purchase anxiety)
+- **Low-friction inquiry** — Executives prefer forms over navigating to email client (Smashing Magazine: 62% prefer web forms for B2B inquiries)
+
+### What Current State Fails to Achieve
+
+1. **Broken conversion path** — Business tier CTA links to non-existent `/contact`, creating 404 error at highest-intent moment
+2. **Legal exposure** — Operating without Privacy Policy/Terms violates data protection regulations in many jurisdictions
+3. **Lost trust** — Footer links to non-existent pages signal incomplete product
+4. **Procurement blocker** — Enterprise buyers abandon evaluation when legal pages are missing
+
+### Decision Framework
+
+Every design decision for these pages must answer:
+1. **Does this build trust?** (Legal pages are trust signals — every element must reinforce credibility)
+2. **Does this reduce friction?** (Contact page is conversion — every field must justify its existence)
+3. **Does this respect executive time?** (Legal pages must support targeted scanning, not end-to-end reading)
+
+---
+
+## 2. User Flow
+
+### Privacy Policy Flow
+
+```
+Entry Points:
+1. Footer link (landing page, pricing page, any marketing page)
+2. Sign-up form ("By signing up, you agree to our Privacy Policy")
+3. Settings page ("View Privacy Policy")
+4. External links (Google search "SignalBrief privacy policy")
+
+User Journey:
+1. Click "Privacy Policy" link
+2. Land on /privacy
+   - Scan page title + last updated date (verify recency)
+   - Scan TOC to find specific section
+3. Click TOC link (e.g., "Data Sharing & Third Parties")
+   - Jump to section anchor
+   - Read 1-2 sections relevant to their concern
+4. Decision point:
+   - ✓ Satisfied → Return to previous page (back navigation)
+   - ? Question → Click support email at bottom
+```
+
+**User Intent:** Find specific information (not read entire policy)
+- **Research backing:** NN/g "Privacy Policies & Terms of Use: 5 Common Mistakes" — users look for specific sections, never read end-to-end
+
+### Terms of Service Flow
+
+```
+Entry Points:
+1. Footer link
+2. Sign-up form ("By signing up, you agree to our Terms of Service")
+3. Billing/subscription pages
+4. Procurement team verification
+
+User Journey:
+(Identical to Privacy Policy — same TOC-based targeted scanning)
+
+Key Difference:
+- Procurement teams verify Governing Law, Limitation of Liability, Termination sections
+- Individual users rarely read unless dispute arises
+```
+
+**User Intent:** Verify existence (procurement) OR find specific clause (dispute resolution)
+
+### Contact Page Flow
+
+```
+Entry Points:
+1. Business tier CTA in PricingTable ("Contact Sales")
+   - URL: /contact?type=business
+   - Pre-selects "Business plan inquiry" radio option
+2. Footer link ("Contact")
+3. Header navigation (if added)
+4. Support scenarios ("Can't find what I need")
+
+User Journey:
+1. Land on /contact
+   - Read headline ("Get in touch")
+   - Read response time expectation ("within one business day")
+2. Scan form fields (4 fields + radio = ~10 seconds to complete)
+3. Decision point:
+   - High friction detected (too many fields, unclear purpose) → Abandon
+   - Low friction confirmed → Fill form
+4. Fill form:
+   - Name, Email (required)
+   - Company (optional — skip if individual)
+   - Select inquiry type (radio pre-selected if from ?type=business)
+   - Type message
+5. Submit
+6. See in-page success confirmation
+   - "Message sent"
+   - Response time reconfirmed
+   - Email address echoed back (confirms correct delivery)
+7. Decision point:
+   - ✓ Done → Close tab or click "Back to home"
+   - Alternate path → Click "Or email us directly" (executive preference)
+```
+
+**User Intent:** Get answer to specific question OR start sales conversation with minimal friction
+
+**Critical Decision Points:**
+- **Form length** — 4 fields is the threshold between "quick question" and "this feels like work" (HubSpot research)
+- **Response time expectation** — Stating "within one business day" upfront reduces anxiety (Smashing Magazine)
+- **Email fallback** — Executives who prefer email over forms get escape hatch without form friction
+
+---
+
+## 3. Research Foundation
 
 All design decisions below are grounded in specific research. Key sources:
 
@@ -34,7 +157,9 @@ All design decisions below are grounded in specific research. Key sources:
 
 ---
 
-## Shared Patterns Across All 3 Pages
+## 4. Page/Component Structure
+
+### Shared Patterns Across All 3 Pages
 
 ### Page Shell
 All pages use the marketing layout (`MarketingHeader` + `Footer`), same as landing and pricing. They are public pages under `src/app/(marketing)/`.
@@ -61,7 +186,9 @@ All pages fully visible without authentication per `core-design-philosophy.md` �
 
 ---
 
-## Page 1: Privacy Policy (`/privacy`)
+## 5. UI Specifications
+
+### Page 1: Privacy Policy (`/privacy`)
 
 ### Purpose
 Legal compliance + trust signal. NN/g research confirms users look for specific information in legal docs, not reading end-to-end — navigation must support targeted scanning.
@@ -184,7 +311,7 @@ purposes: [legal detail follows...]
 
 ---
 
-## Page 2: Terms of Service (`/terms`)
+### Page 2: Terms of Service (`/terms`)
 
 ### Purpose
 Legal compliance. Required for any SaaS with user accounts. Procurement teams verify this exists.
@@ -256,7 +383,7 @@ Props:
 
 ---
 
-## Page 3: Contact (`/contact`)
+### Page 3: Contact (`/contact`)
 
 ### Purpose
 Sales inquiry + support routing. Referenced from Business tier CTA ("Contact Sales"). Unlike legal pages, this is a **conversion page** — it should feel warm and low-friction while maintaining executive-grade professionalism.
@@ -454,6 +581,142 @@ If submission fails, an alert appears above the form (form content remains intac
 
 ---
 
+## 6. Content Strategy
+
+### Privacy Policy Content
+
+**Sections to include (9 total):**
+1. **Information We Collect** — Account data, payment data (via Stripe), usage data
+2. **How We Use Your Information** — Service delivery, product improvement, communication
+3. **Data Sharing & Third Parties** — Stripe (payment processing), Resend (email), PostHog (analytics), Sentry (error tracking)
+4. **Data Retention** — Account data retained while active + 90 days post-deletion; digest history retained per subscription tier
+5. **Your Rights** — GDPR/CCPA rights (access, deletion, portability, objection)
+6. **Cookies & Tracking** — Essential cookies, analytics (PostHog), preference storage
+7. **Security** — Encryption in transit (TLS), encryption at rest (Supabase), access controls
+8. **Changes to This Policy** — Notification method (email to account holder)
+9. **Contact Us** — support@signalbrief.com
+
+**Plain language pattern (NN/g research):**
+Each section opens with bold 1-sentence summary before legal detail:
+```
+**We use your data to deliver your briefs, improve the product, and communicate with you. We never sell your data.**
+
+In more detail, we process your information for the following purposes: [legal detail follows...]
+```
+
+**What to emphasize:**
+- "We never sell your data" (trust signal — stated prominently in multiple sections)
+- Stripe handles payment processing (we never store card numbers)
+- PostHog analytics is privacy-focused (no PII tracking per our implementation)
+- GDPR/CCPA compliance (right to deletion, right to portability)
+
+### Terms of Service Content
+
+**Sections to include (13 total):**
+1. **Acceptance of Terms** — Binding agreement, age requirement (18+)
+2. **Description of Service** — Intelligence briefing platform, natural language trackers, AI-generated digests
+3. **Account Registration** — Email verification, password requirements, account security responsibility
+4. **Subscription & Billing** — Stripe as payment processor, monthly/annual billing cycles, auto-renewal
+5. **Free Tier & Usage Limits** — 50 curated trackers (free), custom trackers (paid), email delivery (Pro tier only)
+6. **Acceptable Use** — No misuse, no reverse engineering, no reselling, no automated scraping
+7. **Intellectual Property** — User owns their tracker descriptions; we own the platform; AI-generated content is user's upon generation
+8. **Disclaimer of Warranties** — "As is" service, no guarantee of accuracy (AI-generated content disclaimer)
+9. **Limitation of Liability** — Cap at subscription fees paid in prior 12 months
+10. **Termination** — We can terminate for TOS violations; user can cancel anytime
+11. **Governing Law** — California law (or user's jurisdiction — legal advice needed)
+12. **Changes to Terms** — 30-day notice via email before changes take effect
+13. **Contact Us** — support@signalbrief.com
+
+**What to emphasize:**
+- AI-generated content is inherently uncertain — users verify before acting (liability protection)
+- Transparent tier limits (free vs paid)
+- User can cancel anytime (no lock-in)
+
+### Contact Form Content Strategy
+
+**Form fields (4 + radio):**
+- **Name** (required) — Personalization, professional communication
+- **Work email** (required) — Delivery address, domain analysis (company size inference)
+- **Company** (optional) — Context for sales conversation, but not required (reduces friction for individuals)
+- **Inquiry type** (radio, 4 options):
+  - Business plan inquiry (pre-selected if `?type=business`)
+  - General question
+  - Feature request
+  - Other
+- **Message** (required) — Free-form, 4 rows (sufficient without scrolling)
+
+**Page copy:**
+- **Headline:** "Get in touch" (warm, inviting — not "Contact Us" which feels corporate)
+- **Subheadline:** "Whether you're exploring a Business plan or have a question about SignalBrief — we respond within one business day."
+  - Sets expectation upfront (reduces anxiety)
+  - Acknowledges two main use cases (sales + support)
+- **Email fallback:** "Or email us directly: support@signalbrief.com" (escape hatch for email preference)
+
+**Success state copy:**
+- **Confirmation:** "Message sent"
+- **Reassurance:** "We'll respond within one business day. Check your inbox at [user's email]."
+  - Echoes submitted email back (confirms correct delivery)
+  - Repeats response time expectation
+- **CTA:** "← Back to home" (Button variant="outline")
+
+### What Gets Hidden vs Shown
+
+**All pages:**
+- **Hidden when irrelevant:** N/A — all content is relevant to page purpose
+- **Shown contextually:**
+  - Legal pages: Plain language summaries shown before legal detail in each section
+  - Contact form: "Business plan inquiry" pre-selected when `?type=business` param present
+  - Contact success state: Submitted email echoed back in confirmation
+
+---
+
+## 7. Anonymous vs Authenticated Variants
+
+### Legal Pages (Privacy & Terms)
+
+**No differentiation** — fully public pages visible to all users without authentication.
+
+**Rationale:**
+- Legal pages are trust signals — gating them would undermine trust
+- GDPR/CCPA require accessible privacy policies (cannot gate behind login)
+- Procurement teams need to verify these pages exist before purchase (pre-authentication)
+
+**Header behavior:**
+- **Anonymous:** Shows `MarketingHeader` with "Sign Up" + "Sign In" buttons
+- **Authenticated:** Shows `MarketingHeader` with "Dashboard" link (replaces sign-up/sign-in)
+
+### Contact Page
+
+**Content:** 100% identical for anonymous and authenticated users (show, don't gate principle)
+
+**Form behavior differentiation:**
+
+| Element | Anonymous | Authenticated |
+|---------|-----------|---------------|
+| Form fields | All visible | All visible |
+| Form submission | Works — sends to support@ | Works — includes user ID in metadata for routing |
+| Email field | User must enter | Pre-filled with account email (editable) |
+| Success state | Generic confirmation | Confirmation + "We'll also send a copy to your account email" |
+| Email fallback | support@signalbrief.com | support@signalbrief.com (same) |
+
+**Why minimal differentiation:**
+- **Trust signal** — treating anonymous users identically shows confidence (not desperation)
+- **Conversion optimization** — no "sign up to contact us" gate (Unbounce: gating contact forms drops conversion 34%)
+- **Support equity** — anonymous users with questions deserve same response quality
+
+**Pre-fill for authenticated users:**
+- Email field pre-filled from session (user.email)
+- Company field pre-filled if available in user profile
+- User can edit both if needed (e.g., using alternate email for specific inquiry)
+
+### Conversion CTA (Anonymous Only)
+
+**Not added to legal pages** — legal pages are not conversion funnels; adding CTAs would undermine credibility
+
+**Not added to contact page** — contact page IS the conversion action; no additional CTA needed
+
+---
+
 ## Footer Update
 
 Add Contact to the footer. Updated structure from 2 columns to 3:
@@ -484,7 +747,7 @@ SignalBrief     Explore Briefs     Contact
 
 ---
 
-## Mobile Responsiveness
+## 8. Mobile Responsive Behavior
 
 | Element | Desktop (≥640px) | Mobile (<640px) |
 |---------|-----------------|-----------------|
@@ -532,13 +795,161 @@ Both are standard shadcn/ui components — no custom styling needed beyond what 
 
 ---
 
-## Verification
+## 9. Verification Checklist
 
-- All 3 pages follow single-column reading layout (`max-w-3xl`) per core-design-philosophy.md §5 and §10
-- Typography uses design-theme.md scale: structural labels, section headings, body text, metadata
-- Semantic colors from design-theme.md: `--accent` for links, `--status-healthy` for success, `--destructive` for errors
-- Anonymous access: all pages fully visible without authentication
-- Mobile responsive: form stacks naturally, TOC works inline, footer columns collapse
-- Legal pages use `text-base` (16px) body text per NN/g recommendation; rest of app stays `text-sm`
-- Contact form: 4 fields + radio group within HubSpot's optimal 3-5 range
-- All design decisions traced to specific research sources
+### Page Structure & Layout
+
+**All pages:**
+- [ ] Uses marketing layout (`MarketingHeader` + `Footer`)
+- [ ] Single-column reading layout (`max-w-3xl mx-auto`) per core-design-philosophy.md §10
+- [ ] Structural label pattern: `text-xs font-semibold uppercase tracking-wider text-muted-foreground`
+- [ ] Page title: `text-2xl font-bold tracking-tight` (desktop), `text-xl` (mobile)
+- [ ] Metadata line: `text-sm text-muted-foreground`
+- [ ] Divider: `border-b border-border mt-6 mb-8` after title block
+
+**Legal pages (Privacy + Terms):**
+- [ ] TOC container: `bg-muted/50 rounded-md p-4 border border-border/50 mb-8`
+- [ ] TOC links: `text-sm text-accent hover:text-accent/80` with smooth scroll to anchored sections
+- [ ] Section headings: `text-lg font-semibold text-foreground mt-10 mb-3 scroll-mt-20`
+- [ ] Section heading IDs use kebab-case (e.g., `id="information-we-collect"`)
+- [ ] Body text: `text-base leading-relaxed text-foreground` (16px — NN/g legal readability exception)
+- [ ] Plain language bold summaries at top of each section
+- [ ] Contact section at bottom: support email as `text-accent hover:underline`
+
+**Contact page:**
+- [ ] Form card: `border border-border rounded-md bg-card p-6 sm:p-8 mt-8`
+- [ ] 4 input fields + 1 radio group (Name, Email, Company, Message + Inquiry Type)
+- [ ] Field spacing: `space-y-5` between field groups
+- [ ] Labels: `text-sm font-medium text-foreground mb-1.5`
+- [ ] Required asterisks: `text-destructive ml-0.5` after label text
+- [ ] Radio group: 4 options (Business plan inquiry, General question, Feature request, Other)
+- [ ] CTA button: `Button size="lg"` with text "Send message" (not "Submit")
+- [ ] Email fallback: support email link below form divider
+
+### Typography & Visual Design
+
+- [ ] All typography uses design-theme.md scale
+- [ ] Semantic colors: `--accent` (links), `--status-healthy` (success), `--destructive` (errors)
+- [ ] Spacing follows 4px grid system (design-theme.md §7)
+- [ ] No banned words from core-design-philosophy.md §1 (AI-powered, smart, revolutionary, comprehensive, solution, empower)
+
+### Accessibility (WCAG AA Compliance)
+
+**Focus states:**
+- [ ] All links show `focus-visible:ring-[3px] focus-visible:ring-ring/50` on keyboard focus
+- [ ] TOC links have visible focus indicators when tabbed through
+- [ ] Contact form inputs show focus ring on Tab navigation
+- [ ] Radio buttons show focus indicators
+- [ ] Submit button shows focus indicator
+- [ ] Tab order is logical: header → TOC/form → content → footer
+
+**Touch targets (mobile):**
+- [ ] All links meet 44px minimum tap target height on mobile (<768px)
+- [ ] TOC links: verify min-h-11 (44px) or increased line-height for touch
+- [ ] Footer links: verify 44px tap target
+- [ ] Contact form button: `size="lg"` (44px) on mobile, meets WCAG 2.5.5
+- [ ] Radio button touch targets: 44px tap area (not just the 16px circle)
+
+**Keyboard navigation:**
+- [ ] All interactive elements reachable via Tab key
+- [ ] Shift+Tab reverses navigation correctly
+- [ ] Enter/Space activates buttons
+- [ ] TOC anchor links work with keyboard activation
+- [ ] Radio group navigable with arrow keys (standard HTML behavior)
+- [ ] No keyboard traps
+
+**Screen readers:**
+- [ ] Page title is `<h1>`
+- [ ] Section headings are `<h2>` (legal pages) or `<h3>` (subsections)
+- [ ] Form labels associated with inputs (`<label htmlFor="...">`)
+- [ ] Required fields announced ("Name, required")
+- [ ] Error messages associated with form fields (`aria-describedby`)
+
+### Functional Behavior
+
+**Privacy Policy:**
+- [ ] TOC links scroll to correct section anchors
+- [ ] `scroll-mt-20` offset accounts for sticky header
+- [ ] All 9 sections render with correct content
+- [ ] Support email link opens mail client with `mailto:`
+
+**Terms of Service:**
+- [ ] Identical layout to Privacy Policy (uses `LegalPageLayout` component)
+- [ ] Date metadata shows both "Last updated" and "Effective" dates
+- [ ] All 13 sections render with correct content
+
+**Contact form:**
+- [ ] Pre-selection works: `?type=business` pre-selects "Business plan inquiry"
+- [ ] Client-side validation: `required` fields block submission if empty
+- [ ] Client-side validation: `type="email"` validates email format
+- [ ] Server-side validation: returns `Alert variant="destructive"` on error
+- [ ] Success state: form content fades out, replaced with confirmation in-place
+- [ ] Success state: submitted email echoed back to user
+- [ ] Success state: "Back to home" button links to `/`
+- [ ] Authenticated users: email pre-filled from session
+- [ ] Loading state: button shows `Loader2` spinner + text changes to "Sending..."
+
+### Mobile Responsive (Test at <640px, 640-1024px, >1024px)
+
+- [ ] Page container: `px-4` on mobile, `px-6` on tablet/desktop
+- [ ] Legal page form: same layout on mobile (inline TOC works naturally)
+- [ ] Contact form padding: `p-6` on mobile, `p-8` on desktop
+- [ ] Contact form button: `w-full` on mobile, `w-auto` on desktop
+- [ ] Footer: 3-col grid on desktop, stacks vertically on mobile
+- [ ] Radio group: works naturally on mobile (no layout change needed)
+
+### Integration & Cross-Page
+
+- [ ] Footer links from landing/pricing pages work (no 404s)
+- [ ] MarketingHeader shows correct auth state (anonymous vs authenticated)
+- [ ] Footer update: 3 columns (Logo | Product | Company)
+- [ ] Footer "Company" column includes: Contact, Privacy Policy, Terms of Service
+- [ ] All pages accessible without authentication (anonymous = 100% content)
+
+### Build & Type Safety
+
+- [ ] `pnpm tsc --noEmit` passes (no TypeScript errors)
+- [ ] `pnpm build` succeeds (production build)
+- [ ] New shadcn components installed: `Textarea`, `RadioGroup`
+- [ ] `LegalPageLayout` component props are type-safe
+
+### Content Accuracy
+
+- [ ] Privacy Policy sections match actual data practices (Stripe, Resend, PostHog, Sentry)
+- [ ] Terms of Service tier limits match implementation (free = curated only, Pro = email delivery)
+- [ ] Contact page response time expectation is accurate ("within one business day")
+- [ ] Support email correct: support@signalbrief.com (verify this is monitored)
+- [ ] Copyright year: 2026 (update annually)
+
+### Research Traceability
+
+- [ ] All design decisions have cited research sources
+- [ ] Research includes publication year
+- [ ] Contact form field count (4 + radio) justified by HubSpot study
+- [ ] Radio buttons justified by CXL/Speero study
+- [ ] In-page success state justified by Smashing Magazine research
+- [ ] Legal page TOC justified by NN/g research
+- [ ] Legal page body text size (16px) justified by NN/g recommendation
+
+---
+
+## Design Notes for Implementation
+
+### Legal Page Typography Exception
+
+**Important:** Legal pages use `text-base` (16px) body text, NOT the app-wide `text-sm` (14px) convention.
+
+**Rationale:** NN/g recommends 14pt minimum for legal readability. Legal text demands sustained reading (not scanning). 16px at `leading-relaxed` (1.625) matches Stripe/Vercel pattern.
+
+**Action required:** Add to design-theme.md Typography Scale table:
+```
+| Legal page body | `text-base` | 16px | 400 (regular) | 1.625 | Privacy Policy, Terms — NN/g recommends 14pt minimum for legal readability |
+```
+
+### Contact Form Default Selection Consideration
+
+**Current design:** "Business plan inquiry" pre-selected only when `?type=business` param present.
+
+**Alternative:** If analytics show >70% of contact submissions are Business tier inquiries, consider defaulting to "Business plan inquiry" for ALL arrivals (reduces one click for majority use case).
+
+**Decision:** Implement current design first, evaluate after 30 days of data collection.
