@@ -27,6 +27,18 @@ import { AiError } from "@/lib/ai/errors";
 import { getSupabaseServerClient } from "@/lib/db/client";
 
 /**
+ * Map geographic focus setting to locale format
+ *
+ * @param geo - Geographic focus setting (e.g., "GLOBAL", "US", "REGION:North America")
+ * @returns Locale object with country code
+ */
+function mapGeographicFocusToLocale(geo: string | null): { country: string; region?: string } {
+  if (!geo || geo === "GLOBAL") return { country: "US" };
+  if (geo.startsWith("REGION:")) return { country: "US" };
+  return { country: geo }; // Country code like "US", "CA", "GB"
+}
+
+/**
  * Input parameters for getOrGenerateDigest
  */
 export interface GetOrGenerateDigestInput {
@@ -173,23 +185,25 @@ export async function getOrGenerateDigest(
 
   // Step 4: Extract settings for AI generation
   const settings = tracker.settings as {
-    topics?: string[];
+    watchFor?: string;
+    geographicFocus?: string;
+    // Keep locale/timeframe for any edge cases during transition
     locale?: { country?: string; region?: string; city?: string; timezone?: string };
     timeframe?: string;
     maxStories?: number;
   };
 
-  const topics = settings.topics ?? [];
-  const locale = settings.locale ?? { country: "US" };
-  const timeframe = (settings.timeframe ?? "today") as "today" | "24h" | "7d";
+  const trackerDescription = settings.watchFor ?? "";
+  const locale = settings.locale ?? mapGeographicFocusToLocale(settings.geographicFocus ?? null);
+  const timeframe = (settings.timeframe ?? "7d") as "today" | "24h" | "7d";
   const maxStories = settings.maxStories ?? 5;
 
-  if (topics.length === 0) {
-    const error = new Error(`Tracker has no topics configured: ${tracker.title}`);
+  if (!trackerDescription) {
+    const error = new Error(`Tracker has no watch description configured: ${tracker.title}`);
     log.error(
       error,
       { trackerId, trackerTitle: tracker.title },
-      "tracker_missing_topics"
+      "tracker_missing_watch_description"
     );
     throw error;
   }
@@ -200,12 +214,10 @@ export async function getOrGenerateDigest(
 
   try {
     const generateInput: GenerateDigestInput = {
-      topics,
+      trackerDescription,
       locale: {
         country: locale.country?.toUpperCase() ?? "US",
         region: locale.region,
-        city: locale.city,
-        timezone: locale.timezone,
       },
       timeframe,
       maxStories,
@@ -214,7 +226,7 @@ export async function getOrGenerateDigest(
 
     log.info(
       {
-        topics,
+        trackerDescription,
         locale: generateInput.locale,
         timeframe,
         maxStories,

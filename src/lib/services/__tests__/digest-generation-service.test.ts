@@ -62,9 +62,11 @@ describe("Digest Generation Service", () => {
     owner_user_id: "user-456",
     is_active: true,
     settings: {
-      topics: ["AI", "Web3"],
-      locale: { country: "US" },
-      timeframe: "today",
+      watchFor: "Track AI and Web3 developments",
+      whyItMatters: "Stay ahead in tech innovation",
+      industry: "Technology",
+      actionsFor: "CTO",
+      geographicFocus: "US",
     },
     template_type: "daily_digest",
     created_at: "2026-01-01T00:00:00Z",
@@ -286,17 +288,17 @@ describe("Digest Generation Service", () => {
       });
     });
 
-    it("should reject tracker with no topics", async () => {
+    it("should reject tracker with no watch description", async () => {
       const userActor = { actorType: "user" as const, userId: "user-456" };
-      const trackerNoTopics = {
+      const trackerNoDescription = {
         ...mockTracker,
         settings: {
           ...mockTracker.settings,
-          topics: [],
+          watchFor: "",
         },
       };
 
-      (trackerRepo.findById as jest.Mock).mockResolvedValue(trackerNoTopics);
+      (trackerRepo.findById as jest.Mock).mockResolvedValue(trackerNoDescription);
       (digestRepo.findByTrackerAndDate as jest.Mock).mockResolvedValue(null);
 
       await expect(
@@ -314,7 +316,7 @@ describe("Digest Generation Service", () => {
           requestId: "req-010",
         })
       ).rejects.toMatchObject({
-        code: GenerationErrorCode.TRACKER_MISSING_TOPICS,
+        code: GenerationErrorCode.TRACKER_MISSING_DESCRIPTION,
       });
     });
   });

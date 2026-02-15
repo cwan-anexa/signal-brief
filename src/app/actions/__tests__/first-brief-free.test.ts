@@ -131,9 +131,9 @@ describe("First Brief Free Logic", () => {
         title: "Test Tracker",
         description: "Test description",
         settings: {
-          topics: ["AI"],
-          locale: { country: "us" },
-          timeframe: "today",
+          watchFor: "Track AI developments",
+          geographicFocus: "US",
+          timeframe: "7d",
         },
         is_active: true,
       });
@@ -202,9 +202,9 @@ describe("First Brief Free Logic", () => {
         title: "Test Tracker",
         description: "Test description",
         settings: {
-          topics: ["AI"],
-          locale: { country: "us" },
-          timeframe: "today",
+          watchFor: "Track AI developments",
+          geographicFocus: "US",
+          timeframe: "7d",
         },
         is_active: true,
       });
@@ -269,9 +269,9 @@ describe("First Brief Free Logic", () => {
         title: "Test Tracker",
         description: "Test description",
         settings: {
-          topics: ["AI"],
-          locale: { country: "us" },
-          timeframe: "today",
+          watchFor: "Track AI developments",
+          geographicFocus: "US",
+          timeframe: "7d",
         },
         is_active: true,
       });
@@ -327,9 +327,9 @@ describe("First Brief Free Logic", () => {
         title: "Test Tracker",
         description: "Test description",
         settings: {
-          topics: ["AI"],
-          locale: { country: "us" },
-          timeframe: "today",
+          watchFor: "Track AI developments",
+          geographicFocus: "US",
+          timeframe: "7d",
         },
         is_active: true,
       });
@@ -419,9 +419,9 @@ describe("First Brief Free Logic", () => {
         title: "Test Tracker",
         description: "Test description",
         settings: {
-          topics: ["AI"],
-          locale: { country: "us" },
-          timeframe: "today",
+          watchFor: "Track AI developments",
+          geographicFocus: "US",
+          timeframe: "7d",
         },
         is_active: true,
       });
@@ -464,9 +464,9 @@ describe("First Brief Free Logic", () => {
         title: "Test Tracker",
         description: "Test description",
         settings: {
-          topics: ["AI"],
-          locale: { country: "us" },
-          timeframe: "today",
+          watchFor: "Track AI developments",
+          geographicFocus: "US",
+          timeframe: "7d",
         },
         is_active: true,
       });
@@ -519,9 +519,9 @@ describe("First Brief Free Logic", () => {
         title: "Curated Tracker",
         description: "Curated content",
         settings: {
-          topics: ["AI"],
-          locale: { country: "us" },
-          timeframe: "today",
+          watchFor: "Track AI developments",
+          geographicFocus: "US",
+          timeframe: "7d",
         },
         is_active: true,
         is_curated: true,

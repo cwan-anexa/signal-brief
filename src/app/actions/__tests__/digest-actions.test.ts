@@ -179,9 +179,9 @@ describe("generateDigestAction", () => {
       owner_user_id: "user_123",
       is_active: true,
       settings: {
-        topics: ["AI"],
-        locale: { country: "US" },
-        timeframe: "today",
+        watchFor: "Track AI developments",
+        geographicFocus: "US",
+        timeframe: "7d",
       },
     });
 
@@ -215,9 +215,9 @@ describe("generateDigestAction", () => {
       owner_user_id: "user_123",
       is_active: true,
       settings: {
-        topics: ["AI"],
-        locale: { country: "US" },
-        timeframe: "today",
+        watchFor: "Track AI developments",
+        geographicFocus: "US",
+        timeframe: "7d",
       },
     });
 
@@ -304,9 +304,9 @@ describe("generateDigestAction", () => {
       owner_user_id: "user_123",
       is_active: true,
       settings: {
-        topics: ["AI"],
-        locale: { country: "US" },
-        timeframe: "today",
+        watchFor: "Track AI developments",
+        geographicFocus: "US",
+        timeframe: "7d",
       },
     });
 
@@ -354,9 +354,9 @@ describe("generateDigestAction", () => {
       owner_user_id: "user_123",
       is_active: true,
       settings: {
-        topics: ["AI"],
-        locale: { country: "US" },
-        timeframe: "today",
+        watchFor: "Track AI developments",
+        geographicFocus: "US",
+        timeframe: "7d",
       },
     });
 
@@ -392,9 +392,9 @@ describe("generateDigestAction", () => {
       owner_user_id: "user_123",
       is_active: true,
       settings: {
-        topics: ["AI"],
-        locale: { country: "US" },
-        timeframe: "today",
+        watchFor: "Track AI developments",
+        geographicFocus: "US",
+        timeframe: "7d",
       },
     });
 

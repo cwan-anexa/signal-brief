@@ -81,7 +81,7 @@ export async function testDigestGeneration(input: TestDigestInput): Promise<
 
     // Call generateDigestWithOptions
     const result = await generateDigestWithOptions({
-      topics: [trackerDescription], // Convert description to topics array
+      trackerDescription: trackerDescription,
       locale: {
         country: country.toUpperCase(),
         city,

@@ -113,8 +113,8 @@ type DigestOutputType = z.infer<typeof DigestOutputSchema>;
  * Input parameters for digest generation
  */
 export interface GenerateDigestInput {
-  /** Topics to track (e.g., ["AI in healthcare", "FDA approvals"]) */
-  topics: string[];
+  /** Natural language description of what to track (e.g., "Track AI developments in healthcare and FDA approvals") */
+  trackerDescription: string;
   /** Geographic scope for news relevance */
   locale: {
     country: string; // ISO 3166-1 alpha-2 (e.g., "US", "CA")
@@ -158,7 +158,7 @@ export interface GenerateDigestWithOptionsInput extends GenerateDigestInput {
  * @example
  * ```ts
  * const digest = await generateDigest({
- *   topics: ["AI developments", "FDA approvals"],
+ *   trackerDescription: "Track AI developments in healthcare and FDA approvals",
  *   locale: { country: "US", region: "California" },
  *   timeframe: "7d",
  *   maxStories: 5,
@@ -169,7 +169,7 @@ export interface GenerateDigestWithOptionsInput extends GenerateDigestInput {
 export async function generateDigest(
   input: GenerateDigestInput
 ): Promise<DigestResponse> {
-  const { topics, locale, timeframe, maxStories = 5, requestId } = input;
+  const { trackerDescription, locale, timeframe, maxStories = 5, requestId } = input;
 
   const log = createLogger({
     requestId,
@@ -180,7 +180,7 @@ export async function generateDigest(
   log.info(
     {
       function: "generateDigest",
-      topics,
+      trackerDescription,
       locale: locale.country,
       timeframe,
       maxStories,
@@ -191,10 +191,7 @@ export async function generateDigest(
   const startTime = Date.now();
 
   try {
-    // Step 1: Build tracker description from topics
-    const trackerDescription = buildTrackerDescription(topics);
-
-    // Step 2: Build prompt using template
+    // Step 1: Build prompt using template (trackerDescription provided by caller)
     const promptParams: DigestPromptParams = {
       trackerDescription,
       locale,
@@ -285,7 +282,7 @@ export async function generateDigest(
     }
 
     // Step 6: Generate deterministic IDs and build final response
-    const digestId = generateDigestId(topics, locale.country, timeframe);
+    const digestId = generateDigestId(trackerDescription, locale.country, timeframe);
     const generatedAt = new Date().toISOString();
 
     const digestResponse: DigestResponse = {
@@ -318,7 +315,7 @@ export async function generateDigest(
         };
       }),
       generatedAt,
-      topics,
+      topics: [], // Topics are AI-generated output tags, not input settings
       locale,
       timeframe,
       summary:
@@ -368,7 +365,7 @@ export async function generateDigest(
       aiError,
       {
         duration,
-        topics,
+        trackerDescription,
         locale: locale.country,
         timeframe,
         errorCode: aiError.code,
@@ -508,34 +505,15 @@ async function withRetryAndTimeout<T>(
 }
 
 /**
- * Build a tracker description from topics array
- * Combines multiple topics into a natural language description
- */
-function buildTrackerDescription(topics: string[]): string {
-  if (topics.length === 1) {
-    return topics[0];
-  }
-
-  if (topics.length === 2) {
-    return `${topics[0]} and ${topics[1]}`;
-  }
-
-  const lastTopic = topics[topics.length - 1];
-  const otherTopics = topics.slice(0, -1).join(", ");
-  return `${otherTopics}, and ${lastTopic}`;
-}
-
-/**
- * Generate deterministic digest ID from topics, locale, and timeframe
+ * Generate deterministic digest ID from tracker description, locale, and timeframe
  * Same inputs → same ID (enables caching and deep linking)
  */
 function generateDigestId(
-  topics: string[],
+  trackerDescription: string,
   country: string,
   timeframe: string
 ): string {
-  const sortedTopics = [...topics].sort();
-  const key = `${sortedTopics.join("|")}:${country}:${timeframe}`;
+  const key = `${trackerDescription}:${country}:${timeframe}`;
   const hash = createHash("sha256").update(key).digest("hex");
   return `digest_${hash.slice(0, 12)}`;
 }
@@ -576,7 +554,7 @@ function generateStoryId(title: string, sourceUrl: string): string {
  * @example
  * ```ts
  * const digest = await generateDigestWithOptions({
- *   topics: ["AI developments", "FDA approvals"],
+ *   trackerDescription: "Track AI developments in healthcare and FDA approvals",
  *   locale: { country: "US", region: "California" },
  *   timeframe: "7d",
  *   maxStories: 5,
@@ -600,7 +578,7 @@ export async function generateDigestWithOptions(
   };
 }> {
   const {
-    topics,
+    trackerDescription,
     locale,
     timeframe,
     maxStories = 5,
@@ -618,7 +596,7 @@ export async function generateDigestWithOptions(
   log.info(
     {
       function: "generateDigestWithOptions",
-      topics,
+      trackerDescription,
       locale: locale.country,
       timeframe,
       maxStories,
@@ -631,10 +609,7 @@ export async function generateDigestWithOptions(
   const startTime = Date.now();
 
   try {
-    // Step 1: Build tracker description from topics
-    const trackerDescription = buildTrackerDescription(topics);
-
-    // Step 2: Build prompt using template
+    // Step 1: Build prompt using template (trackerDescription provided by caller)
     const promptParams: DigestPromptParams = {
       trackerDescription,
       locale,
@@ -739,7 +714,7 @@ export async function generateDigestWithOptions(
     }
 
     // Step 6: Generate deterministic IDs and build final response
-    const digestId = generateDigestId(topics, locale.country, timeframe);
+    const digestId = generateDigestId(trackerDescription, locale.country, timeframe);
     const generatedAt = new Date().toISOString();
 
     const digestResponse: DigestResponse = {
@@ -772,7 +747,7 @@ export async function generateDigestWithOptions(
         };
       }),
       generatedAt,
-      topics,
+      topics: [], // Topics are AI-generated output tags, not input settings
       locale,
       timeframe,
       summary:
@@ -828,7 +803,7 @@ export async function generateDigestWithOptions(
       aiError,
       {
         duration,
-        topics,
+        trackerDescription,
         locale: locale.country,
         timeframe,
         model,
