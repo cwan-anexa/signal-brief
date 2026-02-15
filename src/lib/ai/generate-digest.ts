@@ -131,6 +131,16 @@ export interface GenerateDigestInput {
 }
 
 /**
+ * Extended input parameters for testing with custom AI model and reasoning
+ */
+export interface GenerateDigestWithOptionsInput extends GenerateDigestInput {
+  /** Optional override for AI model (e.g., "gpt-4o", "o1", "gpt-4o-mini") */
+  model?: string;
+  /** Optional override for reasoning effort level ("low" | "medium" | "high") */
+  reasoningStrength?: "low" | "medium" | "high";
+}
+
+/**
  * Generate a news digest using OpenAI Responses API with web search
  *
  * This function:
@@ -549,4 +559,287 @@ function generateDevelopmentId(title: string, sourceUrls: string[]): string {
  */
 function generateStoryId(title: string, sourceUrl: string): string {
   return generateDevelopmentId(title, [sourceUrl]);
+}
+
+/**
+ * Generate a news digest with custom AI model and reasoning strength options
+ *
+ * This is a testing/development function that allows overriding the default
+ * AI model and reasoning strength configuration. It's identical to generateDigest()
+ * but accepts optional model and reasoningStrength parameters.
+ *
+ * @param input - Extended configuration including optional model and reasoning overrides
+ * @returns Validated digest response with generation metadata
+ * @throws {Error} If OpenAI API call fails
+ * @throws {z.ZodError} If validation fails (schema mismatch)
+ *
+ * @example
+ * ```ts
+ * const digest = await generateDigestWithOptions({
+ *   topics: ["AI developments", "FDA approvals"],
+ *   locale: { country: "US", region: "California" },
+ *   timeframe: "7d",
+ *   maxStories: 5,
+ *   requestId: "req_123",
+ *   model: "gpt-4o", // Override default model
+ *   reasoningStrength: "high", // Override reasoning effort
+ * });
+ * ```
+ */
+export async function generateDigestWithOptions(
+  input: GenerateDigestWithOptionsInput
+): Promise<{
+  digest: DigestResponse;
+  metadata: {
+    duration: number;
+    usage?: {
+      inputTokens: number;
+      outputTokens: number;
+      totalTokens: number;
+    };
+  };
+}> {
+  const {
+    topics,
+    locale,
+    timeframe,
+    maxStories = 5,
+    requestId,
+    model = AI_MODEL,
+    reasoningStrength,
+  } = input;
+
+  const log = createLogger({
+    requestId,
+    method: "POST",
+    path: "/api/digest/generate-with-options",
+  });
+
+  log.info(
+    {
+      function: "generateDigestWithOptions",
+      topics,
+      locale: locale.country,
+      timeframe,
+      maxStories,
+      model,
+      reasoningStrength,
+    },
+    "digest_generation_with_options_started"
+  );
+
+  const startTime = Date.now();
+
+  try {
+    // Step 1: Build tracker description from topics
+    const trackerDescription = buildTrackerDescription(topics);
+
+    // Step 2: Build prompt using template
+    const promptParams: DigestPromptParams = {
+      trackerDescription,
+      locale,
+      timeframe,
+      maxStories,
+    };
+    const userPrompt = buildDigestPrompt(promptParams);
+
+    // Step 3: Call OpenAI Responses API with web search (with retry + timeout)
+    log.info(
+      {
+        model,
+        maxOutputTokens: AI_MAX_OUTPUT_TOKENS,
+        timeoutMs: AI_TIMEOUT_MS,
+        maxRetries: AI_RETRY_ATTEMPTS,
+        reasoningStrength,
+      },
+      "calling_openai_responses_api_with_options"
+    );
+
+    const response = await withRetryAndTimeout(
+      async () => {
+        const requestConfig: any = {
+          model,
+          max_output_tokens: AI_MAX_OUTPUT_TOKENS,
+          input: [
+            {
+              role: "user",
+              content: [
+                {
+                  type: "input_text",
+                  text: userPrompt,
+                },
+              ],
+            },
+          ],
+          tools: [
+            {
+              type: "web_search",
+            },
+          ],
+          text: {
+            format: zodTextFormat(DigestOutputSchema, "digest"),
+          },
+          // Include web search sources in response for debugging/citation
+          include: ["web_search_call.action.sources"],
+        };
+
+        // Only add reasoning.effort if specified (reasoning models like o1)
+        // Note: API changed from reasoning_effort to reasoning.effort
+        if (reasoningStrength) {
+          requestConfig.reasoning = {
+            effort: reasoningStrength,
+          };
+        }
+
+        return openai.responses.parse(requestConfig);
+      },
+      {
+        maxAttempts: AI_RETRY_ATTEMPTS + 1, // +1 for initial attempt
+        timeoutMs: AI_TIMEOUT_MS,
+        log,
+        requestId,
+      }
+    );
+
+    const duration = Date.now() - startTime;
+
+    // Step 4: Log token usage for cost tracking
+    const usage = response.usage;
+    let usageMetadata;
+    if (usage) {
+      usageMetadata = {
+        inputTokens: usage.input_tokens,
+        outputTokens: usage.output_tokens,
+        totalTokens: usage.total_tokens,
+      };
+      log.info(
+        {
+          ...usageMetadata,
+          requestId,
+        },
+        "token_usage"
+      );
+    }
+
+    // Step 5: Parse output (already typed by zodTextFormat)
+    const parsedOutput = response.output_parsed as DigestOutputType;
+
+    log.info(
+      {
+        duration,
+        developmentCount: parsedOutput?.developments?.length ?? 0,
+        inputTokens: usage?.input_tokens,
+        outputTokens: usage?.output_tokens,
+      },
+      "openai_response_received_with_options"
+    );
+
+    if (!parsedOutput) {
+      throw new Error("No output_parsed in OpenAI response");
+    }
+
+    // Step 6: Generate deterministic IDs and build final response
+    const digestId = generateDigestId(topics, locale.country, timeframe);
+    const generatedAt = new Date().toISOString();
+
+    const digestResponse: DigestResponse = {
+      id: digestId,
+      developments: parsedOutput.developments.map((dev) => {
+        const sourceUrls = dev.sources.map((s) => s.url);
+        return {
+          ...dev,
+          id: generateDevelopmentId(dev.title, sourceUrls),
+          // Ensure sourceCount matches sources.length (validation)
+          sourceCount: dev.sources.length,
+          // Convert null to undefined to match contract (OpenAI uses .nullable(), contract uses .optional())
+          publishedAt: dev.publishedAt
+            ? new Date(dev.publishedAt).toISOString()
+            : undefined,
+          imageUrl: dev.imageUrl ?? undefined,
+          topics: dev.topics ?? undefined,
+          importance: dev.importance,
+          significance: dev.significance,
+          actionHint: dev.actionHint,
+          actionItems: dev.actionItems ?? undefined,
+          outlook: dev.outlook ?? undefined,
+          suggestedFollowUps: dev.suggestedFollowUps ?? undefined,
+          freeFormExample: dev.freeFormExample ?? undefined,
+          sources: dev.sources.map((source) => ({
+            url: source.url,
+            title: source.title ?? undefined,
+            publisher: source.publisher ?? undefined,
+          })),
+        };
+      }),
+      generatedAt,
+      topics,
+      locale,
+      timeframe,
+      summary:
+        parsedOutput.summary &&
+        parsedOutput.summary.bottomLine &&
+        parsedOutput.summary.whyItMatters &&
+        parsedOutput.summary.actionNeeded &&
+        parsedOutput.summary.whatToWatch
+          ? {
+              bottomLine: parsedOutput.summary.bottomLine,
+              whyItMatters: parsedOutput.summary.whyItMatters,
+              actionNeeded: parsedOutput.summary.actionNeeded,
+              whatToWatch: parsedOutput.summary.whatToWatch,
+            }
+          : undefined,
+    };
+
+    // Step 7: Validate against contract schema (defensive programming)
+    const validationResult = DigestResponseSchema.safeParse(digestResponse);
+    if (!validationResult.success) {
+      log.error(
+        validationResult.error,
+        { digestResponse },
+        "digest_schema_validation_failed"
+      );
+      throw validationResult.error;
+    }
+    const validated = validationResult.data;
+
+    log.info(
+      {
+        duration,
+        developmentCount: validated.developments.length,
+        totalSources: validated.developments.reduce((acc, dev) => acc + dev.sourceCount, 0),
+      },
+      "digest_generation_with_options_succeeded"
+    );
+
+    return {
+      digest: validated,
+      metadata: {
+        duration,
+        usage: usageMetadata,
+      },
+    };
+  } catch (error) {
+    const duration = Date.now() - startTime;
+
+    // Convert to AiError for consistent error handling
+    const aiError = toAiError(error);
+
+    log.error(
+      aiError,
+      {
+        duration,
+        topics,
+        locale: locale.country,
+        timeframe,
+        model,
+        reasoningStrength,
+        errorCode: aiError.code,
+        errorStatus: aiError.status,
+        retryable: aiError.retryable,
+      },
+      "digest_generation_with_options_failed"
+    );
+
+    throw aiError;
+  }
 }
