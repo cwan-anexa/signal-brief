@@ -67,13 +67,13 @@ export function StatusTrackerCard({
   }[health];
 
   const statusLabel = {
-    healthy: "Tracker status: healthy",
-    stale: "Tracker status: stale",
-    pending: "Tracker status: pending",
+    healthy: "Status: healthy",
+    stale: "Status: stale",
+    pending: "Status: pending",
   }[health];
 
   return (
-    <Card className="transition-shadow hover:shadow-md" data-tracker-id={tracker.id}>
+    <Card className="transition-shadow duration-150 hover:shadow-md motion-reduce:transition-none" data-tracker-id={tracker.id}>
       <CardHeader>
         <div className="flex items-start justify-between gap-2">
           <div className="flex-1 space-y-1">
@@ -87,7 +87,7 @@ export function StatusTrackerCard({
                 {tracker.title}
               </CardTitle>
               {hasUnread && (
-                <Badge variant="default" className="shrink-0">
+                <Badge variant="default" className="shrink-0" aria-label={`${tracker.unread_development_count} new signals`}>
                   {tracker.unread_development_count} new
                 </Badge>
               )}
@@ -108,7 +108,7 @@ export function StatusTrackerCard({
             />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon">
+                <Button variant="ghost" size="icon" aria-label="Watch actions" className="focus-visible:ring-[3px] focus-visible:ring-ring/50">
                   <MoreHorizontal className="size-4" />
                 </Button>
               </DropdownMenuTrigger>
@@ -125,7 +125,7 @@ export function StatusTrackerCard({
                       variant="destructive"
                       onClick={() => onDelete?.(tracker)}
                     >
-                      Delete Tracker
+                      Delete Watch
                     </DropdownMenuItem>
                   </>
                 ) : (
@@ -156,16 +156,21 @@ export function StatusTrackerCard({
             {/* Row 1 Right: Development count */}
             <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
               <FileText className="size-3.5 text-muted-foreground" />
-              <span>{tracker.unread_development_count} developments</span>
+              <span>{tracker.unread_development_count} signals</span>
             </div>
 
-            {/* Row 2 Left: Next scheduled (only if not manual and has next_scheduled_at) */}
-            {!isManual && tracker.next_scheduled_at && (
+            {/* Row 2 Left: Next scheduled or cadence fallback */}
+            {!isManual && (tracker.next_scheduled_at ? (
               <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
                 <CalendarClock className="size-3.5 text-muted-foreground" />
                 <span>Next: {formatScheduledTime(tracker.next_scheduled_at)}</span>
               </div>
-            )}
+            ) : variant === "curated" ? (
+              <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                <CalendarClock className="size-3.5 text-muted-foreground" />
+                <span>Updated {tracker.cadence}</span>
+              </div>
+            ) : null)}
 
             {/* Row 2 Right: Source count */}
             <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
@@ -175,7 +180,7 @@ export function StatusTrackerCard({
           </div>
         ) : (
           <div className="rounded-lg border border-dashed bg-muted/30 p-3 text-center">
-            <p className="text-sm text-muted-foreground">Awaiting first digest</p>
+            <p className="text-sm text-muted-foreground">Awaiting first brief</p>
           </div>
         )}
       </CardContent>
