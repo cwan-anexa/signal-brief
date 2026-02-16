@@ -17,6 +17,7 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { PasswordStrengthIndicator } from "@/components/ui/password-strength-indicator";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { createBrowserClient } from "@/lib/supabase/browser";
+import { routes } from "@/lib/routing";
 
 /**
  * Reset Password Page
@@ -71,7 +72,7 @@ export default function ResetPasswordPage() {
 
       // Redirect to login after 2 seconds
       setTimeout(() => {
-        router.push("/login");
+        router.push(routes.login());
       }, 2000);
     } catch (err) {
       const errorMessage =

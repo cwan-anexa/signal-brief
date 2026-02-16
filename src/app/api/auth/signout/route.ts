@@ -1,4 +1,5 @@
 import { createServerClient } from "@/lib/supabase/server";
+import { clearOnboardingCookie } from "@/lib/routing";
 import { NextResponse } from "next/server";
 
 /**
@@ -22,8 +23,10 @@ export async function POST() {
       );
     }
 
-    // Success - session cookie auto-clears on browser close
-    return NextResponse.json({ success: true }, { status: 200 });
+    // Success - clear onboarding cookie to prevent cross-account pollution
+    const response = NextResponse.json({ success: true }, { status: 200 });
+    clearOnboardingCookie(response);
+    return response;
   } catch (error) {
     console.error("Signout endpoint error:", error);
     return NextResponse.json(

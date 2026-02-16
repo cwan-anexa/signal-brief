@@ -8,6 +8,7 @@ import {
 import { TIER_LIMITS } from "@/lib/tier/limits";
 import type { SubscriptionTier } from "@/lib/tier/limits";
 import { EditWatchContent } from "./EditWatchContent";
+import { routes } from "@/lib/routing";
 
 export default async function EditWatchPage({
   params,
@@ -21,7 +22,7 @@ export default async function EditWatchPage({
   } = await supabase.auth.getUser();
 
   if (authError || !user) {
-    redirect("/login");
+    redirect(routes.login());
   }
 
   const { id } = await params;
@@ -32,7 +33,7 @@ export default async function EditWatchPage({
   }
 
   if (tracker.owner_user_id !== user.id) {
-    redirect("/trackers");
+    redirect(routes.trackers());
   }
 
   // Fetch profile and slot data in parallel

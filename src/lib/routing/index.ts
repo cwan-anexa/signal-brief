@@ -1,0 +1,52 @@
+/**
+ * Centralized Routing Module
+ *
+ * Single source of truth for all app routes, navigation logic, and validation.
+ *
+ * @example
+ * import { routes, isProtectedPath, isAllowedDestination } from "@/lib/routing";
+ *
+ * // Type-safe route building
+ * router.push(routes.trackers());
+ * redirect(routes.login());
+ *
+ * // Navigation decisions
+ * const dest = getPostAuthDestination(hasOnboarded, next);
+ *
+ * // Security validation
+ * if (isAllowedDestination(nextParam)) { ... }
+ */
+
+// Route constants
+export { ROUTES, ROUTE_GROUPS, LEGACY_REDIRECTS, ONBOARDING_COOKIE_NAME } from "./constants";
+
+// Type-safe route builders
+export { routes } from "./routes";
+
+// Individual route builders (for tree-shaking if needed)
+export {
+  home, pricing, contact, privacy, terms,
+  login, loginWithNext, signup, signupWithNext, signupWithDescription,
+  forgotPassword, resetPassword, authCallback,
+  trackers, trackerDetail, trackerCreate,
+  onboarding, settings, explore, exploreDetail, feed,
+  development, developmentWithDigest, developmentChat,
+  watch, watchEdit, digest,
+} from "./routes";
+
+// Navigation logic
+export {
+  isProtectedPath,
+  shouldRedirectAuthenticated,
+  getPostAuthDestination,
+  getPostOnboardingDestination,
+  setOnboardingCookie,
+  clearOnboardingCookie,
+  hasOnboardingCookie,
+} from "./navigation";
+
+// Validation
+export { isAllowedDestination, getValidatedNext } from "./validation";
+
+// Legacy redirects
+export { getLegacyRedirect } from "./legacy";

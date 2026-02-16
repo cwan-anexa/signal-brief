@@ -5,6 +5,7 @@ import {
   createServiceRoleClient,
 } from "@/lib/supabase/server";
 import { deleteAnonSessionCookie } from "@/lib/auth/anonymous";
+import { routes, getValidatedNext } from "@/lib/routing";
 
 /**
  * Auth Callback Route Handler
@@ -30,12 +31,13 @@ export async function GET(request: NextRequest) {
   const code = requestUrl.searchParams.get("code");
   const errorDescription = requestUrl.searchParams.get("error_description");
   const origin = requestUrl.origin;
+  const validatedNext = getValidatedNext(requestUrl.searchParams);
 
   // Check for OAuth provider errors first
   if (errorDescription) {
     console.error("OAuth provider error:", errorDescription);
     return NextResponse.redirect(
-      `${origin}/login?error=${encodeURIComponent(errorDescription)}`
+      `${origin}${routes.login()}?error=${encodeURIComponent(errorDescription)}`
     );
   }
 
@@ -52,7 +54,7 @@ export async function GET(request: NextRequest) {
 
       if (!user) {
         return NextResponse.redirect(
-          `${origin}/login?error=${encodeURIComponent("No user found")}`
+          `${origin}${routes.login()}?error=${encodeURIComponent("No user found")}`
         );
       }
 
@@ -84,16 +86,17 @@ export async function GET(request: NextRequest) {
         if (profileError) {
           console.error("Failed to create profile for OAuth user:", profileError);
           return NextResponse.redirect(
-            `${origin}/login?error=${encodeURIComponent("Profile creation failed")}`
+            `${origin}${routes.login()}?error=${encodeURIComponent("Profile creation failed")}`
           );
         }
       }
 
       // Success - delete anonymous session cookie to prevent dual identity
-      // Redirect to home - proxy will handle onboarding check
+      // Redirect to destination - proxy will handle onboarding check
       // New users: → /onboarding
-      // Returning users: → /trackers
-      const response = NextResponse.redirect(`${origin}/`);
+      // Returning users: → /trackers or validatedNext
+      const destination = validatedNext || routes.home();
+      const response = NextResponse.redirect(`${origin}${destination}`);
       deleteAnonSessionCookie(response);
       return response;
     }
@@ -101,10 +104,10 @@ export async function GET(request: NextRequest) {
     // If there's an error during code exchange, redirect to login with error message
     console.error("Auth callback error:", error);
     return NextResponse.redirect(
-      `${origin}/login?error=${encodeURIComponent(error.message)}`
+      `${origin}${routes.login()}?error=${encodeURIComponent(error.message)}`
     );
   }
 
   // No code provided - redirect to login
-  return NextResponse.redirect(`${origin}/login`);
+  return NextResponse.redirect(`${origin}${routes.login()}`);
 }

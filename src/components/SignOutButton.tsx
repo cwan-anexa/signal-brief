@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { routes } from "@/lib/routing";
 
 /**
  * Sign Out Button Component
@@ -27,7 +28,7 @@ export function SignOutButton() {
 
       // Hard navigation to login - clears client-side cache and stale auth state
       // Must use window.location (not router.push) after auth state changes
-      window.location.href = "/login";
+      window.location.href = routes.login();
     } catch (error) {
       console.error("Sign out error:", error);
       alert("Failed to sign out. Please try again.");

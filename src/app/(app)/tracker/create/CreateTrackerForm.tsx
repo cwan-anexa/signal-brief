@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { type Locale, type Timeframe } from "@/contracts/news";
 import { cn } from "@/lib/utils";
+import { routes } from "@/lib/routing";
 
 const LOCALES: { value: Locale; label: string }[] = [
   { value: "en-US", label: "English (US)" },
@@ -122,7 +123,7 @@ export default function CreateTrackerForm() {
       }
 
       // Navigate to trackers page on success
-      router.push("/trackers");
+      router.push(routes.trackers());
     } catch (err) {
       console.error("Failed to create tracker:", err);
       setError("Failed to create tracker. Please try again.");

@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { OnboardingHeader } from "./OnboardingHeader";
 import { ProfileStep, type ProfileData } from "./ProfileStep";
 import { FirstWatchStep } from "./FirstWatchStep";
+import { getPostOnboardingDestination, getValidatedNext } from "@/lib/routing";
 
 interface OnboardingFlowProps {
   initialProfile: {
@@ -17,6 +18,8 @@ interface OnboardingFlowProps {
 
 export function OnboardingFlow({ initialProfile }: OnboardingFlowProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const validatedNext = getValidatedNext(searchParams);
   const [step, setStep] = useState<1 | 2>(1);
   const [profileData, setProfileData] = useState(initialProfile);
 
@@ -51,7 +54,7 @@ export function OnboardingFlow({ initialProfile }: OnboardingFlowProps) {
   };
 
   const handleComplete = () => {
-    router.push("/trackers");
+    router.push(getPostOnboardingDestination(validatedNext));
   };
 
   return (

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { SignOutButton } from "@/components/SignOutButton";
 import { ProfileSection } from "@/components/settings/ProfileSection";
 import { ThemeSettings } from "@/components/settings/ThemeSettings";
+import { routes } from "@/lib/routing";
 
 export const metadata = {
   title: "Settings - News Aggregator",
@@ -25,7 +26,7 @@ export default async function SettingsPage() {
   } = await supabase.auth.getUser();
 
   if (authError || !user) {
-    redirect("/login");
+    redirect(routes.login());
   }
 
   // Get user profile with subscription info

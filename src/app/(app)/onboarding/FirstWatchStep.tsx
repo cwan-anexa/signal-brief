@@ -7,6 +7,7 @@ import type { WatchFormData } from "@/components/watch/WatchForm";
 import { InspirationCard } from "./InspirationCard";
 import { SuccessState } from "./SuccessState";
 import { getRecommendedCategories } from "@/lib/onboarding/watch-recommendations";
+import { routes } from "@/lib/routing";
 
 export interface FirstWatchStepProps {
   profileData: {
@@ -232,7 +233,7 @@ export function FirstWatchStep({
       }
 
       // Navigate to explore page
-      router.push("/explore");
+      router.push(routes.explore());
     } catch (error) {
       console.error("Failed to skip onboarding:", error);
       // TODO: Show error toast

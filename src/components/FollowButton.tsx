@@ -6,6 +6,7 @@ import { Check, Plus, Loader2 } from "lucide-react";
 import { createBrowserClient } from "@/lib/supabase/browser";
 import { useRouter } from "next/navigation";
 import { trackTrackerFollowed, trackTrackerUnfollowed } from "@/lib/analytics";
+import { routes } from "@/lib/routing";
 
 interface FollowButtonProps {
   trackerId: string;
@@ -73,7 +74,7 @@ export function FollowButton({
 
     // If not authenticated, redirect to sign in
     if (!isAuthenticated) {
-      router.push("/login?next=/explore");
+      router.push(routes.loginWithNext("/explore"));
       return;
     }
 

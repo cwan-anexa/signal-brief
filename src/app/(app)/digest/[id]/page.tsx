@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { type DigestResponse } from "@/contracts/digest";
 import { DigestContent } from "@/components/digest";
+import { routes } from "@/lib/routing";
 
 type PageState =
   | { status: "loading" }
@@ -126,7 +127,7 @@ export default function DigestPage() {
     <DigestContent
       viewContext={{
         mode: "authenticated",
-        onBack: () => router.push("/trackers"),
+        onBack: () => router.push(routes.trackers()),
       }}
       data={data}
     />

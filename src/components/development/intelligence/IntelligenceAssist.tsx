@@ -10,6 +10,7 @@ import { FollowUpButtons } from "./FollowUpButtons";
 import { AnonymousOverlay } from "./AnonymousOverlay";
 import { generateIntelligentResponse } from "@/app/actions/intelligence-assist-actions";
 import type { IntelligenceResponse, SuggestedFollowUp, Tier } from "./types";
+import { routes } from "@/lib/routing";
 
 export interface IntelligenceAssistProps {
   developmentId: string;
@@ -124,7 +125,7 @@ export function IntelligenceAssist({
   };
 
   const handleSignUp = () => {
-    router.push("/sign-up");
+    router.push(routes.signup());
   };
 
   // Get follow-ups from the most recent response

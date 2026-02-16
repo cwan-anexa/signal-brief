@@ -19,6 +19,7 @@ import { AlertCircle } from "lucide-react";
 import { createBrowserClient } from "@/lib/supabase/browser";
 import { clientEnv } from "@/lib/env";
 import Link from "next/link";
+import { routes, getValidatedNext } from "@/lib/routing";
 
 /**
  * Login Form Component
@@ -34,6 +35,7 @@ export default function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const searchParams = useSearchParams();
+  const validatedNext = getValidatedNext(searchParams);
 
   // Check for error from OAuth callback
   useEffect(() => {
@@ -60,10 +62,10 @@ export default function LoginForm() {
         throw authError;
       }
 
-      // Hard navigation to home - proxy will handle routing
+      // Hard navigation - proxy will handle routing based on auth state
       // Must use window.location (not router.push) after auth state changes
       // to ensure proxy runs with fresh cookies from signInWithPassword
-      window.location.href = "/";
+      window.location.href = validatedNext || routes.home();
     } catch (err) {
       const errorMessage =
         err instanceof Error ? err.message : "An unexpected error occurred";
@@ -82,7 +84,9 @@ export default function LoginForm() {
       // Get the redirect URL
       // Prefer NEXT_PUBLIC_APP_URL if set, otherwise use window.location.origin
       const appUrl = clientEnv.NEXT_PUBLIC_APP_URL || window.location.origin;
-      const redirectTo = `${appUrl}/auth/callback`;
+      const redirectTo = validatedNext
+        ? `${appUrl}/auth/callback?next=${encodeURIComponent(validatedNext)}`
+        : `${appUrl}/auth/callback`;
 
       const { error: authError } = await supabase.auth.signInWithOAuth({
         provider,
@@ -142,7 +146,7 @@ export default function LoginForm() {
             <div className="flex items-center justify-between">
               <Label htmlFor="password">Password</Label>
               <Link
-                href="/forgot-password"
+                href={routes.forgotPassword()}
                 className="text-xs text-muted-foreground hover:text-foreground transition-colors"
               >
                 Forgot password?
@@ -263,7 +267,7 @@ export default function LoginForm() {
         <p className="text-center text-sm text-muted-foreground">
           Don&apos;t have an account?{" "}
           <Link
-            href="/signup"
+            href={routes.signup()}
             className="font-medium text-foreground hover:underline"
           >
             Sign up
