@@ -188,6 +188,7 @@ export const DigestResponseSchema = z
       .min(1, "At least one development is required"),
     generatedAt: z.string().datetime(),
     topics: z.array(TopicSchema).min(1, "At least one topic is required"),
+    locale: LocaleSchema,
     geographicFocus: GeographicFocusResponseSchema,
     timeframe: TimeframeResponseSchema,
     summary: z.union([z.string(), ExecutiveSummarySchema]).optional(),

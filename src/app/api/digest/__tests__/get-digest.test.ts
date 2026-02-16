@@ -134,7 +134,7 @@ describe("GET /api/digest/[id]", () => {
 
       // Verify tracker metadata is included
       expect(json.data.trackerTitle).toBe("AI Technology Tracker");
-      expect(json.data.trackerDescription).toBe("Tracking AI developments and breakthroughs");
+      expect(json.data.trackerDescription).toBe("Track AI and Technology developments");
     });
 
     it("should handle tracker with null description", async () => {
@@ -202,9 +202,9 @@ describe("GET /api/digest/[id]", () => {
       const validation = DigestResponseSchema.safeParse(json.data);
       expect(validation.success).toBe(true);
 
-      // trackerDescription should be undefined when null
+      // trackerDescription comes from watchFor in settings
       expect(json.data.trackerTitle).toBe("Test Tracker");
-      expect(json.data.trackerDescription).toBeUndefined();
+      expect(json.data.trackerDescription).toBe("Track Test developments");
     });
 
     it("should handle enriched tracker settings format", async () => {
@@ -285,7 +285,7 @@ describe("GET /api/digest/[id]", () => {
       expect(json.data.locale.country).toBe("US");
     });
 
-    it("should gracefully fall back to legacy format when enriched settings are invalid", async () => {
+    it("should return 500 when tracker has invalid settings (missing watchFor)", async () => {
       const mockDigest = {
         id: mockDigestId,
         tracker_id: mockTrackerId,
@@ -320,14 +320,14 @@ describe("GET /api/digest/[id]", () => {
 
       const mockTracker = {
         id: mockTrackerId,
-        title: "Legacy Tracker",
-        description: "Tracking legacy topics",
+        title: "Invalid Tracker",
+        description: "Tracker with invalid settings",
         is_curated: false,
         owner_user_id: "user_123",
         settings: {
-          topics: ["Legacy", "Topics"],
-          locale: { country: "CA" },
-          timeframe: "24h",
+          // Missing watchFor - should cause extraction to fail
+          whyItMatters: "Some context",
+          industry: "Technology",
         },
         is_active: true,
         created_at: "2026-01-01T00:00:00Z",
@@ -343,17 +343,9 @@ describe("GET /api/digest/[id]", () => {
       const response = await GET(request, context);
       const json = await response.json();
 
-      expect(response.status).toBe(200);
-      expect(json.success).toBe(true);
-
-      // Validate schema
-      const validation = DigestResponseSchema.safeParse(json.data);
-      expect(validation.success).toBe(true);
-
-      // Should use legacy topics
-      expect(json.data.topics).toEqual(["Legacy", "Topics"]);
-      expect(json.data.locale.country).toBe("CA");
-      expect(json.data.timeframe).toBe("24h");
+      expect(response.status).toBe(500);
+      expect(json.success).toBe(false);
+      expect(json.code).toBe("SCHEMA_MISMATCH");
     });
   });
 

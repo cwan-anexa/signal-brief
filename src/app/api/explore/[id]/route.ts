@@ -9,13 +9,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@/lib/supabase/server";
 import { getCuratedTrackerWithDigest } from "@/lib/db/repositories/curated-tracker-repository";
-import { DigestResponseSchema, type DigestResponse } from "@/contracts/digest";
+import type { DigestResponse } from "@/contracts/digest";
 import * as digestRepo from "@/lib/db/repositories/digest-repository";
-import {
-  type DigestContent,
-  isValidDigestContent,
-} from "@/lib/db/types/digest-types";
-import { extractDigestSettingsWithFallback } from "@/lib/services/settings-extractor";
+import { buildDigestResponse } from "@/lib/services/digest-response-factory";
 
 interface RouteContext {
   params: Promise<{
@@ -71,54 +67,13 @@ export async function GET(
     let validationWarning: string | undefined;
 
     if (latestDigest) {
-      // Use the same transformation logic as /api/digest/[id]
-      // Type-safe casting with runtime validation
-      if (!isValidDigestContent(latestDigest.content)) {
-        console.warn(`Invalid digest content for curated tracker ${id}, digest ${latestDigest.id}`);
-        validationWarning = "Latest digest has invalid content structure";
-      }
-      const content = latestDigest.content as DigestContent;
-
-      // Extract settings using unified extractor with fallback for legacy format
-      const normalized = extractDigestSettingsWithFallback(
-        tracker.settings,
-        tracker.description
-      );
-
-      const digestData: DigestResponse = {
-        id: latestDigest.id,
-        trackerId: tracker.id,
-        trackerTitle: tracker.title,
-        trackerDescription: normalized.trackerDescription || undefined,
-        isCuratedTracker: tracker.is_curated ?? false,
-        developments: content?.developments ?? [],
-        generatedAt: content?.generatedAt ?? latestDigest.created_at,
-        topics: normalized.topics,
-        geographicFocus:
-          normalized.enrichedContext.geographicFocus ??
-          (normalized.locale.region
-            ? `${normalized.locale.country}:${normalized.locale.region}`
-            : normalized.locale.country),
-        timeframe: normalized.timeframe,
-        summary: content?.summary as string | { bottomLine: string; whyItMatters: string; actionNeeded: string; whatToWatch: string; } | undefined,
-      };
-
-      // Validate response against schema (same as /api/digest/[id])
-      const validatedResponse = DigestResponseSchema.safeParse(digestData);
-
-      if (!validatedResponse.success) {
-        console.error(
-          "Schema validation failed for curated digest:",
-          validatedResponse.error
-        );
+      try {
+        digestResponse = buildDigestResponse(latestDigest, tracker);
+      } catch (error) {
+        console.error("Schema validation failed for curated digest:", error);
         console.error("Digest ID:", latestDigest.id);
-        console.error("Validation errors:", validatedResponse.error.flatten().fieldErrors);
         console.error("This digest may need regeneration with updated schema");
-
-        // Set warning for client and continue without digestResponse
         validationWarning = "This digest may not display all features. Please try regenerating it.";
-      } else {
-        digestResponse = validatedResponse.data;
       }
     }
 

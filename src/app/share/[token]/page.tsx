@@ -190,6 +190,7 @@ export default async function SharePage(props: SharePageProps) {
     developments: digestContent.developments,
     generatedAt: digestContent.generatedAt ?? generatedDate.toISOString(),
     topics: [], // Topics not stored in share content
+    locale: { country: "US" }, // Locale not stored in share content (default to US)
     geographicFocus: "GLOBAL", // Geographic focus not stored in share content
     timeframe: "24h", // Timeframe not stored in share content
     summary: digestContent.summary,

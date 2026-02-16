@@ -7,10 +7,7 @@
  * Cannot be called externally - only from server components or client components.
  */
 
-import {
-  DigestResponseSchema,
-  type DigestResponse,
-} from "@/contracts/digest";
+import type { DigestResponse } from "@/contracts/digest";
 import { generateRequestId } from "@/lib/api-response";
 import { createLogger } from "@/lib/logging/logger";
 import { AiError, AiErrorCode } from "@/lib/ai/errors";
@@ -34,11 +31,7 @@ import {
 import { CREDIT_COSTS } from "@/lib/tier/limits";
 import * as rateLimit from "@/lib/rate-limit";
 import { DIGEST_GENERATION_RATE_LIMITS } from "@/lib/rate-limit";
-import { extractDigestSettingsWithFallback } from "@/lib/services/settings-extractor";
-import {
-  type DigestContent,
-  isValidDigestContent,
-} from "@/lib/db/types/digest-types";
+import { buildDigestResponse } from "@/lib/services/digest-response-factory";
 
 /**
  * Result type for digest generation action
@@ -233,44 +226,24 @@ export async function generateDigestAction(
       );
 
       // Transform cached digest to API response
-      // Type-safe casting with runtime validation
-      if (!isValidDigestContent(cached.content)) {
-        throw new Error(`Invalid digest content structure for cached digest ${cached.id}`);
-      }
-      const content = cached.content as DigestContent;
+      try {
+        const digestResponse = buildDigestResponse(cached, tracker);
 
-      // Extract settings using unified extractor with fallback for legacy format
-      const normalized = extractDigestSettingsWithFallback(
-        tracker.settings,
-        tracker.description
-      );
+        // Get current credit balance for response
+        const balance = await getCreditBalance(supabase, actor.userId);
+        const creditsRemaining = balance?.remaining ?? 0;
 
-      const digestResponse: DigestResponse = {
-        id: cached.id,
-        trackerId: tracker.id,
-        trackerTitle: content?.trackerTitle ?? tracker.title,
-        trackerDescription:
-          content?.trackerDescription ?? (normalized.trackerDescription || undefined),
-        developments: content?.developments ?? [],
-        generatedAt: content?.generatedAt ?? cached.created_at,
-        topics: normalized.topics,
-        geographicFocus:
-          normalized.enrichedContext.geographicFocus ??
-          (normalized.locale.region
-            ? `${normalized.locale.country}:${normalized.locale.region}`
-            : normalized.locale.country),
-        timeframe: normalized.timeframe,
-        summary: content?.summary as
-          | string
-          | { bottomLine: string; whyItMatters: string; actionNeeded: string; whatToWatch: string }
-          | undefined,
-      };
-
-      const validatedResponse = DigestResponseSchema.safeParse(digestResponse);
-
-      if (!validatedResponse.success) {
+        return {
+          success: true,
+          data: digestResponse,
+          cache_hit: true,
+          credits_deducted: 0,
+          credits_remaining: creditsRemaining,
+          requestId,
+        };
+      } catch (error) {
         log.error(
-          validatedResponse.error,
+          error instanceof Error ? error : new Error(String(error)),
           { tracker_id: trackerId },
           "cached_digest_schema_validation_failed"
         );
@@ -282,19 +255,6 @@ export async function generateDigestAction(
           requestId,
         };
       }
-
-      // Get current credit balance for response
-      const balance = await getCreditBalance(supabase, actor.userId);
-      const creditsRemaining = balance?.remaining ?? 0;
-
-      return {
-        success: true,
-        data: validatedResponse.data,
-        cache_hit: true,
-        credits_deducted: 0,
-        credits_remaining: creditsRemaining,
-        requestId,
-      };
     }
 
     // Cache miss - need to generate
@@ -530,45 +490,12 @@ export async function generateDigestAction(
     }
 
     // Transform to API response format
-    // Type-safe casting with runtime validation
-    if (!isValidDigestContent(result.digest.content)) {
-      throw new Error(`Invalid digest content structure for digest ${result.digest.id}`);
-    }
-    const content = result.digest.content as DigestContent;
-
-    // Extract settings using unified extractor with fallback for legacy format
-    const normalized = extractDigestSettingsWithFallback(
-      result.tracker.settings,
-      result.tracker.description
-    );
-
-    const digestResponse: DigestResponse = {
-      id: result.digest.id,
-      trackerId: result.tracker.id,
-      trackerTitle: content?.trackerTitle ?? result.tracker.title,
-      trackerDescription:
-        content?.trackerDescription ?? (normalized.trackerDescription || undefined),
-      developments: content?.developments ?? [],
-      generatedAt: content?.generatedAt ?? result.digest.created_at,
-      topics: normalized.topics,
-      geographicFocus:
-        normalized.enrichedContext.geographicFocus ??
-        (normalized.locale.region
-          ? `${normalized.locale.country}:${normalized.locale.region}`
-          : normalized.locale.country),
-      timeframe: normalized.timeframe,
-      summary: content?.summary as
-        | string
-        | { bottomLine: string; whyItMatters: string; actionNeeded: string; whatToWatch: string }
-        | undefined,
-    };
-
-    // Validate response
-    const validatedResponse = DigestResponseSchema.safeParse(digestResponse);
-
-    if (!validatedResponse.success) {
+    let validatedResponse: DigestResponse;
+    try {
+      validatedResponse = buildDigestResponse(result.digest, result.tracker);
+    } catch (error) {
       log.error(
-        validatedResponse.error,
+        error instanceof Error ? error : new Error(String(error)),
         { tracker_id: trackerId },
         "schema_validation_failed"
       );
@@ -577,7 +504,6 @@ export async function generateDigestAction(
         success: false,
         error: "Generated digest does not match response schema",
         code: "SCHEMA_MISMATCH",
-        validationErrors: validatedResponse.error.flatten().fieldErrors,
         requestId,
       };
     }
@@ -610,7 +536,7 @@ export async function generateDigestAction(
       {
         digestId: result.digest.id,
         trackerId: result.tracker.id,
-        developmentCount: validatedResponse.data.developments.length,
+        developmentCount: validatedResponse.developments.length,
         cacheHit: result.cacheHit,
         creditsDeducted,
         paymentStatus: reservationId
@@ -624,7 +550,7 @@ export async function generateDigestAction(
 
     return {
       success: true,
-      data: validatedResponse.data,
+      data: validatedResponse,
       cache_hit: result.cacheHit,
       credits_deducted: creditsDeducted,
       credits_remaining: creditsRemaining,

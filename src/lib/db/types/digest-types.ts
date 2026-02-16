@@ -22,21 +22,8 @@ export interface DigestContent {
 }
 
 /**
- * Legacy tracker settings format (before enriched watch settings)
- * Used for backward compatibility with existing trackers in database
- */
-export interface LegacyTrackerSettings {
-  topics?: string[];
-  locale?: {
-    country: string;
-    region?: string;
-  };
-  timeframe?: string;
-}
-
-/**
- * Enriched tracker settings format (current)
- * Used for new trackers created with enriched watch settings
+ * Enriched tracker settings format
+ * Used for all trackers (legacy format has been removed)
  */
 export interface EnrichedTrackerSettings {
   watchFor: string;
@@ -48,9 +35,8 @@ export interface EnrichedTrackerSettings {
 
 /**
  * Structure of the tracker.settings JSONB column
- * Supports both legacy and enriched formats for backward compatibility
  */
-export type TrackerSettings = LegacyTrackerSettings | EnrichedTrackerSettings;
+export type TrackerSettings = EnrichedTrackerSettings;
 
 /**
  * Type guard to check if content is valid DigestContent
@@ -80,19 +66,5 @@ export function isEnrichedTrackerSettings(
     typeof settings === "object" &&
     settings !== null &&
     typeof (settings as any).watchFor === "string"
-  );
-}
-
-/**
- * Type guard to check if settings use legacy format
- */
-export function isLegacyTrackerSettings(
-  settings: unknown
-): settings is LegacyTrackerSettings {
-  return (
-    typeof settings === "object" &&
-    settings !== null &&
-    typeof (settings as any).watchFor === "undefined" &&
-    (Array.isArray((settings as any).topics) || (settings as any).locale !== undefined)
   );
 }

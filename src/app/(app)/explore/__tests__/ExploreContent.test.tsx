@@ -14,14 +14,9 @@ import { createBrowserClient } from "@/lib/supabase/browser";
 
 // Mock dependencies
 jest.mock("@/lib/supabase/browser");
-jest.mock("@/components/explore/CuratedTrackerCard", () => ({
-  CuratedTrackerCard: ({ tracker }: { tracker: { title: string } }) => (
-    <div data-testid="curated-tracker-card">{tracker.title}</div>
-  ),
-}));
-jest.mock("@/components/explore/FollowedTrackerCard", () => ({
-  FollowedTrackerCard: ({ tracker }: { tracker: { title: string } }) => (
-    <div data-testid="followed-tracker-card">{tracker.title}</div>
+jest.mock("@/components/explore/ExploreTrackerCard", () => ({
+  ExploreTrackerCard: ({ tracker }: { tracker: { title: string } }) => (
+    <div data-testid="explore-tracker-card">{tracker.title}</div>
   ),
 }));
 

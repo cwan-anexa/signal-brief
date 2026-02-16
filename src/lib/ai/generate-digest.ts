@@ -23,8 +23,8 @@ import { z } from "zod";
 import { zodTextFormat } from "openai/helpers/zod";
 import { openai } from "@/lib/ai/client";
 import { buildDigestPrompt, type DigestPromptParams } from "@/lib/ai/prompts/digest";
-import { DigestResponseSchema, type DigestResponse } from "@/contracts/digest";
 import { createLogger } from "@/lib/logging/logger";
+import type { GeneratedDigestContent } from "@/lib/ai/types";
 import { createHash } from "crypto";
 import {
   AI_MODEL,
@@ -150,28 +150,29 @@ export interface GenerateDigestWithOptionsInput extends GenerateDigestInput {
  * 1. Builds a prompt from the tracker description and constraints
  * 2. Calls OpenAI Responses API with web_search tool enabled
  * 3. Enforces structured output using Zod schema
- * 4. Validates output against DigestResponseSchema
- * 5. Returns a fully-typed DigestResponse
+ * 4. Returns minimal AI-generated content (GeneratedDigestContent)
  *
  * @param input - Configuration for digest generation
- * @returns Validated digest response
+ * @returns AI-generated digest content (id, developments, generatedAt, summary)
  * @throws {Error} If OpenAI API call fails
  * @throws {z.ZodError} If validation fails (schema mismatch)
  *
  * @example
  * ```ts
- * const digest = await generateDigest({
+ * const generated = await generateDigest({
  *   trackerDescription: "Track AI developments in healthcare and FDA approvals",
  *   geographicFocus: "US",
  *   timeframe: "7d",
  *   maxStories: 5,
  *   requestId: "req_123",
  * });
+ * // Use factory to build full DigestResponse
+ * const response = buildDigestResponse(generated, tracker);
  * ```
  */
 export async function generateDigest(
   input: GenerateDigestInput
-): Promise<DigestResponse> {
+): Promise<GeneratedDigestContent> {
   const { trackerDescription, geographicFocus, timeframe, maxStories = 5, requestId, enrichedContext } = input;
 
   const log = createLogger({
@@ -285,11 +286,11 @@ export async function generateDigest(
       throw new Error("No output_parsed in OpenAI response");
     }
 
-    // Step 6: Generate deterministic IDs and build final response
+    // Step 6: Generate deterministic IDs and build minimal content
     const digestId = generateDigestId(trackerDescription, geographicFocus, timeframe);
     const generatedAt = new Date().toISOString();
 
-    const digestResponse: DigestResponse = {
+    const generatedContent: GeneratedDigestContent = {
       id: digestId,
       developments: parsedOutput.developments.map((dev) => {
         const sourceUrls = dev.sources.map((s) => s.url);
@@ -319,9 +320,6 @@ export async function generateDigest(
         };
       }),
       generatedAt,
-      topics: [], // Topics are AI-generated output tags, not input settings
-      geographicFocus,
-      timeframe,
       summary:
         parsedOutput.summary &&
         parsedOutput.summary.bottomLine &&
@@ -337,28 +335,16 @@ export async function generateDigest(
           : undefined,
     };
 
-    // Step 7: Validate against contract schema (defensive programming)
-    const validationResult = DigestResponseSchema.safeParse(digestResponse);
-    if (!validationResult.success) {
-      log.error(
-        validationResult.error,
-        { digestResponse },
-        "digest_schema_validation_failed"
-      );
-      throw validationResult.error;
-    }
-    const validated = validationResult.data;
-
     log.info(
       {
         duration,
-        developmentCount: validated.developments.length,
-        totalSources: validated.developments.reduce((acc, dev) => acc + dev.sourceCount, 0),
+        developmentCount: generatedContent.developments.length,
+        totalSources: generatedContent.developments.reduce((acc, dev) => acc + dev.sourceCount, 0),
       },
       "digest_generation_succeeded"
     );
 
-    return validated;
+    return generatedContent;
   } catch (error) {
     const duration = Date.now() - startTime;
 
@@ -551,13 +537,13 @@ function generateStoryId(title: string, sourceUrl: string): string {
  * but accepts optional model and reasoningStrength parameters.
  *
  * @param input - Extended configuration including optional model and reasoning overrides
- * @returns Validated digest response with generation metadata
+ * @returns AI-generated digest content with generation metadata
  * @throws {Error} If OpenAI API call fails
  * @throws {z.ZodError} If validation fails (schema mismatch)
  *
  * @example
  * ```ts
- * const digest = await generateDigestWithOptions({
+ * const result = await generateDigestWithOptions({
  *   trackerDescription: "Track AI developments in healthcare and FDA approvals",
  *   geographicFocus: "US",
  *   timeframe: "7d",
@@ -566,12 +552,14 @@ function generateStoryId(title: string, sourceUrl: string): string {
  *   model: "gpt-4o", // Override default model
  *   reasoningStrength: "high", // Override reasoning effort
  * });
+ * // Use factory to build full DigestResponse
+ * const response = buildDigestResponse(result.digest, tracker);
  * ```
  */
 export async function generateDigestWithOptions(
   input: GenerateDigestWithOptionsInput
 ): Promise<{
-  digest: DigestResponse;
+  digest: GeneratedDigestContent;
   metadata: {
     duration: number;
     usage?: {
@@ -719,11 +707,11 @@ export async function generateDigestWithOptions(
       throw new Error("No output_parsed in OpenAI response");
     }
 
-    // Step 6: Generate deterministic IDs and build final response
+    // Step 6: Generate deterministic IDs and build minimal content
     const digestId = generateDigestId(trackerDescription, geographicFocus, timeframe);
     const generatedAt = new Date().toISOString();
 
-    const digestResponse: DigestResponse = {
+    const generatedContent: GeneratedDigestContent = {
       id: digestId,
       developments: parsedOutput.developments.map((dev) => {
         const sourceUrls = dev.sources.map((s) => s.url);
@@ -753,9 +741,6 @@ export async function generateDigestWithOptions(
         };
       }),
       generatedAt,
-      topics: [], // Topics are AI-generated output tags, not input settings
-      geographicFocus,
-      timeframe,
       summary:
         parsedOutput.summary &&
         parsedOutput.summary.bottomLine &&
@@ -771,29 +756,17 @@ export async function generateDigestWithOptions(
           : undefined,
     };
 
-    // Step 7: Validate against contract schema (defensive programming)
-    const validationResult = DigestResponseSchema.safeParse(digestResponse);
-    if (!validationResult.success) {
-      log.error(
-        validationResult.error,
-        { digestResponse },
-        "digest_schema_validation_failed"
-      );
-      throw validationResult.error;
-    }
-    const validated = validationResult.data;
-
     log.info(
       {
         duration,
-        developmentCount: validated.developments.length,
-        totalSources: validated.developments.reduce((acc, dev) => acc + dev.sourceCount, 0),
+        developmentCount: generatedContent.developments.length,
+        totalSources: generatedContent.developments.reduce((acc, dev) => acc + dev.sourceCount, 0),
       },
       "digest_generation_with_options_succeeded"
     );
 
     return {
-      digest: validated,
+      digest: generatedContent,
       metadata: {
         duration,
         usage: usageMetadata,
