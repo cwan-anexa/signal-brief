@@ -23,7 +23,8 @@ const ALLOWED_PATH_PREFIXES: readonly string[] = [
  * 1. Rejecting absolute URLs (https://evil.com)
  * 2. Rejecting protocol-relative URLs (//evil.com)
  * 3. Rejecting path traversal (/../etc/passwd)
- * 4. Only allowing paths starting with known route prefixes
+ * 4. Rejecting encoded path traversal (%2e%2e, %2f, %5c)
+ * 5. Only allowing paths starting with known route prefixes
  *
  * @param path - The destination path to validate
  * @returns true if the path is a safe internal redirect target
@@ -35,6 +36,7 @@ const ALLOWED_PATH_PREFIXES: readonly string[] = [
  * isAllowedDestination("https://evil.com")   // false
  * isAllowedDestination("//evil.com")         // false
  * isAllowedDestination("/../etc/passwd")     // false
+ * isAllowedDestination("/%2e%2e/etc")        // false (encoded path traversal)
  * isAllowedDestination("/unknown-page")      // false
  */
 export function isAllowedDestination(path: string | null | undefined): boolean {
@@ -48,6 +50,10 @@ export function isAllowedDestination(path: string | null | undefined): boolean {
 
   // Reject path traversal
   if (path.includes("..")) return false;
+
+  // Reject encoded path traversal characters that could bypass checks after browser decode
+  // %2e = '.', %2f = '/', %5c = '\'
+  if (/%2e|%2f|%5c/i.test(path)) return false;
 
   // Check against allowed path prefixes
   return ALLOWED_PATH_PREFIXES.some((prefix) => path.startsWith(prefix));
@@ -78,6 +84,17 @@ export function getValidatedNext(
     next = decodeURIComponent(next);
   } catch {
     return null; // Invalid encoding
+  }
+
+  // Protect against double-encoding: decode again and re-validate
+  try {
+    const doubleDecoded = decodeURIComponent(next);
+    if (doubleDecoded !== next) {
+      // Path was double-encoded — use the fully decoded version
+      next = doubleDecoded;
+    }
+  } catch {
+    // Already fully decoded, which is fine
   }
 
   return isAllowedDestination(next) ? next : null;
