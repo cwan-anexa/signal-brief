@@ -73,8 +73,7 @@ async function main() {
     console.log(`  Digest ID: ${result1.digest.id}`);
     console.log(`  Status: ${result1.digest.status}`);
     console.log(`  Duration: ${duration1}ms`);
-    console.log(`  AI response present: ${!!result1.aiResponse}`);
-    console.log(`  Developments generated: ${result1.aiResponse?.developments.length ?? 0}\n`);
+    console.log(`  Developments in digest: ${(result1.digest.content as any)?.developments?.length ?? 0}\n`);
 
     if (result1.cacheHit) {
       throw new Error("Expected cache miss on first call!");
@@ -100,7 +99,6 @@ async function main() {
     console.log(`  Digest ID: ${result2.digest.id}`);
     console.log(`  Status: ${result2.digest.status}`);
     console.log(`  Duration: ${duration2}ms (should be much faster)`);
-    console.log(`  AI response present: ${!!result2.aiResponse}`);
     console.log(`  Same digest as first call: ${result2.digest.id === result1.digest.id}\n`);
 
     if (!result2.cacheHit) {
@@ -109,10 +107,6 @@ async function main() {
 
     if (result2.digest.id !== result1.digest.id) {
       throw new Error("Expected same digest ID for cache hit!");
-    }
-
-    if (result2.aiResponse) {
-      console.warn("  ⚠️  Warning: aiResponse present on cache hit (should be undefined)");
     }
 
     // Test 3: Idempotency - Third call also returns cached

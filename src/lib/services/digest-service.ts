@@ -22,10 +22,10 @@ import * as digestRepo from "@/lib/db/repositories/digest-repository";
 import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import { generateDigest, type GenerateDigestInput } from "@/lib/ai/generate-digest";
 import { createLogger } from "@/lib/logging/logger";
-import type { DigestResponse } from "@/contracts/digest";
 import { AiError } from "@/lib/ai/errors";
 import { getSupabaseServerClient } from "@/lib/db/client";
 import { extractDigestSettings } from "@/lib/services/settings-extractor";
+import type { GeneratedDigestContent } from "@/lib/ai/types";
 
 
 /**
@@ -48,8 +48,6 @@ export interface GetOrGenerateDigestResult {
   digest: digestRepo.Digest;
   /** Whether the digest was from cache (true) or generated (false) */
   cacheHit: boolean;
-  /** AI generation response (only present if cache miss and generation succeeded) */
-  aiResponse?: DigestResponse;
 }
 
 /**
@@ -198,7 +196,7 @@ export async function getOrGenerateDigest(
   const maxStories = normalized.maxStories;
 
   // Step 5: Generate digest via AI
-  let aiResponse: DigestResponse;
+  let aiContent: GeneratedDigestContent;
   const tokenUsage = 0;
 
   try {
@@ -222,13 +220,13 @@ export async function getOrGenerateDigest(
       "ai_generation_started"
     );
 
-    aiResponse = await generateDigest(generateInput);
+    aiContent = await generateDigest(generateInput);
     // Note: generateDigest already logs token usage internally
 
     log.info(
       {
-        digestId: aiResponse.id,
-        developmentCount: aiResponse.developments.length,
+        digestId: aiContent.id,
+        developmentCount: aiContent.developments.length,
       },
       "ai_generation_succeeded"
     );
@@ -276,13 +274,13 @@ export async function getOrGenerateDigest(
     run_date: normalizedDate,
     status: "completed",
     content: {
-      developments: aiResponse.developments,
-      summary: aiResponse.summary,
-      generatedAt: aiResponse.generatedAt,
+      developments: aiContent.developments,
+      summary: aiContent.summary,
+      generatedAt: aiContent.generatedAt,
       trackerTitle: tracker.title,
       trackerDescription: tracker.description ?? undefined,
     },
-    sources: aiResponse.developments.flatMap((development) =>
+    sources: aiContent.developments.flatMap((development) =>
       development.sources.map((source) => ({
         url: source.url,
         title: source.title,
@@ -305,7 +303,6 @@ export async function getOrGenerateDigest(
   return {
     digest: savedDigest,
     cacheHit: false,
-    aiResponse,
   };
 }
 
