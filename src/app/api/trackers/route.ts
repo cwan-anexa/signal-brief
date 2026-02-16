@@ -11,6 +11,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import {
   getTrackersWithSlots,
@@ -51,26 +52,22 @@ import { generateWatchTitle } from "@/lib/ai/generate-title";
  */
 export async function GET() {
   try {
-    const supabase = await createServerClient();
+    const { userId } = await auth();
 
-    // Check authentication
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
+    if (!userId) {
       return NextResponse.json(
         { success: false, error: "Unauthorized" },
         { status: 401 }
       );
     }
 
+    const supabase = await createServerClient();
+
     // Get trackers with slots
-    const trackers = await getTrackersWithSlots(supabase, user.id);
+    const trackers = await getTrackersWithSlots(supabase, userId);
 
     // Get tracker limits
-    const limitCheck = await canCreateTrackerCheck(supabase, user.id);
+    const limitCheck = await canCreateTrackerCheck(supabase, userId);
 
     return NextResponse.json({
       success: true,
@@ -123,20 +120,16 @@ export async function GET() {
  */
 export async function POST(request: NextRequest) {
   try {
-    const supabase = await createServerClient();
+    const { userId } = await auth();
 
-    // Check authentication
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
+    if (!userId) {
       return NextResponse.json(
         { success: false, error: "Unauthorized" },
         { status: 401 }
       );
     }
+
+    const supabase = await createServerClient();
 
     // Parse request body
     const body = await request.json();
@@ -185,7 +178,7 @@ export async function POST(request: NextRequest) {
     const description = settings.watchFor ?? null;
 
     // Check tracker creation limit
-    const limitCheck = await canCreateTrackerCheck(supabase, user.id);
+    const limitCheck = await canCreateTrackerCheck(supabase, userId);
 
     if (!limitCheck.allowed) {
       const recommendedTier = getRecommendedUpgradeTier(
@@ -212,7 +205,7 @@ export async function POST(request: NextRequest) {
     // Validate slot availability if cadence is daily or weekly
     let slotValidationError: string | null = null;
     if (cadence === "daily" || cadence === "weekly") {
-      const currentCount = await countSlotsByType(supabase, user.id, cadence);
+      const currentCount = await countSlotsByType(supabase, userId, cadence);
       const canAssign = canAssignSlot(
         limitCheck.tier,
         cadence,
@@ -252,7 +245,7 @@ export async function POST(request: NextRequest) {
 
     // Create tracker
     const trackerData: TrackerInsert = {
-      owner_user_id: user.id,
+      owner_user_id: userId,
       title,
       description,
       settings,
@@ -268,7 +261,7 @@ export async function POST(request: NextRequest) {
     // Attempt to create automation slot if cadence is daily or weekly
     if (cadence === "daily" || cadence === "weekly") {
       try {
-        await assignSlot(supabase, user.id, tracker.id, cadence);
+        await assignSlot(supabase, userId, tracker.id, cadence);
       } catch (error) {
         // Slot assignment failed - update tracker to manual to keep state consistent
         // This ensures generation_cadence matches the actual slot state

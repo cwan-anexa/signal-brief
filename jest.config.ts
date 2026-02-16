@@ -19,6 +19,7 @@ const config: Config = {
   // Module path aliases (must match tsconfig.json paths)
   moduleNameMapper: {
     "^@/(.*)$": "<rootDir>/src/$1",
+    "^server-only$": "<rootDir>/src/__mocks__/server-only.ts",
   },
 
   // Transform files with ts-jest

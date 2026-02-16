@@ -1,19 +1,17 @@
 import { redirect } from "next/navigation";
+import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import { OnboardingFlow } from "./OnboardingFlow";
 import { routes } from "@/lib/routing";
 
 export default async function OnboardingPage() {
-  const supabase = await createServerClient();
+  const { userId } = await auth();
 
-  // Auth check
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
+  if (!userId) {
     redirect(routes.login());
   }
+
+  const supabase = await createServerClient();
 
   // Fetch profile
   const { data: profile } = await supabase
@@ -21,7 +19,7 @@ export default async function OnboardingPage() {
     .select(
       "industry, role, company_size, primary_market, has_completed_onboarding"
     )
-    .eq("user_id", user.id)
+    .eq("user_id", userId)
     .single();
 
   // If already completed onboarding, redirect to trackers

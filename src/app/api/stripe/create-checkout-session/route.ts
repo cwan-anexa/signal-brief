@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { auth, currentUser } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import { stripe, STRIPE_PRICE_IDS, isStripeConfigured } from "@/lib/stripe/client";
 
@@ -84,13 +85,9 @@ export async function POST(
     const { tier } = validationResult.data;
 
     // Verify user is authenticated
-    const supabase = await createServerClient();
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
+    const { userId } = await auth();
 
-    if (authError || !user) {
+    if (!userId) {
       return NextResponse.json(
         {
           success: false,
@@ -99,6 +96,22 @@ export async function POST(
           requestId,
         },
         { status: 401 }
+      );
+    }
+
+    // Get user email from Clerk
+    const clerkUser = await currentUser();
+    const userEmail = clerkUser?.emailAddresses?.[0]?.emailAddress;
+
+    if (!userEmail) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: "BAD_REQUEST",
+          message: "User email not found",
+          requestId,
+        },
+        { status: 400 }
       );
     }
 
@@ -116,20 +129,6 @@ export async function POST(
       );
     }
 
-    // Get user email
-    const userEmail = user.email;
-    if (!userEmail) {
-      return NextResponse.json(
-        {
-          success: false,
-          code: "BAD_REQUEST",
-          message: "User email not found",
-          requestId,
-        },
-        { status: 400 }
-      );
-    }
-
     // Create Stripe checkout session
     const session = await stripe.checkout.sessions.create({
       customer_email: userEmail,
@@ -143,7 +142,7 @@ export async function POST(
       success_url: `${process.env.NEXT_PUBLIC_URL}/settings?upgrade_success=true`,
       cancel_url: `${process.env.NEXT_PUBLIC_URL}/pricing?upgrade_cancelled=true`,
       metadata: {
-        user_id: user.id,
+        user_id: userId,
         tier: tier,
       },
     });

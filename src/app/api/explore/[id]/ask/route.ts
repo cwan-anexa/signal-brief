@@ -8,6 +8,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import { getCuratedTrackerWithDigest } from "@/lib/db/repositories/curated-tracker-repository";
 import { deductCredits } from "@/lib/db/repositories/credit-repository";
@@ -50,21 +51,17 @@ export async function POST(
   routeContext: RouteContext
 ) {
   try {
-    const supabase = await createServerClient();
-    const { id } = await routeContext.params;
+    const { userId } = await auth();
 
-    // Check authentication
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
+    if (!userId) {
       return NextResponse.json(
         { success: false, error: "Unauthorized" },
         { status: 401 }
       );
     }
+
+    const supabase = await createServerClient();
+    const { id } = await routeContext.params;
 
     // Parse request body
     const body = await request.json();
@@ -107,7 +104,7 @@ export async function POST(
     // Deduct credits (1 credit for ask)
     const deductResult = await deductCredits(
       supabase,
-      user.id,
+      userId,
       "ask",
       result.latestDigest.id
     );

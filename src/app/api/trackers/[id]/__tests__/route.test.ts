@@ -5,6 +5,7 @@
  */
 
 import { PATCH } from "../route";
+import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import * as slotRepo from "@/lib/db/repositories/automation-slot-repository";
@@ -21,14 +22,7 @@ const mockCreateServerClient = createServerClient as jest.MockedFunction<
 >;
 
 describe("PATCH /api/trackers/[id] - Error Handling", () => {
-  const mockUser = { id: "user-123" };
   const mockSupabase = {
-    auth: {
-      getUser: jest.fn().mockResolvedValue({
-        data: { user: mockUser },
-        error: null,
-      }),
-    },
     from: jest.fn(() => ({
       select: jest.fn(() => ({
         eq: jest.fn(() => ({
@@ -56,6 +50,7 @@ describe("PATCH /api/trackers/[id] - Error Handling", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
     mockCreateServerClient.mockResolvedValue(mockSupabase);
     (trackerRepo.findById as jest.Mock).mockResolvedValue(mockTracker);
   });

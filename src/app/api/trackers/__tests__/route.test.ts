@@ -203,15 +203,8 @@ describe("POST /api/trackers", () => {
 
     const mockRequest = {
       json: jest.fn().mockResolvedValue({
+        // Missing settings entirely - this will fail validation
         title: "New Tracker",
-        settings: {
-          watchFor: "Track test developments",
-          whyItMatters: "Test is important",
-          industry: "Technology",
-          actionsFor: "Team",
-          geographicFocus: "US",
-        },
-        // Missing template_type
       }),
     } as any;
 
@@ -220,6 +213,7 @@ describe("POST /api/trackers", () => {
 
     expect(response.status).toBe(400);
     expect(data.success).toBe(false);
+    expect(data.code).toBe("VALIDATION_ERROR");
   });
 
   it("should return 401 for unauthenticated request", async () => {

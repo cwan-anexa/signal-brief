@@ -87,11 +87,9 @@ function createMockSupabase(options: {
       if (table === "user_tracker_subscriptions") {
         return {
           select: jest.fn().mockReturnValue({
-            eq: jest.fn().mockReturnValue({
-              eq: jest.fn().mockResolvedValue({
-                data: subscriptions,
-                error: null,
-              }),
+            eq: jest.fn().mockResolvedValue({
+              data: subscriptions,
+              error: null,
             }),
           }),
         };
@@ -166,8 +164,8 @@ describe("GET /api/trackers/status", () => {
     const mockSupabase = createMockSupabase({
       profile: {
         subscription_tier: "free",
-        flex_credits: 40,
-        flex_credits_allowance: 0,
+        flex_credits_remaining: 40,
+        flex_credits_monthly_allowance: 0,
       },
       userTrackers: [],
       subscriptions: [],
@@ -202,8 +200,8 @@ describe("GET /api/trackers/status", () => {
     const mockSupabase = createMockSupabase({
       profile: {
         subscription_tier: "pro",
-        flex_credits: 1200,
-        flex_credits_allowance: 1500,
+        flex_credits_remaining: 1200,
+        flex_credits_monthly_allowance: 1500,
       },
       userTrackers: [
         {
@@ -267,8 +265,8 @@ describe("GET /api/trackers/status", () => {
     const mockSupabase = createMockSupabase({
       profile: {
         subscription_tier: "pro",
-        flex_credits: 1200,
-        flex_credits_allowance: 1500,
+        flex_credits_remaining: 1200,
+        flex_credits_monthly_allowance: 1500,
       },
       userTrackers: [
         {
@@ -364,8 +362,8 @@ describe("GET /api/trackers/status", () => {
     const mockSupabase = createMockSupabase({
       profile: {
         subscription_tier: "pro",
-        flex_credits: 1200,
-        flex_credits_allowance: 1500,
+        flex_credits_remaining: 1200,
+        flex_credits_monthly_allowance: 1500,
       },
       userTrackers: [],
       subscriptions: [{ tracker_id: "curated-1" }],

@@ -5,6 +5,7 @@
  */
 
 import { POST } from "../route";
+import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import * as slotRepo from "@/lib/db/repositories/automation-slot-repository";
@@ -34,13 +35,9 @@ describe("POST /api/trackers/[id]/schedule", () => {
   };
 
   it("should assign daily slot successfully", async () => {
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
+
     const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123" } },
-          error: null,
-        }),
-      },
       from: jest.fn().mockReturnThis(),
       select: jest.fn().mockReturnThis(),
       eq: jest.fn().mockReturnThis(),
@@ -82,15 +79,9 @@ describe("POST /api/trackers/[id]/schedule", () => {
   });
 
   it("should remove slot when setting to manual", async () => {
-    const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123" } },
-          error: null,
-        }),
-      },
-    } as any;
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
+    const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     (trackerRepo.findById as jest.Mock).mockResolvedValue(mockTracker);
@@ -118,13 +109,9 @@ describe("POST /api/trackers/[id]/schedule", () => {
   });
 
   it("should return 403 when daily slot limit exceeded", async () => {
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
+
     const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123" } },
-          error: null,
-        }),
-      },
       from: jest.fn().mockReturnThis(),
       select: jest.fn().mockReturnThis(),
       eq: jest.fn().mockReturnThis(),
@@ -158,15 +145,9 @@ describe("POST /api/trackers/[id]/schedule", () => {
   });
 
   it("should return 404 for non-existent tracker", async () => {
-    const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123" } },
-          error: null,
-        }),
-      },
-    } as any;
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
+    const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     (trackerRepo.findById as jest.Mock).mockResolvedValue(null);
@@ -187,15 +168,9 @@ describe("POST /api/trackers/[id]/schedule", () => {
   });
 
   it("should return 403 for non-owner", async () => {
-    const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "different-user" } },
-          error: null,
-        }),
-      },
-    } as any;
+    jest.mocked(auth).mockResolvedValue({ userId: "different-user" } as any);
 
+    const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     (trackerRepo.findById as jest.Mock).mockResolvedValue(mockTracker);
@@ -216,15 +191,9 @@ describe("POST /api/trackers/[id]/schedule", () => {
   });
 
   it("should return 400 for invalid slot type", async () => {
-    const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123" } },
-          error: null,
-        }),
-      },
-    } as any;
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
+    const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     (trackerRepo.findById as jest.Mock).mockResolvedValue(mockTracker);

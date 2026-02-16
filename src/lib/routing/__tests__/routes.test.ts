@@ -2,8 +2,8 @@
  * Tests for Type-Safe Route Builders
  *
  * Covers:
- * - Static route builders (home, login, signup, etc.)
- * - Route builders with parameters (loginWithNext, development, etc.)
+ * - Static route builders (home, signIn, signUp, etc.)
+ * - Route builders with parameters (signInWithNext, development, etc.)
  * - Query parameter encoding
  * - Dynamic route construction
  * - Namespace object exports
@@ -34,59 +34,67 @@ describe("Route Builders", () => {
     });
   });
 
-  describe("Auth Routes", () => {
-    it("routes.login() should return /login", () => {
-      expect(routes.login()).toBe("/login");
+  describe("Auth Routes (Clerk)", () => {
+    it("routes.signIn() should return /sign-in", () => {
+      expect(routes.signIn()).toBe("/sign-in");
     });
 
-    it("routes.signup() should return /signup", () => {
-      expect(routes.signup()).toBe("/signup");
+    it("routes.signUp() should return /sign-up", () => {
+      expect(routes.signUp()).toBe("/sign-up");
     });
 
-    it("routes.forgotPassword() should return /forgot-password", () => {
-      expect(routes.forgotPassword()).toBe("/forgot-password");
+    it("routes.login() backwards compat should return /sign-in", () => {
+      expect(routes.login()).toBe("/sign-in");
     });
 
-    it("routes.resetPassword() should return /reset-password", () => {
-      expect(routes.resetPassword()).toBe("/reset-password");
-    });
-
-    it("routes.authCallback() should return /auth/callback", () => {
-      expect(routes.authCallback()).toBe("/auth/callback");
+    it("routes.signup() backwards compat should return /sign-up", () => {
+      expect(routes.signup()).toBe("/sign-up");
     });
   });
 
   describe("Auth Routes with Parameters", () => {
-    it("routes.loginWithNext() should encode next parameter", () => {
-      expect(routes.loginWithNext("/explore")).toBe("/login?next=%2Fexplore");
+    it("routes.signInWithNext() should encode redirect_url parameter", () => {
+      expect(routes.signInWithNext("/explore")).toBe("/sign-in?redirect_url=%2Fexplore");
     });
 
-    it("routes.loginWithNext() should handle complex paths", () => {
-      expect(routes.loginWithNext("/development/123")).toBe("/login?next=%2Fdevelopment%2F123");
+    it("routes.signInWithNext() should handle complex paths", () => {
+      expect(routes.signInWithNext("/development/123")).toBe("/sign-in?redirect_url=%2Fdevelopment%2F123");
     });
 
-    it("routes.signupWithNext() should encode next parameter", () => {
-      expect(routes.signupWithNext("/trackers")).toBe("/signup?next=%2Ftrackers");
+    it("routes.signUpWithNext() should encode redirect_url parameter", () => {
+      expect(routes.signUpWithNext("/trackers")).toBe("/sign-up?redirect_url=%2Ftrackers");
     });
 
-    it("routes.signupWithNext() should handle paths with query params", () => {
-      expect(routes.signupWithNext("/explore?tab=trending")).toBe(
-        "/signup?next=%2Fexplore%3Ftab%3Dtrending"
+    it("routes.signUpWithNext() should handle paths with query params", () => {
+      expect(routes.signUpWithNext("/explore?tab=trending")).toBe(
+        "/sign-up?redirect_url=%2Fexplore%3Ftab%3Dtrending"
       );
     });
 
-    it("routes.signupWithDescription() should encode description parameter", () => {
-      expect(routes.signupWithDescription("AI news")).toBe("/signup?description=AI%20news");
+    it("routes.signUpWithDescription() should encode description parameter", () => {
+      expect(routes.signUpWithDescription("AI news")).toBe("/sign-up?description=AI%20news");
     });
 
-    it("routes.signupWithDescription() should handle special characters", () => {
-      expect(routes.signupWithDescription("Tech & AI")).toBe("/signup?description=Tech%20%26%20AI");
+    it("routes.signUpWithDescription() should handle special characters", () => {
+      expect(routes.signUpWithDescription("Tech & AI")).toBe("/sign-up?description=Tech%20%26%20AI");
     });
 
-    it("routes.signupWithDescription() should handle unicode characters", () => {
-      expect(routes.signupWithDescription("AI 人工智能")).toBe(
-        "/signup?description=AI%20%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD"
+    it("routes.signUpWithDescription() should handle unicode characters", () => {
+      expect(routes.signUpWithDescription("AI 人工智能")).toBe(
+        "/sign-up?description=AI%20%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD"
       );
+    });
+
+    it("backwards compat loginWithNext() should use redirect_url", () => {
+      expect(routes.loginWithNext("/explore")).toBe("/sign-in?redirect_url=%2Fexplore");
+    });
+
+    it("backwards compat signupWithNext() should use redirect_url", () => {
+      expect(routes.signupWithNext("/trackers")).toBe("/sign-up?redirect_url=%2Ftrackers");
+    });
+
+    it("backwards compat signupWithDescription() should use /sign-up", () => {
+      expect(routes.signupWithDescription("AI news")).toBe("/sign-up?description=AI%20news");
     });
   });
 
@@ -188,23 +196,23 @@ describe("Route Builders", () => {
 
   describe("Query Parameter Encoding", () => {
     it("should encode forward slashes in query params", () => {
-      expect(routes.loginWithNext("/trackers")).toContain("%2F");
+      expect(routes.signInWithNext("/trackers")).toContain("%2F");
     });
 
     it("should encode spaces in description", () => {
-      expect(routes.signupWithDescription("AI news")).toContain("%20");
+      expect(routes.signUpWithDescription("AI news")).toContain("%20");
     });
 
     it("should encode ampersands in description", () => {
-      expect(routes.signupWithDescription("Tech & AI")).toContain("%26");
+      expect(routes.signUpWithDescription("Tech & AI")).toContain("%26");
     });
 
     it("should encode question marks in query params", () => {
-      expect(routes.signupWithNext("/explore?tab=trending")).toContain("%3F");
+      expect(routes.signUpWithNext("/explore?tab=trending")).toContain("%3F");
     });
 
     it("should encode equals signs in query params", () => {
-      expect(routes.signupWithNext("/explore?tab=trending")).toContain("%3D");
+      expect(routes.signUpWithNext("/explore?tab=trending")).toContain("%3D");
     });
   });
 
@@ -239,14 +247,16 @@ describe("Route Builders", () => {
       expect(routes).toHaveProperty("contact");
       expect(routes).toHaveProperty("privacy");
       expect(routes).toHaveProperty("terms");
-      expect(routes).toHaveProperty("login");
-      expect(routes).toHaveProperty("loginWithNext");
-      expect(routes).toHaveProperty("signup");
-      expect(routes).toHaveProperty("signupWithNext");
-      expect(routes).toHaveProperty("signupWithDescription");
-      expect(routes).toHaveProperty("forgotPassword");
-      expect(routes).toHaveProperty("resetPassword");
-      expect(routes).toHaveProperty("authCallback");
+      expect(routes).toHaveProperty("signIn");
+      expect(routes).toHaveProperty("signInWithNext");
+      expect(routes).toHaveProperty("signUp");
+      expect(routes).toHaveProperty("signUpWithNext");
+      expect(routes).toHaveProperty("signUpWithDescription");
+      expect(routes).toHaveProperty("login"); // backwards compat
+      expect(routes).toHaveProperty("loginWithNext"); // backwards compat
+      expect(routes).toHaveProperty("signup"); // backwards compat
+      expect(routes).toHaveProperty("signupWithNext"); // backwards compat
+      expect(routes).toHaveProperty("signupWithDescription"); // backwards compat
       expect(routes).toHaveProperty("trackers");
       expect(routes).toHaveProperty("trackerDetail");
       expect(routes).toHaveProperty("trackerCreate");
@@ -265,7 +275,7 @@ describe("Route Builders", () => {
 
     it("all route functions should be functions", () => {
       expect(typeof routes.home).toBe("function");
-      expect(typeof routes.loginWithNext).toBe("function");
+      expect(typeof routes.signInWithNext).toBe("function");
       expect(typeof routes.development).toBe("function");
     });
   });

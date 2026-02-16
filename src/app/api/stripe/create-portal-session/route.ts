@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import { stripe, isStripeConfigured } from "@/lib/stripe/client";
 
@@ -60,13 +61,9 @@ export async function POST(
 
   try {
     // Verify user is authenticated
-    const supabase = await createServerClient();
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
+    const { userId } = await auth();
 
-    if (authError || !user) {
+    if (!userId) {
       return NextResponse.json(
         {
           success: false,
@@ -78,11 +75,13 @@ export async function POST(
       );
     }
 
+    const supabase = await createServerClient();
+
     // Get user profile with Stripe customer ID
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
       .select("stripe_customer_id")
-      .eq("user_id", user.id)
+      .eq("user_id", userId)
       .single();
 
     if (profileError || !profile) {

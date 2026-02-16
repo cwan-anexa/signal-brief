@@ -5,6 +5,29 @@
 
 import "@testing-library/jest-dom";
 
+// Mock server-only module (throws when imported in non-server context)
+jest.mock("server-only", () => ({}));
+
+// Mock Clerk server module globally (used by supabase/server.ts and auth/get-user.ts)
+jest.mock("@clerk/nextjs/server", () => ({
+  auth: jest.fn().mockResolvedValue({
+    userId: null,
+    getToken: jest.fn().mockResolvedValue(null),
+  }),
+  currentUser: jest.fn().mockResolvedValue(null),
+  clerkMiddleware: jest.fn(),
+  createRouteMatcher: jest.fn(() => () => false),
+}));
+
+// Mock Clerk client module globally (used by supabase/browser.ts and SignOutButton)
+jest.mock("@clerk/nextjs", () => ({
+  ClerkProvider: ({ children }: { children: React.ReactNode }) => children,
+  useClerk: jest.fn(() => ({ signOut: jest.fn() })),
+  useAuth: jest.fn(() => ({ getToken: jest.fn().mockResolvedValue(null) })),
+  SignIn: () => null,
+  SignUp: () => null,
+}));
+
 // Polyfill ResizeObserver for jsdom (required by Radix UI components)
 global.ResizeObserver = class ResizeObserver {
   observe() {}

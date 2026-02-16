@@ -8,6 +8,7 @@
  */
 
 import { NextResponse } from "next/server";
+import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import {
   findSubscribedTrackerIds,
@@ -45,23 +46,19 @@ import { getFollowerCounts } from "@/lib/db/repositories/curated-tracker-reposit
  */
 export async function GET() {
   try {
-    const supabase = await createServerClient();
+    const { userId } = await auth();
 
-    // Check authentication
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
+    if (!userId) {
       return NextResponse.json(
         { success: false, error: "Unauthorized" },
         { status: 401 }
       );
     }
 
+    const supabase = await createServerClient();
+
     // Get tracker IDs user is subscribed to
-    const trackerIds = await findSubscribedTrackerIds(user.id);
+    const trackerIds = await findSubscribedTrackerIds(userId);
 
     if (trackerIds.length === 0) {
       return NextResponse.json({

@@ -12,6 +12,7 @@
  */
 
 import { useEffect, useState, useMemo } from "react";
+import { useAuth } from "@clerk/nextjs";
 import { ExploreTrackerCard } from "@/components/explore/ExploreTrackerCard";
 import type { ExploreTrackerData } from "@/components/explore/ExploreTrackerCard";
 import { ExploreHeader } from "@/components/explore/ExploreHeader";
@@ -22,14 +23,16 @@ import { trackExplorePageViewed } from "@/lib/analytics";
 import { createBrowserClient } from "@/lib/supabase/browser";
 
 export function ExploreContent() {
+  const { userId, isLoaded } = useAuth();
   const [trackers, setTrackers] = useState<ExploreTrackerData[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [followedTrackers, setFollowedTrackers] = useState<ExploreTrackerData[]>([]);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const isAuthenticated = !!userId;
 
   useEffect(() => {
     async function load() {
@@ -47,13 +50,7 @@ export function ExploreContent() {
         setLoading(false); // Grid is now paintable
 
         // Phase 2: Auth-dependent data (renders shelf)
-        const supabase = createBrowserClient();
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-        setIsAuthenticated(!!user);
-
-        if (user) {
+        if (userId) {
           const followedRes = await fetch("/api/explore/followed");
           if (followedRes.ok) {
             const followedData = await followedRes.json();
@@ -65,17 +62,18 @@ export function ExploreContent() {
 
         // Analytics
         let followedCount = 0;
-        if (user) {
+        if (userId) {
+          const supabase = createBrowserClient();
           const { count } = await supabase
             .from("user_tracker_subscriptions")
             .select("*", { count: "exact", head: true })
-            .eq("user_id", user.id);
+            .eq("user_id", userId);
           followedCount = count ?? 0;
         }
 
         trackExplorePageViewed({
-          user_id: user?.id,
-          is_authenticated: !!user,
+          user_id: userId ?? undefined,
+          is_authenticated: !!userId,
           followed_count: followedCount,
         });
       } catch (err) {
@@ -86,7 +84,7 @@ export function ExploreContent() {
     }
 
     load();
-  }, []);
+  }, [userId, isLoaded]);
 
   // Client-side filtering
   const filteredTrackers = useMemo(() => {

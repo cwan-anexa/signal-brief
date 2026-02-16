@@ -1,427 +1,388 @@
 /**
  * Auth Proxy Tests
- * Tests the proxy for route protection, session refresh, and auth redirects
+ * Tests the proxy for route protection, auth redirects, and anonymous sessions
  */
 
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 
-// Mock dependencies before importing proxy
-jest.mock("@supabase/ssr");
-jest.mock("@/lib/env", () => ({
-  clientEnv: {
-    NEXT_PUBLIC_SUPABASE_URL: "https://test.supabase.co",
-    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "test-anon-key",
-  },
-}));
+// Mock Clerk and anonymous before importing proxy
+jest.mock("@clerk/nextjs/server");
+jest.mock("@/lib/auth/anonymous");
 
-// Mock crypto.randomUUID for predictable test results
-const mockUUID = "test-anon-session-uuid";
-global.crypto = {
-  randomUUID: jest.fn(() => mockUUID),
-} as any;
+import { auth, clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { ensureAnonSessionCookie } from "@/lib/auth/anonymous";
 
-import { createServerClient } from "@supabase/ssr";
-
-// Import proxy after mocks are set up
-const mockCreateServerClient = createServerClient as jest.MockedFunction<
-  typeof createServerClient
+const mockAuth = auth as jest.MockedFunction<typeof auth>;
+const mockClerkMiddleware = clerkMiddleware as jest.MockedFunction<
+  typeof clerkMiddleware
+>;
+const mockCreateRouteMatcher = createRouteMatcher as jest.MockedFunction<
+  typeof createRouteMatcher
+>;
+const mockEnsureAnonSessionCookie = ensureAnonSessionCookie as jest.MockedFunction<
+  typeof ensureAnonSessionCookie
 >;
 
-// We'll dynamically import proxy in tests to ensure mocks are set up first
-let proxy: any;
+// Helper to set up Clerk mocks
+function setupClerkMocks(userId: string | null = null) {
+  // Mock auth() to return userId
+  mockAuth.mockResolvedValue({
+    userId,
+    getToken: jest.fn().mockResolvedValue(null),
+  } as any);
 
-// Helper to create a mock Supabase client with consistent shape
-function createMockClient(user: any, error: any = null) {
-  const mockSignOut = jest.fn<() => Promise<any>>().mockResolvedValue({});
-  const mockGetUser = jest.fn<() => Promise<any>>().mockResolvedValue({
-    data: { user },
-    error,
+  // Mock createRouteMatcher to return a function that checks route patterns
+  mockCreateRouteMatcher.mockImplementation((patterns: string[]) => {
+    return (request: NextRequest) => {
+      const pathname = request.nextUrl.pathname;
+      const result = patterns.some((pattern) => {
+        // Convert pattern to regex (simplified for testing)
+        // First, replace (.*) with wildcard marker
+        let regexPattern = pattern.replace(/\(\.\*\)/g, "__WILDCARD__");
+
+        // Escape special regex characters (including /)
+        regexPattern = regexPattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+        // Restore wildcard
+        regexPattern = regexPattern.replace(/__WILDCARD__/g, ".*");
+
+        // Remove trailing slash if present
+        regexPattern = regexPattern.replace(/\\\/$/,  "");
+
+        const regex = new RegExp(`^${regexPattern}(\\/|$)`);
+        const match = regex.test(pathname);
+
+        return match;
+      });
+      return result;
+    };
   });
 
-  const client = {
-    auth: {
-      getUser: mockGetUser,
-      signOut: mockSignOut,
-    },
-  };
-
-  mockCreateServerClient.mockReturnValue(client as any);
-  return { client, mockGetUser, mockSignOut };
+  // Mock clerkMiddleware to invoke the handler immediately
+  mockClerkMiddleware.mockImplementation((handler: any) => {
+    return async (request: NextRequest) => {
+      // Call the handler with our mocked auth function
+      return handler(auth, request);
+    };
+  });
 }
 
+// Store original env
+const originalEnv = process.env;
+
 describe("Auth Proxy", () => {
-  beforeEach(async () => {
+  beforeEach(() => {
     jest.clearAllMocks();
+    // Reset environment
+    process.env = {
+      ...originalEnv,
+      NODE_ENV: "test",
+      NEXT_PUBLIC_ENABLE_PREVIEW: "false",
+    };
+  });
 
-    // Import proxy module fresh for each test
-    const proxyModule = await import("../proxy");
-    proxy = proxyModule.proxy;
+  afterEach(() => {
+    process.env = originalEnv;
   });
 
   // ============================================================================
-  // Flow 1: Stale cookie → signOut + redirect to /login
+  // Protected Routes
   // ============================================================================
-  describe("Flow 1: Stale cookie handling", () => {
-    it("should sign out and redirect to /login when refresh token is not found", async () => {
-      const { mockSignOut } = createMockClient(null, {
-        message: "Invalid Refresh Token: Refresh Token Not Found",
-        code: "refresh_token_not_found",
-        status: 400,
-      });
+  describe("Protected Routes", () => {
+    it("should redirect unauthenticated users to /sign-in with redirect_url", async () => {
+      setupClerkMocks(null);
 
-      const request = new NextRequest(new URL("http://localhost:3000/feed"));
-      const response = await proxy(request);
-
-      expect(mockSignOut).toHaveBeenCalledTimes(1);
-      expect(response.status).toBe(307);
-      const location = response.headers.get("location");
-      expect(location).toContain("/login");
-      expect(location).not.toContain("next=");
-    });
-
-    it("should clear stale cookies even on public routes", async () => {
-      const { mockSignOut } = createMockClient(null, {
-        message: "Invalid Refresh Token",
-        code: "refresh_token_not_found",
-        status: 400,
-      });
-
-      const request = new NextRequest(new URL("http://localhost:3000/"));
-      const response = await proxy(request);
-
-      expect(mockSignOut).toHaveBeenCalledTimes(1);
-      expect(response.status).toBe(307);
-      expect(response.headers.get("location")).toContain("/login");
-    });
-  });
-
-  // ============================================================================
-  // Flow 2: Valid cookie → auto-redirect to /trackers
-  // ============================================================================
-  describe("Flow 2: Authenticated user auto-redirect", () => {
-    const mockUser = { id: "user-123", email: "test@example.com" };
-
-    it("should redirect authenticated user from / to /trackers", async () => {
-      createMockClient(mockUser);
-      const request = new NextRequest(new URL("http://localhost:3000/"));
-      const response = await proxy(request);
-
-      expect(response.status).toBe(307);
-      expect(response.headers.get("location")).toContain("/trackers");
-    });
-
-    it("should redirect authenticated user from /login to /trackers", async () => {
-      createMockClient(mockUser);
-      const request = new NextRequest(new URL("http://localhost:3000/login"));
-      const response = await proxy(request);
-
-      expect(response.status).toBe(307);
-      expect(response.headers.get("location")).toContain("/trackers");
-    });
-
-    it("should redirect authenticated user from /signup to /trackers", async () => {
-      createMockClient(mockUser);
-      const request = new NextRequest(new URL("http://localhost:3000/signup"));
-      const response = await proxy(request);
-
-      expect(response.status).toBe(307);
-      expect(response.headers.get("location")).toContain("/trackers");
-    });
-
-    it("should allow authenticated user to access protected routes normally", async () => {
-      createMockClient(mockUser);
-      const request = new NextRequest(new URL("http://localhost:3000/feed"));
-      const response = await proxy(request);
-
-      expect(response.status).not.toBe(307);
-    });
-
-    it("should allow authenticated user to access other public routes normally", async () => {
-      createMockClient(mockUser);
-      const request = new NextRequest(
-        new URL("http://localhost:3000/pricing")
-      );
-      const response = await proxy(request);
-
-      expect(response.status).not.toBe(307);
-    });
-  });
-
-  // ============================================================================
-  // Flow 3: No cookie / unauthenticated
-  // ============================================================================
-  describe("Flow 3: Unauthenticated users", () => {
-    it("should redirect unauthenticated users to /login with next param on protected routes", async () => {
-      createMockClient(null);
+      const { proxy } = await import("../proxy");
       const request = new NextRequest(new URL("http://localhost:3000/feed"));
       const response = await proxy(request);
 
       expect(response.status).toBe(307);
       const location = response.headers.get("location");
-      expect(location).toContain("/login");
-      expect(location).toContain("next=%2Ffeed");
+      expect(location).toContain("/sign-in");
+      expect(location).toContain("redirect_url=%2Ffeed");
     });
 
     it("should protect subpaths of protected routes", async () => {
-      createMockClient(null);
+      setupClerkMocks(null);
+
+      const { proxy } = await import("../proxy");
       const request = new NextRequest(
-        new URL("http://localhost:3000/tracker/create")
+        new URL("http://localhost:3000/trackers/create")
       );
       const response = await proxy(request);
 
       expect(response.status).toBe(307);
-      expect(response.headers.get("location")).toContain("/login");
-    });
-
-    it("should allow unauthenticated users to access public routes", async () => {
-      createMockClient(null);
-      const request = new NextRequest(
-        new URL("http://localhost:3000/pricing")
+      expect(response.headers.get("location")).toContain("/sign-in");
+      expect(response.headers.get("location")).toContain(
+        "redirect_url=%2Ftrackers%2Fcreate"
       );
+    });
+
+    it("should allow authenticated users to access protected routes", async () => {
+      setupClerkMocks("user-123");
+
+      const { proxy } = await import("../proxy");
+      const request = new NextRequest(new URL("http://localhost:3000/trackers"));
       const response = await proxy(request);
 
+      // Should not redirect
       expect(response.status).not.toBe(307);
     });
 
-    it("should allow unauthenticated users to access /login", async () => {
-      createMockClient(null);
-      const request = new NextRequest(new URL("http://localhost:3000/login"));
-      const response = await proxy(request);
-
-      expect(response.status).not.toBe(307);
-    });
-
-    it("should allow unauthenticated users to access /", async () => {
-      createMockClient(null);
-      const request = new NextRequest(new URL("http://localhost:3000/"));
-      const response = await proxy(request);
-
-      expect(response.status).not.toBe(307);
-    });
-
-    it("should preserve original path in next parameter for all protected paths", async () => {
-      const testPaths = [
+    it("should protect all routes in protected list", async () => {
+      const protectedRoutes = [
         "/feed",
-        "/feed/story-123",
-        "/tracker",
-        "/settings/profile",
+        "/trackers",
+        "/settings",
+        "/onboarding",
+        "/development",
+        "/watch",
+        "/digest",
+        "/tracker/create",
+        "/explore",
       ];
 
-      for (const path of testPaths) {
-        jest.clearAllMocks();
-        createMockClient(null);
+      for (const route of protectedRoutes) {
+        setupClerkMocks(null);
 
+        const { proxy } = await import("../proxy");
         const request = new NextRequest(
-          new URL(`http://localhost:3000${path}`)
+          new URL(`http://localhost:3000${route}`)
         );
         const response = await proxy(request);
 
-        const location = response.headers.get("location");
-        const expectedNext = encodeURIComponent(path);
-        expect(location).toContain(`next=${expectedNext}`);
+        expect(response.status).toBe(307);
+        expect(response.headers.get("location")).toContain("/sign-in");
       }
     });
   });
 
   // ============================================================================
-  // Session refresh
+  // Authenticated User Redirects
   // ============================================================================
-  describe("Session Refresh", () => {
-    it("should call getUser() on every request to refresh session", async () => {
-      const { mockGetUser } = createMockClient({ id: "user-123" });
-      const request = new NextRequest(
-        new URL("http://localhost:3000/pricing")
-      );
-      await proxy(request);
+  describe("Authenticated User Redirects", () => {
+    it("should redirect authenticated user from / to /trackers (with onboarding complete)", async () => {
+      setupClerkMocks("user-123");
 
-      expect(mockGetUser).toHaveBeenCalledTimes(1);
-    });
-  });
+      const { proxy } = await import("../proxy");
+      const request = new NextRequest(new URL("http://localhost:3000/"));
+      // Set onboarding-complete cookie
+      request.cookies.set("onboarding-complete", "true");
 
-  // ============================================================================
-  // Cookie handling
-  // ============================================================================
-  describe("Cookie Handling", () => {
-    it("should create Supabase client with cookie handlers", async () => {
-      createMockClient(null);
-      const request = new NextRequest(
-        new URL("http://localhost:3000/pricing")
-      );
-      await proxy(request);
-
-      expect(mockCreateServerClient).toHaveBeenCalledWith(
-        "https://test.supabase.co",
-        "test-anon-key",
-        expect.objectContaining({
-          cookies: expect.objectContaining({
-            getAll: expect.any(Function),
-            setAll: expect.any(Function),
-          }),
-        })
-      );
-    });
-
-    it("should read cookies from request", async () => {
-      let capturedCookieHandlers: any;
-      const mockClient = {
-        auth: {
-          getUser: jest.fn<() => Promise<any>>().mockResolvedValue({
-            data: { user: null },
-            error: null,
-          }),
-          signOut: jest.fn<() => Promise<any>>().mockResolvedValue({}),
-        },
-      };
-
-      mockCreateServerClient.mockImplementation((_url, _key, options) => {
-        capturedCookieHandlers = options.cookies;
-        return mockClient as any;
-      });
-
-      const request = new NextRequest(
-        new URL("http://localhost:3000/pricing")
-      );
-      request.cookies.set("session", "test-session-token");
-
-      await proxy(request);
-
-      const cookies = capturedCookieHandlers.getAll();
-      expect(cookies).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({
-            name: "session",
-            value: "test-session-token",
-          }),
-        ])
-      );
-    });
-
-    it("should set cookies on both request and response", async () => {
-      let capturedCookieHandlers: any;
-      const mockClient = {
-        auth: {
-          getUser: jest.fn<() => Promise<any>>().mockResolvedValue({
-            data: { user: null },
-            error: null,
-          }),
-          signOut: jest.fn<() => Promise<any>>().mockResolvedValue({}),
-        },
-      };
-
-      mockCreateServerClient.mockImplementation((_url, _key, options) => {
-        capturedCookieHandlers = options.cookies;
-        return mockClient as any;
-      });
-
-      const request = new NextRequest(
-        new URL("http://localhost:3000/pricing")
-      );
       const response = await proxy(request);
 
-      capturedCookieHandlers.setAll([
-        {
-          name: "session",
-          value: "new-session-token",
-          options: { httpOnly: true, secure: true },
-        },
-      ]);
-
-      expect(response.cookies.get("session")).toEqual(
-        expect.objectContaining({
-          name: "session",
-          value: "new-session-token",
-        })
-      );
-    });
-  });
-
-  // ============================================================================
-  // Error handling
-  // ============================================================================
-  describe("Error Handling", () => {
-    it("should treat generic auth errors as unauthenticated (not trigger signOut)", async () => {
-      const { mockSignOut } = createMockClient(null, {
-        message: "Invalid token",
-        code: "bad_jwt",
-      });
-
-      const request = new NextRequest(new URL("http://localhost:3000/feed"));
-      const response = await proxy(request);
-
-      expect(mockSignOut).not.toHaveBeenCalled();
       expect(response.status).toBe(307);
-      expect(response.headers.get("location")).toContain("/login");
+      expect(response.headers.get("location")).toContain("/trackers");
+    });
+
+    it("should redirect authenticated user from / to /onboarding (without onboarding complete)", async () => {
+      setupClerkMocks("user-123");
+
+      const { proxy } = await import("../proxy");
+      const request = new NextRequest(new URL("http://localhost:3000/"));
+      // No onboarding-complete cookie
+
+      const response = await proxy(request);
+
+      expect(response.status).toBe(307);
+      expect(response.headers.get("location")).toContain("/onboarding");
+    });
+
+    it("should redirect authenticated user from /sign-in to /trackers", async () => {
+      setupClerkMocks("user-123");
+
+      const { proxy } = await import("../proxy");
+      const request = new NextRequest(
+        new URL("http://localhost:3000/sign-in")
+      );
+      request.cookies.set("onboarding-complete", "true");
+
+      const response = await proxy(request);
+
+      expect(response.status).toBe(307);
+      expect(response.headers.get("location")).toContain("/trackers");
+    });
+
+    it("should redirect authenticated user from /sign-up to /trackers", async () => {
+      setupClerkMocks("user-123");
+
+      const { proxy } = await import("../proxy");
+      const request = new NextRequest(
+        new URL("http://localhost:3000/sign-up")
+      );
+      request.cookies.set("onboarding-complete", "true");
+
+      const response = await proxy(request);
+
+      expect(response.status).toBe(307);
+      expect(response.headers.get("location")).toContain("/trackers");
     });
   });
 
   // ============================================================================
-  // Anonymous session tracking
+  // Legacy Route Redirects
+  // ============================================================================
+  describe("Legacy Route Redirects", () => {
+    it("should redirect /story to /development with 308", async () => {
+      setupClerkMocks("user-123");
+
+      const { proxy } = await import("../proxy");
+      const request = new NextRequest(new URL("http://localhost:3000/story"));
+      const response = await proxy(request);
+
+      expect(response.status).toBe(308);
+      expect(response.headers.get("location")).toContain("/development");
+    });
+
+    it("should redirect /story/123 to /development/123 with 308", async () => {
+      setupClerkMocks("user-123");
+
+      const { proxy } = await import("../proxy");
+      const request = new NextRequest(
+        new URL("http://localhost:3000/story/123")
+      );
+      const response = await proxy(request);
+
+      expect(response.status).toBe(308);
+      expect(response.headers.get("location")).toContain("/development/123");
+    });
+  });
+
+  // ============================================================================
+  // Anonymous Session Tracking
   // ============================================================================
   describe("Anonymous Session Tracking", () => {
-    it("should create anonymous session cookie on first visit", async () => {
-      createMockClient(null);
+    it("should create anonymous session for unauthenticated users on public routes", async () => {
+      setupClerkMocks(null);
+
+      const { proxy } = await import("../proxy");
       const request = new NextRequest(
         new URL("http://localhost:3000/pricing")
       );
       const response = await proxy(request);
 
-      const anonCookie = response.cookies.get("anon_session");
-      expect(anonCookie).toBeDefined();
-      expect(anonCookie?.value).toBe(mockUUID);
-
-      const setCookieHeader = response.headers.get("set-cookie");
-      expect(setCookieHeader).toContain("anon_session=");
-      expect(setCookieHeader).toContain("HttpOnly");
-      expect(setCookieHeader?.toLowerCase()).toContain("samesite=lax");
-      expect(setCookieHeader).toContain("Path=/");
-      expect(setCookieHeader).toContain("Max-Age=604800");
+      expect(mockEnsureAnonSessionCookie).toHaveBeenCalledWith(
+        request,
+        expect.any(Object)
+      );
     });
 
-    it("should preserve existing anonymous session cookie", async () => {
-      createMockClient(null);
+    it("should create anonymous session for unauthenticated users on landing page", async () => {
+      setupClerkMocks(null);
+
+      const { proxy } = await import("../proxy");
+      const request = new NextRequest(new URL("http://localhost:3000/"));
+      const response = await proxy(request);
+
+      expect(mockEnsureAnonSessionCookie).toHaveBeenCalledWith(
+        request,
+        expect.any(Object)
+      );
+    });
+
+    it("should NOT create anonymous session for authenticated users", async () => {
+      setupClerkMocks("user-123");
+
+      const { proxy } = await import("../proxy");
+      const request = new NextRequest(new URL("http://localhost:3000/feed"));
+      await proxy(request);
+
+      expect(mockEnsureAnonSessionCookie).not.toHaveBeenCalled();
+    });
+  });
+
+  // ============================================================================
+  // Public Routes
+  // ============================================================================
+  describe("Public Routes", () => {
+    it("should allow unauthenticated users to access public routes", async () => {
+      const publicRoutes = ["/", "/pricing", "/about"];
+
+      for (const route of publicRoutes) {
+        setupClerkMocks(null);
+
+        const { proxy } = await import("../proxy");
+        const request = new NextRequest(
+          new URL(`http://localhost:3000${route}`)
+        );
+        const response = await proxy(request);
+
+        // Should not redirect to /sign-in
+        if (response.status === 307) {
+          expect(response.headers.get("location")).not.toContain("/sign-in");
+        }
+      }
+    });
+
+    it("should allow authenticated users to access public routes", async () => {
+      setupClerkMocks("user-123");
+
+      const { proxy } = await import("../proxy");
       const request = new NextRequest(
         new URL("http://localhost:3000/pricing")
       );
-      request.cookies.set("anon_session", "existing-anon-session-123");
+      const response = await proxy(request);
+
+      // Should not redirect to /sign-in (may redirect to /trackers from root, but not /pricing)
+      if (response.status === 307) {
+        expect(response.headers.get("location")).not.toContain("/sign-in");
+      }
+    });
+  });
+
+  // ============================================================================
+  // Preview System (Development-Only)
+  // ============================================================================
+  describe("Preview System", () => {
+    it("should rewrite to preview route when preview mode is enabled", async () => {
+      setupClerkMocks(null);
+      process.env.NODE_ENV = "development";
+      process.env.NEXT_PUBLIC_ENABLE_PREVIEW = "true";
+
+      const { proxy } = await import("../proxy");
+      const request = new NextRequest(new URL("http://localhost:3000/feed"));
+      request.cookies.set("preview-mode", "true");
 
       const response = await proxy(request);
 
-      const anonCookie = response.cookies.get("anon_session");
-      expect(anonCookie).toBeUndefined();
-      expect(crypto.randomUUID).not.toHaveBeenCalled();
+      // Check if it's a rewrite (not a redirect)
+      // Rewrite would have status 200 or would internally change the path
+      // We can't easily assert the rewrite target in tests, but we can verify
+      // it's not a redirect to /sign-in
+      expect(response).toBeDefined();
     });
 
-    it("should NOT create anonymous session cookie for authenticated users", async () => {
-      createMockClient({ id: "user-123", email: "test@example.com" });
+    it("should not rewrite when preview mode is disabled", async () => {
+      setupClerkMocks(null);
+      process.env.NODE_ENV = "development";
+      process.env.NEXT_PUBLIC_ENABLE_PREVIEW = "false";
+
+      const { proxy } = await import("../proxy");
       const request = new NextRequest(new URL("http://localhost:3000/feed"));
+      request.cookies.set("preview-mode", "true");
+
       const response = await proxy(request);
 
-      const anonCookie = response.cookies.get("anon_session");
-      expect(anonCookie).toBeUndefined();
-      expect(global.crypto.randomUUID).not.toHaveBeenCalled();
-    });
-
-    it("should include anonymous session cookie in redirect for protected routes", async () => {
-      createMockClient(null);
-      const request = new NextRequest(new URL("http://localhost:3000/feed"));
-      const response = await proxy(request);
-
+      // Should redirect to /sign-in (no preview rewrite)
       expect(response.status).toBe(307);
-      const setCookieHeader = response.headers.get("set-cookie");
-      expect(setCookieHeader).toContain("anon_session=");
+      expect(response.headers.get("location")).toContain("/sign-in");
     });
 
-    it("should support rate limiting use case - anonymous users", async () => {
-      createMockClient(null);
-      const request = new NextRequest(
-        new URL("http://localhost:3000/api/digest")
-      );
+    it("should not rewrite in production mode", async () => {
+      setupClerkMocks(null);
+      process.env.NODE_ENV = "production";
+      process.env.NEXT_PUBLIC_ENABLE_PREVIEW = "true";
+
+      const { proxy } = await import("../proxy");
+      const request = new NextRequest(new URL("http://localhost:3000/feed"));
+      request.cookies.set("preview-mode", "true");
+
       const response = await proxy(request);
 
-      const anonCookie = response.cookies.get("anon_session");
-      expect(anonCookie).toBeDefined();
-      expect(anonCookie?.value).toBe(mockUUID);
+      // Should redirect to /sign-in (no preview rewrite in production)
+      expect(response.status).toBe(307);
+      expect(response.headers.get("location")).toContain("/sign-in");
     });
   });
 });

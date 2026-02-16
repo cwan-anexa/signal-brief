@@ -5,6 +5,7 @@
  */
 
 import { POST } from "../route";
+import { auth, currentUser } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import { stripe, STRIPE_PRICE_IDS } from "@/lib/stripe/client";
 import { NextRequest } from "next/server";
@@ -41,15 +42,12 @@ describe("POST /api/stripe/create-checkout-session", () => {
   });
 
   it("should create checkout session for valid tier", async () => {
-    const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123", email: "test@example.com" } },
-          error: null,
-        }),
-      },
-    } as any;
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
+    jest.mocked(currentUser).mockResolvedValue({
+      emailAddresses: [{ emailAddress: "test@example.com" }],
+    } as any);
 
+    const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     mockStripeCheckoutCreate.mockResolvedValue({
@@ -87,15 +85,9 @@ describe("POST /api/stripe/create-checkout-session", () => {
   });
 
   it("should return 401 for unauthenticated user", async () => {
-    const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: null },
-          error: new Error("Not authenticated"),
-        }),
-      },
-    } as any;
+    jest.mocked(auth).mockResolvedValue({ userId: null } as any);
 
+    const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     const request = new NextRequest("https://example.com/api/stripe/create-checkout-session", {
@@ -112,15 +104,12 @@ describe("POST /api/stripe/create-checkout-session", () => {
   });
 
   it("should return 400 for invalid tier", async () => {
-    const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123", email: "test@example.com" } },
-          error: null,
-        }),
-      },
-    } as any;
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
+    jest.mocked(currentUser).mockResolvedValue({
+      emailAddresses: [{ emailAddress: "test@example.com" }],
+    } as any);
 
+    const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     const request = new NextRequest("https://example.com/api/stripe/create-checkout-session", {
@@ -137,15 +126,12 @@ describe("POST /api/stripe/create-checkout-session", () => {
   });
 
   it("should handle missing tier in request body", async () => {
-    const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123", email: "test@example.com" } },
-          error: null,
-        }),
-      },
-    } as any;
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
+    jest.mocked(currentUser).mockResolvedValue({
+      emailAddresses: [{ emailAddress: "test@example.com" }],
+    } as any);
 
+    const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     const request = new NextRequest("https://example.com/api/stripe/create-checkout-session", {
@@ -162,15 +148,12 @@ describe("POST /api/stripe/create-checkout-session", () => {
   });
 
   it("should handle Stripe API errors", async () => {
-    const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123", email: "test@example.com" } },
-          error: null,
-        }),
-      },
-    } as any;
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
+    jest.mocked(currentUser).mockResolvedValue({
+      emailAddresses: [{ emailAddress: "test@example.com" }],
+    } as any);
 
+    const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     mockStripeCheckoutCreate.mockRejectedValue(

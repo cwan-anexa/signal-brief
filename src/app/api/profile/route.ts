@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import {
   UserProfileSchema,
@@ -13,24 +14,21 @@ import {
  */
 export async function GET() {
   try {
-    const supabase = await createServerClient();
+    const { userId } = await auth();
 
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
+    if (!userId) {
       return NextResponse.json(
         { error: "Unauthorized" },
         { status: 401 }
       );
     }
 
+    const supabase = await createServerClient();
+
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
       .select("industry, role, company_size, primary_market, has_completed_onboarding, first_brief_used")
-      .eq("user_id", user.id)
+      .eq("user_id", userId)
       .single();
 
     if (profileError) {
@@ -79,19 +77,16 @@ export async function GET() {
  */
 export async function PATCH(request: Request) {
   try {
-    const supabase = await createServerClient();
+    const { userId } = await auth();
 
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
+    if (!userId) {
       return NextResponse.json(
         { error: "Unauthorized" },
         { status: 401 }
       );
     }
+
+    const supabase = await createServerClient();
 
     const body = await request.json();
 
@@ -126,7 +121,7 @@ export async function PATCH(request: Request) {
     const { data: updatedProfile, error: updateError } = await supabase
       .from("profiles")
       .update(updates)
-      .eq("user_id", user.id)
+      .eq("user_id", userId)
       .select("industry, role, company_size, primary_market, has_completed_onboarding, first_brief_used")
       .single();
 

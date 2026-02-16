@@ -18,22 +18,19 @@
  */
 
 import { NextResponse } from "next/server";
+import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import { getTransactionHistory } from "@/lib/db/repositories/credit-repository";
 
 export async function GET(request: Request) {
   try {
-    const supabase = await createServerClient();
+    const { userId } = await auth();
 
-    // Check authentication
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
+    if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    const supabase = await createServerClient();
 
     // Parse query params
     const { searchParams } = new URL(request.url);
@@ -47,7 +44,7 @@ export async function GET(request: Request) {
     // Fetch transaction history
     const { transactions, total } = await getTransactionHistory(
       supabase,
-      user.id,
+      userId,
       { limit, offset, action_type }
     );
 
