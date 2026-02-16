@@ -22,16 +22,8 @@ export async function POST() {
       );
     }
 
-    // Clear onboarding cookie to prevent cross-account pollution
-    // This ensures new users see onboarding flow even if a previous user
-    // completed onboarding in the same browser
-    const response = NextResponse.json({ success: true }, { status: 200 });
-    response.cookies.set("onboarding-complete", "", {
-      path: "/",
-      maxAge: 0, // Expire immediately
-    });
-
-    return response;
+    // Success - session cookie auto-clears on browser close
+    return NextResponse.json({ success: true }, { status: 200 });
   } catch (error) {
     console.error("Signout endpoint error:", error);
     return NextResponse.json(

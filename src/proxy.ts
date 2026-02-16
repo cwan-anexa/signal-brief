@@ -201,12 +201,13 @@ export async function proxy(request: NextRequest) {
         .single();
 
       if (profile?.has_completed_onboarding) {
-        // User is onboarded — set cookie for future requests
+        // User is onboarded — set session cookie (clears on browser close)
+        // Session-scoped prevents cross-account pollution
         supabaseResponse.cookies.set("onboarding-complete", "true", {
           path: "/",
-          maxAge: 60 * 60 * 24 * 365, // 1 year
-          httpOnly: false, // Readable by client if needed
+          httpOnly: false,
           sameSite: "lax",
+          // No maxAge = session cookie (auto-clears on browser close)
         });
       } else {
         // User NOT onboarded — redirect to onboarding

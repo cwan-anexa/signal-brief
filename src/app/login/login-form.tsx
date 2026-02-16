@@ -34,7 +34,6 @@ export default function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const searchParams = useSearchParams();
-  const router = useRouter();
 
   // Check for error from OAuth callback
   useEffect(() => {

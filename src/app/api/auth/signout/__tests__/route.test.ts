@@ -64,7 +64,7 @@ describe("POST /api/auth/signout", () => {
       expect(mockSignOut).toHaveBeenCalled();
     });
 
-    it("should clear onboarding-complete cookie to prevent cross-account pollution", async () => {
+    it("should return success without setting cookies (session cookie clears automatically)", async () => {
       const mockSupabase = {
         auth: {
           signOut: jest.fn().mockResolvedValue({
@@ -76,13 +76,13 @@ describe("POST /api/auth/signout", () => {
       mockCreateServerClient.mockResolvedValue(mockSupabase);
 
       const response = await POST();
+      const data = await response.json();
 
-      // Verify onboarding cookie is cleared (maxAge: 0)
-      const setCookieHeader = response.headers.get("set-cookie");
-      expect(setCookieHeader).toBeTruthy();
-      expect(setCookieHeader).toContain("onboarding-complete=");
-      expect(setCookieHeader).toContain("Max-Age=0");
-      expect(setCookieHeader).toContain("Path=/");
+      // Verify success response without cookie manipulation
+      // (onboarding-complete is a session cookie that clears on browser close)
+      expect(response.status).toBe(200);
+      expect(data.success).toBe(true);
+      expect(response.headers.get("set-cookie")).toBeNull();
     });
   });
 

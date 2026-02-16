@@ -35,7 +35,6 @@ export default function SignupForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const searchParams = useSearchParams();
-  const router = useRouter();
 
   // Check for error from OAuth callback
   useEffect(() => {
@@ -85,6 +84,7 @@ export default function SignupForm() {
       // Hard navigation to home - proxy will handle onboarding redirect
       // Must use window.location (not router.push) after auth state changes
       // to ensure proxy runs with fresh cookies from signInWithPassword
+      console.log("[Signup] Sign-in successful, triggering hard navigation to /");
       window.location.href = "/";
     } catch (err) {
       const errorMessage =
