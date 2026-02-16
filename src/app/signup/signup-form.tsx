@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -20,6 +20,7 @@ import { AlertCircle } from "lucide-react";
 import { createBrowserClient } from "@/lib/supabase/browser";
 import { clientEnv } from "@/lib/env";
 import Link from "next/link";
+import { routes, getValidatedNext } from "@/lib/routing";
 
 /**
  * Signup Form Component
@@ -35,6 +36,7 @@ export default function SignupForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const searchParams = useSearchParams();
+  const validatedNext = getValidatedNext(searchParams);
 
   // Check for error from OAuth callback
   useEffect(() => {
@@ -81,11 +83,11 @@ export default function SignupForm() {
         throw signInError;
       }
 
-      // Hard navigation to home - proxy will handle onboarding redirect
+      // Hard navigation - proxy will handle routing based on auth state
       // Must use window.location (not router.push) after auth state changes
       // to ensure proxy runs with fresh cookies from signInWithPassword
-      console.log("[Signup] Sign-in successful, triggering hard navigation to /");
-      window.location.href = "/";
+      console.log("[Signup] Sign-in successful, triggering hard navigation");
+      window.location.href = validatedNext || routes.home();
     } catch (err) {
       const errorMessage =
         err instanceof Error ? err.message : "An unexpected error occurred";
@@ -102,7 +104,9 @@ export default function SignupForm() {
       const supabase = createBrowserClient();
 
       const appUrl = clientEnv.NEXT_PUBLIC_APP_URL || window.location.origin;
-      const redirectTo = `${appUrl}/auth/callback`;
+      const redirectTo = validatedNext
+        ? `${appUrl}/auth/callback?next=${encodeURIComponent(validatedNext)}`
+        : `${appUrl}/auth/callback`;
 
       const { error: authError } = await supabase.auth.signInWithOAuth({
         provider,
@@ -280,7 +284,7 @@ export default function SignupForm() {
         <p className="text-center text-sm text-muted-foreground">
           Already have an account?{" "}
           <Link
-            href="/login"
+            href={routes.login()}
             className="font-medium text-foreground hover:underline"
           >
             Sign in

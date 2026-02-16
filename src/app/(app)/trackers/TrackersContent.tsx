@@ -34,6 +34,7 @@ import {
   trackTrackerUnfollowedFromTrackers,
 } from "@/lib/analytics";
 import type { TrackersPageData, TrackerStatus } from "./types";
+import { routes } from "@/lib/routing";
 
 export function TrackersContent() {
   const router = useRouter();
@@ -57,7 +58,7 @@ export function TrackersContent() {
 
       if (!response.ok) {
         if (response.status === 401) {
-          router.push("/login");
+          router.push(routes.login());
           return;
         }
         throw new Error("Failed to fetch trackers");

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { OnboardingFlow } from "./OnboardingFlow";
+import { routes } from "@/lib/routing";
 
 export default async function OnboardingPage() {
   const supabase = await createServerClient();
@@ -11,7 +12,7 @@ export default async function OnboardingPage() {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect("/login");
+    redirect(routes.login());
   }
 
   // Fetch profile
@@ -25,7 +26,7 @@ export default async function OnboardingPage() {
 
   // If already completed onboarding, redirect to trackers
   if (profile?.has_completed_onboarding === true) {
-    redirect("/trackers");
+    redirect(routes.trackers());
   }
 
   return (

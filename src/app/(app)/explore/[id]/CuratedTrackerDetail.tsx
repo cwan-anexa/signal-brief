@@ -22,6 +22,7 @@ import type { Database } from "@/lib/db/types";
 import type { SubscriptionTier } from "@/lib/tier/limits";
 import type { DigestResponse } from "@/contracts/digest";
 import { createBrowserClient } from "@/lib/supabase/browser";
+import { routes } from "@/lib/routing";
 
 type Tracker = Database["public"]["Tables"]["trackers"]["Row"];
 type Digest = Database["public"]["Tables"]["digests"]["Row"];
@@ -154,7 +155,7 @@ export function CuratedTrackerDetail({
       });
 
       // Redirect to the new tracker
-      router.push(`/trackers/${clonedTracker.id}`);
+      router.push(routes.trackerDetail(clonedTracker.id));
     } catch (err) {
       console.error("Error cloning tracker:", err);
       throw err;
@@ -257,7 +258,7 @@ export function CuratedTrackerDetail({
             isAuthenticated
               ? {
                   mode: "authenticated",
-                  onBack: () => router.push("/explore"),
+                  onBack: () => router.push(routes.explore()),
                 }
               : { mode: "anonymous" }
           }

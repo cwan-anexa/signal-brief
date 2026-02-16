@@ -33,17 +33,15 @@ import { NextResponse, type NextRequest } from "next/server";
 import { clientEnv } from "@/lib/env";
 import type { Database } from "@/lib/db/types";
 import { ensureAnonSessionCookie } from "@/lib/auth/anonymous";
-
-/**
- * Protected route paths that require authentication
- */
-const PROTECTED_PATHS = ["/feed", "/tracker", "/settings", "/onboarding"];
-
-/**
- * Routes where a valid session should auto-redirect to /trackers
- * (authenticated users shouldn't see login/landing pages)
- */
-const AUTH_REDIRECT_PATHS = ["/", "/login", "/signup"];
+import {
+  isProtectedPath,
+  shouldRedirectAuthenticated,
+  hasOnboardingCookie,
+  setOnboardingCookie,
+  getPostAuthDestination,
+  getLegacyRedirect,
+  routes,
+} from "@/lib/routing";
 
 /**
  * Routes that have full page preview versions (development-only)
@@ -56,20 +54,6 @@ const PREVIEW_ROUTES: string[] = [
   // Add more routes as you create preview pages
   // "/onboarding",
 ];
-
-/**
- * Check if the current path requires authentication
- */
-function isProtectedPath(pathname: string): boolean {
-  return PROTECTED_PATHS.some((path) => pathname.startsWith(path));
-}
-
-/**
- * Check if the current path should redirect to /trackers when user is authenticated
- */
-function shouldRedirectAuthenticated(pathname: string): boolean {
-  return AUTH_REDIRECT_PATHS.includes(pathname);
-}
 
 export async function proxy(request: NextRequest) {
   // ============================================================================
@@ -106,14 +90,11 @@ export async function proxy(request: NextRequest) {
   // ============================================================================
   // LEGACY ROUTE REDIRECTS
   // ============================================================================
-  // Handle redirects from old /story routes to new /development routes
-  if (request.nextUrl.pathname.startsWith("/story/")) {
-    const newPathname = request.nextUrl.pathname.replace(
-      /^\/story\//,
-      "/development/"
-    );
+  // Handle redirects from old routes to new routes
+  const legacyRedirect = getLegacyRedirect(request.nextUrl.pathname);
+  if (legacyRedirect) {
     const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = newPathname;
+    redirectUrl.pathname = legacyRedirect;
     return NextResponse.redirect(redirectUrl, { status: 308 }); // 308 Permanent Redirect
   }
 
@@ -161,7 +142,7 @@ export async function proxy(request: NextRequest) {
   if (authError?.code === "refresh_token_not_found") {
     await supabase.auth.signOut();
     const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = "/login";
+    redirectUrl.pathname = routes.login();
     redirectUrl.searchParams.delete("next");
     const redirectResponse = NextResponse.redirect(redirectUrl);
     supabaseResponse.cookies.getAll().forEach((cookie) => {
@@ -173,9 +154,9 @@ export async function proxy(request: NextRequest) {
   // ── Flow 2: Valid cookie → auto-redirect to /trackers or /onboarding ──
   // Authenticated users shouldn't see landing/login/signup pages.
   if (user && shouldRedirectAuthenticated(pathname)) {
-    const onboardingCookie = request.cookies.get("onboarding-complete");
+    const hasOnboarded = hasOnboardingCookie(request);
     const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = onboardingCookie ? "/trackers" : "/onboarding";
+    redirectUrl.pathname = getPostAuthDestination(hasOnboarded);
     const redirectResponse = NextResponse.redirect(redirectUrl);
     supabaseResponse.cookies.getAll().forEach((cookie) => {
       redirectResponse.cookies.set(cookie);
@@ -190,9 +171,7 @@ export async function proxy(request: NextRequest) {
   //   → true: set cookie, proceed normally
   //   → false: redirect to /onboarding
   if (user && !pathname.startsWith("/onboarding") && !pathname.startsWith("/api/")) {
-    const onboardingCookie = request.cookies.get("onboarding-complete");
-
-    if (!onboardingCookie) {
+    if (!hasOnboardingCookie(request)) {
       // No cookie — check DB
       const { data: profile } = await supabase
         .from("profiles")
@@ -203,16 +182,11 @@ export async function proxy(request: NextRequest) {
       if (profile?.has_completed_onboarding) {
         // User is onboarded — set session cookie (clears on browser close)
         // Session-scoped prevents cross-account pollution
-        supabaseResponse.cookies.set("onboarding-complete", "true", {
-          path: "/",
-          httpOnly: false,
-          sameSite: "lax",
-          // No maxAge = session cookie (auto-clears on browser close)
-        });
+        setOnboardingCookie(supabaseResponse);
       } else {
         // User NOT onboarded — redirect to onboarding
         const redirectUrl = request.nextUrl.clone();
-        redirectUrl.pathname = "/onboarding";
+        redirectUrl.pathname = routes.onboarding();
         const redirectResponse = NextResponse.redirect(redirectUrl);
         supabaseResponse.cookies.getAll().forEach((cookie) => {
           redirectResponse.cookies.set(cookie);
@@ -230,7 +204,7 @@ export async function proxy(request: NextRequest) {
     // Protected routes require auth → redirect to login
     if (isProtectedPath(pathname)) {
       const redirectUrl = request.nextUrl.clone();
-      redirectUrl.pathname = "/login";
+      redirectUrl.pathname = routes.login();
       redirectUrl.searchParams.set("next", pathname);
       const redirectResponse = NextResponse.redirect(redirectUrl);
       supabaseResponse.cookies.getAll().forEach((cookie) => {

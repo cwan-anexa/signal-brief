@@ -11,6 +11,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { routes } from "@/lib/routing";
 
 export function RecipeShowcaseInput() {
   const [description, setDescription] = useState("");
@@ -23,9 +24,8 @@ export function RecipeShowcaseInput() {
       return;
     }
 
-    // Encode description and navigate to signup
-    const encoded = encodeURIComponent(description.trim());
-    router.push(`/signup?description=${encoded}`);
+    // Navigate to signup with description
+    router.push(routes.signupWithDescription(description.trim()));
   };
 
   return (
