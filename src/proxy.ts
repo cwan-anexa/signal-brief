@@ -39,6 +39,7 @@ import {
   hasOnboardingCookie,
   setOnboardingCookie,
   getPostAuthDestination,
+  getValidatedNext,
   getLegacyRedirect,
   routes,
 } from "@/lib/routing";
@@ -155,8 +156,9 @@ export async function proxy(request: NextRequest) {
   // Authenticated users shouldn't see landing/login/signup pages.
   if (user && shouldRedirectAuthenticated(pathname)) {
     const hasOnboarded = hasOnboardingCookie(request);
+    const validatedNext = getValidatedNext(request.nextUrl.searchParams);
     const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = getPostAuthDestination(hasOnboarded);
+    redirectUrl.pathname = getPostAuthDestination(hasOnboarded, validatedNext);
     const redirectResponse = NextResponse.redirect(redirectUrl);
     supabaseResponse.cookies.getAll().forEach((cookie) => {
       redirectResponse.cookies.set(cookie);
