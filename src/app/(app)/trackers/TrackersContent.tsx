@@ -220,7 +220,7 @@ export function TrackersContent() {
         count={data.user_trackers.length}
         action={
           <Button asChild>
-            <Link href="/tracker/create">Create Watch</Link>
+            <Link href={routes.watchCreate()}>Create Watch</Link>
           </Button>
         }
       >
@@ -231,7 +231,7 @@ export function TrackersContent() {
             description="Create a custom watch to stay updated on topics that matter to you"
             action={
               <Button asChild>
-                <Link href="/tracker/create">Create Watch</Link>
+                <Link href={routes.watchCreate()}>Create Watch</Link>
               </Button>
             }
           />

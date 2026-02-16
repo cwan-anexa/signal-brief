@@ -31,7 +31,7 @@ export {
   trackers, trackerDetail, trackerCreate,
   onboarding, settings, explore, exploreDetail, feed,
   development, developmentWithDigest, developmentChat,
-  watch, watchEdit, digest,
+  watch, watchEdit, watchCreate, digest,
 } from "./routes";
 
 // Navigation logic
