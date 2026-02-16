@@ -29,7 +29,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <ThemeHydration />
+      <head>
+        <ThemeHydration />
+      </head>
       <body
         className={`${inter.variable} ${geistMono.variable} antialiased`}
       >
