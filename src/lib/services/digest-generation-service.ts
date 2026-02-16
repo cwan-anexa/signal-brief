@@ -40,7 +40,7 @@ import type { Digest } from "@/lib/db/repositories/digest-repository";
 import { getOrGenerateDigest } from "@/lib/services/digest-service";
 import { createLogger } from "@/lib/logging/logger";
 import { captureException } from "@/lib/monitoring/sentry";
-import { extractDigestSettingsWithFallback } from "@/lib/services/settings-extractor";
+import { extractDigestSettings } from "@/lib/services/settings-extractor";
 
 /**
  * Context for digest generation
@@ -336,7 +336,7 @@ export async function generateDigestWithContext(
   }
 
   // Step 4: Validate tracker configuration
-  const normalized = extractDigestSettingsWithFallback(tracker.settings, tracker.description);
+  const normalized = extractDigestSettings(tracker.settings);
 
   // Validate that we have topics (either from enriched watchFor or legacy topics array)
   if (normalized.topics.length === 0) {

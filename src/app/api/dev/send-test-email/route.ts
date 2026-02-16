@@ -6,8 +6,7 @@ import { serverEnv } from "@/lib/env";
 import { generateRequestId } from "@/lib/api-response";
 import { createLogger } from "@/lib/logging/logger";
 import { DigestEmail } from "@/lib/email/templates/digest";
-import { generateMockDigest } from "@/lib/mockDigest";
-import { type TopicConfig } from "@/contracts/news";
+import { type DigestResponse, type KeyDevelopment } from "@/contracts/digest";
 
 export const dynamic = "force-dynamic";
 
@@ -88,13 +87,42 @@ export async function POST(request: NextRequest) {
 
     log.info({ to }, "sending_test_email");
 
-    // Generate mock digest with sample topics
-    const sampleTopics: TopicConfig[] = [
-      { topic: "Technology", locale: "en-US", timeframe: "24h" },
-      { topic: "Business", locale: "en-US", timeframe: "24h" },
-      { topic: "Science", locale: "en-US", timeframe: "24h" },
-    ];
-    const digest = generateMockDigest(sampleTopics);
+    // Generate mock digest for testing
+    const digest: DigestResponse = {
+      id: "test-digest-123",
+      generatedAt: new Date().toISOString(),
+      topics: ["Technology", "Business", "Science"],
+      locale: { country: "US" },
+      geographicFocus: "US",
+      timeframe: "24h",
+      developments: [
+        {
+          id: "dev-1",
+          title: "AI Breakthroughs in Healthcare",
+          bullets: ["Major progress in diagnostic accuracy", "FDA approval pending"],
+          fullSummary: ["New AI system shows 95% accuracy in early cancer detection", "Clinical trials completed across 5 hospitals"],
+          whyItMatters: ["Could revolutionize early disease detection", "Potential to save millions of lives"],
+          sources: [{ url: "https://example.com/ai-health", publisher: "Tech News" }],
+          sourceCount: 1,
+          publishedAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+          imageUrl: "https://picsum.photos/seed/test1/800/400",
+          topics: ["Technology"],
+        },
+        {
+          id: "dev-2",
+          title: "Global Market Shifts",
+          bullets: ["Stock markets react to new policies", "Emerging markets show growth"],
+          fullSummary: ["Major indices up 3% following economic announcement", "Investor confidence reaches new highs"],
+          whyItMatters: ["Impacts retirement portfolios", "Signals economic recovery"],
+          sources: [{ url: "https://example.com/markets", publisher: "Business Daily" }],
+          sourceCount: 1,
+          publishedAt: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(),
+          imageUrl: "https://picsum.photos/seed/test2/800/400",
+          topics: ["Business"],
+        },
+      ],
+      summary: "Your personalized digest covering 3 topics with 2 developments.",
+    };
 
     // Render email template
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";

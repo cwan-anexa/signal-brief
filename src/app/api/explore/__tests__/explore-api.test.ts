@@ -195,6 +195,10 @@ describe("GET /api/explore/[id]", () => {
     const mockResult = {
       id: "tracker-1",
       title: "Test Tracker",
+      settings: {
+        watchFor: "Test topic",
+        whyItMatters: "Test reason",
+      },
       latestDigest: {
         id: "digest-1",
         content: {},
@@ -257,6 +261,8 @@ describe("GET /api/explore/[id]", () => {
       latestDigest: {
         id: "digest-1",
         tracker_id: "tracker-1",
+        run_date: "2026-02-13",
+        status: "completed",
         content: {
           developments: [
             {
@@ -277,7 +283,11 @@ describe("GET /api/explore/[id]", () => {
           ],
           generatedAt: "2026-02-13T10:00:00Z",
         },
+        sources: null,
+        email_sent_at: null,
+        token_usage: 100,
         created_at: "2026-02-13T10:00:00Z",
+        updated_at: "2026-02-13T10:00:00Z",
       },
     };
 
@@ -1098,6 +1108,12 @@ describe("DELETE /api/explore/[id]/follow", () => {
 describe("GET /api/explore/followed", () => {
   it("should return followed trackers with digests for authenticated user", async () => {
     const mockUser = { id: "user-123" };
+
+    // Mock getFollowerCounts
+    (curatedRepo.getFollowerCounts as jest.Mock).mockResolvedValue(
+      new Map([["tracker-1", 42]])
+    );
+
     const mockSupabase = {
       auth: {
         getUser: jest.fn().mockResolvedValue({
@@ -1173,12 +1189,49 @@ describe("GET /api/explore/followed", () => {
                     {
                       id: "digest-1",
                       tracker_id: "tracker-1",
+                      run_date: "2026-02-11",
+                      status: "completed",
                       created_at: "2026-02-11T00:00:00Z",
+                      updated_at: "2026-02-11T00:00:00Z",
+                      email_sent_at: null,
+                      sources: null,
+                      token_usage: 100,
                       content: {
                         summary: "Test summary 1",
-                        developments: [{ id: "dev-1" }, { id: "dev-2" }],
+                        developments: [
+                          {
+                            id: "dev-1",
+                            title: "Development 1",
+                            bullets: ["Point 1", "Point 2"],
+                            fullSummary: ["Summary 1", "Summary 2", "Summary 3"],
+                            whyItMatters: ["Why 1", "Why 2", "Why 3"],
+                            sources: [
+                              {
+                                url: "https://example.com/1",
+                                title: "Source 1",
+                                publisher: "Publisher 1",
+                              },
+                            ],
+                            sourceCount: 1,
+                          },
+                          {
+                            id: "dev-2",
+                            title: "Development 2",
+                            bullets: ["Point A", "Point B"],
+                            fullSummary: ["Summary A", "Summary B", "Summary C"],
+                            whyItMatters: ["Why A", "Why B", "Why C"],
+                            sources: [
+                              {
+                                url: "https://example.com/2",
+                                title: "Source 2",
+                                publisher: "Publisher 2",
+                              },
+                            ],
+                            sourceCount: 1,
+                          },
+                        ],
+                        generatedAt: "2026-02-11T00:00:00Z",
                       },
-                      status: "completed",
                     },
                   ],
                   error: null,
@@ -1202,6 +1255,10 @@ describe("GET /api/explore/followed", () => {
                     template_type: "industry",
                     template_category: "Technology",
                     template_outcome: "Track tech news",
+                    is_featured: false,
+                    last_digest_generated_at: "2026-02-11T00:00:00Z",
+                    last_digest_id: "digest-1",
+                    unread_development_count: 2,
                     settings: {
           watchFor: "Track AI and ML developments",
           whyItMatters: "AI is transforming our industry",
@@ -1228,9 +1285,9 @@ describe("GET /api/explore/followed", () => {
     expect(data.success).toBe(true);
     expect(data.data.trackers).toHaveLength(1);
     expect(data.data.trackers[0].title).toBe("Followed Tracker 1");
-    expect(data.data.trackers[0].latestDigest).toBeTruthy();
-    expect(data.data.trackers[0].latestDigest.summary).toBe("Test summary 1");
-    expect(data.data.trackers[0].latestDigest.developmentCount).toBe(2);
+    expect(data.data.trackers[0].last_digest_id).toBe("digest-1");
+    expect(data.data.trackers[0].last_digest_generated_at).toBe("2026-02-11T00:00:00Z");
+    expect(data.data.trackers[0].unread_development_count).toBe(2);
   });
 
   it("should return empty array when user has no followed trackers", async () => {
@@ -1279,6 +1336,12 @@ describe("GET /api/explore/followed", () => {
 
   it("should handle trackers without digests", async () => {
     const mockUser = { id: "user-123" };
+
+    // Mock getFollowerCounts
+    (curatedRepo.getFollowerCounts as jest.Mock).mockResolvedValue(
+      new Map([["tracker-1", 10]])
+    );
+
     const mockSupabase = {
       auth: {
         getUser: jest.fn().mockResolvedValue({
@@ -1315,6 +1378,10 @@ describe("GET /api/explore/followed", () => {
                       template_type: "industry",
                       template_category: "Technology",
                       template_outcome: "Track tech news",
+                      is_featured: false,
+                      last_digest_generated_at: null,
+                      last_digest_id: null,
+                      unread_development_count: 0,
                       settings: {
           watchFor: "Track AI developments",
           whyItMatters: "AI is transforming our industry",
@@ -1347,6 +1414,6 @@ describe("GET /api/explore/followed", () => {
     expect(response.status).toBe(200);
     expect(data.success).toBe(true);
     expect(data.data.trackers).toHaveLength(1);
-    expect(data.data.trackers[0].latestDigest).toBeNull();
+    expect(data.data.trackers[0].last_digest_id).toBeNull();
   });
 });

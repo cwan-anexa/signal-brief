@@ -25,7 +25,7 @@ import { createLogger } from "@/lib/logging/logger";
 import type { DigestResponse } from "@/contracts/digest";
 import { AiError } from "@/lib/ai/errors";
 import { getSupabaseServerClient } from "@/lib/db/client";
-import { extractDigestSettingsWithFallback } from "@/lib/services/settings-extractor";
+import { extractDigestSettings } from "@/lib/services/settings-extractor";
 
 
 /**
@@ -174,7 +174,7 @@ export async function getOrGenerateDigest(
   );
 
   // Step 4: Extract settings for AI generation
-  const normalized = extractDigestSettingsWithFallback(tracker.settings, tracker.description);
+  const normalized = extractDigestSettings(tracker.settings);
 
   // Validate we have tracker description
   if (!normalized.trackerDescription) {

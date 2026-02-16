@@ -445,6 +445,7 @@ describe("Digest Contracts", () => {
       developments: [validDevelopment],
       generatedAt: "2026-02-09T10:00:00Z",
       topics: ["AI", "Tech"],
+      locale: { country: "US" },
       geographicFocus: "US",
       timeframe: "today",
       summary: "Today's top AI developments",

@@ -6,9 +6,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { type Locale, type Timeframe } from "@/contracts/news";
 import { cn } from "@/lib/utils";
 import { routes } from "@/lib/routing";
+
+// Legacy locale and timeframe types for this form
+// NOTE: This form should eventually be replaced by WatchForm with enriched settings
+type Locale = "en-US" | "en-GB" | "es-ES" | "fr-FR" | "de-DE" | "it-IT" | "pt-BR" | "ja-JP" | "zh-CN" | "ko-KR";
+type Timeframe = "1h" | "6h" | "24h" | "7d" | "30d";
 
 const LOCALES: { value: Locale; label: string }[] = [
   { value: "en-US", label: "English (US)" },

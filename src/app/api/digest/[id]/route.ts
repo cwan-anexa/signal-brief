@@ -1,8 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  DigestResponseSchema,
-  type DigestResponse,
-} from "@/contracts/digest";
+import type { DigestResponse } from "@/contracts/digest";
 import {
   generateRequestId,
   createSuccessResponse,
@@ -14,11 +11,7 @@ import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import { DatabaseError } from "@/lib/db/repositories/tracker-repository";
 import { getActor } from "@/lib/auth/get-user";
 import { createServerClient } from "@/lib/supabase/server";
-import {
-  type DigestContent,
-  isValidDigestContent,
-} from "@/lib/db/types/digest-types";
-import { extractDigestSettingsWithFallback } from "@/lib/services/settings-extractor";
+import { buildDigestResponse } from "@/lib/services/digest-response-factory";
 
 export const dynamic = "force-dynamic";
 
@@ -98,83 +91,36 @@ export async function GET(
     }
 
     // Transform database digest to API response format
-    // Type-safe casting with runtime validation
-    if (!isValidDigestContent(digest.content)) {
-      log.error(
-        new Error("Invalid digest content structure"),
-        { digestId: id },
-        "invalid_digest_content"
+    try {
+      const digestResponse = buildDigestResponse(digest, tracker);
+
+      log.info(
+        {
+          digestId: id,
+          developmentCount: digestResponse.developments.length,
+          status: digest.status,
+        },
+        "request_succeeded"
       );
 
       return NextResponse.json(
+        createSuccessResponse(digestResponse, requestId)
+      );
+    } catch (error) {
+      log.error(
+        error instanceof Error ? error : new Error(String(error)),
+        { digestId: id },
+        "schema_validation_failed"
+      );
+      return NextResponse.json(
         createErrorResponse(
-          "INTERNAL_ERROR",
-          "Invalid digest content structure",
+          "SCHEMA_MISMATCH",
+          "Retrieved digest does not match response schema",
           requestId
         ),
         { status: 500 }
       );
     }
-    const content = digest.content as DigestContent;
-
-    // Extract settings using unified extractor with fallback for legacy format
-    const normalized = extractDigestSettingsWithFallback(
-      tracker.settings,
-      tracker.description
-    );
-
-    const digestResponse: DigestResponse = {
-      id: digest.id,
-      trackerTitle: tracker.title,
-      trackerDescription: normalized.trackerDescription || undefined,
-      isCuratedTracker: tracker.is_curated ?? false,
-      developments: content?.developments ?? [],
-      generatedAt: content?.generatedAt ?? digest.created_at,
-      topics: normalized.topics,
-      geographicFocus:
-        normalized.enrichedContext.geographicFocus ??
-        (normalized.locale.region
-          ? `${normalized.locale.country}:${normalized.locale.region}`
-          : normalized.locale.country),
-      timeframe: normalized.timeframe,
-      summary: content?.summary as string | { bottomLine: string; whyItMatters: string; actionNeeded: string; whatToWatch: string; } | undefined,
-    };
-
-    // Validate response against schema
-    const validatedResponse = DigestResponseSchema.safeParse(digestResponse);
-
-    if (!validatedResponse.success) {
-      log.error(
-        validatedResponse.error,
-        { digestId: id },
-        "schema_validation_failed"
-      );
-
-      return NextResponse.json(
-        createErrorResponse(
-          "SCHEMA_MISMATCH",
-          "Retrieved digest does not match response schema",
-          requestId,
-          {
-            validationErrors: validatedResponse.error.flatten().fieldErrors,
-          }
-        ),
-        { status: 500 }
-      );
-    }
-
-    log.info(
-      {
-        digestId: id,
-        developmentCount: validatedResponse.data.developments.length,
-        status: digest.status,
-      },
-      "request_succeeded"
-    );
-
-    return NextResponse.json(
-      createSuccessResponse(validatedResponse.data, requestId)
-    );
   } catch (error) {
     // Handle database errors
     if (error instanceof DatabaseError) {

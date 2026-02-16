@@ -289,6 +289,10 @@ export async function generateDigest(
     const digestId = generateDigestId(trackerDescription, geographicFocus, timeframe);
     const generatedAt = new Date().toISOString();
 
+    // Parse geographicFocus to create locale (simple country code extraction)
+    const countryMatch = geographicFocus.match(/^([A-Z]{2})/);
+    const locale = { country: countryMatch ? countryMatch[1] : "US" };
+
     const digestResponse: DigestResponse = {
       id: digestId,
       developments: parsedOutput.developments.map((dev) => {
@@ -320,6 +324,7 @@ export async function generateDigest(
       }),
       generatedAt,
       topics: [], // Topics are AI-generated output tags, not input settings
+      locale,
       geographicFocus,
       timeframe,
       summary:
@@ -723,6 +728,10 @@ export async function generateDigestWithOptions(
     const digestId = generateDigestId(trackerDescription, geographicFocus, timeframe);
     const generatedAt = new Date().toISOString();
 
+    // Parse geographicFocus to create locale (simple country code extraction)
+    const countryMatch = geographicFocus.match(/^([A-Z]{2})/);
+    const locale = { country: countryMatch ? countryMatch[1] : "US" };
+
     const digestResponse: DigestResponse = {
       id: digestId,
       developments: parsedOutput.developments.map((dev) => {
@@ -754,6 +763,7 @@ export async function generateDigestWithOptions(
       }),
       generatedAt,
       topics: [], // Topics are AI-generated output tags, not input settings
+      locale,
       geographicFocus,
       timeframe,
       summary:
