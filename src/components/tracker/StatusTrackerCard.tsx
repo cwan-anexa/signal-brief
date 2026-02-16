@@ -28,6 +28,7 @@ import {
   Clock,
   FileText,
   CalendarClock,
+  ExternalLink,
   MoreHorizontal,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -72,15 +73,7 @@ export function StatusTrackerCard({
   }[health];
 
   return (
-    <Card
-      className={cn(
-        "transition-shadow duration-150 hover:shadow-md motion-reduce:transition-none",
-        hasUnread && "bg-highlight/5",
-        hasDigest && "cursor-pointer"
-      )}
-      data-tracker-id={tracker.id}
-      onClick={hasDigest ? () => onDigestView?.(tracker) : undefined}
-    >
+    <Card className="transition-shadow duration-150 hover:shadow-md motion-reduce:transition-none" data-tracker-id={tracker.id}>
       <CardHeader>
         <div className="flex items-start justify-between gap-2">
           <div className="flex-1 space-y-1">
@@ -115,12 +108,12 @@ export function StatusTrackerCard({
               cadence={variant === "curated" ? "curated" : tracker.cadence}
             />
             <DropdownMenu>
-              <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+              <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" aria-label="Watch actions" className="focus-visible:ring-[3px] focus-visible:ring-ring/50">
                   <MoreHorizontal className="size-4" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+              <DropdownMenuContent align="end">
                 {variant === "user" ? (
                   <>
                     <DropdownMenuItem asChild>
@@ -152,30 +145,39 @@ export function StatusTrackerCard({
 
       <CardContent>
         {hasDigest ? (
-          <div className="flex items-center gap-1.5 text-xs md:text-sm text-muted-foreground flex-wrap">
-            {/* Freshness */}
-            <Clock className="size-3.5" />
-            <span>{formatRelativeTime(tracker.last_digest_generated_at)}</span>
-            <span className="text-muted-foreground/50">·</span>
+          <div className="grid grid-cols-2 gap-2">
+            {/* Row 1 Left: Last updated */}
+            <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+              <Clock className="size-3.5 text-muted-foreground" />
+              <span>
+                Updated {formatRelativeTime(tracker.last_digest_generated_at)}
+              </span>
+            </div>
 
-            {/* Signal count */}
-            <FileText className="size-3.5" />
-            <span>{tracker.unread_development_count} signals</span>
+            {/* Row 1 Right: Development count */}
+            <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+              <FileText className="size-3.5 text-muted-foreground" />
+              <span>{tracker.unread_development_count} signals</span>
+            </div>
 
-            {/* Next scheduled (if not manual) */}
-            {!isManual && (
-              <>
-                <span className="text-muted-foreground/50">·</span>
-                <CalendarClock className="size-3.5" />
-                <span>
-                  {tracker.next_scheduled_at
-                    ? formatScheduledTime(tracker.next_scheduled_at)
-                    : variant === "curated"
-                    ? "Updated daily"
-                    : `Updated ${tracker.cadence}`}
-                </span>
-              </>
-            )}
+            {/* Row 2 Left: Next scheduled or cadence fallback */}
+            {!isManual && (tracker.next_scheduled_at ? (
+              <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                <CalendarClock className="size-3.5 text-muted-foreground" />
+                <span>Next: {formatScheduledTime(tracker.next_scheduled_at)}</span>
+              </div>
+            ) : variant === "curated" ? (
+              <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                <CalendarClock className="size-3.5 text-muted-foreground" />
+                <span>Updated {tracker.cadence === "curated" ? "regularly" : tracker.cadence}</span>
+              </div>
+            ) : null)}
+
+            {/* Row 2 Right: Source count */}
+            <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+              <ExternalLink className="size-3.5 text-muted-foreground" />
+              <span>{tracker.last_digest_source_count} sources</span>
+            </div>
           </div>
         ) : (
           <div className="rounded-lg border border-dashed bg-muted/30 p-3 text-center">
@@ -190,15 +192,12 @@ export function StatusTrackerCard({
           <Link
             href={`/digest/${tracker.last_digest_id}`}
             className="flex-1"
-            onClick={(e) => {
-              e.stopPropagation();
-              onDigestView?.(tracker);
-            }}
+            onClick={() => onDigestView?.(tracker)}
           >
             <Button
               variant="outline"
               className={cn(
-                "w-full h-11 md:h-9",
+                "w-full",
                 hasUnread && "border-primary text-primary hover:bg-primary/10"
               )}
             >

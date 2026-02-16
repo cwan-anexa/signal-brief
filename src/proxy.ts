@@ -40,6 +40,7 @@ import { ensureAnonSessionCookie } from "@/lib/auth/anonymous";
  */
 const PREVIEW_ROUTES: string[] = [
   "/feed", // Has preview page
+  "/trackers", // Has preview page (v3 watches design)
   // Add more routes as you create preview pages
   // "/onboarding",
 ];
@@ -75,6 +76,7 @@ const LEGACY_REDIRECTS: Record<string, string> = {
   "/story": "/development",
   "/signup": "/sign-up", // Clerk sometimes uses non-hyphenated version
   "/signin": "/sign-in", // Clerk sometimes uses non-hyphenated version
+  "/tracker/create": "/watch/create", // Legacy tracker route → watch route
 };
 
 export const proxy = clerkMiddleware(async (auth, request) => {

@@ -22,7 +22,8 @@ export const ROUTES = {
   SETTINGS: "/settings",
   EXPLORE: "/explore",
   FEED: "/feed",
-  TRACKER_CREATE: "/tracker/create",
+  TRACKER_CREATE: "/tracker/create", // Legacy - use WATCH_CREATE instead
+  WATCH_CREATE: "/watch/create",
 
   // Dynamic route prefixes (used with builder functions)
   DEVELOPMENT: "/development",
@@ -41,7 +42,7 @@ export const ROUTE_GROUPS = {
   /** Protected pages requiring authentication */
   protected: [
     ROUTES.TRACKERS, ROUTES.ONBOARDING, ROUTES.SETTINGS, ROUTES.EXPLORE,
-    ROUTES.FEED, ROUTES.TRACKER_CREATE, ROUTES.DEVELOPMENT, ROUTES.WATCH, ROUTES.DIGEST,
+    ROUTES.FEED, ROUTES.WATCH_CREATE, ROUTES.DEVELOPMENT, ROUTES.WATCH, ROUTES.DIGEST,
   ] as readonly string[],
 
   /** Pages where authenticated users should be redirected away */
@@ -51,6 +52,7 @@ export const ROUTE_GROUPS = {
 /** Legacy route mappings (old path → new path prefix) */
 export const LEGACY_REDIRECTS: Record<string, string> = {
   "/story": ROUTES.DEVELOPMENT,
+  "/tracker/create": ROUTES.WATCH_CREATE,
 };
 
 /** Cookie name for onboarding completion tracking */

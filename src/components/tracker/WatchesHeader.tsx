@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { Check, AlertTriangle } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { routes } from "@/lib/routing";
 
 interface WatchesHeaderProps {
   userTrackersCount: number;
@@ -17,11 +16,6 @@ interface WatchesHeaderProps {
     flex_credits_allowance: number;
   };
   subscriptionTier: string;
-  watchesWithNewSignals: Array<{
-    id: string;
-    title: string;
-    digestId: string | null;
-  }>;
 }
 
 export function WatchesHeader({
@@ -31,7 +25,6 @@ export function WatchesHeader({
   flexCreditsRemaining,
   tierLimits,
   subscriptionTier,
-  watchesWithNewSignals,
 }: WatchesHeaderProps) {
   // Escalation thresholds
   const NEAR_LIMIT_RATIO = 0.8;
@@ -40,6 +33,7 @@ export function WatchesHeader({
   const isNearLimit = (used: number, max: number) =>
     max > 0 && used / max >= NEAR_LIMIT_RATIO;
   const isAtLimit = (used: number, max: number) => used >= max;
+  const isLowCredits = (remaining: number) => remaining < LOW_CREDITS_THRESHOLD;
 
   // Calculate escalation states
   const watchesNearLimit = isNearLimit(
@@ -47,120 +41,102 @@ export function WatchesHeader({
     tierLimits.max_trackers
   );
   const watchesAtLimit = isAtLimit(userTrackersCount, tierLimits.max_trackers);
-  const creditsLow = flexCreditsRemaining < LOW_CREDITS_THRESHOLD;
+  const dailyNearLimit = isNearLimit(
+    dailyAutomationCount,
+    tierLimits.daily_automation_slots
+  );
+  const dailyAtLimit = isAtLimit(
+    dailyAutomationCount,
+    tierLimits.daily_automation_slots
+  );
+  const weeklyNearLimit = isNearLimit(
+    weeklyAutomationCount,
+    tierLimits.weekly_automation_slots
+  );
+  const weeklyAtLimit = isAtLimit(
+    weeklyAutomationCount,
+    tierLimits.weekly_automation_slots
+  );
+  const creditsLow = isLowCredits(flexCreditsRemaining);
 
-  // Show upgrade button if at limit
-  const showUpgrade = watchesAtLimit || creditsLow;
+  // Show upgrade button if any limit is reached or credits are low
+  const showUpgrade =
+    watchesAtLimit || dailyAtLimit || weeklyAtLimit || creditsLow;
 
-  // Build automation cadence text
-  const cadenceParts = [];
-  if (dailyAutomationCount > 0) {
-    cadenceParts.push(`${dailyAutomationCount} daily brief${dailyAutomationCount === 1 ? "" : "s"}`);
-  }
-  if (weeklyAutomationCount > 0) {
-    cadenceParts.push(`${weeklyAutomationCount} weekly`);
-  }
+  // Format stats text
+  const watchesText = watchesNearLimit
+    ? `${userTrackersCount} of ${tierLimits.max_trackers} watches`
+    : `${userTrackersCount} active`;
 
-  // Build status line content
-  const hasNewSignals = watchesWithNewSignals.length > 0;
-  const statusLineContent = hasNewSignals ? (
-    <>
-      {/* New signals state */}
-      <span className="text-sm text-muted-foreground">
-        {watchesWithNewSignals.length} new signal{watchesWithNewSignals.length === 1 ? "" : "s"} —{" "}
-        {watchesWithNewSignals.slice(0, 3).map((watch, index, arr) => (
-          <span key={watch.id}>
-            {watch.digestId ? (
-              <Link
-                href={routes.digest(watch.digestId)}
-                className="text-primary hover:underline"
-              >
-                {watch.title}
-              </Link>
-            ) : (
-              <span className="text-primary">{watch.title}</span>
-            )}
-            {index < arr.length - 1 && ", "}
-          </span>
-        ))}
-        {watchesWithNewSignals.length > 3 && (
-          <span> + {watchesWithNewSignals.length - 3} more</span>
-        )}
-      </span>
-    </>
-  ) : cadenceParts.length > 0 ? (
-    <>
-      {/* Healthy state with automation */}
-      <Check className="size-3.5 text-status-healthy shrink-0" />
-      <span className="text-sm text-muted-foreground">
-        {cadenceParts.join(" · ")}
-      </span>
-    </>
-  ) : null;
+  const dailyText = dailyNearLimit
+    ? `${dailyAutomationCount} of ${tierLimits.daily_automation_slots} daily`
+    : dailyAutomationCount > 0
+      ? `${dailyAutomationCount} daily`
+      : null;
 
-  // Build escalation suffix
-  const escalationParts = [];
-  if (watchesNearLimit) {
-    escalationParts.push(
-      `${userTrackersCount} of ${tierLimits.max_trackers} watches`
-    );
-  }
-  if (creditsLow) {
-    escalationParts.push(
-      <span
-        key="credits"
-        className="flex items-center gap-1 text-amber-600 dark:text-amber-500"
-      >
-        <AlertTriangle className="size-3.5" />
-        {flexCreditsRemaining} credit{flexCreditsRemaining === 1 ? "" : "s"} left
-      </span>
-    );
-  }
+  const weeklyText = weeklyNearLimit
+    ? `${weeklyAutomationCount} of ${tierLimits.weekly_automation_slots} weekly`
+    : weeklyAutomationCount > 0
+      ? `${weeklyAutomationCount} weekly`
+      : null;
+
+  const creditsText = creditsLow
+    ? `${flexCreditsRemaining} credits left`
+    : `${flexCreditsRemaining} credits`;
+
+  // Build stats array
+  const stats = [watchesText, dailyText, weeklyText].filter(Boolean);
 
   return (
-    <div
-      className="flex flex-col gap-1"
-      data-testid="watches-header-loaded"
-    >
-      {/* Title row with Create Watch button */}
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          My Watches
-        </h1>
-        <Button asChild variant="default" size="sm">
-          <Link href={routes.trackerCreate()}>Create Watch</Link>
-        </Button>
+    <div className="flex flex-col gap-3" data-testid="watches-header-loaded">
+      {/* Title and stats line */}
+      <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-bold tracking-tight">My Watches</h1>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            Monitors your topics and delivers structured briefs on schedule.
+          </p>
+        </div>
+
+        {/* Desktop: stats inline on right */}
+        <div className="hidden md:flex md:flex-col md:items-end md:gap-1 md:mt-1">
+          <div className="text-sm text-foreground whitespace-nowrap">
+            {stats.join(" · ")}
+          </div>
+          <div
+            className={cn(
+              "text-sm whitespace-nowrap flex items-center gap-1.5",
+              creditsLow ? "text-amber-600 dark:text-amber-500" : "text-foreground"
+            )}
+          >
+            {creditsLow && <AlertTriangle className="size-4" aria-label="Warning: low credits" />}
+            {creditsText}
+          </div>
+        </div>
       </div>
 
-      {/* Dynamic status line */}
-      <div
-        className="flex items-center gap-1.5 flex-wrap"
-        role="status"
-        aria-live="polite"
-      >
-        {statusLineContent}
-        {escalationParts.length > 0 && (
-          <>
-            {(statusLineContent || cadenceParts.length > 0) && (
-              <span className="text-sm text-muted-foreground">·</span>
-            )}
-            {escalationParts.map((part, index) => (
-              <span key={index} className="text-sm text-muted-foreground">
-                {index > 0 && " · "}
-                {part}
-              </span>
-            ))}
-          </>
-        )}
-        {showUpgrade && subscriptionTier !== "pro" && (
-          <>
-            <span className="text-sm text-muted-foreground">·</span>
-            <Button asChild size="sm" variant="outline" className="h-6 px-2 text-xs">
-              <Link href={routes.pricing()}>Upgrade</Link>
-            </Button>
-          </>
-        )}
+      {/* Mobile: stats wrap below subtitle */}
+      <div className="flex flex-col gap-1.5 md:hidden">
+        <div className="text-sm text-foreground">{stats.join(" · ")}</div>
+        <div
+          className={cn(
+            "text-sm flex items-center gap-1.5",
+            creditsLow ? "text-amber-600 dark:text-amber-500" : "text-foreground"
+          )}
+        >
+          {creditsLow && <AlertTriangle className="size-4" aria-label="Warning: low credits" />}
+          {creditsText}
+        </div>
       </div>
+
+      {/* Contextual upgrade button */}
+      {showUpgrade && subscriptionTier !== "pro" && (
+        <div className="flex justify-end">
+          <Button asChild size="sm" variant="outline">
+            <Link href="/pricing">Upgrade</Link>
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

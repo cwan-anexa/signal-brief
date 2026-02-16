@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { routes } from "@/lib/routing";
 
 export function Header() {
   return (
@@ -9,7 +10,7 @@ export function Header() {
         </Link>
         <nav className="flex items-center space-x-4">
           <Link
-            href="/tracker/create"
+            href={routes.watchCreate()}
             className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
             Create Tracker

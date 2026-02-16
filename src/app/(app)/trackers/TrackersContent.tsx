@@ -37,23 +37,6 @@ import {
 import type { TrackersPageData, TrackerStatus } from "./types";
 import { routes } from "@/lib/routing";
 
-/**
- * Sort trackers: unread first, then by recency
- */
-function sortUnreadFirst(trackers: TrackerStatus[]): TrackerStatus[] {
-  return [...trackers].sort((a, b) => {
-    // Sort by unread count (descending)
-    const aUnread = a.unread_development_count > 0 ? 1 : 0;
-    const bUnread = b.unread_development_count > 0 ? 1 : 0;
-    if (bUnread !== aUnread) return bUnread - aUnread;
-
-    // Then by last digest generation time (descending)
-    const aTime = a.last_digest_generated_at ? new Date(a.last_digest_generated_at).getTime() : 0;
-    const bTime = b.last_digest_generated_at ? new Date(b.last_digest_generated_at).getTime() : 0;
-    return bTime - aTime;
-  });
-}
-
 export function TrackersContent() {
   const router = useRouter();
   const { isLoaded, isSignedIn } = useAuth();
@@ -210,7 +193,7 @@ export function TrackersContent() {
         <Alert variant="destructive" className="mb-4">
           <AlertDescription>Error: {error}</AlertDescription>
         </Alert>
-        <Button onClick={() => fetchTrackers()} className="h-11 md:h-9">Retry</Button>
+        <Button onClick={() => fetchTrackers()}>Retry</Button>
       </div>
     );
   }
@@ -218,15 +201,6 @@ export function TrackersContent() {
   if (!data) {
     return null;
   }
-
-  // Sort trackers: unread first, then by recency
-  const sortedUserTrackers = sortUnreadFirst(data.user_trackers);
-  const sortedFollowedTrackers = sortUnreadFirst(data.followed_trackers);
-
-  // Compute watches with new signals for header status line
-  const watchesWithNewSignals = [...data.user_trackers, ...data.followed_trackers]
-    .filter((t) => t.unread_development_count > 0)
-    .map((t) => ({ id: t.id, title: t.title, digestId: t.last_digest_id }));
 
   return (
     <div className="space-y-8" data-testid="trackers-loaded">
@@ -238,13 +212,17 @@ export function TrackersContent() {
         flexCreditsRemaining={data.tier_limits.flex_credits}
         tierLimits={data.tier_limits}
         subscriptionTier={data.subscription_tier}
-        watchesWithNewSignals={watchesWithNewSignals}
       />
 
       {/* My Custom Trackers Section */}
       <TrackerSection
         title="My Custom Watches"
         count={data.user_trackers.length}
+        action={
+          <Button asChild>
+            <Link href={routes.watchCreate()}>Create Watch</Link>
+          </Button>
+        }
       >
         {data.user_trackers.length === 0 ? (
           <EmptyState
@@ -252,14 +230,14 @@ export function TrackersContent() {
             title="No custom watches yet"
             description="Create a custom watch to stay updated on topics that matter to you"
             action={
-              <Button asChild className="h-11 md:h-9">
-                <Link href="/tracker/create">Create Watch</Link>
+              <Button asChild>
+                <Link href={routes.watchCreate()}>Create Watch</Link>
               </Button>
             }
           />
         ) : (
           <TrackerGrid>
-            {sortedUserTrackers.map((tracker) => (
+            {data.user_trackers.map((tracker) => (
               <StatusTrackerCard
                 key={tracker.id}
                 tracker={tracker}
@@ -279,7 +257,7 @@ export function TrackersContent() {
         title="Following Curated Watches"
         count={data.followed_trackers.length}
         action={
-          <Button asChild variant="outline" className="h-11 md:h-9">
+          <Button asChild variant="outline">
             <Link href="/explore">Browse Watches</Link>
           </Button>
         }
@@ -290,14 +268,14 @@ export function TrackersContent() {
             title="Not following any curated watches"
             description="Browse expert-curated watches to stay informed on key topics"
             action={
-              <Button asChild className="h-11 md:h-9">
+              <Button asChild>
                 <Link href="/explore">Browse Watches</Link>
               </Button>
             }
           />
         ) : (
           <TrackerGrid>
-            {sortedFollowedTrackers.map((tracker) => (
+            {data.followed_trackers.map((tracker) => (
               <StatusTrackerCard
                 key={tracker.id}
                 tracker={tracker}

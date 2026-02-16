@@ -117,11 +117,13 @@ export async function PATCH(request: Request) {
       updates.has_completed_onboarding = validated.data.hasCompletedOnboarding;
     }
 
-    // Update profile
+    // Upsert profile (create if doesn't exist, update if exists)
     const { data: updatedProfile, error: updateError } = await supabase
       .from("profiles")
-      .update(updates)
-      .eq("user_id", userId)
+      .upsert(
+        { user_id: userId, ...updates },
+        { onConflict: "user_id", ignoreDuplicates: false }
+      )
       .select("industry, role, company_size, primary_market, has_completed_onboarding, first_brief_used")
       .single();
 

@@ -127,6 +127,10 @@ export function watchEdit(id: string): string {
   return `${ROUTES.WATCH}/${id}/edit`;
 }
 
+export function watchCreate(): string {
+  return ROUTES.WATCH_CREATE;
+}
+
 export function digest(id: string): string {
   return `${ROUTES.DIGEST}/${id}`;
 }
@@ -164,5 +168,6 @@ export const routes = {
   developmentChat,
   watch,
   watchEdit,
+  watchCreate,
   digest,
 } as const;
