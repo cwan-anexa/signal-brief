@@ -28,38 +28,47 @@ export function terms(): string {
   return ROUTES.TERMS;
 }
 
-// ── Auth Routes ──
+// ── Auth Routes (Clerk) ──
 
+export function signIn(): string {
+  return ROUTES.SIGN_IN;
+}
+
+export function signInWithNext(nextPath: string): string {
+  return `${ROUTES.SIGN_IN}?redirect_url=${encodeURIComponent(nextPath)}`;
+}
+
+export function signUp(): string {
+  return ROUTES.SIGN_UP;
+}
+
+export function signUpWithNext(nextPath: string): string {
+  return `${ROUTES.SIGN_UP}?redirect_url=${encodeURIComponent(nextPath)}`;
+}
+
+export function signUpWithDescription(description: string): string {
+  return `${ROUTES.SIGN_UP}?description=${encodeURIComponent(description)}`;
+}
+
+// Backwards compatibility aliases
 export function login(): string {
-  return ROUTES.LOGIN;
+  return ROUTES.SIGN_IN;
 }
 
 export function loginWithNext(nextPath: string): string {
-  return `${ROUTES.LOGIN}?next=${encodeURIComponent(nextPath)}`;
+  return `${ROUTES.SIGN_IN}?redirect_url=${encodeURIComponent(nextPath)}`;
 }
 
 export function signup(): string {
-  return ROUTES.SIGNUP;
+  return ROUTES.SIGN_UP;
 }
 
 export function signupWithNext(nextPath: string): string {
-  return `${ROUTES.SIGNUP}?next=${encodeURIComponent(nextPath)}`;
+  return `${ROUTES.SIGN_UP}?redirect_url=${encodeURIComponent(nextPath)}`;
 }
 
 export function signupWithDescription(description: string): string {
-  return `${ROUTES.SIGNUP}?description=${encodeURIComponent(description)}`;
-}
-
-export function forgotPassword(): string {
-  return ROUTES.FORGOT_PASSWORD;
-}
-
-export function resetPassword(): string {
-  return ROUTES.RESET_PASSWORD;
-}
-
-export function authCallback(): string {
-  return ROUTES.AUTH_CALLBACK;
+  return `${ROUTES.SIGN_UP}?description=${encodeURIComponent(description)}`;
 }
 
 // ── Protected App Routes ──
@@ -124,7 +133,7 @@ export function digest(id: string): string {
 
 /**
  * Namespace object for convenient dot-notation access.
- * Usage: routes.login(), routes.development(id)
+ * Usage: routes.signIn(), routes.development(id)
  */
 export const routes = {
   home,
@@ -132,14 +141,16 @@ export const routes = {
   contact,
   privacy,
   terms,
-  login,
-  loginWithNext,
-  signup,
-  signupWithNext,
-  signupWithDescription,
-  forgotPassword,
-  resetPassword,
-  authCallback,
+  signIn,
+  signInWithNext,
+  signUp,
+  signUpWithNext,
+  signUpWithDescription,
+  login, // backwards compatibility
+  loginWithNext, // backwards compatibility
+  signup, // backwards compatibility
+  signupWithNext, // backwards compatibility
+  signupWithDescription, // backwards compatibility
   trackers,
   trackerDetail,
   trackerCreate,

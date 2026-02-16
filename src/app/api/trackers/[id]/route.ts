@@ -10,6 +10,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import {
   findById,
@@ -45,21 +46,16 @@ type RouteContext = {
  */
 export async function DELETE(request: NextRequest, context: RouteContext) {
   try {
-    const supabase = await createServerClient();
+    const { userId } = await auth();
 
-    // Check authentication
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
+    if (!userId) {
       return NextResponse.json(
         { success: false, error: "Unauthorized" },
         { status: 401 }
       );
     }
 
+    const supabase = await createServerClient();
     const { id } = await context.params;
 
     // Verify tracker exists and ownership
@@ -72,7 +68,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
       );
     }
 
-    if (tracker.owner_user_id !== user.id) {
+    if (tracker.owner_user_id !== userId) {
       return NextResponse.json(
         { success: false, error: "Forbidden: Not the tracker owner" },
         { status: 403 }
@@ -120,21 +116,16 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
  */
 export async function PATCH(request: NextRequest, context: RouteContext) {
   try {
-    const supabase = await createServerClient();
+    const { userId } = await auth();
 
-    // Check authentication
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
+    if (!userId) {
       return NextResponse.json(
         { success: false, error: "Unauthorized" },
         { status: 401 }
       );
     }
 
+    const supabase = await createServerClient();
     const { id } = await context.params;
 
     // Verify tracker exists and ownership
@@ -147,7 +138,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       );
     }
 
-    if (tracker.owner_user_id !== user.id) {
+    if (tracker.owner_user_id !== userId) {
       return NextResponse.json(
         { success: false, error: "Forbidden: Not the tracker owner" },
         { status: 403 }
@@ -190,7 +181,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
           const { data: profile } = await supabase
             .from("profiles")
             .select("subscription_tier")
-            .eq("user_id", user.id)
+            .eq("user_id", userId)
             .single();
 
           if (!profile) {
@@ -201,7 +192,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
           }
 
           const tier = profile.subscription_tier as SubscriptionTier;
-          const currentCount = await countSlotsByType(supabase, user.id, cadence);
+          const currentCount = await countSlotsByType(supabase, userId, cadence);
           const canAssign = canAssignSlot(tier, cadence, currentCount);
 
           if (!canAssign) {
@@ -227,7 +218,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
           }
 
           try {
-            await assignSlot(supabase, user.id, id, cadence);
+            await assignSlot(supabase, userId, id, cadence);
           } catch (error) {
             console.error(
               `Failed to assign ${cadence} slot to tracker ${id}:`,

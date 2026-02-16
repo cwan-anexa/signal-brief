@@ -41,11 +41,11 @@ test.describe("Landing Page", () => {
       "Clarity before your morning meeting"
     );
 
-    // Verify primary CTA
+    // Verify primary CTA (updated route from /signup to /sign-up)
     const primaryCTA = page.getByTestId("hero-cta-primary");
     await expect(primaryCTA).toBeVisible();
     await expect(primaryCTA).toHaveText("Get Started Free");
-    await expect(primaryCTA).toHaveAttribute("href", "/signup");
+    await expect(primaryCTA).toHaveAttribute("href", "/sign-up");
 
     // Verify secondary CTA
     const secondaryCTA = page.getByTestId("hero-cta-secondary");
@@ -106,8 +106,8 @@ test.describe("Landing Page", () => {
     // Submit the form
     await page.getByTestId("recipe-showcase-submit").click();
 
-    // Should navigate to signup with description parameter
-    await page.waitForURL(/\/signup\?description=.+/);
+    // Should navigate to signup with description parameter (updated route)
+    await page.waitForURL(/\/sign-up\?description=.+/);
 
     // Verify URL contains encoded description
     expect(page.url()).toContain(
@@ -121,19 +121,19 @@ test.describe("Landing Page", () => {
     // Verify marketing header is visible
     await expect(page.getByTestId("marketing-header")).toBeVisible();
 
-    // Should show "Sign In" button
+    // Should show "Sign In" button (updated route)
     const signInButton = page
       .getByTestId("marketing-nav")
       .getByRole("link", { name: "Sign In" });
     await expect(signInButton).toBeVisible();
-    await expect(signInButton).toHaveAttribute("href", "/login");
+    await expect(signInButton).toHaveAttribute("href", "/sign-in");
 
-    // Should show "Get Started Free" button
+    // Should show "Get Started Free" button (updated route)
     const getStartedButton = page
       .getByTestId("marketing-nav")
       .getByRole("link", { name: "Get Started Free" });
     await expect(getStartedButton).toBeVisible();
-    await expect(getStartedButton).toHaveAttribute("href", "/signup");
+    await expect(getStartedButton).toHaveAttribute("href", "/sign-up");
   });
 
   test("should show dashboard button when logged in", async ({
@@ -246,11 +246,11 @@ test.describe("Landing Page", () => {
       page.getByTestId("final-cta").getByText("Action Needed")
     ).toBeVisible();
 
-    // Verify primary CTA
+    // Verify primary CTA (updated route)
     const primaryCTA = page.getByTestId("final-cta-primary");
     await expect(primaryCTA).toBeVisible();
     await expect(primaryCTA).toHaveText("Get Started Free");
-    await expect(primaryCTA).toHaveAttribute("href", "/signup");
+    await expect(primaryCTA).toHaveAttribute("href", "/sign-up");
 
     // Verify secondary CTA
     const secondaryCTA = page.getByTestId("final-cta-secondary");

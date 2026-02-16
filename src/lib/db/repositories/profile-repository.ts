@@ -183,6 +183,27 @@ export async function create(
 }
 
 /**
+ * Get or create a profile for a user
+ *
+ * If profile doesn't exist, creates it with free tier.
+ * This is the standard pattern for Clerk integrations.
+ *
+ * @param userId - Clerk user ID
+ * @returns Existing or newly created profile
+ * @throws {DatabaseError} If creation fails
+ */
+export async function getOrCreate(userId: string): Promise<Profile> {
+  // Try to find existing profile
+  const existing = await findByUserId(userId);
+  if (existing) {
+    return existing;
+  }
+
+  // Profile doesn't exist, create it
+  return await create(userId, "free");
+}
+
+/**
  * Get subscription tier for a user
  *
  * @param userId - Supabase auth user ID

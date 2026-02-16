@@ -14,9 +14,26 @@ const nextConfig: NextConfig = {
       // Always allow configured Supabase URL (local or production)
       supabaseUrl,
       "https://us.i.posthog.com",
+      "https://us-assets.i.posthog.com", // PostHog static assets (source maps, etc.)
       "https://*.ingest.sentry.io",
       "https://*.sentry.io",
+      // Clerk authentication
+      "https://*.clerk.accounts.dev",
+      "https://*.clerk.com",
+      "https://clerk-telemetry.com", // Clerk telemetry
     ].filter(Boolean);
+
+    // PostHog script sources
+    const posthogScriptSources = [
+      "https://us-assets.i.posthog.com",
+      "https://us.i.posthog.com",
+    ];
+
+    // Clerk script sources (including Cloudflare CAPTCHA)
+    const clerkScriptSources = [
+      "https://*.clerk.accounts.dev",
+      "https://challenges.cloudflare.com", // Clerk CAPTCHA
+    ];
 
     // Security headers apply to all routes
     const securityHeaders = [
@@ -33,17 +50,19 @@ const nextConfig: NextConfig = {
           "default-src 'self'",
           // Scripts: allow self + unsafe-inline (Next.js requires this for hydration)
           // TODO: Move to nonce-based CSP for better security
-          "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+          `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${posthogScriptSources.join(" ")} ${clerkScriptSources.join(" ")}`,
           // Styles: allow self + unsafe-inline (Tailwind CSS + Next.js)
           "style-src 'self' 'unsafe-inline'",
           // Images: allow HTTPS images + data URIs (for inline images)
           "img-src 'self' https: data:",
-          // Fonts: allow self
-          "font-src 'self'",
+          // Fonts: allow self + data URIs (for inline/embedded fonts)
+          "font-src 'self' data:",
           // Connect (API calls): allow configured Supabase + analytics/monitoring
           `connect-src ${connectSources.join(" ")}`,
-          // Frame sources: block all iframes
-          "frame-src 'none'",
+          // Workers: allow blob URLs for Clerk web workers
+          "worker-src 'self' blob:",
+          // Frame sources: allow Clerk CAPTCHA and Cloudflare challenges
+          "frame-src https://*.clerk.accounts.dev https://challenges.cloudflare.com",
           // Frame ancestors: don't allow this site to be embedded
           "frame-ancestors 'none'",
           // Base URI: restrict base tag to same origin

@@ -6,6 +6,7 @@
  */
 
 import { POST } from "../route";
+import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import * as slotRepo from "@/lib/db/repositories/automation-slot-repository";
@@ -24,15 +25,7 @@ const mockCreateServerClient = createServerClient as jest.MockedFunction<
 >;
 
 describe("POST /api/trackers - Cadence Integration", () => {
-  const mockUser = { id: "user-123" };
-  const mockSupabase = {
-    auth: {
-      getUser: jest.fn().mockResolvedValue({
-        data: { user: mockUser },
-        error: null,
-      }),
-    },
-  } as any;
+  const mockSupabase = {} as any;
 
   const validWatchSettings = {
     watchFor: "Track major AI regulatory announcements from the EU",
@@ -44,6 +37,7 @@ describe("POST /api/trackers - Cadence Integration", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     // Default: tracker creation allowed

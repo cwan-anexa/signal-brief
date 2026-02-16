@@ -8,6 +8,7 @@
  */
 
 import { NextResponse } from "next/server";
+import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import { computeNextScheduledTime } from "@/lib/scheduling/compute-next-scheduled-time";
 import type { TrackersPageData, TrackerStatus } from "@/app/(app)/trackers/types";
@@ -33,20 +34,16 @@ import type { SubscriptionTier } from "@/lib/tier/limits";
  */
 export async function GET() {
   try {
-    const supabase = await createServerClient();
+    const { userId } = await auth();
 
-    // Check authentication
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
+    if (!userId) {
       return NextResponse.json(
         { success: false, error: "Unauthorized" },
         { status: 401 }
       );
     }
+
+    const supabase = await createServerClient();
 
     // Parallel fetch: profile, user trackers, followed tracker IDs
     const [profileResult, userTrackersResult, subscriptionsResult] = await Promise.all([
@@ -54,14 +51,14 @@ export async function GET() {
       supabase
         .from("profiles")
         .select("subscription_tier, flex_credits_remaining, flex_credits_monthly_allowance")
-        .eq("user_id", user.id)
+        .eq("user_id", userId)
         .single(),
 
       // 2. Get user's trackers
       supabase
         .from("trackers")
         .select("*")
-        .eq("owner_user_id", user.id)
+        .eq("owner_user_id", userId)
         .eq("is_active", true)
         .order("created_at", { ascending: false }),
 
@@ -69,7 +66,7 @@ export async function GET() {
       supabase
         .from("user_tracker_subscriptions")
         .select("tracker_id")
-        .eq("user_id", user.id),
+        .eq("user_id", userId),
     ]);
 
     // Handle profile errors
@@ -115,7 +112,7 @@ export async function GET() {
     const { data: slots, error: slotsError } = await supabase
       .from("automation_slots")
       .select("tracker_id, slot_type")
-      .eq("user_id", user.id)
+      .eq("user_id", userId)
       .eq("is_active", true);
 
     if (slotsError) {
@@ -188,7 +185,7 @@ export async function GET() {
         flex_credits_allowance: profile.flex_credits_monthly_allowance ?? 0,
       },
       subscription_tier: profile.subscription_tier,
-      user_id: user.id,
+      user_id: userId,
     };
 
     return NextResponse.json({

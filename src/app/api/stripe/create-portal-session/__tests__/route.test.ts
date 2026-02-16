@@ -5,6 +5,7 @@
  */
 
 import { POST } from "../route";
+import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import { stripe } from "@/lib/stripe/client";
 import { NextRequest } from "next/server";
@@ -36,13 +37,9 @@ describe("POST /api/stripe/create-portal-session", () => {
   });
 
   it("should create billing portal session for authenticated user", async () => {
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
+
     const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123" } },
-          error: null,
-        }),
-      },
       from: jest.fn().mockReturnThis(),
       select: jest.fn().mockReturnThis(),
       eq: jest.fn().mockReturnThis(),
@@ -78,15 +75,9 @@ describe("POST /api/stripe/create-portal-session", () => {
   });
 
   it("should return 401 for unauthenticated user", async () => {
-    const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: null },
-          error: new Error("Not authenticated"),
-        }),
-      },
-    } as any;
+    jest.mocked(auth).mockResolvedValue({ userId: null } as any);
 
+    const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     const request = new NextRequest("https://example.com/api/stripe/create-portal-session", {
@@ -102,13 +93,9 @@ describe("POST /api/stripe/create-portal-session", () => {
   });
 
   it("should return 400 for user without stripe customer id", async () => {
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
+
     const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123" } },
-          error: null,
-        }),
-      },
       from: jest.fn().mockReturnThis(),
       select: jest.fn().mockReturnThis(),
       eq: jest.fn().mockReturnThis(),
@@ -134,13 +121,9 @@ describe("POST /api/stripe/create-portal-session", () => {
   });
 
   it("should return 404 for missing profile", async () => {
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
+
     const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123" } },
-          error: null,
-        }),
-      },
       from: jest.fn().mockReturnThis(),
       select: jest.fn().mockReturnThis(),
       eq: jest.fn().mockReturnThis(),
@@ -165,13 +148,9 @@ describe("POST /api/stripe/create-portal-session", () => {
   });
 
   it("should handle Stripe API errors", async () => {
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
+
     const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123" } },
-          error: null,
-        }),
-      },
       from: jest.fn().mockReturnThis(),
       select: jest.fn().mockReturnThis(),
       eq: jest.fn().mockReturnThis(),

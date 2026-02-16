@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { routes } from "@/lib/routing";
 
 /**
  * FinalCTA Component
@@ -31,7 +32,7 @@ export function FinalCTA() {
           {/* CTAs */}
           <div className="flex flex-col sm:flex-row gap-3">
             <Button size="lg" asChild data-testid="final-cta-primary">
-              <Link href="/signup">Get Started Free</Link>
+              <Link href={routes.signUp()}>Get Started Free</Link>
             </Button>
             <Button
               variant="outline"

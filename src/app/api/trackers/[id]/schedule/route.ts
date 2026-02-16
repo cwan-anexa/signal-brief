@@ -8,6 +8,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import { findById } from "@/lib/db/repositories/tracker-repository";
 import {
@@ -54,21 +55,16 @@ type RouteContext = {
  */
 export async function POST(request: NextRequest, context: RouteContext) {
   try {
-    const supabase = await createServerClient();
+    const { userId } = await auth();
 
-    // Check authentication
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
+    if (!userId) {
       return NextResponse.json(
         { success: false, error: "Unauthorized" },
         { status: 401 }
       );
     }
 
+    const supabase = await createServerClient();
     const { id: trackerId } = await context.params;
 
     // Verify tracker exists and ownership
@@ -81,7 +77,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       );
     }
 
-    if (tracker.owner_user_id !== user.id) {
+    if (tracker.owner_user_id !== userId) {
       return NextResponse.json(
         { success: false, error: "Forbidden: Not the tracker owner" },
         { status: 403 }
@@ -124,7 +120,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
       .select("subscription_tier")
-      .eq("user_id", user.id)
+      .eq("user_id", userId)
       .single();
 
     if (profileError || !profile) {
@@ -138,7 +134,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
     // Check if slot assignment is allowed
     const existingSlot = await getTrackerSlot(supabase, trackerId);
-    const currentSlotCount = await countSlotsByType(supabase, user.id, slotType);
+    const currentSlotCount = await countSlotsByType(supabase, userId, slotType);
 
     // If tracker already has this slot type, it's a no-op (allowed)
     const isReassignment = existingSlot?.slot_type === slotType;
@@ -169,7 +165,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     }
 
     // Assign slot (this will replace existing slot if different type)
-    const slot = await assignSlot(supabase, user.id, trackerId, slotType);
+    const slot = await assignSlot(supabase, userId, trackerId, slotType);
 
     return NextResponse.json({
       success: true,

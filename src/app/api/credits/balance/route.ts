@@ -12,25 +12,22 @@
  */
 
 import { NextResponse } from "next/server";
+import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import { getCreditBalance } from "@/lib/db/repositories/credit-repository";
 
 export async function GET() {
   try {
-    const supabase = await createServerClient();
+    const { userId } = await auth();
 
-    // Check authentication
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
+    if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    const supabase = await createServerClient();
+
     // Fetch credit balance
-    const balance = await getCreditBalance(supabase, user.id);
+    const balance = await getCreditBalance(supabase, userId);
 
     if (!balance) {
       return NextResponse.json(

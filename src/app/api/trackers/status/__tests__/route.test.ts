@@ -5,6 +5,7 @@
  */
 
 import { GET } from "../route";
+import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import * as schedulingUtils from "@/lib/scheduling/compute-next-scheduled-time";
 
@@ -22,24 +23,17 @@ const mockComputeNextScheduledTime = schedulingUtils.computeNextScheduledTime as
 
 // Helper function to create mock Supabase client
 function createMockSupabase(options: {
-  user: { id: string } | null;
   profile?: any;
   userTrackers?: any[];
   subscriptions?: any[];
   followedTrackers?: any[];
   slots?: any[];
 }) {
-  const { user, profile, userTrackers = [], subscriptions = [], followedTrackers = [], slots = [] } = options;
+  const { profile, userTrackers = [], subscriptions = [], followedTrackers = [], slots = [] } = options;
 
   let trackersCallCount = 0;
 
   return {
-    auth: {
-      getUser: jest.fn().mockResolvedValue({
-        data: { user },
-        error: user ? null : { message: "Not authenticated" },
-      }),
-    },
     from: jest.fn().mockImplementation((table: string) => {
       if (table === "profiles") {
         return {
@@ -93,11 +87,9 @@ function createMockSupabase(options: {
       if (table === "user_tracker_subscriptions") {
         return {
           select: jest.fn().mockReturnValue({
-            eq: jest.fn().mockReturnValue({
-              eq: jest.fn().mockResolvedValue({
-                data: subscriptions,
-                error: null,
-              }),
+            eq: jest.fn().mockResolvedValue({
+              data: subscriptions,
+              error: null,
             }),
           }),
         };
@@ -134,7 +126,10 @@ describe("GET /api/trackers/status", () => {
   });
 
   it("should return 401 for unauthenticated request", async () => {
-    const mockSupabase = createMockSupabase({ user: null });
+    // Mock Clerk auth returning null userId
+    jest.mocked(auth).mockResolvedValue({ userId: null } as any);
+
+    const mockSupabase = createMockSupabase({});
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     const response = await GET();
@@ -146,8 +141,10 @@ describe("GET /api/trackers/status", () => {
   });
 
   it("should return 404 when profile not found", async () => {
+    // Mock Clerk auth
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
+
     const mockSupabase = createMockSupabase({
-      user: { id: "user-123" },
       profile: null,
     });
     mockCreateServerClient.mockResolvedValue(mockSupabase);
@@ -161,12 +158,14 @@ describe("GET /api/trackers/status", () => {
   });
 
   it("should handle 0 trackers correctly", async () => {
+    // Mock Clerk auth
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
+
     const mockSupabase = createMockSupabase({
-      user: { id: "user-123" },
       profile: {
         subscription_tier: "free",
-        flex_credits: 40,
-        flex_credits_allowance: 0,
+        flex_credits_remaining: 40,
+        flex_credits_monthly_allowance: 0,
       },
       userTrackers: [],
       subscriptions: [],
@@ -195,12 +194,14 @@ describe("GET /api/trackers/status", () => {
   });
 
   it("should return complete tracker status data with user trackers", async () => {
+    // Mock Clerk auth
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
+
     const mockSupabase = createMockSupabase({
-      user: { id: "user-123" },
       profile: {
         subscription_tier: "pro",
-        flex_credits: 1200,
-        flex_credits_allowance: 1500,
+        flex_credits_remaining: 1200,
+        flex_credits_monthly_allowance: 1500,
       },
       userTrackers: [
         {
@@ -258,12 +259,14 @@ describe("GET /api/trackers/status", () => {
   });
 
   it("should compute next_scheduled_at correctly for different cadences", async () => {
+    // Mock Clerk auth
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
+
     const mockSupabase = createMockSupabase({
-      user: { id: "user-123" },
       profile: {
         subscription_tier: "pro",
-        flex_credits: 1200,
-        flex_credits_allowance: 1500,
+        flex_credits_remaining: 1200,
+        flex_credits_monthly_allowance: 1500,
       },
       userTrackers: [
         {
@@ -353,12 +356,14 @@ describe("GET /api/trackers/status", () => {
   });
 
   it("should include followed curated trackers when present", async () => {
+    // Mock Clerk auth
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
+
     const mockSupabase = createMockSupabase({
-      user: { id: "user-123" },
       profile: {
         subscription_tier: "pro",
-        flex_credits: 1200,
-        flex_credits_allowance: 1500,
+        flex_credits_remaining: 1200,
+        flex_credits_monthly_allowance: 1500,
       },
       userTrackers: [],
       subscriptions: [{ tracker_id: "curated-1" }],

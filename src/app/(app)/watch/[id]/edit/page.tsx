@@ -1,4 +1,5 @@
 import { redirect, notFound } from "next/navigation";
+import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import { findById } from "@/lib/db/repositories/tracker-repository";
 import {
@@ -15,16 +16,13 @@ export default async function EditWatchPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const supabase = await createServerClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const { userId } = await auth();
 
-  if (authError || !user) {
+  if (!userId) {
     redirect(routes.login());
   }
 
+  const supabase = await createServerClient();
   const { id } = await params;
   const tracker = await findById(supabase, id);
 
@@ -32,7 +30,7 @@ export default async function EditWatchPage({
     notFound();
   }
 
-  if (tracker.owner_user_id !== user.id) {
+  if (tracker.owner_user_id !== userId) {
     redirect(routes.trackers());
   }
 
@@ -43,11 +41,11 @@ export default async function EditWatchPage({
       .select(
         "industry, role, company_size, primary_market, subscription_tier"
       )
-      .eq("user_id", user.id)
+      .eq("user_id", userId)
       .single(),
     getTrackerSlot(supabase, id),
-    countSlotsByType(supabase, user.id, "daily"),
-    countSlotsByType(supabase, user.id, "weekly"),
+    countSlotsByType(supabase, userId, "daily"),
+    countSlotsByType(supabase, userId, "weekly"),
   ]);
 
   const profile = profileResult.data;

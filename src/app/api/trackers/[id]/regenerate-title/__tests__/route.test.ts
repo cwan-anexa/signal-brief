@@ -1,6 +1,7 @@
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
 import { NextRequest } from "next/server";
 import { POST } from "../route";
+import { auth } from "@clerk/nextjs/server";
 
 // Mock dependencies
 jest.mock("@/lib/supabase/server");
@@ -12,11 +13,6 @@ import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import * as generateTitle from "@/lib/ai/generate-title";
 
 describe("POST /api/trackers/[id]/regenerate-title", () => {
-  const mockUser = {
-    id: "user-123",
-    email: "test@example.com",
-  };
-
   const mockTracker = {
     id: "tracker-123",
     owner_user_id: "user-123",
@@ -34,21 +30,14 @@ describe("POST /api/trackers/[id]/regenerate-title", () => {
     // Reset all mocks
     jest.clearAllMocks();
 
-    // Setup default Supabase mock
-    mockSupabase = {
-      auth: {
-        getUser: jest.fn(),
-      },
-    };
-
+    // Setup default Supabase mock (only DB methods, no auth)
+    mockSupabase = {};
     (createServerClient as jest.Mock).mockResolvedValue(mockSupabase);
   });
 
   it("returns 401 for unauthenticated user", async () => {
-    mockSupabase.auth.getUser.mockResolvedValue({
-      data: { user: null },
-      error: new Error("Not authenticated"),
-    });
+    // Mock Clerk auth returning null userId
+    jest.mocked(auth).mockResolvedValue({ userId: null } as any);
 
     const request = new NextRequest(
       "http://localhost/api/trackers/tracker-123/regenerate-title",
@@ -65,10 +54,8 @@ describe("POST /api/trackers/[id]/regenerate-title", () => {
   });
 
   it("returns 404 for non-existent tracker", async () => {
-    mockSupabase.auth.getUser.mockResolvedValue({
-      data: { user: mockUser },
-      error: null,
-    });
+    // Mock Clerk auth
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
     (trackerRepo.findById as jest.Mock).mockResolvedValue(null);
 
@@ -87,10 +74,8 @@ describe("POST /api/trackers/[id]/regenerate-title", () => {
   });
 
   it("returns 403 for non-owner", async () => {
-    mockSupabase.auth.getUser.mockResolvedValue({
-      data: { user: mockUser },
-      error: null,
-    });
+    // Mock Clerk auth
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
     const otherUserTracker = {
       ...mockTracker,
@@ -114,10 +99,8 @@ describe("POST /api/trackers/[id]/regenerate-title", () => {
   });
 
   it("returns generated title without saving to database", async () => {
-    mockSupabase.auth.getUser.mockResolvedValue({
-      data: { user: mockUser },
-      error: null,
-    });
+    // Mock Clerk auth
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
     (trackerRepo.findById as jest.Mock).mockResolvedValue(mockTracker);
 
@@ -147,10 +130,8 @@ describe("POST /api/trackers/[id]/regenerate-title", () => {
   });
 
   it("extracts watchFor, industry, geographicFocus from tracker settings", async () => {
-    mockSupabase.auth.getUser.mockResolvedValue({
-      data: { user: mockUser },
-      error: null,
-    });
+    // Mock Clerk auth
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
     const trackerWithSettings = {
       id: "tracker-123",
@@ -191,10 +172,8 @@ describe("POST /api/trackers/[id]/regenerate-title", () => {
   });
 
   it("returns 500 on internal error", async () => {
-    mockSupabase.auth.getUser.mockResolvedValue({
-      data: { user: mockUser },
-      error: null,
-    });
+    // Mock Clerk auth
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
     (trackerRepo.findById as jest.Mock).mockResolvedValue(mockTracker);
 

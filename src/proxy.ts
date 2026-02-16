@@ -2,21 +2,21 @@
  * Next.js Proxy - Auth Protection, Route Redirects & Preview System
  *
  * Runs on the Edge runtime before routes are processed.
- * - Refreshes Supabase auth session cookies
+ * - Uses Clerk for authentication
  * - Protects authenticated routes
- * - Redirects unauthenticated users to /login
+ * - Redirects unauthenticated users to /sign-in
  * - Handles legacy route redirects (/story -> /development)
  * - Routes preview pages when preview mode is enabled (development-only)
  *
  * Key Concepts:
  * - Proxy runs BEFORE your page/route handler
  * - Must use Edge-compatible APIs (no Node.js modules)
- * - Always call getUser() to refresh session cookies
- * - Return NextResponse with updated cookies
+ * - Clerk handles session refresh via middleware
+ * - Return NextResponse with appropriate redirects
  *
  * Protected Routes:
  * - /feed - News digest feed
- * - /tracker - Story tracker
+ * - /trackers - Tracker management
  * - /settings - User settings
  *
  * Preview System (Development-Only):
@@ -25,24 +25,12 @@
  * - Only active in development (NODE_ENV check)
  *
  * @see https://nextjs.org/docs/app/api-reference/file-conventions/proxy
- * @see https://supabase.com/docs/guides/auth/server-side/creating-a-client?queryGroups=environment&environment=middleware
+ * @see https://clerk.com/docs/references/nextjs/clerk-middleware
  */
 
-import { createServerClient } from "@supabase/ssr";
-import { NextResponse, type NextRequest } from "next/server";
-import { clientEnv } from "@/lib/env";
-import type { Database } from "@/lib/db/types";
+import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { NextResponse } from "next/server";
 import { ensureAnonSessionCookie } from "@/lib/auth/anonymous";
-import {
-  isProtectedPath,
-  shouldRedirectAuthenticated,
-  hasOnboardingCookie,
-  setOnboardingCookie,
-  getPostAuthDestination,
-  getValidatedNext,
-  getLegacyRedirect,
-  routes,
-} from "@/lib/routing";
 
 /**
  * Routes that have full page preview versions (development-only)
@@ -56,7 +44,42 @@ const PREVIEW_ROUTES: string[] = [
   // "/onboarding",
 ];
 
-export async function proxy(request: NextRequest) {
+/**
+ * Protected routes that require authentication
+ */
+const isProtectedRoute = createRouteMatcher([
+  "/feed(.*)",
+  "/trackers(.*)",
+  "/settings(.*)",
+  "/onboarding(.*)",
+  "/development(.*)",
+  "/watch(.*)",
+  "/digest(.*)",
+  "/tracker/create(.*)",
+  "/explore(.*)",
+]);
+
+/**
+ * Routes where authenticated users should be redirected to /trackers
+ */
+const isAuthRedirectRoute = createRouteMatcher([
+  "/",
+  "/sign-in(.*)",
+  "/sign-up(.*)",
+]);
+
+/**
+ * Legacy route redirects
+ */
+const LEGACY_REDIRECTS: Record<string, string> = {
+  "/story": "/development",
+  "/signup": "/sign-up", // Clerk sometimes uses non-hyphenated version
+  "/signin": "/sign-in", // Clerk sometimes uses non-hyphenated version
+};
+
+export const proxy = clerkMiddleware(async (auth, request) => {
+  const pathname = request.nextUrl.pathname;
+
   // ============================================================================
   // PREVIEW SYSTEM (Development-Only)
   // ============================================================================
@@ -66,7 +89,6 @@ export async function proxy(request: NextRequest) {
     const isPreviewEnabled =
       process.env.NEXT_PUBLIC_ENABLE_PREVIEW === "true";
     const previewModeCookie = request.cookies.get("preview-mode");
-    const pathname = request.nextUrl.pathname;
 
     // Check if preview mode is active and route should use preview
     if (
@@ -92,132 +114,52 @@ export async function proxy(request: NextRequest) {
   // LEGACY ROUTE REDIRECTS
   // ============================================================================
   // Handle redirects from old routes to new routes
-  const legacyRedirect = getLegacyRedirect(request.nextUrl.pathname);
-  if (legacyRedirect) {
-    const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = legacyRedirect;
-    return NextResponse.redirect(redirectUrl, { status: 308 }); // 308 Permanent Redirect
-  }
-
-  // ============================================================================
-  // AUTH SESSION REFRESH
-  // ============================================================================
-
-  const supabaseResponse = NextResponse.next({
-    request,
-  });
-
-  // Create Supabase client for proxy (Edge runtime)
-  // This is different from the server client - it uses request/response cookies
-  const supabase = createServerClient<Database>(
-    clientEnv.NEXT_PUBLIC_SUPABASE_URL!,
-    clientEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll();
-        },
-        setAll(cookiesToSet) {
-          // Apply cookies to both the request and response
-          // This ensures session is refreshed across the request lifecycle
-          cookiesToSet.forEach(({ name, value, options }) => {
-            request.cookies.set(name, value);
-            supabaseResponse.cookies.set(name, value, options);
-          });
-        },
-      },
-    }
-  );
-
-  // Refresh session: validates JWT and refreshes expired tokens via cookies
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  const pathname = request.nextUrl.pathname;
-
-  // ── Flow 1: Stale cookie → clear cookies and redirect to /login ──
-  // Refresh token was rotated/revoked (e.g., expired session).
-  // Sign out to clear stale cookies so fresh auth can start cleanly.
-  if (authError?.code === "refresh_token_not_found") {
-    await supabase.auth.signOut();
-    const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = routes.login();
-    redirectUrl.searchParams.delete("next");
-    const redirectResponse = NextResponse.redirect(redirectUrl);
-    supabaseResponse.cookies.getAll().forEach((cookie) => {
-      redirectResponse.cookies.set(cookie);
-    });
-    return redirectResponse;
-  }
-
-  // ── Flow 2: Valid cookie → auto-redirect to /trackers or /onboarding ──
-  // Authenticated users shouldn't see landing/login/signup pages.
-  if (user && shouldRedirectAuthenticated(pathname)) {
-    const hasOnboarded = hasOnboardingCookie(request);
-    const validatedNext = getValidatedNext(request.nextUrl.searchParams);
-    const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = getPostAuthDestination(hasOnboarded, validatedNext);
-    const redirectResponse = NextResponse.redirect(redirectUrl);
-    supabaseResponse.cookies.getAll().forEach((cookie) => {
-      redirectResponse.cookies.set(cookie);
-    });
-    return redirectResponse;
-  }
-
-  // ── Flow 2b: Onboarding redirect for authenticated users ──
-  // Check if user has completed onboarding. Cookie optimization:
-  // - If "onboarding-complete" cookie exists → skip DB query
-  // - If not → query profiles.has_completed_onboarding
-  //   → true: set cookie, proceed normally
-  //   → false: redirect to /onboarding
-  if (user && !pathname.startsWith("/onboarding") && !pathname.startsWith("/api/")) {
-    if (!hasOnboardingCookie(request)) {
-      // No cookie — check DB
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("has_completed_onboarding")
-        .eq("user_id", user.id)
-        .single();
-
-      if (profile?.has_completed_onboarding) {
-        // User is onboarded — set session cookie (clears on browser close)
-        // Session-scoped prevents cross-account pollution
-        setOnboardingCookie(supabaseResponse);
-      } else {
-        // User NOT onboarded — redirect to onboarding
-        const redirectUrl = request.nextUrl.clone();
-        redirectUrl.pathname = routes.onboarding();
-        const redirectResponse = NextResponse.redirect(redirectUrl);
-        supabaseResponse.cookies.getAll().forEach((cookie) => {
-          redirectResponse.cookies.set(cookie);
-        });
-        return redirectResponse;
-      }
-    }
-  }
-
-  // ── Flow 3: No cookie / unauthenticated ──
-  if (!user) {
-    // Create anonymous session for unauthenticated users
-    ensureAnonSessionCookie(request, supabaseResponse);
-
-    // Protected routes require auth → redirect to login
-    if (isProtectedPath(pathname)) {
+  for (const [oldPrefix, newPrefix] of Object.entries(LEGACY_REDIRECTS)) {
+    if (pathname === oldPrefix || pathname.startsWith(`${oldPrefix}/`)) {
       const redirectUrl = request.nextUrl.clone();
-      redirectUrl.pathname = routes.login();
-      redirectUrl.searchParams.set("next", pathname);
-      const redirectResponse = NextResponse.redirect(redirectUrl);
-      supabaseResponse.cookies.getAll().forEach((cookie) => {
-        redirectResponse.cookies.set(cookie);
-      });
-      return redirectResponse;
+      redirectUrl.pathname = pathname.replace(oldPrefix, newPrefix);
+      return NextResponse.redirect(redirectUrl, { status: 308 }); // 308 Permanent Redirect
     }
   }
 
-  return supabaseResponse;
-}
+  const { userId } = await auth();
+
+  // ============================================================================
+  // AUTHENTICATED USER ON AUTH PAGES → REDIRECT TO /TRACKERS
+  // ============================================================================
+  // Authenticated users shouldn't see landing/login/signup pages.
+  if (userId && isAuthRedirectRoute(request)) {
+    const redirectUrl = request.nextUrl.clone();
+    // Check onboarding cookie to determine redirect destination
+    const hasOnboarded =
+      request.cookies.get("onboarding-complete")?.value === "true";
+    redirectUrl.pathname = hasOnboarded ? "/trackers" : "/onboarding";
+    return NextResponse.redirect(redirectUrl);
+  }
+
+  // ============================================================================
+  // PROTECTED ROUTES REQUIRE AUTH
+  // ============================================================================
+  // Redirect unauthenticated users to sign-in with redirect_url
+  if (!userId && isProtectedRoute(request)) {
+    const signInUrl = request.nextUrl.clone();
+    signInUrl.pathname = "/sign-in";
+    signInUrl.searchParams.set("redirect_url", pathname);
+    return NextResponse.redirect(signInUrl);
+  }
+
+  // ============================================================================
+  // ANONYMOUS SESSION FOR UNAUTHENTICATED USERS
+  // ============================================================================
+  // Create anonymous session for unauthenticated users (non-auth pages)
+  if (!userId) {
+    const response = NextResponse.next();
+    ensureAnonSessionCookie(request, response);
+    return response;
+  }
+
+  return NextResponse.next();
+});
 
 /**
  * Proxy matcher configuration
@@ -226,7 +168,7 @@ export async function proxy(request: NextRequest) {
  * Excludes static assets and internal Next.js routes for performance.
  *
  * Matcher patterns:
- * - Runs on: /feed, /tracker, /settings, etc.
+ * - Runs on: /feed, /trackers, /settings, etc.
  * - Skips: /_next/*, /api/*, /favicon.ico, /images/*, etc.
  */
 export const config = {

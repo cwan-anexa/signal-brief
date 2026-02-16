@@ -5,6 +5,29 @@
 
 import "@testing-library/jest-dom";
 
+// Mock server-only module (throws when imported in non-server context)
+jest.mock("server-only", () => ({}));
+
+// Mock Clerk server module globally (used by supabase/server.ts and auth/get-user.ts)
+jest.mock("@clerk/nextjs/server", () => ({
+  auth: jest.fn().mockResolvedValue({
+    userId: null,
+    getToken: jest.fn().mockResolvedValue(null),
+  }),
+  currentUser: jest.fn().mockResolvedValue(null),
+  clerkMiddleware: jest.fn(),
+  createRouteMatcher: jest.fn(() => () => false),
+}));
+
+// Mock Clerk client module globally (used by supabase/browser.ts and SignOutButton)
+jest.mock("@clerk/nextjs", () => ({
+  ClerkProvider: ({ children }: { children: React.ReactNode }) => children,
+  useClerk: jest.fn(() => ({ signOut: jest.fn() })),
+  useAuth: jest.fn(() => ({ getToken: jest.fn().mockResolvedValue(null) })),
+  SignIn: () => null,
+  SignUp: () => null,
+}));
+
 // Polyfill ResizeObserver for jsdom (required by Radix UI components)
 global.ResizeObserver = class ResizeObserver {
   observe() {}
@@ -20,3 +43,5 @@ process.env.NEXT_PUBLIC_POSTHOG_KEY = "test-posthog-key";
 process.env.NEXT_PUBLIC_POSTHOG_HOST = "https://test.posthog.com";
 process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key";
 process.env.RESEND_API_KEY = "re_test_mock_api_key_for_jest";
+process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY = "pk_test_mock_clerk_key_for_jest";
+process.env.CLERK_SECRET_KEY = "sk_test_mock_clerk_secret_for_jest";

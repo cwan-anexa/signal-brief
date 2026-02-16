@@ -76,6 +76,29 @@ Type guards: `isApiSuccess()`, `isApiError()`
 - Server Components by default (no directive)
 - `"use client"` only for: useState/useEffect, browser APIs (localStorage, window), event handlers with state
 
+## Authentication
+
+**Provider:** Clerk (replacing Supabase Auth)
+
+**Setup:**
+- `ClerkProvider` wraps the app in `src/app/layout.tsx`
+- `clerkMiddleware` in `src/proxy.ts` handles authentication and route protection
+- Environment variables in `.env.local` (see `.env.local.example`)
+
+**Protected Routes:**
+- `/feed`, `/trackers`, `/settings`, `/onboarding`, `/development`, `/watch`, `/digest`, `/explore`
+- Unauthenticated users redirected to `/sign-in` with `redirect_url` parameter
+
+**Auth Pages:**
+- `/sign-in` - Login page (configured in Clerk dashboard)
+- `/sign-up` - Registration page (configured in Clerk dashboard)
+- OAuth providers (Google, etc.) configured via Clerk dashboard
+
+**Key Patterns:**
+- Use `auth()` from `@clerk/nextjs/server` in Server Components
+- Use `useAuth()` from `@clerk/nextjs` in Client Components
+- Authenticated users on landing/login/signup pages redirect to `/trackers` (or `/onboarding` if not onboarded)
+
 ## Styling
 
 - Tailwind CSS 4 utility classes only

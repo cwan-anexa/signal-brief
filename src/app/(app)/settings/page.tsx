@@ -1,3 +1,4 @@
+import { auth, currentUser } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { SubscriptionManagement } from "@/components/SubscriptionManagement";
@@ -17,17 +18,15 @@ export const metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
-  const supabase = await createServerClient();
+  const { userId } = await auth();
 
-  // Get authenticated user
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !user) {
+  if (!userId) {
     redirect(routes.login());
   }
+
+  const supabase = await createServerClient();
+  const clerkUser = await currentUser();
+  const userEmail = clerkUser?.emailAddresses?.[0]?.emailAddress;
 
   // Get user profile with subscription info
   const { data: profile, error: profileError } = await supabase
@@ -46,7 +45,7 @@ export default async function SettingsPage() {
       history_retention_days
     `
     )
-    .eq("user_id", user.id)
+    .eq("user_id", userId)
     .single();
 
   if (profileError || !profile) {
@@ -79,7 +78,7 @@ export default async function SettingsPage() {
             <div className="space-y-3">
               <div>
                 <span className="text-sm text-gray-600">Email:</span>
-                <p className="font-medium text-gray-900">{user.email}</p>
+                <p className="font-medium text-gray-900">{userEmail}</p>
               </div>
               <div>
                 <span className="text-sm text-gray-600">Current Plan:</span>

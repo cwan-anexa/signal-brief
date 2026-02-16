@@ -499,8 +499,8 @@ test.describe("Trackers Page - Error Handling", () => {
     // Try to navigate to trackers page
     await page.goto("/trackers");
 
-    // Should redirect to login
-    await page.waitForURL(/\/login/i, { timeout: 5000 });
-    await expect(page).toHaveURL(/\/login/i);
+    // Should redirect to sign-in (updated route)
+    await page.waitForURL(/\/sign-in/i, { timeout: 5000 });
+    await expect(page).toHaveURL(/\/sign-in/i);
   });
 });

@@ -6,6 +6,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import {
   subscribe,
@@ -42,21 +43,17 @@ export async function POST(
   context: RouteContext
 ) {
   try {
-    const supabase = await createServerClient();
-    const { id } = await context.params;
+    const { userId } = await auth();
 
-    // Check authentication
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
+    if (!userId) {
       return NextResponse.json(
         { success: false, error: "Unauthorized" },
         { status: 401 }
       );
     }
+
+    const supabase = await createServerClient();
+    const { id } = await context.params;
 
     // Verify tracker exists and is curated
     const { data: tracker, error: trackerError } = await supabase
@@ -88,7 +85,7 @@ export async function POST(
     }
 
     // Subscribe user to tracker (idempotent)
-    await subscribe(user.id, id);
+    await subscribe(userId, id);
 
     return NextResponse.json({
       success: true,
@@ -141,24 +138,20 @@ export async function DELETE(
   context: RouteContext
 ) {
   try {
-    const supabase = await createServerClient();
-    const { id } = await context.params;
+    const { userId } = await auth();
 
-    // Check authentication
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
+    if (!userId) {
       return NextResponse.json(
         { success: false, error: "Unauthorized" },
         { status: 401 }
       );
     }
 
+    const supabase = await createServerClient();
+    const { id } = await context.params;
+
     // Unsubscribe user from tracker (idempotent)
-    await unsubscribe(user.id, id);
+    await unsubscribe(userId, id);
 
     return NextResponse.json({
       success: true,

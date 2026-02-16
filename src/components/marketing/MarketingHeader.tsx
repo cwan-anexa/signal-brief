@@ -9,6 +9,7 @@ import {
   SheetContent,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { routes } from "@/lib/routing";
 
 interface MarketingHeaderProps {
   isAuthenticated: boolean;
@@ -58,10 +59,10 @@ export function MarketingHeader({ isAuthenticated }: MarketingHeaderProps) {
             ) : (
               <>
                 <Button variant="ghost" size="sm" asChild>
-                  <Link href="/login">Sign In</Link>
+                  <Link href={routes.signIn()}>Sign In</Link>
                 </Button>
                 <Button size="sm" asChild>
-                  <Link href="/signup">Get Started Free</Link>
+                  <Link href={routes.signUp()}>Get Started Free</Link>
                 </Button>
               </>
             )}
@@ -71,7 +72,7 @@ export function MarketingHeader({ isAuthenticated }: MarketingHeaderProps) {
           <div className="flex items-center gap-3 md:hidden">
             {!isAuthenticated && (
               <Button size="sm" asChild>
-                <Link href="/signup">Get Started Free</Link>
+                <Link href={routes.signUp()}>Get Started Free</Link>
               </Button>
             )}
             <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
@@ -116,7 +117,7 @@ export function MarketingHeader({ isAuthenticated }: MarketingHeaderProps) {
                       <>
                         <Button variant="ghost" asChild>
                           <Link
-                            href="/login"
+                            href={routes.signIn()}
                             onClick={() => setMobileMenuOpen(false)}
                           >
                             Sign In
@@ -124,7 +125,7 @@ export function MarketingHeader({ isAuthenticated }: MarketingHeaderProps) {
                         </Button>
                         <Button asChild>
                           <Link
-                            href="/signup"
+                            href={routes.signUp()}
                             onClick={() => setMobileMenuOpen(false)}
                           >
                             Get Started Free

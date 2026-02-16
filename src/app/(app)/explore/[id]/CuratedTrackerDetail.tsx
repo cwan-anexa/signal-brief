@@ -9,6 +9,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -37,6 +38,7 @@ export function CuratedTrackerDetail({
   action,
 }: CuratedTrackerDetailProps) {
   const router = useRouter();
+  const { userId, isLoaded } = useAuth();
   const [tracker, setTracker] = useState<Tracker | null>(null);
   const [latestDigest, setLatestDigest] = useState<Digest | null>(null);
   const [digestResponse, setDigestResponse] = useState<DigestResponse | null>(null);
@@ -44,11 +46,12 @@ export function CuratedTrackerDetail({
   const [error, setError] = useState<string | null>(null);
 
   // User state for clone functionality
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [userTier, setUserTier] = useState<SubscriptionTier>("free");
   const [currentTrackerCount, setCurrentTrackerCount] = useState(0);
   const [userTrackers, setUserTrackers] = useState<Tracker[]>([]);
   const [isFollowing, setIsFollowing] = useState(false);
+
+  const isAuthenticated = !!userId;
 
   useEffect(() => {
     async function fetchData() {
@@ -69,17 +72,9 @@ export function CuratedTrackerDetail({
         setLatestDigest(data.data.latestDigest);
         setDigestResponse(data.data.digestResponse);
 
-        // Check authentication for clone functionality
-        const supabase = createBrowserClient();
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-
         let userIsFollowing = false;
 
-        if (user) {
-          setIsAuthenticated(true);
-
+        if (userId) {
           // Get user's trackers and tier
           const trackersRes = await fetch("/api/trackers");
           if (trackersRes.ok) {
@@ -90,10 +85,11 @@ export function CuratedTrackerDetail({
           }
 
           // Check if user is following this tracker
+          const supabase = createBrowserClient();
           const { data: subscription } = await supabase
             .from("user_tracker_subscriptions")
             .select("id")
-            .eq("user_id", user.id)
+            .eq("user_id", userId)
             .eq("tracker_id", trackerId)
             .single();
 
@@ -118,7 +114,7 @@ export function CuratedTrackerDetail({
     }
 
     fetchData();
-  }, [trackerId]);
+  }, [trackerId, userId, isLoaded]);
 
   const handleClone = async (data: {
     title?: string;

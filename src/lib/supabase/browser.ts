@@ -9,6 +9,12 @@
  *    - Only has permissions granted by RLS
  *    - Safe to use in client components and browser code
  *
+ * AUTH INTEGRATION:
+ * - Uses Clerk as third-party auth provider
+ * - Injects Clerk session token via Authorization header
+ * - Supabase validates token via JWT claims (auth.jwt()->>'sub')
+ * - No cookie-based auth needed
+ *
  * Usage:
  * - Client Components: ✅ Safe to use
  * - Browser APIs: ✅ Safe to use
@@ -16,18 +22,22 @@
  *
  * DO NOT use the server client (SUPABASE_SECRET_KEY) in browser code.
  *
- * @see https://supabase.com/docs/guides/auth/server-side/creating-a-client
+ * @see https://supabase.com/docs/guides/auth/third-party/clerk
  */
 
-import { createBrowserClient as createClient } from "@supabase/ssr";
+"use client";
+
+import { createClient } from "@supabase/supabase-js";
+import { useAuth } from "@clerk/nextjs";
+import { useMemo } from "react";
 import { clientEnv } from "@/lib/env";
 import type { Database } from "@/lib/db/types";
 
 /**
- * Create a Supabase client for browser/client-side operations
+ * React hook to create a Supabase client authenticated with Clerk session token.
  *
- * This client uses the publishable (anon) key and respects RLS policies.
- * Safe to use in client components, event handlers, and browser APIs.
+ * Use this in client components for authenticated database queries.
+ * The Clerk token is automatically injected and refreshed.
  *
  * @returns Typed Supabase client for browser usage
  * @throws Error if required environment variables are not set
@@ -36,21 +46,63 @@ import type { Database } from "@/lib/db/types";
  * ```tsx
  * // ✅ Client Component
  * "use client"
- * import { createBrowserClient } from "@/lib/supabase/browser"
+ * import { useSupabaseClient } from "@/lib/supabase/browser"
  * import { useEffect, useState } from "react"
  *
  * export default function TrackersList() {
  *   const [trackers, setTrackers] = useState([])
- *   const supabase = createBrowserClient()
+ *   const supabase = useSupabaseClient()
  *
  *   useEffect(() => {
  *     supabase.from("trackers").select("*").then(({ data }) => {
  *       setTrackers(data ?? [])
  *     })
- *   }, [])
+ *   }, [supabase])
  *
  *   return <div>{trackers.length} trackers</div>
  * }
+ * ```
+ */
+export function useSupabaseClient() {
+  const { getToken } = useAuth();
+
+  return useMemo(() => {
+    const supabaseUrl = clientEnv.NEXT_PUBLIC_SUPABASE_URL;
+    const supabaseKey = clientEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+
+    if (!supabaseUrl || !supabaseKey) {
+      throw new Error(
+        "Supabase environment variables are not set. Please check your .env.local file."
+      );
+    }
+
+    return createClient<Database>(supabaseUrl, supabaseKey, {
+      global: {
+        fetch: async (url, options = {}) => {
+          const token = await getToken({ template: "supabase" });
+          const headers = new Headers(options.headers);
+          if (token) {
+            headers.set("Authorization", `Bearer ${token}`);
+          }
+          return fetch(url, { ...options, headers });
+        },
+      },
+    });
+  }, [getToken]);
+}
+
+/**
+ * @deprecated Use `useSupabaseClient()` hook instead.
+ * Kept for backwards compatibility during migration.
+ * This creates an UNAUTHENTICATED client (no Clerk token).
+ *
+ * @example
+ * ```tsx
+ * // ❌ OLD - Unauthenticated
+ * const supabase = createBrowserClient()
+ *
+ * // ✅ NEW - Authenticated with Clerk
+ * const supabase = useSupabaseClient()
  * ```
  */
 export function createBrowserClient() {

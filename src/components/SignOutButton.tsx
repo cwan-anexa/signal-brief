@@ -1,38 +1,25 @@
 "use client";
 
+import { useClerk } from "@clerk/nextjs";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { routes } from "@/lib/routing";
 
 /**
  * Sign Out Button Component
  *
- * Client component that handles user sign-out flow:
- * 1. Calls /api/auth/signout to clear auth session and cookies
- * 2. Redirects to login page on success
+ * Client component that handles user sign-out flow using Clerk.
+ * Redirects to home page after successful sign-out.
  */
 export function SignOutButton() {
+  const { signOut } = useClerk();
   const [isSigningOut, setIsSigningOut] = useState(false);
 
   const handleSignOut = async () => {
     try {
       setIsSigningOut(true);
-
-      const response = await fetch("/api/auth/signout", {
-        method: "POST",
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to sign out");
-      }
-
-      // Hard navigation to login - clears client-side cache and stale auth state
-      // Must use window.location (not router.push) after auth state changes
-      window.location.href = routes.login();
+      await signOut({ redirectUrl: "/" });
     } catch (error) {
       console.error("Sign out error:", error);
-      alert("Failed to sign out. Please try again.");
-    } finally {
       setIsSigningOut(false);
     }
   };

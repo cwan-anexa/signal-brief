@@ -2,12 +2,12 @@
  * Actor Identification for API Routes
  *
  * Provides a normalized way to identify who is making API requests:
- * - Authenticated users (via Supabase Auth)
+ * - Authenticated users (via Clerk Auth)
  * - Anonymous users (via anonymous session cookie)
  *
  * Key Concepts:
  * - **Actor**: The entity making the request (user or anonymous)
- * - **Authentication**: Who you are (user ID from Supabase)
+ * - **Authentication**: Who you are (user ID from Clerk)
  * - **Authorization**: What you're allowed to do (implemented separately)
  *
  * Usage Pattern:
@@ -17,10 +17,10 @@
  * 4. When writing to DB: associate data with userId or anonId
  *
  * @see src/lib/auth/anonymous.ts for anonymous session management
- * @see src/lib/supabase/server.ts for Supabase server client
+ * @see @clerk/nextjs/server for Clerk server authentication
  */
 
-import { createServerClient } from "@/lib/supabase/server";
+import { auth } from "@clerk/nextjs/server";
 import { getAnonSessionId, ANON_COOKIE_NAME } from "@/lib/auth/anonymous";
 import { cookies } from "next/headers";
 
@@ -113,7 +113,7 @@ async function createFallbackSession(): Promise<string> {
  * Get the actor (user or anonymous) making the current request
  *
  * Flow:
- * 1. Try to get authenticated user from Supabase
+ * 1. Try to get authenticated user from Clerk
  * 2. If authenticated → return UserActor
  * 3. If not authenticated → try to get anonymous session ID
  * 4. If anonymous session exists → return AnonActor
@@ -185,16 +185,15 @@ export async function getActor(): Promise<Actor> {
  * ```
  */
 export async function getActorWithMetadata(): Promise<ActorWithMetadata> {
-  // Step 1: Try to get authenticated user from Supabase
-  const supabase = await createServerClient();
-  const { data, error } = await supabase.auth.getUser();
+  // Step 1: Try to get authenticated user from Clerk
+  const { userId } = await auth();
 
-  // If authenticated user exists (and no error), return UserActor
-  if (!error && data.user) {
+  // If authenticated user exists, return UserActor
+  if (userId) {
     return {
       actor: {
         actorType: "user",
-        userId: data.user.id,
+        userId, // Clerk userId (e.g., "user_2abc123xyz")
       },
       fallbackSessionCreated: false,
     };

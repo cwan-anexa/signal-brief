@@ -12,12 +12,9 @@ export const ROUTES = {
   PRIVACY: "/privacy",
   TERMS: "/terms",
 
-  // Auth
-  LOGIN: "/login",
-  SIGNUP: "/signup",
-  FORGOT_PASSWORD: "/forgot-password",
-  RESET_PASSWORD: "/reset-password",
-  AUTH_CALLBACK: "/auth/callback",
+  // Auth (Clerk)
+  SIGN_IN: "/sign-in",
+  SIGN_UP: "/sign-up",
 
   // Protected app pages
   TRACKERS: "/trackers",
@@ -39,7 +36,7 @@ export const ROUTE_GROUPS = {
   marketing: [ROUTES.HOME, ROUTES.PRICING, ROUTES.CONTACT, ROUTES.PRIVACY, ROUTES.TERMS] as readonly string[],
 
   /** Auth pages */
-  auth: [ROUTES.LOGIN, ROUTES.SIGNUP, ROUTES.FORGOT_PASSWORD, ROUTES.RESET_PASSWORD] as readonly string[],
+  auth: [ROUTES.SIGN_IN, ROUTES.SIGN_UP] as readonly string[],
 
   /** Protected pages requiring authentication */
   protected: [
@@ -48,7 +45,7 @@ export const ROUTE_GROUPS = {
   ] as readonly string[],
 
   /** Pages where authenticated users should be redirected away */
-  authRedirect: [ROUTES.HOME, ROUTES.LOGIN, ROUTES.SIGNUP] as readonly string[],
+  authRedirect: [ROUTES.HOME, ROUTES.SIGN_IN, ROUTES.SIGN_UP] as readonly string[],
 } as const;
 
 /** Legacy route mappings (old path → new path prefix) */

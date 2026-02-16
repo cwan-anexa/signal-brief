@@ -6,6 +6,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import { findById } from "@/lib/db/repositories/tracker-repository";
 import { generateWatchTitle } from "@/lib/ai/generate-title";
@@ -16,16 +17,16 @@ type RouteContext = {
 
 export async function POST(request: NextRequest, context: RouteContext) {
   try {
-    const supabase = await createServerClient();
+    const { userId } = await auth();
 
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) {
+    if (!userId) {
       return NextResponse.json(
         { success: false, error: "Unauthorized" },
         { status: 401 }
       );
     }
 
+    const supabase = await createServerClient();
     const { id } = await context.params;
     const tracker = await findById(supabase, id);
 
@@ -36,7 +37,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       );
     }
 
-    if (tracker.owner_user_id !== user.id) {
+    if (tracker.owner_user_id !== userId) {
       return NextResponse.json(
         { success: false, error: "Forbidden" },
         { status: 403 }

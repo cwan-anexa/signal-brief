@@ -26,8 +26,8 @@ export { routes } from "./routes";
 // Individual route builders (for tree-shaking if needed)
 export {
   home, pricing, contact, privacy, terms,
-  login, loginWithNext, signup, signupWithNext, signupWithDescription,
-  forgotPassword, resetPassword, authCallback,
+  signIn, signInWithNext, signUp, signUpWithNext, signUpWithDescription,
+  login, loginWithNext, signup, signupWithNext, signupWithDescription, // backwards compatibility
   trackers, trackerDetail, trackerCreate,
   onboarding, settings, explore, exploreDetail, feed,
   development, developmentWithDigest, developmentChat,

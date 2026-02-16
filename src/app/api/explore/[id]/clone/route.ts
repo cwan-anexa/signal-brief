@@ -8,6 +8,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import { cloneCuratedTracker } from "@/lib/db/repositories/curated-tracker-repository";
 import { getRecommendedUpgradeTier } from "@/lib/tier/limits";
@@ -51,21 +52,17 @@ export async function POST(
   context: RouteContext
 ) {
   try {
-    const supabase = await createServerClient();
-    const { id } = await context.params;
+    const { userId } = await auth();
 
-    // Check authentication
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
+    if (!userId) {
       return NextResponse.json(
         { success: false, error: "Unauthorized" },
         { status: 401 }
       );
     }
+
+    const supabase = await createServerClient();
+    const { id } = await context.params;
 
     // Parse request body
     const body = await request.json();
@@ -73,7 +70,7 @@ export async function POST(
 
     // Clone tracker
     try {
-      const result = await cloneCuratedTracker(supabase, user.id, id, {
+      const result = await cloneCuratedTracker(supabase, userId, id, {
         title,
         replaceTrackerId,
       });
@@ -108,7 +105,7 @@ export async function POST(
           const { data: profile } = await supabase
             .from("profiles")
             .select("subscription_tier")
-            .eq("user_id", user.id)
+            .eq("user_id", userId)
             .single();
 
           const currentTier = profile?.subscription_tier ?? "free";
