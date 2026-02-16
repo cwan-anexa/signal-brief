@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ProductVisual } from "./ProductVisual";
+import { routes } from "@/lib/routing";
 
 export function HeroSection() {
   return (
@@ -24,7 +25,7 @@ export function HeroSection() {
             {/* CTAs */}
             <div className="flex flex-col sm:flex-row gap-3 mt-8">
               <Button size="lg" asChild data-testid="hero-cta-primary">
-                <Link href="/signup">Get Started Free</Link>
+                <Link href={routes.signUp()}>Get Started Free</Link>
               </Button>
               <Button
                 variant="outline"

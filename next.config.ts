@@ -17,6 +17,9 @@ const nextConfig: NextConfig = {
       "https://us-assets.i.posthog.com", // PostHog static assets (source maps, etc.)
       "https://*.ingest.sentry.io",
       "https://*.sentry.io",
+      // Clerk authentication
+      "https://*.clerk.accounts.dev",
+      "https://*.clerk.com",
     ].filter(Boolean);
 
     // PostHog script sources
@@ -24,6 +27,9 @@ const nextConfig: NextConfig = {
       "https://us-assets.i.posthog.com",
       "https://us.i.posthog.com",
     ];
+
+    // Clerk script sources
+    const clerkScriptSources = ["https://*.clerk.accounts.dev"];
 
     // Security headers apply to all routes
     const securityHeaders = [
@@ -40,7 +46,7 @@ const nextConfig: NextConfig = {
           "default-src 'self'",
           // Scripts: allow self + unsafe-inline (Next.js requires this for hydration)
           // TODO: Move to nonce-based CSP for better security
-          `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${posthogScriptSources.join(" ")}`,
+          `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${posthogScriptSources.join(" ")} ${clerkScriptSources.join(" ")}`,
           // Styles: allow self + unsafe-inline (Tailwind CSS + Next.js)
           "style-src 'self' 'unsafe-inline'",
           // Images: allow HTTPS images + data URIs (for inline images)
@@ -49,8 +55,8 @@ const nextConfig: NextConfig = {
           "font-src 'self' data:",
           // Connect (API calls): allow configured Supabase + analytics/monitoring
           `connect-src ${connectSources.join(" ")}`,
-          // Frame sources: block all iframes
-          "frame-src 'none'",
+          // Frame sources: allow Clerk CAPTCHA and Cloudflare challenges
+          "frame-src https://*.clerk.accounts.dev https://challenges.cloudflare.com",
           // Frame ancestors: don't allow this site to be embedded
           "frame-ancestors 'none'",
           // Base URI: restrict base tag to same origin

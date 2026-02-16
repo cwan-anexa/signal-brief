@@ -20,3 +20,5 @@ process.env.NEXT_PUBLIC_POSTHOG_KEY = "test-posthog-key";
 process.env.NEXT_PUBLIC_POSTHOG_HOST = "https://test.posthog.com";
 process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key";
 process.env.RESEND_API_KEY = "re_test_mock_api_key_for_jest";
+process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY = "pk_test_mock_clerk_key_for_jest";
+process.env.CLERK_SECRET_KEY = "sk_test_mock_clerk_secret_for_jest";

@@ -2,6 +2,14 @@
  * Authentication Helpers for E2E Tests
  *
  * Utilities for creating test users and authenticating in Playwright tests.
+ *
+ * TODO: Implement Clerk testing approach for E2E tests.
+ * Clerk recommends using their Testing Tokens or `@clerk/testing` package.
+ * See: https://clerk.com/docs/testing/playwright
+ *
+ * For now, these functions are marked as deprecated and will throw errors.
+ * Tests should use Clerk's test mode directly or skip auth-related tests
+ * until proper Clerk E2E setup is implemented.
  */
 
 import { Page } from "@playwright/test";
@@ -17,7 +25,7 @@ if (!supabaseUrl || !supabaseServiceKey) {
   );
 }
 
-// Admin client for test setup (bypasses RLS)
+// Admin client for database operations (still needed for cleanup)
 const supabaseAdmin = createClient<Database>(supabaseUrl, supabaseServiceKey, {
   auth: {
     autoRefreshToken: false,
@@ -32,62 +40,48 @@ export interface TestUser {
 }
 
 /**
- * Create a test user with a unique email
- * Uses atomic signup endpoint to ensure profile creation
+ * @deprecated Clerk auth migration in progress.
+ *
+ * TODO: Implement Clerk test user creation using @clerk/testing package.
+ * For now, this function throws an error.
+ *
+ * Recommended Clerk approach:
+ * 1. Use CLERK_TESTING_TOKEN environment variable
+ * 2. Or use setupClerkTestingToken() from @clerk/testing/playwright
+ * 3. Create test users via Clerk's test mode API
  */
 export async function createTestUser(
   emailPrefix: string = "test"
 ): Promise<TestUser> {
-  const timestamp = Date.now();
-  const random = Math.random().toString(36).substring(2, 8); // Add random suffix
-  const email = `${emailPrefix}+${timestamp}-${random}@test.com`;
-  const password = "TestPassword123!";
+  throw new Error(
+    "createTestUser() is deprecated after Clerk migration. " +
+    "TODO: Implement Clerk test user creation. " +
+    "See: https://clerk.com/docs/testing/playwright"
+  );
 
-  // Call our atomic signup endpoint
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-  const response = await fetch(`${siteUrl}/api/auth/signup`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
-  });
-
-  if (!response.ok) {
-    let errorMessage = `HTTP ${response.status}`;
-    try {
-      const error = await response.json();
-      errorMessage = error.error || error.message || JSON.stringify(error);
-    } catch (e) {
-      const text = await response.text();
-      errorMessage = text || errorMessage;
-    }
-    throw new Error(`Failed to create test user: ${errorMessage}`);
-  }
-
-  const { userId } = await response.json();
-
-  // Mark test user as having completed onboarding to avoid redirect
-  const { updateProfile } = await import("./database");
-  await updateProfile(userId, {
-    has_completed_onboarding: true,
-  });
-
-  return {
-    id: userId,
-    email,
-    password,
-  };
+  // Legacy Supabase auth code (removed):
+  // - Old API route /api/auth/signup deleted
+  // - Need to use Clerk's createTestUser() or similar
 }
 
 /**
  * Delete a test user and all associated data (cleanup)
  *
- * Since trackers.owner_user_id has no FK CASCADE to auth.users,
- * we must explicitly delete user's trackers before deleting the auth user.
- * Tracker deletion cascades to digests and shares via FK constraints.
+ * @deprecated Clerk auth migration in progress.
+ *
+ * TODO: Implement Clerk test user deletion using Clerk Backend API.
+ * For now, this function still cleans up database records but cannot
+ * delete the Clerk user.
+ *
+ * Cleanup strategy:
+ * 1. Delete trackers (cascades to digests, shares)
+ * 2. Delete user tracker subscriptions
+ * 3. Delete automation slots
+ * 4. Delete profile record
+ * 5. TODO: Delete Clerk user via Backend API
  */
 export async function deleteTestUser(userId: string): Promise<void> {
   // 1. Delete user's trackers (cascades to digests → shares)
-  //    No FK cascade from trackers → auth.users, so we do this manually
   const { error: trackersError } = await supabaseAdmin
     .from("trackers")
     .delete()
@@ -117,37 +111,63 @@ export async function deleteTestUser(userId: string): Promise<void> {
     console.warn(`Failed to delete automation slots for ${userId}:`, slotsError.message);
   }
 
-  // 4. Delete the auth user (invalidates all sessions, cascades to profile)
-  const { error } = await supabaseAdmin.auth.admin.deleteUser(userId);
+  // 4. Delete the profile record
+  const { error: profileError } = await supabaseAdmin
+    .from("profiles")
+    .delete()
+    .eq("user_id", userId);
 
-  if (error) {
-    console.warn(`Failed to delete test user ${userId}:`, error.message);
+  if (profileError) {
+    console.warn(`Failed to delete profile for ${userId}:`, profileError.message);
   }
+
+  // TODO: Delete Clerk user
+  // Need to use Clerk Backend API:
+  // const clerkClient = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY });
+  // await clerkClient.users.deleteUser(userId);
+  console.warn(
+    `TODO: Clerk user ${userId} not deleted. Implement Clerk Backend API cleanup.`
+  );
 }
 
 /**
  * Login via UI (realistic user flow)
- * Uses gold standard: data-testid + waitForSelector instead of networkidle
+ *
+ * @deprecated Clerk auth migration in progress.
+ *
+ * TODO: Update to use Clerk's <SignIn /> component at /sign-in route.
+ * Clerk's UI is an embedded component, not a custom form, so selectors
+ * may need to be updated to match Clerk's DOM structure.
  */
 export async function loginViaUI(
   page: Page,
   email: string,
   password: string
 ): Promise<void> {
-  await page.goto("/login");
+  await page.goto("/sign-in");
 
-  // Wait for login form to be rendered (gold standard: data-testid)
-  await page.waitForSelector('[data-testid="login-form-loaded"]', {
+  // TODO: Update selectors to match Clerk's <SignIn /> component structure
+  // Clerk uses shadow DOM or specific class names that may differ from old custom form
+
+  // Wait for Clerk sign-in component to load
+  await page.waitForSelector('.cl-rootBox', {
     state: "visible",
     timeout: 15000,
   });
 
-  // Fill login form using specific selectors
-  await page.getByLabel("Email").fill(email);
-  await page.locator("#password").fill(password);
-
-  // Click sign in button
-  await page.getByRole("button", { name: /sign in with email/i }).click();
+  // Attempt to fill Clerk's sign-in form
+  // Note: These selectors may need adjustment based on Clerk's actual DOM
+  try {
+    await page.locator('input[name="identifier"]').fill(email);
+    await page.getByRole("button", { name: /continue/i }).click();
+    await page.locator('input[name="password"]').fill(password);
+    await page.getByRole("button", { name: /continue/i }).click();
+  } catch (error) {
+    console.warn(
+      "TODO: Clerk sign-in form selectors may be incorrect. Update based on actual Clerk DOM structure."
+    );
+    throw error;
+  }
 
   // Wait for redirect after successful login
   await page.waitForURL(/\/(trackers|feed|settings|onboarding)/, { timeout: 15000 });
@@ -155,55 +175,49 @@ export async function loginViaUI(
 
 /**
  * Login via API (faster for test setup)
- * Uses Supabase session storage to bypass login UI
+ *
+ * @deprecated Clerk auth migration in progress.
+ *
+ * TODO: Implement Clerk session setup using Clerk's test mode.
+ * Cannot directly inject Clerk session like Supabase.
+ *
+ * Recommended approaches:
+ * 1. Use Clerk's Testing Tokens in test environment
+ * 2. Use setupClerkTestingToken() from @clerk/testing/playwright
+ * 3. Create session via Clerk Backend API and inject session cookie
+ *
+ * For now, this function throws an error.
  */
 export async function loginViaAPI(
   page: Page,
   email: string,
   password: string
 ): Promise<void> {
-  // Create a session using admin client
-  const { data, error } = await supabaseAdmin.auth.signInWithPassword({
-    email,
-    password,
-  });
-
-  if (error) {
-    throw new Error(`Failed to login: ${error.message}`);
-  }
-
-  if (!data.session) {
-    throw new Error("No session created");
-  }
-
-  // Navigate to home page first to establish browser context
-  await page.goto("/");
-
-  // Set the Supabase session in localStorage
-  // The storage key format is: sb-<project-ref>-auth-token
-  const storageKey = `sb-${supabaseUrl.match(/https:\/\/([^.]+)\.supabase\.co/)?.[1]}-auth-token`;
-
-  await page.evaluate(
-    ({ key, session }) => {
-      localStorage.setItem(key, JSON.stringify(session));
-    },
-    {
-      key: storageKey,
-      session: data.session,
-    }
+  throw new Error(
+    "loginViaAPI() is deprecated after Clerk migration. " +
+    "TODO: Implement Clerk session setup. " +
+    "See: https://clerk.com/docs/testing/playwright"
   );
 
-  // Profile is guaranteed to exist after atomic signup endpoint
-  // No artificial delay needed
+  // Legacy Supabase auth code (removed):
+  // - Cannot inject Clerk session directly into localStorage
+  // - Need to use Clerk's testing approach instead
 }
 
 /**
  * Logout via UI
+ *
+ * @deprecated Clerk auth migration in progress.
+ *
+ * TODO: Update to work with Clerk's UserButton or custom sign-out button.
+ * After Clerk migration, sign-out redirects to /sign-in instead of /login.
  */
 export async function logoutViaUI(page: Page): Promise<void> {
-  // Assuming logout button is in header or settings
+  // Click sign-out button (should work with existing SignOutButton component)
   await page.click('button:has-text("Logout"), button:has-text("Sign out")');
-  await page.waitForURL("/login");
+
+  // After Clerk migration, redirects to /sign-in
+  await page.waitForURL("/sign-in", { timeout: 10000 });
 }
 
 /**

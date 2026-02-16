@@ -401,9 +401,9 @@ baseTest.describe("Explore Page - Anonymous Users", () => {
     const anonBanner = page.locator("[data-testid='explore-anon-banner']");
     await baseExpect(anonBanner).toBeVisible();
 
-    // Verify CTA links to signup with next param
+    // Verify CTA links to signup with next param (updated route)
     const ctaLink = anonBanner.locator("a");
-    await baseExpect(ctaLink).toHaveAttribute("href", "/signup?next=/explore");
+    await baseExpect(ctaLink).toHaveAttribute("href", "/sign-up?next=/explore");
   });
 
   baseTest("should show anonymous variant in bottom CTA", async ({ page }) => {
@@ -414,13 +414,13 @@ baseTest.describe("Explore Page - Anonymous Users", () => {
     const bottomCta = page.locator("[data-testid='explore-bottom-cta']");
     await baseExpect(bottomCta).toBeVisible();
 
-    // Verify button shows "Get Started Free" and links to signup
+    // Verify button shows "Get Started Free" and links to signup (updated route)
     const ctaButton = bottomCta.locator(
       "[data-testid='explore-bottom-cta-button']"
     );
     await baseExpect(ctaButton).toBeVisible();
     await baseExpect(ctaButton).toContainText("Get Started Free");
-    await baseExpect(ctaButton).toHaveAttribute("href", "/signup?next=/explore");
+    await baseExpect(ctaButton).toHaveAttribute("href", "/sign-up?next=/explore");
   });
 });
 

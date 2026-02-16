@@ -70,8 +70,8 @@ describe("isProtectedPath", () => {
       expect(isProtectedPath("/")).toBe(false);
     });
 
-    it("should return false for /login (auth)", () => {
-      expect(isProtectedPath("/login")).toBe(false);
+    it("should return false for /sign-in (auth)", () => {
+      expect(isProtectedPath("/sign-in")).toBe(false);
     });
 
     it("should return false for /pricing (marketing)", () => {
@@ -94,8 +94,8 @@ describe("isProtectedPath", () => {
       expect(isProtectedPath("/terms")).toBe(false);
     });
 
-    it("should return false for /signup", () => {
-      expect(isProtectedPath("/signup")).toBe(false);
+    it("should return false for /sign-up", () => {
+      expect(isProtectedPath("/sign-up")).toBe(false);
     });
 
     it("should return false for /forgot-password", () => {
@@ -114,12 +114,12 @@ describe("shouldRedirectAuthenticated", () => {
       expect(shouldRedirectAuthenticated("/")).toBe(true);
     });
 
-    it("should return true for /login", () => {
-      expect(shouldRedirectAuthenticated("/login")).toBe(true);
+    it("should return true for /sign-in", () => {
+      expect(shouldRedirectAuthenticated("/sign-in")).toBe(true);
     });
 
-    it("should return true for /signup", () => {
-      expect(shouldRedirectAuthenticated("/signup")).toBe(true);
+    it("should return true for /sign-up", () => {
+      expect(shouldRedirectAuthenticated("/sign-up")).toBe(true);
     });
   });
 
@@ -158,12 +158,12 @@ describe("shouldRedirectAuthenticated", () => {
   });
 
   describe("Exact match behavior", () => {
-    it("should NOT redirect for /login/callback (not exact match)", () => {
-      expect(shouldRedirectAuthenticated("/login/callback")).toBe(false);
+    it("should NOT redirect for /sign-in/callback (not exact match)", () => {
+      expect(shouldRedirectAuthenticated("/sign-in/callback")).toBe(false);
     });
 
-    it("should NOT redirect for /signup/verify (not exact match)", () => {
-      expect(shouldRedirectAuthenticated("/signup/verify")).toBe(false);
+    it("should NOT redirect for /sign-up/verify (not exact match)", () => {
+      expect(shouldRedirectAuthenticated("/sign-up/verify")).toBe(false);
     });
   });
 });

@@ -38,6 +38,13 @@ const clientEnvSchema = z.object({
     .string()
     .optional()
     .transform((val) => val === "true"),
+
+  // Clerk - Client-safe variables
+  NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: z.string().min(1, {
+    message: "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY is required",
+  }),
+  NEXT_PUBLIC_CLERK_SIGN_IN_URL: z.string().optional().default("/sign-in"),
+  NEXT_PUBLIC_CLERK_SIGN_UP_URL: z.string().optional().default("/sign-up"),
 });
 
 /**
@@ -83,6 +90,10 @@ const serverEnvSchema = z.object({
   SENTRY_DSN: z.string().url().optional(),
   POSTHOG_KEY: z.string().optional(),
   POSTHOG_HOST: z.string().url().optional(),
+
+  // Clerk - Server-only secret key
+  CLERK_SECRET_KEY: z.string().optional(),
+  CLERK_WEBHOOK_SECRET: z.string().optional(),
 });
 
 /**
@@ -104,6 +115,10 @@ export const clientEnv = clientEnvSchema.parse({
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   NEXT_PUBLIC_ENABLE_PREVIEW: process.env.NEXT_PUBLIC_ENABLE_PREVIEW,
+  NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:
+    process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
+  NEXT_PUBLIC_CLERK_SIGN_IN_URL: process.env.NEXT_PUBLIC_CLERK_SIGN_IN_URL,
+  NEXT_PUBLIC_CLERK_SIGN_UP_URL: process.env.NEXT_PUBLIC_CLERK_SIGN_UP_URL,
 });
 
 /**
@@ -147,6 +162,8 @@ export const serverEnv = serverEnvSchema.parse({
   SENTRY_DSN: process.env.SENTRY_DSN,
   POSTHOG_KEY: process.env.POSTHOG_KEY,
   POSTHOG_HOST: process.env.POSTHOG_HOST,
+  CLERK_SECRET_KEY: process.env.CLERK_SECRET_KEY,
+  CLERK_WEBHOOK_SECRET: process.env.CLERK_WEBHOOK_SECRET,
 });
 
 /**

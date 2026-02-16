@@ -8,8 +8,11 @@
  *    - NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (anon key) - Respects RLS policies
  *    - SUPABASE_SECRET_KEY (service role key) - Bypasses RLS, full admin access
  *
- * By default, this uses the publishable key for safety. Only use the service role
- * key when you explicitly need to bypass RLS (e.g., admin operations).
+ * AUTH INTEGRATION:
+ * - Uses Clerk as third-party auth provider
+ * - Injects Clerk session token via Authorization header
+ * - Supabase validates token via JWT claims (auth.jwt()->>'sub')
+ * - No cookie-based auth needed
  *
  * Usage:
  * - Server Components: ✅ Safe to use
@@ -18,19 +21,19 @@
  * - Server Actions: ✅ Safe to use
  * - Client Components: ❌ Use browser client instead
  *
- * @see https://supabase.com/docs/guides/auth/server-side/creating-a-client
+ * @see https://supabase.com/docs/guides/auth/third-party/clerk
  */
 
-import { createServerClient as createClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { createClient } from "@supabase/supabase-js";
+import { auth } from "@clerk/nextjs/server";
 import { clientEnv } from "@/lib/env";
 import type { Database } from "@/lib/db/types";
 
 /**
- * Create a Supabase client for server-side operations
+ * Create a Supabase client authenticated with Clerk session token
  *
- * This client uses the publishable (anon) key by default and respects RLS policies.
- * Handles cookie operations for session management in Next.js App Router.
+ * Uses Clerk's third-party auth integration - no cookie management needed.
+ * The Clerk token is injected via Authorization header and validated by Supabase.
  *
  * @returns Typed Supabase client for server usage
  * @throws Error if required environment variables are not set
@@ -55,7 +58,7 @@ import type { Database } from "@/lib/db/types";
  *
  * export async function GET() {
  *   const supabase = await createServerClient()
- *   const { data } = await supabase.auth.getUser()
+ *   const { data } = await supabase.from("profiles").select("*").single()
  *   return Response.json(data)
  * }
  * ```
@@ -76,23 +79,13 @@ export async function createServerClient() {
     );
   }
 
-  const cookieStore = await cookies();
+  const { getToken } = await auth();
+  const token = await getToken({ template: "supabase" });
 
   return createClient<Database>(supabaseUrl, supabaseKey, {
-    cookies: {
-      getAll() {
-        return cookieStore.getAll();
-      },
-      setAll(cookiesToSet) {
-        try {
-          cookiesToSet.forEach(({ name, value, options }) =>
-            cookieStore.set(name, value, options)
-          );
-        } catch {
-          // The `setAll` method was called from a Server Component.
-          // This can be ignored if you have middleware refreshing
-          // user sessions.
-        }
+    global: {
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
     },
   });
@@ -139,14 +132,5 @@ export function createServiceRoleClient() {
     );
   }
 
-  return createClient<Database>(supabaseUrl, supabaseServiceKey, {
-    cookies: {
-      getAll() {
-        return [];
-      },
-      setAll() {
-        // Service role client doesn't need cookies
-      },
-    },
-  });
+  return createClient<Database>(supabaseUrl, supabaseServiceKey);
 }

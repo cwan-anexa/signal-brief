@@ -2,6 +2,38 @@
 
 Automated end-to-end tests for the News Aggregator SaaS application, focusing on critical user flows including Stripe integration.
 
+## ⚠️ Clerk Auth Migration Status (In Progress)
+
+**IMPORTANT:** Several E2E tests are currently **SKIPPED** due to the ongoing Clerk auth migration:
+
+- **SKIPPED Tests:**
+  - `e2e/auth.spec.ts` - All authentication flow tests (signup, login, navigation)
+  - `e2e/auth-smoke.spec.ts` - Auth infrastructure smoke tests
+  - `e2e/user-journey.spec.ts` - Complete user journey from signup to tracker creation
+
+- **Updated Routes:**
+  - `/login` → `/sign-in` (Clerk's SignIn component)
+  - `/signup` → `/sign-up` (Clerk's SignUp component)
+  - `/auth/callback` → Removed (handled by Clerk)
+  - `/api/auth/signup` → Removed (Clerk handles auth)
+  - `/api/auth/signout` → Removed (Clerk handles auth)
+
+- **TODO - Required Work:**
+  1. Implement Clerk E2E testing setup using `@clerk/testing` package
+  2. Update `createTestUser()` to use Clerk Backend API or Testing Tokens
+  3. Update `loginViaUI()` to work with Clerk's `<SignIn />` component selectors
+  4. Update `deleteTestUser()` to delete Clerk users via Backend API
+  5. Re-enable skipped tests once Clerk testing infrastructure is ready
+
+- **Recommended Approach:**
+  - Use Clerk's Testing Tokens: https://clerk.com/docs/testing/playwright
+  - Or use `setupClerkTestingToken()` from `@clerk/testing/playwright`
+  - See Clerk's Playwright testing documentation for complete setup
+
+- **Working Tests:**
+  - Tests using `authenticatedUser` fixture will fail until Clerk setup is complete
+  - Other non-auth tests (pricing, landing page elements, etc.) should work
+
 ## Setup
 
 ### Prerequisites
@@ -11,6 +43,11 @@ Automated end-to-end tests for the News Aggregator SaaS application, focusing on
    # Supabase (for database access in tests)
    NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
    SUPABASE_SECRET_KEY=your_service_role_key
+
+   # Clerk (for auth - TODO: add testing token)
+   NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_xxx
+   CLERK_SECRET_KEY=sk_test_xxx
+   # TODO: Add CLERK_TESTING_TOKEN for E2E tests
 
    # Stripe (for webhook simulation)
    STRIPE_SECRET_KEY=sk_test_xxx
@@ -104,20 +141,24 @@ e2e/
 
 ### Authentication (`auth.spec.ts`)
 
-**Signup:**
-- ✅ Create new account with email/password
-- ✅ Show error for weak password
-- ✅ Show error for duplicate email
-- ✅ Redirect to onboarding after signup
-- ✅ Auto-create profile with free tier defaults
+**⚠️ ALL TESTS SKIPPED - Clerk Migration In Progress**
 
-**Login:**
-- ✅ Login with valid credentials
-- ✅ Show error for invalid credentials
-- ✅ Redirect to trackers after login
+**Signup (SKIPPED - needs Clerk testing setup):**
+- ⏭️ Create new account with email/password
+- ⏭️ Show error for weak password
+- ⏭️ Show error for duplicate email
+- ⏭️ Redirect to tracker creation after signup
+- ⏭️ Auto-create profile with free tier defaults
 
-**Navigation:**
-- ✅ Navigate between login and signup pages
+**Login (SKIPPED - needs Clerk testing setup):**
+- ⏭️ Login with valid credentials
+- ⏭️ Show error for invalid credentials
+- ⏭️ Redirect to trackers after login
+
+**Navigation (SKIPPED - needs Clerk testing setup):**
+- ⏭️ Navigate between sign-in and sign-up pages
+
+**TODO:** Re-enable tests after implementing Clerk E2E testing setup
 
 ### Onboarding (`onboarding.spec.ts`)
 
@@ -177,23 +218,32 @@ e2e/
 
 **Basic Functionality:**
 - ✅ App loads successfully
-- ✅ Login page is accessible
+- ✅ Sign-in page is accessible (updated route: /sign-in)
 - ✅ Pricing page is accessible
 
 ## How It Works
 
 ### Authentication
-Tests use the `authenticatedUser` fixture which:
-1. Creates a fresh test user before each test
-2. Logs them in via API (fast, no UI interaction)
-3. Deletes the user after test completes (cleanup)
 
+**⚠️ DEPRECATED - Clerk Migration In Progress**
+
+The `authenticatedUser` fixture is currently **not working** due to Clerk auth migration. Tests using this fixture will fail until Clerk testing setup is implemented.
+
+**Old Behavior (Supabase Auth):**
 ```typescript
 test("my test", async ({ page, authenticatedUser }) => {
   // authenticatedUser is already logged in
   console.log(authenticatedUser.id, authenticatedUser.email);
 });
 ```
+
+**TODO - New Behavior (Clerk Auth):**
+Need to implement Clerk test user creation using:
+- `@clerk/testing` package
+- Clerk Backend API for user creation
+- Testing Tokens for session management
+
+See Clerk testing docs: https://clerk.com/docs/testing/playwright
 
 ### Database Verification
 Tests use the `db` fixture to verify database state:
@@ -548,18 +598,19 @@ export function MyComponent() {
 
 **✅ GOOD - Explicit state waiting:**
 ```typescript
-// auth.spec.ts
-await page.goto("/login");
-await waitForComponentLoad(page, "login-form"); // ✅ Waits for form to be ready
-await page.fill('input[type="email"]', "test@example.com");
+// auth.spec.ts (updated for Clerk)
+await page.goto("/sign-in");
+// TODO: Update testid for Clerk's <SignIn /> component
+// await waitForComponentLoad(page, "clerk-signin-form");
+await page.fill('input[name="identifier"]', "test@example.com");
 ```
 
 **❌ BAD - Indirect observation:**
 ```typescript
 // DON'T DO THIS
-await page.goto("/login");
+await page.goto("/sign-in");
 await page.waitForLoadState("networkidle"); // ❌ FLAKY
-await page.fill('input[type="email"]', "test@example.com");
+await page.fill('input[name="identifier"]', "test@example.com");
 ```
 
 **See `e2e/auth.spec.ts` and `e2e/trackers-page.spec.ts` for complete examples of these patterns in action.**
