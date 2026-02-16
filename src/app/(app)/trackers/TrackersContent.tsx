@@ -18,6 +18,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@clerk/nextjs";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -38,6 +39,7 @@ import { routes } from "@/lib/routing";
 
 export function TrackersContent() {
   const router = useRouter();
+  const { isLoaded, isSignedIn } = useAuth();
   const [data, setData] = React.useState<TrackersPageData | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -92,8 +94,17 @@ export function TrackersContent() {
   const refreshTrackers = React.useCallback(() => fetchTrackers(true), [fetchTrackers]);
 
   React.useEffect(() => {
+    // Wait for Clerk auth to load before fetching
+    if (!isLoaded) return;
+
+    // Redirect to login if not signed in
+    if (!isSignedIn) {
+      router.push(routes.login());
+      return;
+    }
+
     fetchTrackers();
-  }, [fetchTrackers]);
+  }, [isLoaded, isSignedIn, fetchTrackers, router]);
 
   // Handle unfollow curated tracker
   const handleUnfollow = (tracker: TrackerStatus) => {

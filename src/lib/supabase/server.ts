@@ -8,11 +8,12 @@
  *    - NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (anon key) - Respects RLS policies
  *    - SUPABASE_SECRET_KEY (service role key) - Bypasses RLS, full admin access
  *
- * AUTH INTEGRATION:
- * - Uses Clerk as third-party auth provider
- * - Injects Clerk session token via Authorization header
- * - Supabase validates token via JWT claims (auth.jwt()->>'sub')
- * - No cookie-based auth needed
+ * AUTH INTEGRATION (Native Clerk-Supabase):
+ * - Uses Clerk's native Supabase integration (recommended, not JWT templates)
+ * - Injects Clerk session token via custom fetch() override
+ * - Token is automatically included in all Supabase requests
+ * - Supabase RLS policies can access user_id via auth.uid()
+ * - No JWT template configuration needed in Clerk Dashboard
  *
  * Usage:
  * - Server Components: ✅ Safe to use
@@ -21,7 +22,7 @@
  * - Server Actions: ✅ Safe to use
  * - Client Components: ❌ Use browser client instead
  *
- * @see https://supabase.com/docs/guides/auth/third-party/clerk
+ * @see https://clerk.com/docs/guides/development/integrations/databases/supabase
  */
 
 import { createClient } from "@supabase/supabase-js";
@@ -32,8 +33,10 @@ import type { Database } from "@/lib/db/types";
 /**
  * Create a Supabase client authenticated with Clerk session token
  *
- * Uses Clerk's third-party auth integration - no cookie management needed.
- * The Clerk token is injected via Authorization header and validated by Supabase.
+ * Uses Clerk's native Supabase integration (modern approach):
+ * - No JWT templates needed
+ * - Token automatically injected via custom fetch() override
+ * - Works with Supabase RLS policies using auth.uid()
  *
  * @returns Typed Supabase client for server usage
  * @throws Error if required environment variables are not set
@@ -79,13 +82,20 @@ export async function createServerClient() {
     );
   }
 
-  const { getToken } = await auth();
-  const token = await getToken({ template: "supabase" });
-
+  // Native Clerk-Supabase integration (recommended approach, not JWT templates)
+  // Uses accessToken callback to inject Clerk session token into Supabase requests
+  // @see https://clerk.com/docs/guides/development/integrations/databases/supabase
   return createClient<Database>(supabaseUrl, supabaseKey, {
     global: {
-      headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      async fetch(url, options = {}) {
+        const clerkToken = await auth().then((a) => a.getToken());
+
+        const headers = new Headers(options.headers);
+        if (clerkToken) {
+          headers.set("Authorization", `Bearer ${clerkToken}`);
+        }
+
+        return fetch(url, { ...options, headers });
       },
     },
   });

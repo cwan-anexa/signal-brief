@@ -20,6 +20,7 @@ import {
   update,
 } from "@/lib/db/repositories/tracker-repository";
 import type { TrackerInsert } from "@/lib/db/repositories/tracker-repository";
+import { getOrCreate as getOrCreateProfile } from "@/lib/db/repositories/profile-repository";
 import {
   getRecommendedUpgradeTier,
   canAssignSlot,
@@ -176,6 +177,9 @@ export async function POST(request: NextRequest) {
 
     // Set description = watchFor for card recipe display
     const description = settings.watchFor ?? null;
+
+    // Ensure profile exists (auto-create for Clerk users on first access)
+    await getOrCreateProfile(userId);
 
     // Check tracker creation limit
     const limitCheck = await canCreateTrackerCheck(supabase, userId);

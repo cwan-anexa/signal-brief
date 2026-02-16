@@ -20,6 +20,7 @@ const nextConfig: NextConfig = {
       // Clerk authentication
       "https://*.clerk.accounts.dev",
       "https://*.clerk.com",
+      "https://clerk-telemetry.com", // Clerk telemetry
     ].filter(Boolean);
 
     // PostHog script sources
@@ -28,8 +29,11 @@ const nextConfig: NextConfig = {
       "https://us.i.posthog.com",
     ];
 
-    // Clerk script sources
-    const clerkScriptSources = ["https://*.clerk.accounts.dev"];
+    // Clerk script sources (including Cloudflare CAPTCHA)
+    const clerkScriptSources = [
+      "https://*.clerk.accounts.dev",
+      "https://challenges.cloudflare.com", // Clerk CAPTCHA
+    ];
 
     // Security headers apply to all routes
     const securityHeaders = [
@@ -55,6 +59,8 @@ const nextConfig: NextConfig = {
           "font-src 'self' data:",
           // Connect (API calls): allow configured Supabase + analytics/monitoring
           `connect-src ${connectSources.join(" ")}`,
+          // Workers: allow blob URLs for Clerk web workers
+          "worker-src 'self' blob:",
           // Frame sources: allow Clerk CAPTCHA and Cloudflare challenges
           "frame-src https://*.clerk.accounts.dev https://challenges.cloudflare.com",
           // Frame ancestors: don't allow this site to be embedded

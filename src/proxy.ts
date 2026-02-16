@@ -73,6 +73,8 @@ const isAuthRedirectRoute = createRouteMatcher([
  */
 const LEGACY_REDIRECTS: Record<string, string> = {
   "/story": "/development",
+  "/signup": "/sign-up", // Clerk sometimes uses non-hyphenated version
+  "/signin": "/sign-in", // Clerk sometimes uses non-hyphenated version
 };
 
 export const proxy = clerkMiddleware(async (auth, request) => {
