@@ -5,6 +5,7 @@
  */
 
 import { GET, POST } from "../route";
+import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 
@@ -18,15 +19,11 @@ const mockCreateServerClient = createServerClient as jest.MockedFunction<
 
 describe("GET /api/trackers", () => {
   it("should return trackers with slots for authenticated user", async () => {
-    const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123" } },
-          error: null,
-        }),
-      },
-    } as any;
+    // Mock Clerk auth
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
+    // Mock Supabase client (only DB methods, no auth)
+    const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     // Mock getTrackersWithSlots
@@ -85,15 +82,10 @@ describe("GET /api/trackers", () => {
   });
 
   it("should return 401 for unauthenticated request", async () => {
-    const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: null },
-          error: { message: "Not authenticated" },
-        }),
-      },
-    } as any;
+    // Mock Clerk auth returning null userId
+    jest.mocked(auth).mockResolvedValue({ userId: null } as any);
 
+    const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     const response = await GET();
@@ -106,15 +98,10 @@ describe("GET /api/trackers", () => {
 
 describe("POST /api/trackers", () => {
   it("should create tracker when under limit", async () => {
-    const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123" } },
-          error: null,
-        }),
-      },
-    } as any;
+    // Mock Clerk auth
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
+    const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     (trackerRepo.canCreateTrackerCheck as jest.Mock).mockResolvedValue({
@@ -170,15 +157,10 @@ describe("POST /api/trackers", () => {
   });
 
   it("should return 403 when tracker limit exceeded", async () => {
-    const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123" } },
-          error: null,
-        }),
-      },
-    } as any;
+    // Mock Clerk auth
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
+    const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     (trackerRepo.canCreateTrackerCheck as jest.Mock).mockResolvedValue({
@@ -213,15 +195,10 @@ describe("POST /api/trackers", () => {
   });
 
   it("should return 400 for missing required fields", async () => {
-    const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123" } },
-          error: null,
-        }),
-      },
-    } as any;
+    // Mock Clerk auth
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
+    const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     const mockRequest = {
@@ -246,15 +223,10 @@ describe("POST /api/trackers", () => {
   });
 
   it("should return 401 for unauthenticated request", async () => {
-    const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: null },
-          error: { message: "Not authenticated" },
-        }),
-      },
-    } as any;
+    // Mock Clerk auth returning null userId
+    jest.mocked(auth).mockResolvedValue({ userId: null } as any);
 
+    const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     const mockRequest = {
