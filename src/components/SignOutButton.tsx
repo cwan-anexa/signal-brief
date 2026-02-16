@@ -27,9 +27,9 @@ export function SignOutButton() {
         throw new Error("Failed to sign out");
       }
 
-      // Redirect to login page
-      router.push("/login");
-      router.refresh(); // Force refresh to clear any cached data
+      // Hard navigation to login - clears client-side cache and stale auth state
+      // Must use window.location (not router.push) after auth state changes
+      window.location.href = "/login";
     } catch (error) {
       console.error("Sign out error:", error);
       alert("Failed to sign out. Please try again.");

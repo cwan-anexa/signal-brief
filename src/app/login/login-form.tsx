@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -61,8 +61,10 @@ export default function LoginForm() {
         throw authError;
       }
 
-      // Successful login - redirect to trackers
-      router.push("/trackers");
+      // Hard navigation to home - proxy will handle routing
+      // Must use window.location (not router.push) after auth state changes
+      // to ensure proxy runs with fresh cookies from signInWithPassword
+      window.location.href = "/";
     } catch (err) {
       const errorMessage =
         err instanceof Error ? err.message : "An unexpected error occurred";

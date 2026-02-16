@@ -82,8 +82,10 @@ export default function SignupForm() {
         throw signInError;
       }
 
-      // Profile is GUARANTEED to exist now - no race condition
-      router.push("/tracker/create");
+      // Hard navigation to home - proxy will handle onboarding redirect
+      // Must use window.location (not router.push) after auth state changes
+      // to ensure proxy runs with fresh cookies from signInWithPassword
+      window.location.href = "/";
     } catch (err) {
       const errorMessage =
         err instanceof Error ? err.message : "An unexpected error occurred";

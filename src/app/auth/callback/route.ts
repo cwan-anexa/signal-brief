@@ -77,6 +77,8 @@ export async function GET(request: NextRequest) {
             weekly_slots: 0,
             history_retention_days: 14,
             email_delivery_enabled: false,
+            has_completed_onboarding: false,
+            first_brief_used: false,
           });
 
         if (profileError) {
@@ -88,8 +90,10 @@ export async function GET(request: NextRequest) {
       }
 
       // Success - delete anonymous session cookie to prevent dual identity
-      // Only authenticated user.id should be used for rate limiting after login
-      const response = NextResponse.redirect(`${origin}/trackers`);
+      // Redirect to home - proxy will handle onboarding check
+      // New users: → /onboarding
+      // Returning users: → /trackers
+      const response = NextResponse.redirect(`${origin}/`);
       deleteAnonSessionCookie(response);
       return response;
     }
