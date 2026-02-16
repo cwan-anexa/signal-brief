@@ -3,7 +3,8 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Check, Plus, Loader2 } from "lucide-react";
-import { createBrowserClient } from "@/lib/supabase/browser";
+import { useSupabaseClient } from "@/lib/supabase/browser";
+import { useAuth } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { trackTrackerFollowed, trackTrackerUnfollowed } from "@/lib/analytics";
 import { routes } from "@/lib/routing";
@@ -28,34 +29,30 @@ export function FollowButton({
   trackerCategory,
 }: FollowButtonProps) {
   const router = useRouter();
+  const { userId, isLoaded } = useAuth();
+  const supabase = useSupabaseClient();
   const [followState, setFollowState] = useState<FollowState>("idle");
   const [isRequestInFlight, setIsRequestInFlight] = useState(false);
   const [isHovering, setIsHovering] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Check initial follow status
   useEffect(() => {
     async function checkFollowStatus() {
       try {
-        const supabase = createBrowserClient();
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
+        // Wait for Clerk auth to load
+        if (!isLoaded) return;
 
-        if (!user) {
-          setIsAuthenticated(false);
+        if (!userId) {
           setFollowState("not-following");
           return;
         }
-
-        setIsAuthenticated(true);
 
         // Check if user is following this tracker
         const { data: subscription } = await supabase
           .from("user_tracker_subscriptions")
           .select("id")
-          .eq("user_id", user.id)
+          .eq("user_id", userId)
           .eq("tracker_id", trackerId)
           .maybeSingle();
 
@@ -67,13 +64,13 @@ export function FollowButton({
     }
 
     checkFollowStatus();
-  }, [trackerId]);
+  }, [trackerId, userId, isLoaded, supabase]);
 
   async function handleFollow() {
     if (isRequestInFlight) return;
 
     // If not authenticated, redirect to sign in
-    if (!isAuthenticated) {
+    if (!userId) {
       router.push(routes.loginWithNext("/explore"));
       return;
     }

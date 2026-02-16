@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { routes } from "@/lib/routing";
+import { routes } from "@/lib/routing/routes";
 
 export function Header() {
   return (
