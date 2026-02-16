@@ -41,6 +41,7 @@ import { ensureAnonSessionCookie } from "@/lib/auth/anonymous";
 const PREVIEW_ROUTES: string[] = [
   "/feed", // Has preview page
   "/trackers", // Has preview page (v3 watches design)
+  "/digest", // Has preview page (v2 design)
   // Add more routes as you create preview pages
   // "/onboarding",
 ];
