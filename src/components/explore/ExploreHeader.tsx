@@ -19,10 +19,9 @@ export function ExploreHeader({
   return (
     <section className="space-y-6" data-testid="explore-header">
       <div className="space-y-2">
-        <h1 className="text-4xl font-bold">Explore Intelligence Briefs</h1>
-        <p className="text-lg text-muted-foreground">
-          Curated trackers built by our research team. Follow for updates,
-          or clone and make them your own.
+        <h1 className="text-2xl font-bold tracking-tight">Explore</h1>
+        <p className="text-sm text-muted-foreground">
+          Curated watches built by our research team.
         </p>
       </div>
 

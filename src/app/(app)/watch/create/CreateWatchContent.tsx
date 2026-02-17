@@ -3,8 +3,8 @@
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/PageHeader";
 import { WatchForm } from "@/components/watch/WatchForm";
 import type { WatchFormData } from "@/components/watch/WatchForm";
 import { StickyBottomBar } from "@/components/watch/StickyBottomBar";
@@ -151,32 +151,19 @@ export function CreateWatchContent({
       className="container mx-auto px-4 py-8"
       data-testid={successData ? "createwatch-success" : "createwatch-loaded"}
     >
-      {/* Back navigation */}
-      <Link
-        href="/trackers"
-        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-6"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Back to My Watches
-      </Link>
-
-      {/* Section label + limit indicator */}
-      <div className="flex items-center justify-between mb-2">
-        <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          CREATE WATCH
-        </div>
-        {showLimitIndicator && (
-          <div className="text-xs text-muted-foreground">
-            {watchCount} of {watchMax} watches
-          </div>
-        )}
-      </div>
-
-      {/* Description */}
-      <p className="text-sm text-muted-foreground mb-6">
-        Describe what your business needs to track. You&apos;ll receive a
-        structured brief with signals, analysis, and recommended actions.
-      </p>
+      <PageHeader
+        backHref="/trackers"
+        backLabel="Back to My Watches"
+        title="Create Watch"
+        subtitle="Describe what you want to monitor. You'll receive a structured brief with signals, analysis, and recommended actions."
+        actions={
+          showLimitIndicator ? (
+            <div className="text-xs text-muted-foreground">
+              {watchCount} of {watchMax} watches
+            </div>
+          ) : undefined
+        }
+      />
 
       {successData ? (
         /* Success State */

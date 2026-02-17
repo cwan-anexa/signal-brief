@@ -66,8 +66,8 @@ export function DigestPageHeader({
           className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors mb-4"
           data-testid="digest-header-back-link"
         >
-          <ArrowLeft className="h-4 w-4" />
-          Back to Trackers
+          <ArrowLeft className="size-4" />
+          Back to My Watches
         </Link>
       )}
 

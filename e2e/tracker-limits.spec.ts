@@ -98,8 +98,8 @@ test.describe("Tracker Limits", () => {
       });
       await expect(upgradeLink).toBeVisible();
 
-      // Verify "Create Tracker" button exists
-      const createButton = page.getByRole("link", { name: /create tracker/i });
+      // Verify "Create Watch" button exists
+      const createButton = page.getByRole("link", { name: /create watch/i });
       await expect(createButton).toBeVisible();
     });
 
@@ -361,8 +361,8 @@ test.describe("Tracker Limits", () => {
       // Verify "Limit Reached" alert is NOT shown
       await expect(page.getByText("Limit Reached")).not.toBeVisible();
 
-      // Verify "Create Tracker" button is enabled
-      const createButton = page.getByRole("link", { name: /create tracker/i });
+      // Verify "Create Watch" button is enabled
+      const createButton = page.getByRole("link", { name: /create watch/i });
       await expect(createButton).toBeVisible();
       await expect(createButton).toBeEnabled();
     });
@@ -430,9 +430,9 @@ test.describe("Tracker Limits", () => {
       // Verify "Limit Reached" alert is shown
       await expect(page.getByText("Limit Reached")).toBeVisible();
 
-      // Note: The "Create Tracker" button in the header is always visible
+      // Note: The "Create Watch" button in the header is always visible
       // but clicking it when at limit should show an error or modal
-      const createButton = page.getByRole("link", { name: /create tracker/i });
+      const createButton = page.getByRole("link", { name: /create watch/i });
       await expect(createButton).toBeVisible();
 
       // The actual limit enforcement happens at API level
