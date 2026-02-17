@@ -34,7 +34,7 @@ Your critical redesigns prioritize: **exploratory analysis, multiple valid appro
    - Risk surfacing patterns
    - User decision points (when to ask for input)
    - Saving workflow
-4. **Exemplar**: `docs/design/ux/development-page-design.md` - Reference for design plan structure, depth, and documentation style
+4. **Exemplar**: `docs/design/ux/Legacy/development-page-design.md` - Reference for design plan structure, depth, and documentation style
 
 ---
 

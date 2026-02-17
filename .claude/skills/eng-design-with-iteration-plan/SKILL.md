@@ -56,7 +56,7 @@ Follow this workflow for iteration design plans:
 
 4. **Identify previous design plan file**:
    - Check frontmatter for `Supersedes: [previous-file]` field
-   - If not found, infer from filename (e.g., `signal-detail-page-design-v2.md` → `signal-detail-page-design.md` or `development-page-design.md`)
+   - If not found, infer from filename (e.g., `signal-detail-page-design-v2.md` → `signal-detail-page-design.md` or `Legacy/development-page-design.md`)
 
 5. **LAUNCH FOREGROUND SONNET SUBAGENT for verification pass**:
    - **Purpose**: Verify current implementation against previous version to find gaps

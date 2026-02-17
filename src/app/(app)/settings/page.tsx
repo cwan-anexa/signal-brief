@@ -11,11 +11,10 @@ import { EmailPreferencesSection } from "@/components/settings/EmailPreferencesS
 import { routes } from "@/lib/routing";
 
 export const metadata = {
-  title: "Settings - News Aggregator",
+  title: "Settings - SignalBrief",
   description: "Manage your account settings and subscription",
 };
 
-// Force dynamic rendering since this page requires authentication
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
@@ -29,7 +28,6 @@ export default async function SettingsPage() {
   const clerkUser = await currentUser();
   const userEmail = clerkUser?.emailAddresses?.[0]?.emailAddress;
 
-  // Get user profile with subscription info
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
     .select(
@@ -58,12 +56,13 @@ export default async function SettingsPage() {
     );
   }
 
-  const tierDisplayName = {
-    free: "Free",
-    starter: "Starter",
-    pro: "Pro",
-    business: "Business",
-  }[profile.subscription_tier] || "Free";
+  const tierDisplayName =
+    {
+      free: "Free",
+      starter: "Starter",
+      pro: "Pro",
+      business: "Business",
+    }[profile.subscription_tier] ?? "Free";
 
   return (
     <div className="min-h-screen bg-gray-50">

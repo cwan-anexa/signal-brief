@@ -1,3 +1,6 @@
+*** Critical ***
+This plan is legacy, do not use
+
 # Wireframe Screen Checklist: AI Intelligence Briefing (MVP)
 
 **Date:** January 23, 2026

@@ -191,7 +191,7 @@ test.describe("Trackers Page - Smoke Tests", () => {
 });
 
 test.describe("Trackers Page - Navigation", () => {
-  test("should navigate to create tracker page", async ({
+  test("should navigate to create watch page", async ({
     page,
     authenticatedUser,
   }) => {
