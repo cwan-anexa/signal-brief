@@ -177,6 +177,7 @@ You are handling a **direct description** (no design plan provided). Follow the 
    - Create comprehensive engineering plan with all 9 deliverable sections
    - Validate against all engineering principles from shared reference
    - Wait for user approval before saving
+   - Do not start implementation after saving.
 6. If user chooses option 2 or 3: Stop and inform user of next steps
 
 Begin by prompting the user now.

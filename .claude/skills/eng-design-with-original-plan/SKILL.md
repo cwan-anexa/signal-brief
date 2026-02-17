@@ -110,5 +110,6 @@ You are handling an **original design plan** (not an iteration). Follow the work
 7. Ensure task breakdown is parallelizable with clear dependency graph
 8. Validate against all engineering principles from shared reference
 9. Wait for user approval before saving
+10. Do not start implementation after saving.
 
 Begin your engineering plan now.
