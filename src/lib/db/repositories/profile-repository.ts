@@ -145,6 +145,41 @@ export async function updateLastEmailSentDate(
 }
 
 /**
+ * Update email delivery preference for a user
+ *
+ * @param userId - User ID (Clerk user ID)
+ * @param enabled - Whether email delivery is enabled
+ * @returns Updated profile
+ * @throws {DatabaseError} If update fails
+ */
+export async function updateEmailDeliveryEnabled(
+  userId: string,
+  enabled: boolean
+): Promise<Profile> {
+  const supabase = getSupabaseServerClient();
+
+  const { data, error } = await supabase
+    .from("profiles")
+    .update({
+      email_delivery_enabled: enabled,
+    })
+    .eq("user_id", userId)
+    .select()
+    .single();
+
+  if (error) {
+    throw new DatabaseError(
+      `Failed to update email delivery preference: ${error.message}`,
+      error.code,
+      error.details,
+      error.hint
+    );
+  }
+
+  return data;
+}
+
+/**
  * Create a new profile for a user
  *
  * @param userId - Supabase auth user ID

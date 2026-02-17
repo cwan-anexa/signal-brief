@@ -23,6 +23,7 @@
  * @see https://www.inngest.com/docs/guides/scheduled-functions
  */
 
+import { createClerkClient } from "@clerk/nextjs/server";
 import { inngest } from "@/inngest/client";
 import * as profileRepo from "@/lib/db/repositories/profile-repository";
 import * as subscriptionRepo from "@/lib/db/repositories/user-tracker-subscription-repository";
@@ -126,6 +127,20 @@ export async function sendDailyUserEmailsHandler({ step }: { step: any }) {
 
     await Promise.all(updatePromises);
 
+    // Update email_sent_at on sent digests
+    const digestUpdatePromises = emailResults
+      .filter((r: any) => r.success && r.digestIds?.length > 0)
+      .flatMap((r: any) =>
+        r.digestIds.map((digestId: string) =>
+          digestRepo.updateEmailSentAt(digestId).catch((err: any) => {
+            log.error(err, { digestId, userId: r.userId }, "failed_to_update_digest_email_sent_at");
+            return null;
+          })
+        )
+      );
+
+    await Promise.all(digestUpdatePromises);
+
     log.info(
       {
         updatedCount: updatePromises.length,
@@ -165,25 +180,35 @@ async function sendEmailToUser(
   todayDate: string,
   log: any,
   requestId: string
-): Promise<{ success: boolean; userId: string; emailId?: string; message: string }> {
+): Promise<{ success: boolean; userId: string; emailId?: string; message: string; digestIds?: string[] }> {
   try {
-    // Step 1: Get user email from auth
-    const supabase = getSupabaseServerClient();
-    const { data: authUser, error: authError } = await supabase.auth.admin.getUserById(userId);
-
-    if (authError || !authUser?.user?.email) {
-      log.error(authError, { userId }, "user_email_fetch_failed");
+    // Step 1: Get user email from Clerk Backend API
+    const clerk = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY! });
+    let userEmail: string;
+    try {
+      const clerkUser = await clerk.users.getUser(userId);
+      const email = clerkUser.emailAddresses?.[0]?.emailAddress;
+      if (!email) {
+        log.error(null, { userId }, "user_email_fetch_failed");
+        return {
+          success: false,
+          userId,
+          message: "User email not found in Clerk",
+        };
+      }
+      userEmail = email;
+    } catch (clerkError) {
+      log.error(clerkError, { userId }, "user_email_fetch_failed");
       return {
         success: false,
         userId,
-        message: `Failed to fetch user email: ${authError?.message || "User email not found"}`,
+        message: `Failed to fetch user from Clerk: ${clerkError instanceof Error ? clerkError.message : "Unknown error"}`,
       };
     }
 
-    const userEmail = authUser.user.email;
-
     // Step 2: Find user's active trackers
     // Custom trackers (owner_user_id = userId) + followed curated trackers
+    const supabase = getSupabaseServerClient();
     const customTrackers = await trackerRepo.findActive(supabase, userId);
     const followedTrackerIds = await subscriptionRepo.findSubscribedTrackerIds(userId);
 
@@ -298,6 +323,7 @@ async function sendEmailToUser(
       userId,
       emailId: result.data.id,
       message: "Email sent successfully",
+      digestIds: validDigests.map(({ digest }) => digest.id),
     };
   } catch (error) {
     log.error(error, { userId }, "error_sending_email_to_user");

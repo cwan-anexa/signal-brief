@@ -7,6 +7,7 @@ import Link from "next/link";
 import { SignOutButton } from "@/components/SignOutButton";
 import { ProfileSection } from "@/components/settings/ProfileSection";
 import { ThemeSettings } from "@/components/settings/ThemeSettings";
+import { EmailPreferencesSection } from "@/components/settings/EmailPreferencesSection";
 import { routes } from "@/lib/routing";
 
 export const metadata = {
@@ -102,6 +103,12 @@ export default async function SettingsPage() {
             </h2>
             <ThemeSettings />
           </section>
+
+          {/* Email Preferences Section */}
+          <EmailPreferencesSection
+            emailDeliveryEnabled={profile.email_delivery_enabled}
+            subscriptionTier={profile.subscription_tier}
+          />
 
           {/* Profile Section */}
           <ProfileSection />
