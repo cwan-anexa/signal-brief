@@ -4,7 +4,7 @@
  * Tests tier gating, idempotency, tracker bundling, and error handling
  */
 
-import { describe, it, expect, beforeEach, jest } from "@jest/globals";
+import { describe, it, expect, beforeEach, afterEach, jest } from "@jest/globals";
 
 // Mock dependencies
 jest.mock("@/lib/db/repositories/profile-repository");
@@ -28,15 +28,36 @@ describe("send-daily-user-emails (InngestTestEngine)", () => {
     warn: jest.fn(),
   };
 
-  const todayDate = new Date().toISOString().split("T")[0];
+  // Freeze Date to avoid midnight race conditions in assertions
+  const FIXED_DATE = "2026-02-17T10:00:00.000Z";
+  const todayDate = "2026-02-17";
+  const RealDate = global.Date;
 
   // Create a fresh engine per test to avoid mockHandlerCache leaking between tests
   let t: InngestTestEngine;
 
   beforeEach(() => {
     jest.clearAllMocks();
+    // Freeze Date so implementation's `new Date().toISOString()` is deterministic
+    const fixed = new RealDate(FIXED_DATE);
+    global.Date = class extends RealDate {
+      constructor() {
+        super();
+        return fixed as any;
+      }
+      static now() {
+        return fixed.getTime();
+      }
+      static override parse(s: string) {
+        return RealDate.parse(s);
+      }
+    } as any;
     (logger.createLogger as jest.Mock<any>).mockReturnValue(mockLogger);
     t = new InngestTestEngine({ function: sendDailyUserEmails });
+  });
+
+  afterEach(() => {
+    global.Date = RealDate;
   });
 
   describe("no eligible users", () => {

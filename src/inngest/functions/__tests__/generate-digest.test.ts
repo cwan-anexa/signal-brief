@@ -28,7 +28,6 @@ jest.mock("@/lib/services/digest-generation-service", () => {
 import { generateDigestWithContext } from "@/lib/services/digest-generation-service";
 import { createLogger } from "@/lib/logging/logger";
 import { getSupabaseServerClient } from "@/lib/db/client";
-import { NonRetriableError } from "inngest";
 import generateDigest from "../generate-digest"; // default export
 
 describe("Generate Digest Inngest Function", () => {
