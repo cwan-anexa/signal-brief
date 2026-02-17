@@ -382,6 +382,37 @@ export async function deleteDigest(id: string): Promise<boolean> {
 }
 
 /**
+ * Update email_sent_at timestamp for a digest
+ *
+ * @param digestId - The digest ID
+ * @returns Updated digest
+ * @throws {DatabaseError} If update fails
+ */
+export async function updateEmailSentAt(digestId: string): Promise<Digest> {
+  const supabase = getSupabaseServerClient();
+
+  const { data, error } = await supabase
+    .from("digests")
+    .update({
+      email_sent_at: new Date().toISOString(),
+    })
+    .eq("id", digestId)
+    .select()
+    .single();
+
+  if (error) {
+    throw new DatabaseError(
+      `Failed to update digest email_sent_at: ${error.message}`,
+      error.code,
+      error.details,
+      error.hint
+    );
+  }
+
+  return data;
+}
+
+/**
  * Count digests (optionally by tracker or status)
  *
  * @param filters - Optional filters

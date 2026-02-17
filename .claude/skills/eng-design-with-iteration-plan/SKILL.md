@@ -213,5 +213,6 @@ You are handling an **iteration design plan** (v2, v3, etc.). Follow the workflo
 11. Ensure all 9 deliverable sections included
 12. Validate against all engineering principles from shared reference
 13. Wait for user approval before saving
+14. Do not start implementation after saving.
 
 Begin your engineering plan now.

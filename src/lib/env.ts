@@ -94,6 +94,9 @@ const serverEnvSchema = z.object({
   // Clerk - Server-only secret key
   CLERK_SECRET_KEY: z.string().optional(),
   CLERK_WEBHOOK_SECRET: z.string().optional(),
+
+  // Support email for contact form
+  SUPPORT_EMAIL: z.string().email().optional(),
 });
 
 /**
@@ -164,6 +167,7 @@ export const serverEnv = serverEnvSchema.parse({
   POSTHOG_HOST: process.env.POSTHOG_HOST,
   CLERK_SECRET_KEY: process.env.CLERK_SECRET_KEY,
   CLERK_WEBHOOK_SECRET: process.env.CLERK_WEBHOOK_SECRET,
+  SUPPORT_EMAIL: process.env.SUPPORT_EMAIL,
 });
 
 /**

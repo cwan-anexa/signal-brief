@@ -10,6 +10,14 @@ import {
   ContactSubmissionEmail,
   getContactEmailSubject,
 } from "@/lib/email/templates/contact-submission";
+import { serverEnv } from "@/lib/env";
+import {
+  checkRateLimit,
+  recordAttempt,
+  CONTACT_RATE_LIMITS,
+} from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/rate-limit/get-identifier";
+import type { Actor } from "@/lib/auth/get-user";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +25,22 @@ export async function POST(request: NextRequest) {
   const requestId = generateRequestId();
 
   try {
+    // Rate limit check (IP-based for anonymous contact form)
+    const ip = getClientIp(request);
+    const actor: Actor = { actorType: "anon", anonId: ip };
+
+    const rateStatus = await checkRateLimit(actor, "contact", CONTACT_RATE_LIMITS);
+    if (rateStatus.exceeded) {
+      return NextResponse.json(
+        createErrorResponse(
+          "RATE_LIMITED",
+          "Too many contact form submissions. Please try again tomorrow.",
+          requestId
+        ),
+        { status: 429 }
+      );
+    }
+
     // Parse request body
     const body = await request.json();
 
@@ -41,7 +65,7 @@ export async function POST(request: NextRequest) {
 
     await resend.emails.send({
       from,
-      to: process.env.SUPPORT_EMAIL!,
+      to: serverEnv.SUPPORT_EMAIL || "support@anexalabs.ai",
       subject,
       react: ContactSubmissionEmail({
         name: parsed.data.name,
@@ -51,6 +75,9 @@ export async function POST(request: NextRequest) {
         message: parsed.data.message,
       }),
     });
+
+    // Record rate limit attempt after successful send
+    recordAttempt(actor, "contact", rateStatus.tier);
 
     // Return success response
     return NextResponse.json(

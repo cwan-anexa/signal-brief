@@ -78,6 +78,25 @@ export const AI_ASSIST_RATE_LIMITS: Record<string, RateLimitTier> = {
 };
 
 /**
+ * Rate limit configuration for contact form submissions
+ *
+ * Protects against:
+ * - Spam email abuse
+ * - Resource exhaustion (Resend API costs)
+ *
+ * Notes:
+ * - Anonymous users allowed (contact form doesn't require auth)
+ * - Conservative limits to prevent abuse
+ * - Identified by IP address (extracted from request headers)
+ */
+export const CONTACT_RATE_LIMITS: Record<string, RateLimitTier> = {
+  anonymous: { daily: 3 },
+  // Reserved for future authenticated contact form path
+  free: { daily: 5 },
+  pro: { daily: 10 },
+};
+
+/**
  * Rate limit attempt record
  */
 interface RateLimitEntry {
