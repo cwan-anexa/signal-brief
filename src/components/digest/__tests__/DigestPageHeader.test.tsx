@@ -29,7 +29,7 @@ describe("DigestPageHeader", () => {
     it("renders back link with correct text", () => {
       render(<DigestPageHeader {...baseProps} viewContext={viewContext} />);
       const backLink = screen.getByTestId("digest-header-back-link");
-      expect(backLink).toHaveTextContent("Back to Trackers");
+      expect(backLink).toHaveTextContent("Back to My Watches");
     });
 
     it("does not show Shared Brief badge", () => {

@@ -15,7 +15,7 @@ describe("BackNavigation", () => {
 
     const link = screen.getByTestId("development-back-nav");
     expect(link).toBeInTheDocument();
-    expect(link).toHaveTextContent("← Back to Brief");
+    expect(link).toHaveTextContent("Back to Brief");
     expect(link).toHaveAttribute("href", "/digest/digest_123");
   });
 

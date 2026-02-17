@@ -41,7 +41,7 @@ jest.mock("@/lib/supabase/server", () => ({
     from: jest.fn().mockReturnThis(),
     select: jest.fn().mockReturnThis(),
     eq: jest.fn().mockReturnThis(),
-    single: jest.fn().mockResolvedValue({ data: null, error: null }),
+    single: jest.fn().mockResolvedValue({ data: { first_brief_used: true, subscription_tier: "pro" }, error: null }),
   }),
 }));
 
@@ -237,9 +237,9 @@ describe("generateDigestAction", () => {
         title: "AI Tracker",
         owner_user_id: "user_123",
         settings: {
-          topics: ["AI"],
+          watchFor: "Track AI developments",
+          whyItMatters: "AI is reshaping industry",
           geographicFocus: "US",
-          timeframe: "today",
         },
       },
     });
@@ -418,9 +418,9 @@ describe("generateDigestAction", () => {
         title: "AI Tracker",
         owner_user_id: "user_123",
         settings: {
-          topics: ["AI"],
+          watchFor: "Track AI developments",
+          whyItMatters: "AI is reshaping industry",
           geographicFocus: "US",
-          timeframe: "today",
         },
       },
     });

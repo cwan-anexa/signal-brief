@@ -15,6 +15,15 @@ jest.mock("next/link", () => {
   );
 });
 
+// Mock next/navigation
+jest.mock("next/navigation", () => ({
+  useRouter: jest.fn(() => ({
+    push: jest.fn(),
+    back: jest.fn(),
+    replace: jest.fn(),
+  })),
+}));
+
 // Mock WatchForm component
 jest.mock("@/components/watch/WatchForm", () => ({
   WatchForm: ({ onSubmit, submitLabel, initialValues }: any) => (
@@ -79,6 +88,21 @@ describe("EditWatchContent", () => {
   beforeEach(() => {
     // Reset fetch mock before each test
     global.fetch = jest.fn() as any;
+
+    // Mock window.matchMedia (not available in jsdom)
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      value: jest.fn().mockImplementation((query) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addListener: jest.fn(),
+        removeListener: jest.fn(),
+        addEventListener: jest.fn(),
+        removeEventListener: jest.fn(),
+        dispatchEvent: jest.fn(),
+      })),
+    });
   });
 
   it("renders with data-testid='edit-watch-loaded'", () => {

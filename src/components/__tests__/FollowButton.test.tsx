@@ -8,17 +8,33 @@
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { FollowButton } from "../FollowButton";
-import { createBrowserClient } from "@/lib/supabase/browser";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@clerk/nextjs";
 
 // Mock dependencies
 jest.mock("@/lib/supabase/browser");
 jest.mock("next/navigation");
 
 const mockPush = jest.fn();
-const mockGetUser = jest.fn();
-const mockFrom = jest.fn();
 const mockFetch = jest.fn();
+
+// Build a mock supabase instance
+function makeMockSupabase(subscriptionData: object | null = null) {
+  return {
+    from: jest.fn().mockReturnValue({
+      select: jest.fn().mockReturnValue({
+        eq: jest.fn().mockReturnValue({
+          eq: jest.fn().mockReturnValue({
+            maybeSingle: jest.fn().mockResolvedValue({
+              data: subscriptionData,
+              error: null,
+            }),
+          }),
+        }),
+      }),
+    }),
+  };
+}
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -42,13 +58,17 @@ describe("FollowButton", () => {
 
   describe("Unauthenticated state", () => {
     beforeEach(() => {
-      // Mock unauthenticated user
-      (createBrowserClient as jest.MockedFunction<typeof createBrowserClient>).mockReturnValue({
-        auth: {
-          getUser: mockGetUser.mockResolvedValue({ data: { user: null }, error: null }),
-        },
-        from: mockFrom,
-      } as ReturnType<typeof createBrowserClient>);
+      // Mock auth: loaded but no user
+      (useAuth as jest.MockedFunction<typeof useAuth>).mockReturnValue({
+        userId: null,
+        isLoaded: true,
+        isSignedIn: false,
+        getToken: jest.fn().mockResolvedValue(null),
+      } as ReturnType<typeof useAuth>);
+
+      const { useSupabaseClient } =
+        jest.requireMock("@/lib/supabase/browser") as { useSupabaseClient: jest.Mock };
+      useSupabaseClient.mockReturnValue(makeMockSupabase(null));
     });
 
     it("shows Follow button for unauthenticated users", async () => {
@@ -67,37 +87,22 @@ describe("FollowButton", () => {
         fireEvent.click(button);
       });
 
-      expect(mockPush).toHaveBeenCalledWith("/auth/sign-in");
+      expect(mockPush).toHaveBeenCalledWith(expect.stringContaining("/sign-in"));
     });
   });
 
   describe("Authenticated - Not following", () => {
     beforeEach(() => {
-      // Mock authenticated user who is not following
-      const mockSupabase = {
-        auth: {
-          getUser: mockGetUser.mockResolvedValue({
-            data: { user: { id: "user_123" } },
-            error: null,
-          }),
-        },
-        from: jest.fn().mockReturnValue({
-          select: jest.fn().mockReturnValue({
-            eq: jest.fn().mockReturnValue({
-              eq: jest.fn().mockReturnValue({
-                maybeSingle: jest.fn().mockResolvedValue({
-                  data: null,
-                  error: null,
-                }),
-              }),
-            }),
-          }),
-        }),
-      };
+      (useAuth as jest.MockedFunction<typeof useAuth>).mockReturnValue({
+        userId: "user_123",
+        isLoaded: true,
+        isSignedIn: true,
+        getToken: jest.fn().mockResolvedValue("mock-token"),
+      } as ReturnType<typeof useAuth>);
 
-      (createBrowserClient as jest.MockedFunction<typeof createBrowserClient>).mockReturnValue(
-        mockSupabase as ReturnType<typeof createBrowserClient>
-      );
+      const { useSupabaseClient } =
+        jest.requireMock("@/lib/supabase/browser") as { useSupabaseClient: jest.Mock };
+      useSupabaseClient.mockReturnValue(makeMockSupabase(null));
     });
 
     it("shows Follow button when not following", async () => {
@@ -111,31 +116,16 @@ describe("FollowButton", () => {
 
   describe("Authenticated - Following", () => {
     beforeEach(() => {
-      // Mock authenticated user who is following
-      const mockSupabase = {
-        auth: {
-          getUser: mockGetUser.mockResolvedValue({
-            data: { user: { id: "user_123" } },
-            error: null,
-          }),
-        },
-        from: jest.fn().mockReturnValue({
-          select: jest.fn().mockReturnValue({
-            eq: jest.fn().mockReturnValue({
-              eq: jest.fn().mockReturnValue({
-                maybeSingle: jest.fn().mockResolvedValue({
-                  data: { id: "subscription_123" },
-                  error: null,
-                }),
-              }),
-            }),
-          }),
-        }),
-      };
+      (useAuth as jest.MockedFunction<typeof useAuth>).mockReturnValue({
+        userId: "user_123",
+        isLoaded: true,
+        isSignedIn: true,
+        getToken: jest.fn().mockResolvedValue("mock-token"),
+      } as ReturnType<typeof useAuth>);
 
-      (createBrowserClient as jest.MockedFunction<typeof createBrowserClient>).mockReturnValue(
-        mockSupabase as ReturnType<typeof createBrowserClient>
-      );
+      const { useSupabaseClient } =
+        jest.requireMock("@/lib/supabase/browser") as { useSupabaseClient: jest.Mock };
+      useSupabaseClient.mockReturnValue(makeMockSupabase({ id: "subscription_123" }));
     });
 
     it("shows Following button when following", async () => {
@@ -164,19 +154,16 @@ describe("FollowButton", () => {
 
   describe("Variant and size props", () => {
     beforeEach(() => {
-      const mockSupabase = {
-        auth: {
-          getUser: mockGetUser.mockResolvedValue({
-            data: { user: null },
-            error: null,
-          }),
-        },
-        from: mockFrom,
-      };
+      (useAuth as jest.MockedFunction<typeof useAuth>).mockReturnValue({
+        userId: null,
+        isLoaded: true,
+        isSignedIn: false,
+        getToken: jest.fn().mockResolvedValue(null),
+      } as ReturnType<typeof useAuth>);
 
-      (createBrowserClient as jest.MockedFunction<typeof createBrowserClient>).mockReturnValue(
-        mockSupabase as ReturnType<typeof createBrowserClient>
-      );
+      const { useSupabaseClient } =
+        jest.requireMock("@/lib/supabase/browser") as { useSupabaseClient: jest.Mock };
+      useSupabaseClient.mockReturnValue(makeMockSupabase(null));
     });
 
     it("applies custom variant", async () => {

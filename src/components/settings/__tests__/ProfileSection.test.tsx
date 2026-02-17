@@ -1,3 +1,4 @@
+/** @jest-environment jsdom */
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { ProfileSection } from "../ProfileSection";
 import { INDUSTRY_OPTIONS, ROLE_OPTIONS, COMPANY_SIZE_OPTIONS } from "@/contracts/user-profile";

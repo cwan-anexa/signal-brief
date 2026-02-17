@@ -6,6 +6,28 @@
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
 import { NextRequest } from "next/server";
 
+// Mock @react-email/components - render() requires browser APIs unavailable in Node
+jest.mock("@react-email/components", () => ({
+  render: jest.fn().mockResolvedValue("<html><body>Test Email</body></html>"),
+  Body: jest.fn(),
+  Button: jest.fn(),
+  Container: jest.fn(),
+  Head: jest.fn(),
+  Hr: jest.fn(),
+  Html: jest.fn(),
+  Img: jest.fn(),
+  Link: jest.fn(),
+  Preview: jest.fn(),
+  Row: jest.fn(),
+  Section: jest.fn(),
+  Text: jest.fn(),
+}));
+
+// Mock DigestEmail to avoid JSX rendering in Node test environment
+jest.mock("@/lib/email/templates/digest", () => ({
+  DigestEmail: jest.fn(() => null),
+}));
+
 // Mock dependencies before importing the route
 jest.mock("@/lib/email/client", () => ({
   resend: {
@@ -74,7 +96,7 @@ describe("POST /api/dev/send-test-email", () => {
         expect.objectContaining({
           from: "test@example.com",
           to: "user@example.com",
-          subject: expect.stringContaining("Test Email"),
+          subject: expect.stringContaining("AI Intelligence Briefing"),
           html: expect.any(String),
         })
       );

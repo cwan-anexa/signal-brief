@@ -26,6 +26,15 @@ jest.mock("@/lib/supabase/browser", () => ({
   })),
 }));
 
+// Mock next/navigation (required by IntelligenceAssist child component)
+jest.mock("next/navigation", () => ({
+  useRouter: jest.fn(() => ({
+    push: jest.fn(),
+    back: jest.fn(),
+    replace: jest.fn(),
+  })),
+}));
+
 describe("DevelopmentDetailContent", () => {
   const mockDevelopment: KeyDevelopment = {
     id: "dev-1",

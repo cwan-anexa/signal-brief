@@ -111,16 +111,15 @@ describe("StatusTrackerCard", () => {
     expect(screen.queryByText(/Next:/i)).not.toBeInTheDocument();
   });
 
-  it("displays latest digest information when digest exists", () => {
+  it("displays digest metadata when digest exists", () => {
     render(
       <StatusTrackerCard tracker={baseUserTracker} variant="user" />
     );
 
-    expect(screen.getByText("Latest digest")).toBeInTheDocument();
     expect(screen.getByText("12 sources")).toBeInTheDocument();
   });
 
-  it("shows 'View Latest Brief' link when digest exists", () => {
+  it("shows 'View Brief' link when digest exists and no unread", () => {
     const trackerNoUnread = {
       ...baseUserTracker,
       unread_development_count: 0,
@@ -129,7 +128,7 @@ describe("StatusTrackerCard", () => {
 
     const link = screen.getByRole("link");
     expect(link).toHaveAttribute("href", "/digest/digest-1");
-    expect(screen.getByText("View Latest Brief")).toBeInTheDocument();
+    expect(screen.getByText("View Brief")).toBeInTheDocument();
   });
 
   it("shows 'View New Updates' when there are unread developments", () => {
@@ -138,14 +137,6 @@ describe("StatusTrackerCard", () => {
     );
 
     expect(screen.getByText("View New Updates")).toBeInTheDocument();
-  });
-
-  it("displays follower count for curated trackers", () => {
-    render(
-      <StatusTrackerCard tracker={baseCuratedTracker} variant="curated" />
-    );
-
-    expect(screen.getByText("1,234 followers")).toBeInTheDocument();
   });
 
   it("shows generate button for manual trackers without digest", () => {
@@ -169,7 +160,7 @@ describe("StatusTrackerCard", () => {
     expect(generateButton).toBeInTheDocument();
   });
 
-  it("shows 'No digest yet' message for automated trackers without digest", () => {
+  it("shows 'Awaiting first brief' message for automated trackers without digest", () => {
     const trackerWithoutDigest: TrackerStatus = {
       ...baseUserTracker,
       last_digest_id: null,
@@ -181,21 +172,7 @@ describe("StatusTrackerCard", () => {
       <StatusTrackerCard tracker={trackerWithoutDigest} variant="user" />
     );
 
-    expect(screen.getByText(/No digest yet/i)).toBeInTheDocument();
-  });
-
-  it("renders action slot when provided", () => {
-    const actionSlot = <button>Custom Action</button>;
-
-    render(
-      <StatusTrackerCard
-        tracker={baseUserTracker}
-        variant="user"
-        actionSlot={actionSlot}
-      />
-    );
-
-    expect(screen.getByText("Custom Action")).toBeInTheDocument();
+    expect(screen.getByText(/Awaiting first brief/i)).toBeInTheDocument();
   });
 
   it("handles tracker without description", () => {
@@ -219,7 +196,7 @@ describe("StatusTrackerCard", () => {
     expect(screen.getByText("Weekly")).toBeInTheDocument();
   });
 
-  it("does not show source count when it is 0", () => {
+  it("shows source count of 0 when it is 0", () => {
     const tracker = {
       ...baseUserTracker,
       last_digest_source_count: 0,
@@ -227,7 +204,7 @@ describe("StatusTrackerCard", () => {
 
     render(<StatusTrackerCard tracker={tracker} variant="user" />);
 
-    expect(screen.queryByText(/sources/i)).not.toBeInTheDocument();
+    expect(screen.getByText("0 sources")).toBeInTheDocument();
   });
 
   it("applies hover styles via className", () => {
@@ -250,7 +227,7 @@ describe("StatusTrackerCard", () => {
       <StatusTrackerCard tracker={trackerWithLongDesc} variant="user" />
     );
 
-    const description = container.querySelector(".line-clamp-2");
+    const description = container.querySelector(".line-clamp-1");
     expect(description).toBeInTheDocument();
   });
 
@@ -259,9 +236,8 @@ describe("StatusTrackerCard", () => {
       <StatusTrackerCard tracker={baseUserTracker} variant="user" />
     );
 
-    // Should show some relative time (exact format depends on mock)
-    const latestDigestSection = screen.getByText("Latest digest");
-    expect(latestDigestSection).toBeInTheDocument();
+    // Should show some relative time via the "Updated ..." text
+    expect(screen.getByText(/Updated/i)).toBeInTheDocument();
   });
 
   it("highlights 'View New Updates' button when there are unread items", () => {

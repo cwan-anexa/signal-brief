@@ -20,6 +20,7 @@ jest.mock("@/lib/env", () => ({
 }));
 
 jest.mock("@/lib/services/digest-service");
+jest.mock("@/lib/services/digest-generation-service");
 jest.mock("@/lib/db/repositories/tracker-repository");
 jest.mock("@/lib/db/repositories/credit-repository");
 jest.mock("@/lib/auth/get-user");
@@ -65,8 +66,10 @@ describe("First Brief Free Logic", () => {
 
     // Get mocked modules
     const digestService = await import("@/lib/services/digest-service");
-    getOrGenerateDigest = digestService.getOrGenerateDigest as jest.Mock;
     getCachedDigest = digestService.getCachedDigest as jest.Mock;
+
+    const digestGenService = await import("@/lib/services/digest-generation-service");
+    getOrGenerateDigest = digestGenService.generateDigestWithContext as jest.Mock;
 
     const trackerRepoModule = await import("@/lib/db/repositories/tracker-repository");
     findById = trackerRepoModule.findById as jest.Mock;
@@ -160,6 +163,12 @@ describe("First Brief Free Logic", () => {
           created_at: "2026-02-14T10:00:00Z",
         },
         cacheHit: false,
+        tracker: {
+          id: trackerId,
+          title: "Test Tracker",
+          owner_user_id: "user-123",
+          settings: { watchFor: "Track AI developments", geographicFocus: "US", timeframe: "7d" },
+        },
       });
 
       const result = await generateDigestAction(trackerId);
@@ -231,6 +240,12 @@ describe("First Brief Free Logic", () => {
           created_at: "2026-02-14T10:00:00Z",
         },
         cacheHit: false,
+        tracker: {
+          id: trackerId,
+          title: "Test Tracker",
+          owner_user_id: "user-123",
+          settings: { watchFor: "Track AI developments", geographicFocus: "US", timeframe: "7d" },
+        },
       });
 
       const result = await generateDigestAction(trackerId);
@@ -298,6 +313,12 @@ describe("First Brief Free Logic", () => {
           created_at: "2026-02-14T10:00:00Z",
         },
         cacheHit: false,
+        tracker: {
+          id: trackerId,
+          title: "Test Tracker",
+          owner_user_id: "user-123",
+          settings: { watchFor: "Track AI developments", geographicFocus: "US", timeframe: "7d" },
+        },
       });
 
       const result = await generateDigestAction(trackerId);
@@ -363,6 +384,12 @@ describe("First Brief Free Logic", () => {
           created_at: "2026-02-14T10:00:00Z",
         },
         cacheHit: false,
+        tracker: {
+          id: trackerId,
+          title: "Test Tracker",
+          owner_user_id: "user-123",
+          settings: { watchFor: "Track AI developments", geographicFocus: "US", timeframe: "7d" },
+        },
       });
 
       // Mock credit confirmation
@@ -549,6 +576,12 @@ describe("First Brief Free Logic", () => {
           created_at: "2026-02-14T10:00:00Z",
         },
         cacheHit: false,
+        tracker: {
+          id: trackerId,
+          title: "Curated Tracker",
+          owner_user_id: null,
+          settings: { watchFor: "Track AI developments", geographicFocus: "US", timeframe: "7d" },
+        },
       });
 
       const result = await generateDigestAction(trackerId);

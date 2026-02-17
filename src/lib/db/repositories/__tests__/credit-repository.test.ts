@@ -138,7 +138,7 @@ describe("reserveCredits", () => {
       p_amount: 8,
       p_action_type: "manual_refresh",
       p_related_id: "tracker-456",
-      p_metadata: null,
+      p_metadata: undefined,
       p_ttl_minutes: 5,
     });
   });

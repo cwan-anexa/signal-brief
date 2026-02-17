@@ -10,6 +10,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { CuratedTrackerDetail } from "../CuratedTrackerDetail";
 import { createBrowserClient } from "@/lib/supabase/browser";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@clerk/nextjs";
 
 // Mock dependencies
 jest.mock("@/lib/supabase/browser");
@@ -18,6 +19,28 @@ jest.mock("next/navigation");
 const mockPush = jest.fn();
 const mockGetUser = jest.fn();
 const mockFetch = jest.fn();
+
+// Build a mock supabase instance (no subscription by default)
+function makeMockSupabase(subscriptionData: object | null = null) {
+  return {
+    from: jest.fn().mockReturnValue({
+      select: jest.fn().mockReturnValue({
+        eq: jest.fn().mockReturnValue({
+          eq: jest.fn().mockReturnValue({
+            maybeSingle: jest.fn().mockResolvedValue({
+              data: subscriptionData,
+              error: null,
+            }),
+            single: jest.fn().mockResolvedValue({
+              data: subscriptionData,
+              error: subscriptionData ? null : { code: "PGRST116" },
+            }),
+          }),
+        }),
+      }),
+    }),
+  };
+}
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -35,6 +58,14 @@ beforeEach(() => {
   // Setup fetch mock
   global.fetch = mockFetch as typeof fetch;
 
+  // Default auth mock: loaded, unauthenticated
+  (useAuth as jest.MockedFunction<typeof useAuth>).mockReturnValue({
+    userId: null,
+    isLoaded: true,
+    isSignedIn: false,
+    getToken: jest.fn().mockResolvedValue(null),
+  } as ReturnType<typeof useAuth>);
+
   // Default Supabase mock (unauthenticated)
   (createBrowserClient as jest.MockedFunction<typeof createBrowserClient>).mockReturnValue({
     auth: {
@@ -42,6 +73,10 @@ beforeEach(() => {
     },
     from: jest.fn(),
   } as ReturnType<typeof createBrowserClient>);
+
+  const { useSupabaseClient } =
+    jest.requireMock("@/lib/supabase/browser") as { useSupabaseClient: jest.Mock };
+  useSupabaseClient.mockReturnValue(makeMockSupabase(null));
 });
 
 describe("CuratedTrackerDetail - ShareButton Integration", () => {
@@ -164,12 +199,16 @@ describe("CuratedTrackerDetail - ShareButton Integration", () => {
 
       render(<CuratedTrackerDetail trackerId={trackerId} />);
 
+      // Wait for page to load
       await waitFor(() => {
-        expect(screen.getByRole("button", { name: /follow/i })).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: /share/i })).toBeInTheDocument();
+        expect(screen.getByText("AI & Machine Learning")).toBeInTheDocument();
       });
 
-      // Both buttons should be in the same container (though FollowButton may be wrapped)
+      // FollowButton resolves to "not-following" once auth is loaded (unauthenticated user)
+      await waitFor(() => {
+        expect(screen.getByRole("button", { name: /follow/i })).toBeInTheDocument();
+      });
+
       const followButton = screen.getByRole("button", { name: /follow/i });
       const shareButton = screen.getByRole("button", { name: /share/i });
 
@@ -229,7 +268,20 @@ describe("CuratedTrackerDetail - ShareButton Integration", () => {
 
   describe("Integration with other buttons", () => {
     it("renders ShareButton alongside FollowButton and CloneButton", async () => {
-      // Mock authenticated user for clone functionality
+      // Override auth mock: authenticated user
+      (useAuth as jest.MockedFunction<typeof useAuth>).mockReturnValue({
+        userId: "user_123",
+        isLoaded: true,
+        isSignedIn: true,
+        getToken: jest.fn().mockResolvedValue("mock-token"),
+      } as ReturnType<typeof useAuth>);
+
+      // Mock supabase for FollowButton (not following)
+      const { useSupabaseClient } =
+        jest.requireMock("@/lib/supabase/browser") as { useSupabaseClient: jest.Mock };
+      useSupabaseClient.mockReturnValue(makeMockSupabase(null));
+
+      // Mock createBrowserClient for CuratedTrackerDetail's follow check
       (createBrowserClient as jest.MockedFunction<typeof createBrowserClient>).mockReturnValue({
         auth: {
           getUser: mockGetUser.mockResolvedValue({
@@ -268,10 +320,12 @@ describe("CuratedTrackerDetail - ShareButton Integration", () => {
 
       render(<CuratedTrackerDetail trackerId={trackerId} />);
 
+      // FollowButton resolves to "not-following" once auth is loaded
       await waitFor(() => {
         expect(screen.getByRole("button", { name: /follow/i })).toBeInTheDocument();
         expect(screen.getByRole("button", { name: /share/i })).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: /clone/i })).toBeInTheDocument();
+        // CloneTrackerModal renders "Clone Tracker" button for authenticated users
+        expect(screen.getByRole("button", { name: /clone tracker/i })).toBeInTheDocument();
       });
     });
   });

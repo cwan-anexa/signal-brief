@@ -48,24 +48,36 @@ describe("createServerClient", () => {
 
     await createServerClient();
 
-    // Verify auth() was called
+    // Verify createClient was called - auth() is injected lazily into the fetch callback
+    expect(mockCreateClient).toHaveBeenCalledTimes(1);
+
+    // Capture the custom fetch function passed to createClient
+    const createClientArgs = mockCreateClient.mock.calls[0];
+    const options = createClientArgs[2] as { global: { fetch: Function } };
+    const customFetch = options.global.fetch;
+
+    // Invoke the fetch callback to trigger the lazy auth() call
+    const mockUrl = "https://test.supabase.co/rest/v1/test";
+    const mockFetch = jest.fn().mockResolvedValue(new Response());
+    global.fetch = mockFetch;
+
+    await customFetch(mockUrl, {});
+
+    // Verify auth() was called lazily inside fetch
     expect(mockAuth).toHaveBeenCalledTimes(1);
 
-    // Verify getToken was called with supabase template
-    expect(mockGetToken).toHaveBeenCalledWith({ template: "supabase" });
+    // Verify getToken was called (no template arg - uses default Supabase integration)
+    expect(mockGetToken).toHaveBeenCalled();
 
-    // Verify createClient was called with correct config
-    expect(mockCreateClient).toHaveBeenCalledWith(
-      "https://test.supabase.co",
-      "test-anon-key",
-      {
-        global: {
-          headers: {
-            Authorization: `Bearer ${mockToken}`,
-          },
-        },
-      }
+    // Verify Authorization header was set on the request
+    expect(mockFetch).toHaveBeenCalledWith(
+      mockUrl,
+      expect.objectContaining({
+        headers: expect.any(Headers),
+      })
     );
+    const calledHeaders: Headers = mockFetch.mock.calls[0][1].headers;
+    expect(calledHeaders.get("Authorization")).toBe(`Bearer ${mockToken}`);
   });
 
   it("should create unauthenticated client when no Clerk token", async () => {
@@ -78,22 +90,30 @@ describe("createServerClient", () => {
 
     await createServerClient();
 
-    // Verify auth() was called
+    // Verify createClient was called
+    expect(mockCreateClient).toHaveBeenCalledTimes(1);
+
+    // Capture the custom fetch function passed to createClient
+    const createClientArgs = mockCreateClient.mock.calls[0];
+    const options = createClientArgs[2] as { global: { fetch: Function } };
+    const customFetch = options.global.fetch;
+
+    // Invoke the fetch callback to trigger the lazy auth() call
+    const mockUrl = "https://test.supabase.co/rest/v1/test";
+    const mockFetch = jest.fn().mockResolvedValue(new Response());
+    global.fetch = mockFetch;
+
+    await customFetch(mockUrl, {});
+
+    // Verify auth() was called lazily inside fetch
     expect(mockAuth).toHaveBeenCalledTimes(1);
 
     // Verify getToken was called
-    expect(mockGetToken).toHaveBeenCalledWith({ template: "supabase" });
+    expect(mockGetToken).toHaveBeenCalled();
 
-    // Verify createClient was called without Authorization header
-    expect(mockCreateClient).toHaveBeenCalledWith(
-      "https://test.supabase.co",
-      "test-anon-key",
-      {
-        global: {
-          headers: {},
-        },
-      }
-    );
+    // Verify no Authorization header was set when token is null
+    const calledHeaders: Headers = mockFetch.mock.calls[0][1].headers;
+    expect(calledHeaders.get("Authorization")).toBeNull();
   });
 
   it("should return the created Supabase client", async () => {

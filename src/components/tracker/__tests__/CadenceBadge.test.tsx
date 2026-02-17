@@ -36,13 +36,13 @@ describe("CadenceBadge", () => {
 
   it("applies correct color classes for daily cadence", () => {
     const { container } = render(<CadenceBadge cadence="daily" />);
-    const badge = container.querySelector('[class*="green"]');
+    const badge = container.querySelector('[class*="status-healthy"]');
     expect(badge).toBeInTheDocument();
   });
 
   it("applies correct color classes for weekly cadence", () => {
     const { container } = render(<CadenceBadge cadence="weekly" />);
-    const badge = container.querySelector('[class*="blue"]');
+    const badge = container.querySelector('[class*="accent"]');
     expect(badge).toBeInTheDocument();
   });
 
@@ -54,7 +54,7 @@ describe("CadenceBadge", () => {
 
   it("applies correct color classes for curated cadence", () => {
     const { container } = render(<CadenceBadge cadence="curated" />);
-    const badge = container.querySelector('[class*="purple"]');
+    const badge = container.querySelector('[class*="muted"]');
     expect(badge).toBeInTheDocument();
   });
 

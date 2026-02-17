@@ -7,20 +7,12 @@ import { describe, it, expect } from "@jest/globals";
 import {
   buildDigestPrompt,
   type DigestPromptParams,
-  type LocaleInfo,
 } from "../digest";
 
 describe("Digest Prompt Template", () => {
-  const baseLocale: LocaleInfo = {
-    country: "US",
-    region: "California",
-    city: "San Francisco",
-    timezone: "America/Los_Angeles",
-  };
-
   const baseParams: DigestPromptParams = {
     trackerDescription: "AI developments in healthcare, focusing on FDA approvals and clinical trials",
-    locale: baseLocale,
+    geographicFocus: "US",
     timeframe: "7d",
     maxStories: 5,
   };
@@ -35,7 +27,7 @@ describe("Digest Prompt Template", () => {
     it("includes geographic scope", () => {
       const prompt = buildDigestPrompt(baseParams);
       expect(prompt).toContain("## GEOGRAPHIC SCOPE");
-      expect(prompt).toContain("San Francisco, California, US");
+      expect(prompt).toContain("US");
     });
 
     it("includes time window", () => {
@@ -185,33 +177,23 @@ describe("Digest Prompt Template", () => {
     });
   });
 
-  describe("Locale Formatting", () => {
-    it("formats full locale with city, region, country, and timezone", () => {
+  describe("Geographic Focus", () => {
+    it("includes geographicFocus string in geographic scope section", () => {
       const prompt = buildDigestPrompt(baseParams);
-      expect(prompt).toContain("San Francisco, California, US (America/Los_Angeles)");
+      expect(prompt).toContain("## GEOGRAPHIC SCOPE");
+      expect(prompt).toContain("US");
     });
 
-    it("formats locale with only country", () => {
-      const params = { ...baseParams, locale: { country: "CA" } };
+    it("handles different geographicFocus values", () => {
+      const params = { ...baseParams, geographicFocus: "GLOBAL" };
       const prompt = buildDigestPrompt(params);
-      const geographicScopeSection = prompt.substring(
-        prompt.indexOf("## GEOGRAPHIC SCOPE"),
-        prompt.indexOf("## TIME WINDOW")
-      );
-      expect(geographicScopeSection).toContain("CA");
-      expect(geographicScopeSection).not.toContain(",");
+      expect(prompt).toContain("GLOBAL");
     });
 
-    it("formats locale with country and region", () => {
-      const params = { ...baseParams, locale: { country: "CA", region: "Ontario" } };
+    it("handles region-scoped geographicFocus", () => {
+      const params = { ...baseParams, geographicFocus: "REGION:North America" };
       const prompt = buildDigestPrompt(params);
-      expect(prompt).toContain("Ontario, CA");
-    });
-
-    it("formats locale with timezone but no other optional fields", () => {
-      const params = { ...baseParams, locale: { country: "US", timezone: "America/New_York" } };
-      const prompt = buildDigestPrompt(params);
-      expect(prompt).toContain("US (America/New_York)");
+      expect(prompt).toContain("REGION:North America");
     });
   });
 

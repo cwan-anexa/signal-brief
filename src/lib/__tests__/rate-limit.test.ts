@@ -22,6 +22,8 @@ describe("Rate Limiting", () => {
     jest.clearAllMocks();
     // Reset rate limit store between tests (clear all entries)
     rateLimit.cleanupExpiredEntries(true);
+    // Reset tier cache so stale lookups don't leak between tests
+    rateLimit.clearTierCache();
   });
 
   describe("getRateLimitTier", () => {
@@ -69,11 +71,12 @@ describe("Rate Limiting", () => {
 
     it("should track usage after recording attempts", async () => {
       const actor: Actor = { actorType: "anon", anonId: "anon-123" };
+      const tier = { daily: 5 };
 
       // Record 3 attempts
-      await rateLimit.recordAttempt(actor);
-      await rateLimit.recordAttempt(actor);
-      await rateLimit.recordAttempt(actor);
+      rateLimit.recordAttempt(actor, "default", tier);
+      rateLimit.recordAttempt(actor, "default", tier);
+      rateLimit.recordAttempt(actor, "default", tier);
 
       const status = await rateLimit.checkRateLimit(actor);
 
@@ -85,10 +88,11 @@ describe("Rate Limiting", () => {
 
     it("should detect rate limit exceeded", async () => {
       const actor: Actor = { actorType: "anon", anonId: "anon-123" };
+      const tier = { daily: 5 };
 
       // Record 5 attempts (at limit)
       for (let i = 0; i < 5; i++) {
-        await rateLimit.recordAttempt(actor);
+        rateLimit.recordAttempt(actor, "default", tier);
       }
 
       const status = await rateLimit.checkRateLimit(actor);
@@ -102,10 +106,11 @@ describe("Rate Limiting", () => {
     it("should allow unlimited for pro users", async () => {
       mockGetSubscriptionTier.mockResolvedValue("pro");
       const actor: Actor = { actorType: "user", userId: "pro-user" };
+      const tier = { daily: -1 };
 
-      // Record many attempts
+      // Record many attempts (they are skipped for unlimited tier)
       for (let i = 0; i < 100; i++) {
-        await rateLimit.recordAttempt(actor);
+        rateLimit.recordAttempt(actor, "default", tier);
       }
 
       const status = await rateLimit.checkRateLimit(actor);
@@ -119,14 +124,15 @@ describe("Rate Limiting", () => {
     it("should isolate rate limits by actor", async () => {
       const actor1: Actor = { actorType: "anon", anonId: "anon-1" };
       const actor2: Actor = { actorType: "anon", anonId: "anon-2" };
+      const tier = { daily: 5 };
 
       // Actor 1: use 3 shares
-      await rateLimit.recordAttempt(actor1);
-      await rateLimit.recordAttempt(actor1);
-      await rateLimit.recordAttempt(actor1);
+      rateLimit.recordAttempt(actor1, "default", tier);
+      rateLimit.recordAttempt(actor1, "default", tier);
+      rateLimit.recordAttempt(actor1, "default", tier);
 
       // Actor 2: use 1 share
-      await rateLimit.recordAttempt(actor2);
+      rateLimit.recordAttempt(actor2, "default", tier);
 
       const status1 = await rateLimit.checkRateLimit(actor1);
       const status2 = await rateLimit.checkRateLimit(actor2);
@@ -140,24 +146,35 @@ describe("Rate Limiting", () => {
   });
 
   describe("buildKey", () => {
-    it("should build key for user actor", () => {
+    it("should build key for user actor with default resource", () => {
       const actor: Actor = { actorType: "user", userId: "user-123" };
-      expect(rateLimit.buildKey(actor)).toBe("user:user-123");
+      expect(rateLimit.buildKey(actor)).toBe("user:user-123:default");
     });
 
-    it("should build key for anon actor", () => {
+    it("should build key for anon actor with default resource", () => {
       const actor: Actor = { actorType: "anon", anonId: "anon-456" };
-      expect(rateLimit.buildKey(actor)).toBe("anon:anon-456");
+      expect(rateLimit.buildKey(actor)).toBe("anon:anon-456:default");
+    });
+
+    it("should build key for user actor with explicit resource", () => {
+      const actor: Actor = { actorType: "user", userId: "user-123" };
+      expect(rateLimit.buildKey(actor, "share")).toBe("user:user-123:share");
+    });
+
+    it("should build key for anon actor with explicit resource", () => {
+      const actor: Actor = { actorType: "anon", anonId: "anon-456" };
+      expect(rateLimit.buildKey(actor, "digest")).toBe("anon:anon-456:digest");
     });
   });
 
   describe("resetRateLimit", () => {
     it("should reset rate limit for actor", async () => {
       const actor: Actor = { actorType: "anon", anonId: "anon-123" };
+      const tier = { daily: 5 };
 
       // Use some quota
-      await rateLimit.recordAttempt(actor);
-      await rateLimit.recordAttempt(actor);
+      rateLimit.recordAttempt(actor, "default", tier);
+      rateLimit.recordAttempt(actor, "default", tier);
 
       let status = await rateLimit.checkRateLimit(actor);
       expect(status.used).toBe(2);
@@ -175,9 +192,10 @@ describe("Rate Limiting", () => {
     it("should return stats about rate limit usage", async () => {
       const actor1: Actor = { actorType: "anon", anonId: "anon-1" };
       const actor2: Actor = { actorType: "anon", anonId: "anon-2" };
+      const tier = { daily: 5 };
 
-      await rateLimit.recordAttempt(actor1);
-      await rateLimit.recordAttempt(actor2);
+      rateLimit.recordAttempt(actor1, "default", tier);
+      rateLimit.recordAttempt(actor2, "default", tier);
 
       const stats = rateLimit.getRateLimitStats();
 

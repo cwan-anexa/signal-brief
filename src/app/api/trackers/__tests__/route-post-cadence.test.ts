@@ -19,6 +19,9 @@ jest.mock("@/lib/db/repositories/tracker-repository");
 jest.mock("@/lib/db/repositories/automation-slot-repository");
 jest.mock("@/lib/tier/limits");
 jest.mock("@/lib/ai/generate-title");
+jest.mock("@/lib/db/repositories/profile-repository", () => ({
+  getOrCreate: jest.fn().mockResolvedValue({ user_id: "user-123" }),
+}));
 
 const mockCreateServerClient = createServerClient as jest.MockedFunction<
   typeof createServerClient

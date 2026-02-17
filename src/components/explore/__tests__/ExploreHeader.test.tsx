@@ -17,10 +17,10 @@ describe("ExploreHeader", () => {
     render(<ExploreHeader {...defaultProps} />);
 
     expect(
-      screen.getByText("Explore Intelligence Briefs")
+      screen.getByText("Explore")
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Curated trackers built by our research team/i)
+      screen.getByText(/Curated watches built by our research team/i)
     ).toBeInTheDocument();
   });
 
@@ -50,10 +50,10 @@ describe("ExploreHeader", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("Get Started Free links to /signup?next=/explore", () => {
+  it("Get Started Free links to /sign-up with redirect to /explore", () => {
     render(<ExploreHeader {...defaultProps} isAuthenticated={false} />);
 
     const link = screen.getByText("Get Started Free").closest("a");
-    expect(link).toHaveAttribute("href", "/signup?next=/explore");
+    expect(link).toHaveAttribute("href", "/sign-up?redirect_url=%2Fexplore");
   });
 });
