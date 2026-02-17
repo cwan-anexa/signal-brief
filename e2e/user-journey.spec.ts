@@ -71,7 +71,7 @@ base.describe("Complete User Journey", () => {
       await waitForComponentLoad(page, "tracker-create");
 
       await expect(
-        page.getByText("Create Tracker")
+        page.getByText("Create Watch")
       ).toBeVisible();
 
       // Fill topic (tracker creation uses a single topic field, not multiple)
@@ -135,8 +135,8 @@ base.describe("Complete User Journey", () => {
     await page.goto("/trackers");
     await waitForComponentLoad(page, "trackers");
 
-    // Click "Create Tracker" button
-    const createButton = page.getByRole("button", { name: /create tracker/i });
+    // Click "Create Watch" button
+    const createButton = page.getByRole("link", { name: /create watch/i });
     await expect(createButton).toBeVisible();
     await createButton.click();
 
@@ -145,7 +145,7 @@ base.describe("Complete User Journey", () => {
     await waitForComponentLoad(page, "tracker-create");
 
     // Verify tracker creation form is displayed
-    await expect(page.getByText("Create Tracker")).toBeVisible();
+    await expect(page.getByText("Create Watch")).toBeVisible();
     await expect(page.getByLabel("Topic")).toBeVisible();
   });
 

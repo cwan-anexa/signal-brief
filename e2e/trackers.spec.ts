@@ -15,9 +15,9 @@ test.describe("Trackers Management", () => {
       page.getByRole("heading", { name: /my trackers/i })
     ).toBeVisible();
 
-    // Verify "Create Tracker" button exists (use .first() to avoid strict mode violation)
+    // Verify "Create Watch" button exists (use .first() to avoid strict mode violation)
     await expect(
-      page.getByRole("link", { name: /create tracker/i }).first()
+      page.getByRole("link", { name: /create watch/i }).first()
     ).toBeVisible();
   });
 
@@ -66,14 +66,14 @@ test.describe("Trackers Management", () => {
     expect(limitsVisible).toBeTruthy();
   });
 
-  test("should navigate to create tracker page", async ({
+  test("should navigate to create watch page", async ({
     page,
     authenticatedUser,
   }) => {
     await page.goto("/trackers");
 
-    // Click "Create Tracker" button (use .first() to avoid strict mode violation)
-    const createButton = page.getByRole("link", { name: /create tracker/i }).first();
+    // Click "Create Watch" button (use .first() to avoid strict mode violation)
+    const createButton = page.getByRole("link", { name: /create watch/i }).first();
     await createButton.click();
 
     // Should navigate to trackers/new (or show creation UI)

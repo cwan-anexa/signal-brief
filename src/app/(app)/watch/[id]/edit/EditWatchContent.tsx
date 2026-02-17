@@ -2,9 +2,8 @@
 
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/PageHeader";
 import { Input } from "@/components/ui/input";
 import { WatchForm } from "@/components/watch/WatchForm";
 import type { WatchFormData } from "@/components/watch/WatchForm";
@@ -149,17 +148,12 @@ export function EditWatchContent({
 
   return (
     <div data-testid="edit-watch-loaded" className="container mx-auto px-4 py-8">
-      <Link
-        href="/trackers"
-        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-6"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Back to My Watches
-      </Link>
-
-      <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-6">
-        EDIT WATCH
-      </div>
+      <PageHeader
+        backHref="/trackers"
+        backLabel="Back to My Watches"
+        title="Edit Watch"
+        subtitle="Update your watch settings and schedule."
+      />
 
       {showSuccessBanner && (
         <div

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
+import { routes } from "@/lib/routing";
 
 interface ExploreHeaderProps {
   searchQuery: string;
@@ -19,10 +20,9 @@ export function ExploreHeader({
   return (
     <section className="space-y-6" data-testid="explore-header">
       <div className="space-y-2">
-        <h1 className="text-4xl font-bold">Explore Intelligence Briefs</h1>
-        <p className="text-lg text-muted-foreground">
-          Curated trackers built by our research team. Follow for updates,
-          or clone and make them your own.
+        <h1 className="text-2xl font-bold tracking-tight">Explore</h1>
+        <p className="text-sm text-muted-foreground">
+          Curated watches built by our research team.
         </p>
       </div>
 
@@ -31,7 +31,7 @@ export function ExploreHeader({
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           type="text"
-          placeholder="Search trackers..."
+          placeholder="Search watches..."
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           className="pl-10"
@@ -50,7 +50,7 @@ export function ExploreHeader({
             you can focus on decisions.
           </p>
           <Button asChild size="sm">
-            <Link href="/signup?next=/explore">Get Started Free</Link>
+            <Link href={routes.signUpWithNext("/explore")}>Get Started Free</Link>
           </Button>
         </div>
       )}

@@ -11,7 +11,7 @@ test.describe("Smoke Tests", () => {
     await page.goto("/", { waitUntil: "networkidle" });
 
     // Verify the page loaded
-    await expect(page).toHaveTitle(/News Aggregator|Intelligence/i);
+    await expect(page).toHaveTitle(/SignalBrief/i);
   });
 
   test("sign-in page is accessible", async ({ page }) => {

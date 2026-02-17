@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface BackNavigationProps {
@@ -23,8 +24,6 @@ export function BackNavigation({
     ? `/digest/${digestId}`
     : null;
 
-  const text = isCuratedTracker ? "← Back to Explore" : "← Back to Brief";
-
   if (!href) {
     return null;
   }
@@ -34,11 +33,12 @@ export function BackNavigation({
       href={href}
       data-testid="development-back-nav"
       className={cn(
-        "text-sm font-medium text-muted-foreground hover:text-foreground transition-colors",
+        "inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors",
         className
       )}
     >
-      {text}
+      <ArrowLeft className="size-4" />
+      {isCuratedTracker ? "Back to Explore" : "Back to Brief"}
     </Link>
   );
 }
