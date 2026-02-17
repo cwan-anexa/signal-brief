@@ -1,12 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { WatchForm } from "@/components/watch/WatchForm";
 import type { WatchFormData } from "@/components/watch/WatchForm";
+import { StickyBottomBar } from "@/components/watch/StickyBottomBar";
+import { useStickyBar } from "@/hooks/use-sticky-bar";
 import type { SubscriptionTier } from "@/lib/tier/limits";
 
 
@@ -55,6 +58,10 @@ export function EditWatchContent({
   tierContext,
   currentCadence,
 }: EditWatchContentProps) {
+  const router = useRouter();
+  const buttonRowRef = useRef<HTMLDivElement>(null);
+  const showStickyBar = useStickyBar(buttonRowRef);
+
   const [title, setTitle] = useState(tracker.title);
   const [titleSource, setTitleSource] = useState(
     tracker.title_source ?? "user_provided"
@@ -131,7 +138,9 @@ export function EditWatchContent({
         Back to My Watches
       </Link>
 
-      <h1 className="text-3xl font-bold mb-8">EDIT WATCH</h1>
+      <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-6">
+        EDIT WATCH
+      </div>
 
       {showSuccessBanner && (
         <div
@@ -185,6 +194,18 @@ export function EditWatchContent({
         tierContext={tierContext}
         submitLabel="Save Changes"
         onSubmit={handleSave}
+      />
+
+      {/* Button row sentinel for sticky bar */}
+      <div ref={buttonRowRef} />
+
+      {/* Sticky mobile bar */}
+      <StickyBottomBar
+        visible={showStickyBar && !showSuccessBanner}
+        secondaryLabel="Cancel"
+        secondaryOnClick={() => router.push("/trackers")}
+        primaryLabel="Save Changes"
+        primaryType="submit"
       />
     </div>
   );

@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { WatchForm } from "@/components/watch/WatchForm";
 import type { WatchFormData } from "@/components/watch/WatchForm";
 import { InspirationCard } from "./InspirationCard";
 import { SuccessState } from "./SuccessState";
+import { StickyBottomBar } from "@/components/watch/StickyBottomBar";
+import { useStickyBar } from "@/hooks/use-sticky-bar";
 import { getRecommendedCategories } from "@/lib/onboarding/watch-recommendations";
 import { routes } from "@/lib/routing";
 
@@ -39,6 +41,8 @@ export function FirstWatchStep({
   onComplete,
 }: FirstWatchStepProps) {
   const router = useRouter();
+  const buttonRowRef = useRef<HTMLDivElement>(null);
+  const showStickyBar = useStickyBar(buttonRowRef);
 
   // Form state
   const [formData, setFormData] = useState<Partial<WatchFormData>>({
@@ -248,9 +252,9 @@ export function FirstWatchStep({
           YOUR FIRST WATCH
         </div>
         <p className="text-sm text-muted-foreground">
-          Create a watch by describing what your business needs to track. Our
-          AI will surface the most relevant developments from thousands of
-          sources.
+          Describe what your business needs to track. You&apos;ll receive a
+          structured brief with signals, analysis, and recommended actions
+          tailored to your role.
         </p>
       </div>
 
@@ -322,9 +326,22 @@ export function FirstWatchStep({
               data-testid="browse-watches-link"
               type="button"
             >
-              I'll browse watches first
+              I&apos;ll browse watches first
             </button>
           </div>
+
+          {/* Button row sentinel for sticky bar */}
+          <div ref={buttonRowRef} />
+
+          {/* Sticky mobile bar */}
+          <StickyBottomBar
+            visible={showStickyBar}
+            secondaryLabel="← Back"
+            secondaryOnClick={onBack}
+            primaryLabel="Create Watch"
+            primaryType="submit"
+            primaryDisabled={isSubmitting}
+          />
         </>
       )}
     </div>
