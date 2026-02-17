@@ -5,8 +5,8 @@
  *
  * Tier-aware cadence selection for watches (daily/weekly/manual).
  * Handles 5 scenarios:
- * 1. Free user - only manual available
- * 2. Paid with slots - all options available
+ * 1. Free user - manual only + Automation Value Block (locked daily/weekly)
+ * 2. Paid with slots - all options with outcome-first descriptions
  * 3. Daily full, weekly available - weekly + manual only
  * 4. All slots full - manual only
  * 5. Business tier at max - manual only, no upgrade prompt
@@ -47,8 +47,7 @@ export function CadencePicker({
   const isWeeklyFull = weeklySlotsUsed >= weeklySlotsMax && weeklySlotsMax > 0;
   const allSlotsFull = isDailyFull && isWeeklyFull;
 
-  // Banner logic
-  const showUpgradeBanner = isFreeUser;
+  // Banner logic (paid users only)
   const showDailyFullBanner = !isFreeUser && isDailyFull && !allSlotsFull;
   const showAllSlotsFullBanner = !isFreeUser && allSlotsFull;
 
@@ -60,149 +59,201 @@ export function CadencePicker({
       </div>
 
       <div className="space-y-3">
-        {/* Daily Option */}
-        <button
-          type="button"
-          onClick={() => {
-            if (isDailyAvailable && !isFreeUser) {
-              onChange("daily");
-            }
-          }}
-          disabled={!isDailyAvailable || isFreeUser}
-          className={`w-full rounded-lg border p-4 text-left transition-colors ${
-            value === "daily"
-              ? "border-primary bg-primary/5"
-              : "border-border hover:border-primary/50"
-          } ${
-            !isDailyAvailable || isFreeUser
-              ? "cursor-not-allowed opacity-50"
-              : "cursor-pointer"
-          }`}
-          data-testid="cadence-daily"
-        >
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="flex items-center gap-2 font-medium">
-                Daily
-                {isFreeUser && <Lock className="h-4 w-4 text-muted-foreground" />}
-              </div>
-              <div
-                className={`text-sm ${
-                  isDailyFull && !isFreeUser
-                    ? "text-destructive font-medium"
-                    : "text-muted-foreground"
-                }`}
-              >
-                {isFreeUser ? (
-                  "Requires a paid plan"
-                ) : (
-                  <>
-                    {dailySlotsUsed} of {dailySlotsMax} used
-                  </>
+        {/* === FREE USER: Manual + Automation Value Block === */}
+        {isFreeUser ? (
+          <>
+            {/* Manual Option (active for free) */}
+            <button
+              type="button"
+              onClick={() => onChange("manual")}
+              className={`w-full cursor-pointer rounded-md border p-4 text-left transition-colors ${
+                value === "manual"
+                  ? "border-primary bg-primary/5"
+                  : "border-border hover:border-primary/50"
+              }`}
+              data-testid="cadence-manual"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="flex items-center gap-2 font-medium">
+                    Manual
+                    {value === "manual" && (
+                      <span className="text-xs font-semibold text-primary">[Active]</span>
+                    )}
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    Generate on demand
+                  </div>
+                </div>
+                {value === "manual" && (
+                  <div className="h-4 w-4 rounded-full bg-primary" />
                 )}
               </div>
-            </div>
-            {value === "daily" && (
-              <div className="h-4 w-4 rounded-full bg-primary" />
-            )}
-          </div>
-        </button>
+            </button>
 
-        {/* Weekly Option */}
-        <button
-          type="button"
-          onClick={() => {
-            if (isWeeklyAvailable && !isFreeUser) {
-              onChange("weekly");
-            }
-          }}
-          disabled={!isWeeklyAvailable || isFreeUser}
-          className={`w-full rounded-lg border p-4 text-left transition-colors ${
-            value === "weekly"
-              ? "border-primary bg-primary/5"
-              : "border-border hover:border-primary/50"
-          } ${
-            !isWeeklyAvailable || isFreeUser
-              ? "cursor-not-allowed opacity-50"
-              : "cursor-pointer"
-          }`}
-          data-testid="cadence-weekly"
-        >
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="flex items-center gap-2 font-medium">
-                Weekly
-                {isFreeUser && <Lock className="h-4 w-4 text-muted-foreground" />}
+            {/* Automation Value Block */}
+            <div
+              className="bg-muted/30 border border-border/50 rounded-md p-4 mt-3"
+              data-testid="cadence-upgrade-banner"
+            >
+              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
+                AUTOMATED BRIEFINGS
               </div>
-              <div
-                className={`text-sm ${
-                  isWeeklyFull && !isFreeUser
-                    ? "text-destructive font-medium"
-                    : "text-muted-foreground"
-                }`}
+              <p className="text-sm text-muted-foreground mb-3">
+                Your brief, delivered before your morning meeting.
+              </p>
+              <div className="flex items-center gap-3 py-2 opacity-60" data-testid="cadence-daily">
+                <Lock className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                <div>
+                  <span className="text-sm font-medium">Daily</span>
+                  <span className="text-sm text-muted-foreground ml-2">
+                    Brief in your inbox at 6 AM, every day
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-center gap-3 py-2 opacity-60" data-testid="cadence-weekly">
+                <Lock className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                <div>
+                  <span className="text-sm font-medium">Weekly</span>
+                  <span className="text-sm text-muted-foreground ml-2">
+                    Monday roundup of the week&#39;s signals
+                  </span>
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground mt-3">
+                Starter: 1 daily + 4 weekly automated watches.
+              </p>
+              <Link
+                href="/pricing"
+                className="text-sm font-medium text-primary underline-offset-4 hover:underline mt-1 inline-block"
               >
-                {isFreeUser ? (
-                  "Requires a paid plan"
-                ) : (
-                  <>
-                    {weeklySlotsUsed} of {weeklySlotsMax} used
-                  </>
+                See Plans →
+              </Link>
+            </div>
+          </>
+        ) : (
+          <>
+            {/* === PAID USER: Daily / Weekly / Manual === */}
+
+            {/* Daily Option */}
+            <button
+              type="button"
+              onClick={() => {
+                if (isDailyAvailable) {
+                  onChange("daily");
+                }
+              }}
+              disabled={!isDailyAvailable}
+              className={`w-full rounded-md border p-4 text-left transition-colors ${
+                value === "daily"
+                  ? "border-primary bg-primary/5"
+                  : "border-border hover:border-primary/50"
+              } ${
+                !isDailyAvailable
+                  ? "cursor-not-allowed opacity-50"
+                  : "cursor-pointer"
+              }`}
+              data-testid="cadence-daily"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="font-medium">Daily</div>
+                  {isDailyFull ? (
+                    <div className="text-sm text-destructive font-medium">
+                      {dailySlotsUsed} of {dailySlotsMax} used
+                    </div>
+                  ) : (
+                    <>
+                      <div className="text-sm text-muted-foreground">
+                        Brief in your inbox at 6 AM — clarity before your morning meeting
+                      </div>
+                      <div className="text-xs text-muted-foreground mt-0.5">
+                        {dailySlotsUsed} of {dailySlotsMax} used
+                      </div>
+                    </>
+                  )}
+                </div>
+                {value === "daily" && (
+                  <div className="h-4 w-4 rounded-full bg-primary" />
                 )}
               </div>
-            </div>
-            {value === "weekly" && (
-              <div className="h-4 w-4 rounded-full bg-primary" />
-            )}
-          </div>
-        </button>
+            </button>
 
-        {/* Manual Option */}
-        <button
-          type="button"
-          onClick={() => onChange("manual")}
-          className={`w-full cursor-pointer rounded-lg border p-4 text-left transition-colors ${
-            value === "manual"
-              ? "border-primary bg-primary/5"
-              : "border-border hover:border-primary/50"
-          }`}
-          data-testid="cadence-manual"
-        >
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="font-medium">Manual</div>
-              <div className="text-sm text-muted-foreground">
-                No automation, generate on demand
+            {/* Weekly Option */}
+            <button
+              type="button"
+              onClick={() => {
+                if (isWeeklyAvailable) {
+                  onChange("weekly");
+                }
+              }}
+              disabled={!isWeeklyAvailable}
+              className={`w-full rounded-md border p-4 text-left transition-colors ${
+                value === "weekly"
+                  ? "border-primary bg-primary/5"
+                  : "border-border hover:border-primary/50"
+              } ${
+                !isWeeklyAvailable
+                  ? "cursor-not-allowed opacity-50"
+                  : "cursor-pointer"
+              }`}
+              data-testid="cadence-weekly"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="font-medium">Weekly</div>
+                  {isWeeklyFull ? (
+                    <div className="text-sm text-destructive font-medium">
+                      {weeklySlotsUsed} of {weeklySlotsMax} used
+                    </div>
+                  ) : (
+                    <>
+                      <div className="text-sm text-muted-foreground">
+                        Monday roundup — catch weekly trends
+                      </div>
+                      <div className="text-xs text-muted-foreground mt-0.5">
+                        {weeklySlotsUsed} of {weeklySlotsMax} used
+                      </div>
+                    </>
+                  )}
+                </div>
+                {value === "weekly" && (
+                  <div className="h-4 w-4 rounded-full bg-primary" />
+                )}
               </div>
-            </div>
-            {value === "manual" && (
-              <div className="h-4 w-4 rounded-full bg-primary" />
-            )}
-          </div>
-        </button>
+            </button>
+
+            {/* Manual Option */}
+            <button
+              type="button"
+              onClick={() => onChange("manual")}
+              className={`w-full cursor-pointer rounded-md border p-4 text-left transition-colors ${
+                value === "manual"
+                  ? "border-primary bg-primary/5"
+                  : "border-border hover:border-primary/50"
+              }`}
+              data-testid="cadence-manual"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="font-medium">Manual</div>
+                  <div className="text-sm text-muted-foreground">
+                    Generate on demand
+                  </div>
+                </div>
+                {value === "manual" && (
+                  <div className="h-4 w-4 rounded-full bg-primary" />
+                )}
+              </div>
+            </button>
+          </>
+        )}
       </div>
 
-      {/* Upgrade Banner - Free User */}
-      {showUpgradeBanner && (
-        <div
-          className="rounded-lg border border-accent/20 bg-accent/5 p-3"
-          data-testid="cadence-upgrade-banner"
-        >
-          <p className="text-sm text-foreground">
-            Upgrade to Starter for 1 daily + 4 weekly automatic briefings.{" "}
-            <Link
-              href="/pricing"
-              className="font-medium text-primary underline-offset-4 hover:underline"
-            >
-              See Plans →
-            </Link>
-          </p>
-        </div>
-      )}
-
-      {/* Daily Full Banner */}
+      {/* Daily Full Banner (paid users) */}
       {showDailyFullBanner && (
         <div
-          className="rounded-lg border border-border bg-muted p-3"
+          className="rounded-md border border-border bg-muted p-3"
           data-testid="cadence-upgrade-banner"
         >
           <p className="text-sm text-foreground">
@@ -217,10 +268,10 @@ export function CadencePicker({
         </div>
       )}
 
-      {/* All Slots Full Banner */}
+      {/* All Slots Full Banner (paid users) */}
       {showAllSlotsFullBanner && (
         <div
-          className="rounded-lg border border-border bg-muted p-3"
+          className="rounded-md border border-border bg-muted p-3"
           data-testid="cadence-upgrade-banner"
         >
           <p className="text-sm text-foreground">

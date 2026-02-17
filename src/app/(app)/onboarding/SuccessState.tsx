@@ -23,6 +23,7 @@ export function SuccessState({
   const [isEditing, setIsEditing] = useState(false);
   const [editedTitle, setEditedTitle] = useState(title);
   const [isSaving, setIsSaving] = useState(false);
+  const [renameError, setRenameError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Focus input when entering edit mode
@@ -36,6 +37,7 @@ export function SuccessState({
   const handleRenameClick = () => {
     setEditedTitle(title);
     setIsEditing(true);
+    setRenameError(null);
   };
 
   const handleCancel = () => {
@@ -50,12 +52,14 @@ export function SuccessState({
     }
 
     setIsSaving(true);
+    setRenameError(null);
     try {
       await onRename(editedTitle);
       setIsEditing(false);
     } catch (error) {
       console.error("Failed to rename watch:", error);
-      setEditedTitle(title);
+      setRenameError("Failed to save. Please try again.");
+      // Keep editing mode open so user can retry
     } finally {
       setIsSaving(false);
     }
@@ -135,6 +139,9 @@ export function SuccessState({
             </div>
           )}
         </div>
+        {renameError && (
+          <p className="text-xs text-destructive mt-1">{renameError}</p>
+        )}
 
         {/* Recipe block */}
         <div className="bg-muted/50 border-l-3 border-accent rounded-md px-3 py-2">

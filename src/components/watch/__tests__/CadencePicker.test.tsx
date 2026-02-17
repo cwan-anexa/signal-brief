@@ -32,23 +32,7 @@ describe("CadencePicker", () => {
       },
     };
 
-    it("disables daily option for free user", () => {
-      render(<CadencePicker {...freeUserProps} />);
-
-      const dailyButton = screen.getByTestId("cadence-daily");
-      expect(dailyButton).toBeDisabled();
-      expect(dailyButton).toHaveClass("cursor-not-allowed", "opacity-50");
-    });
-
-    it("disables weekly option for free user", () => {
-      render(<CadencePicker {...freeUserProps} />);
-
-      const weeklyButton = screen.getByTestId("cadence-weekly");
-      expect(weeklyButton).toBeDisabled();
-      expect(weeklyButton).toHaveClass("cursor-not-allowed", "opacity-50");
-    });
-
-    it("allows manual option for free user", () => {
+    it("shows only manual button for free user (no separate daily/weekly buttons)", () => {
       render(<CadencePicker {...freeUserProps} />);
 
       const manualButton = screen.getByTestId("cadence-manual");
@@ -56,29 +40,56 @@ describe("CadencePicker", () => {
       expect(manualButton).toHaveClass("cursor-pointer");
     });
 
-    it("shows upgrade banner for free user", () => {
+    it("shows Automation Value Block with locked daily and weekly", () => {
       render(<CadencePicker {...freeUserProps} />);
 
       const banner = screen.getByTestId("cadence-upgrade-banner");
       expect(banner).toBeInTheDocument();
-      expect(banner).toHaveTextContent("Upgrade to Starter for 1 daily + 4 weekly automatic briefings");
+      expect(banner).toHaveTextContent("AUTOMATED BRIEFINGS");
+      expect(banner).toHaveTextContent("Your brief, delivered before your morning meeting.");
+    });
+
+    it("shows locked Daily option with outcome description in value block", () => {
+      render(<CadencePicker {...freeUserProps} />);
+
+      const dailyItem = screen.getByTestId("cadence-daily");
+      expect(dailyItem).toHaveTextContent("Daily");
+      expect(dailyItem).toHaveTextContent("Brief in your inbox at 6 AM, every day");
+    });
+
+    it("shows locked Weekly option with outcome description in value block", () => {
+      render(<CadencePicker {...freeUserProps} />);
+
+      const weeklyItem = screen.getByTestId("cadence-weekly");
+      expect(weeklyItem).toHaveTextContent("Weekly");
+      expect(weeklyItem).toHaveTextContent("Monday roundup of the week");
+    });
+
+    it("shows See Plans link in Automation Value Block", () => {
+      render(<CadencePicker {...freeUserProps} />);
+
       expect(screen.getByText("See Plans →")).toHaveAttribute("href", "/pricing");
     });
 
-    it("displays lock icon on daily for free user", () => {
+    it("shows tier info text in value block", () => {
       render(<CadencePicker {...freeUserProps} />);
 
-      const dailyButton = screen.getByTestId("cadence-daily");
-      expect(dailyButton.textContent).toContain("Daily");
-      expect(dailyButton.textContent).toContain("Requires a paid plan");
+      const banner = screen.getByTestId("cadence-upgrade-banner");
+      expect(banner).toHaveTextContent("Starter: 1 daily + 4 weekly automated watches.");
     });
 
-    it("displays lock icon on weekly for free user", () => {
+    it("shows [Active] badge on manual when selected", () => {
       render(<CadencePicker {...freeUserProps} />);
 
-      const weeklyButton = screen.getByTestId("cadence-weekly");
-      expect(weeklyButton.textContent).toContain("Weekly");
-      expect(weeklyButton.textContent).toContain("Requires a paid plan");
+      const manualButton = screen.getByTestId("cadence-manual");
+      expect(manualButton).toHaveTextContent("[Active]");
+    });
+
+    it("allows manual option for free user", () => {
+      render(<CadencePicker {...freeUserProps} />);
+
+      const manualButton = screen.getByTestId("cadence-manual");
+      expect(manualButton).not.toBeDisabled();
     });
   });
 
@@ -113,6 +124,13 @@ describe("CadencePicker", () => {
       expect(screen.queryByTestId("cadence-upgrade-banner")).not.toBeInTheDocument();
     });
 
+    it("shows outcome-first description for daily option", () => {
+      render(<CadencePicker {...paidUserProps} />);
+
+      const dailyButton = screen.getByTestId("cadence-daily");
+      expect(dailyButton).toHaveTextContent("Brief in your inbox at 6 AM — clarity before your morning meeting");
+    });
+
     it("shows slot usage for daily option", () => {
       render(<CadencePicker {...paidUserProps} />);
 
@@ -120,11 +138,24 @@ describe("CadencePicker", () => {
       expect(dailyButton).toHaveTextContent("2 of 5 used");
     });
 
+    it("shows outcome-first description for weekly option", () => {
+      render(<CadencePicker {...paidUserProps} />);
+
+      const weeklyButton = screen.getByTestId("cadence-weekly");
+      expect(weeklyButton).toHaveTextContent("Monday roundup — catch weekly trends");
+    });
+
     it("shows slot usage for weekly option", () => {
       render(<CadencePicker {...paidUserProps} />);
 
       const weeklyButton = screen.getByTestId("cadence-weekly");
       expect(weeklyButton).toHaveTextContent("10 of 20 used");
+    });
+
+    it("shows generate on demand for manual option", () => {
+      render(<CadencePicker {...paidUserProps} />);
+
+      expect(screen.getByText("Generate on demand")).toBeInTheDocument();
     });
   });
 
@@ -330,7 +361,7 @@ describe("CadencePicker", () => {
       expect(mockOnChange).toHaveBeenCalledWith("manual");
     });
 
-    it("does NOT call onChange when clicking disabled daily option", async () => {
+    it("calls onChange when clicking manual option for free user", async () => {
       const user = userEvent.setup();
       const props: CadencePickerProps = {
         value: "manual" as CadenceType,
@@ -346,32 +377,11 @@ describe("CadencePicker", () => {
 
       render(<CadencePicker {...props} />);
 
-      const dailyButton = screen.getByTestId("cadence-daily");
-      await user.click(dailyButton);
+      const manualButton = screen.getByTestId("cadence-manual");
+      await user.click(manualButton);
 
-      expect(mockOnChange).not.toHaveBeenCalled();
-    });
-
-    it("does NOT call onChange when clicking disabled weekly option", async () => {
-      const user = userEvent.setup();
-      const props: CadencePickerProps = {
-        value: "manual" as CadenceType,
-        onChange: mockOnChange,
-        tierContext: {
-          tier: "free" as SubscriptionTier,
-          dailySlotsUsed: 0,
-          dailySlotsMax: 0,
-          weeklySlotsUsed: 0,
-          weeklySlotsMax: 0,
-        },
-      };
-
-      render(<CadencePicker {...props} />);
-
-      const weeklyButton = screen.getByTestId("cadence-weekly");
-      await user.click(weeklyButton);
-
-      expect(mockOnChange).not.toHaveBeenCalled();
+      expect(mockOnChange).toHaveBeenCalledTimes(1);
+      expect(mockOnChange).toHaveBeenCalledWith("manual");
     });
 
     it("does NOT call onChange when clicking daily option with full slots", async () => {
@@ -468,7 +478,26 @@ describe("CadencePicker", () => {
 
       render(<CadencePicker {...props} />);
 
-      expect(screen.getByText("No automation, generate on demand")).toBeInTheDocument();
+      expect(screen.getByText("Generate on demand")).toBeInTheDocument();
+    });
+
+    it("uses rounded-md on option buttons", () => {
+      const props: CadencePickerProps = {
+        value: "manual" as CadenceType,
+        onChange: mockOnChange,
+        tierContext: {
+          tier: "pro" as SubscriptionTier,
+          dailySlotsUsed: 0,
+          dailySlotsMax: 5,
+          weeklySlotsUsed: 0,
+          weeklySlotsMax: 20,
+        },
+      };
+
+      render(<CadencePicker {...props} />);
+
+      const manualButton = screen.getByTestId("cadence-manual");
+      expect(manualButton).toHaveClass("rounded-md");
     });
   });
 });
