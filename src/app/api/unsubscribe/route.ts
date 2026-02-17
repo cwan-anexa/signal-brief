@@ -1,7 +1,17 @@
 import { NextRequest } from "next/server";
 import { updateEmailDeliveryEnabled } from "@/lib/db/repositories/profile-repository";
+import { verifyUnsubscribeToken } from "@/lib/email/unsubscribe-token";
 
 export const dynamic = "force-dynamic";
+
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
 function htmlPage(
   title: string,
@@ -26,8 +36,8 @@ function htmlPage(
   </style>
 </head>
 <body>
-  <h1>${heading}</h1>
-  <p>${body}</p>
+  <h1>${escapeHtml(heading)}</h1>
+  <p>${escapeHtml(body)}</p>
   <p><a href="${settingsUrl}">Manage email preferences</a></p>
 </body>
 </html>`;
@@ -40,11 +50,15 @@ function htmlPage(
 
 /**
  * Unsubscribe endpoint — no auth required, called directly from email links.
- * GET /api/unsubscribe?userId=user_xxx
+ * GET /api/unsubscribe?userId=user_xxx&token=<hmac>
+ *
+ * Security: HMAC-signed token prevents unauthenticated writes.
+ * The token is generated at email-send time using CLERK_SECRET_KEY.
  */
 export async function GET(request: NextRequest): Promise<Response> {
   const { searchParams } = request.nextUrl;
   const userId = searchParams.get("userId");
+  const token = searchParams.get("token");
 
   // Clerk user IDs look like "user_2abc123..." — validate accordingly
   if (!userId || !userId.startsWith("user_")) {
@@ -56,20 +70,27 @@ export async function GET(request: NextRequest): Promise<Response> {
     );
   }
 
-  try {
-    await updateEmailDeliveryEnabled(userId, false);
-
+  // Validate HMAC token to prevent unauthenticated writes
+  if (!token || !verifyUnsubscribeToken(userId, token)) {
     return htmlPage(
-      "Unsubscribed",
-      "You have been unsubscribed from email notifications",
-      "You will no longer receive daily digest emails. You can re-enable email delivery at any time from your settings page."
-    );
-  } catch {
-    return htmlPage(
-      "Something went wrong",
-      "Something went wrong",
-      "We were unable to process your unsubscribe request. Please try again later or manage your preferences from your settings page.",
-      500
+      "Invalid unsubscribe link",
+      "Invalid unsubscribe link",
+      "This unsubscribe link is invalid or has expired. Please log in and manage your email preferences from your settings page.",
+      400
     );
   }
+
+  try {
+    await updateEmailDeliveryEnabled(userId, false);
+  } catch (error) {
+    // Return success page regardless — don't reveal if user exists (enumeration oracle)
+    console.error("Unsubscribe error:", error);
+  }
+
+  // Always return success page
+  return htmlPage(
+    "Unsubscribed",
+    "You have been unsubscribed from email notifications",
+    "You will no longer receive daily digest emails. You can re-enable email delivery at any time from your settings page."
+  );
 }

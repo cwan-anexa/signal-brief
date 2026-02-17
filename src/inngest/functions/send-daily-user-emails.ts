@@ -25,12 +25,14 @@
 
 import { createClerkClient } from "@clerk/nextjs/server";
 import { inngest } from "@/inngest/client";
+import { serverEnv } from "@/lib/env";
 import * as profileRepo from "@/lib/db/repositories/profile-repository";
 import * as subscriptionRepo from "@/lib/db/repositories/user-tracker-subscription-repository";
 import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import * as digestRepo from "@/lib/db/repositories/digest-repository";
 import { getSupabaseServerClient } from "@/lib/db/client";
 import { resend, getFromEmail } from "@/lib/email/client";
+import { generateUnsubscribeToken } from "@/lib/email/unsubscribe-token";
 import { DailyDigestEmail } from "@/lib/email/templates/daily-digest";
 import { createLogger } from "@/lib/logging/logger";
 import { NonRetriableError } from "inngest";
@@ -93,9 +95,11 @@ export async function sendDailyUserEmailsHandler({ step }: { step: any }) {
       "sending_emails_to_eligible_users"
     );
 
+    const clerk = createClerkClient({ secretKey: serverEnv.CLERK_SECRET_KEY! });
+
     const results = await Promise.all(
       eligibleUsers.map((user: any) =>
-        sendEmailToUser(user.user_id, todayDate, log, requestId)
+        sendEmailToUser(user.user_id, todayDate, log, requestId, clerk)
       )
     );
 
@@ -179,15 +183,18 @@ async function sendEmailToUser(
   userId: string,
   todayDate: string,
   log: any,
-  requestId: string
+  requestId: string,
+  clerk: ReturnType<typeof createClerkClient>
 ): Promise<{ success: boolean; userId: string; emailId?: string; message: string; digestIds?: string[] }> {
   try {
     // Step 1: Get user email from Clerk Backend API
-    const clerk = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY! });
     let userEmail: string;
     try {
       const clerkUser = await clerk.users.getUser(userId);
-      const email = clerkUser.emailAddresses?.[0]?.emailAddress;
+      const primaryAddress = clerkUser.emailAddresses?.find(
+        (a: any) => a.id === clerkUser.primaryEmailAddressId
+      );
+      const email = primaryAddress?.emailAddress || clerkUser.emailAddresses?.[0]?.emailAddress;
       if (!email) {
         log.error(null, { userId }, "user_email_fetch_failed");
         return {
@@ -285,7 +292,7 @@ async function sendEmailToUser(
           };
         }),
         appUrl,
-        unsubscribeUrl: `${appUrl}/api/unsubscribe?userId=${userId}`,
+        unsubscribeUrl: `${appUrl}/api/unsubscribe?userId=${userId}&token=${generateUnsubscribeToken(userId)}`,
       })
     );
 

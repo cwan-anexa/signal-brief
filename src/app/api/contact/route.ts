@@ -16,6 +16,7 @@ import {
   recordAttempt,
   CONTACT_RATE_LIMITS,
 } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/rate-limit/get-identifier";
 import type { Actor } from "@/lib/auth/get-user";
 
 export const dynamic = "force-dynamic";
@@ -25,8 +26,7 @@ export async function POST(request: NextRequest) {
 
   try {
     // Rate limit check (IP-based for anonymous contact form)
-    const forwarded = request.headers.get("x-forwarded-for");
-    const ip = forwarded?.split(",")[0]?.trim() || "unknown";
+    const ip = getClientIp(request);
     const actor: Actor = { actorType: "anon", anonId: ip };
 
     const rateStatus = await checkRateLimit(actor, "contact", CONTACT_RATE_LIMITS);

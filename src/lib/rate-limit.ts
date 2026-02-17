@@ -91,6 +91,7 @@ export const AI_ASSIST_RATE_LIMITS: Record<string, RateLimitTier> = {
  */
 export const CONTACT_RATE_LIMITS: Record<string, RateLimitTier> = {
   anonymous: { daily: 3 },
+  // Reserved for future authenticated contact form path
   free: { daily: 5 },
   pro: { daily: 10 },
 };
