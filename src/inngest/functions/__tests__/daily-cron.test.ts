@@ -1,361 +1,331 @@
 /**
  * Daily Cron Inngest Function Tests
  *
- * Tests empty list handling, fan-out pattern, and event structure
+ * Tests empty list handling, inactive tracker filtering, fan-out pattern,
+ * event structure, step names, and DB error handling.
+ *
+ * Uses @inngest/test InngestTestEngine against the real default export.
+ * Supabase is mocked via jest.mock("@/lib/db/client").
  */
 
 import { describe, it, expect, jest, beforeEach, afterEach } from "@jest/globals";
+import { InngestTestEngine } from "@inngest/test";
 
 // Mock dependencies before importing the function
-jest.mock("@/lib/db/repositories/tracker-repository");
+jest.mock("@/lib/db/client");
 jest.mock("@/lib/logging/logger");
 
-import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
+import { getSupabaseServerClient } from "@/lib/db/client";
 import { createLogger } from "@/lib/logging/logger";
-import { dailyCronHandler } from "../daily-cron";
+import dailyCron from "../daily-cron";
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+/** Build a chainable Supabase query mock whose final .eq() resolves to `result`. */
+function buildSupabaseMock(result: { data: unknown[] | null; error: unknown }) {
+  const mockEq2 = jest.fn().mockResolvedValue(result);
+  const mockEq1 = jest.fn().mockReturnValue({ eq: mockEq2 });
+  const mockSelect = jest.fn().mockReturnValue({ eq: mockEq1 });
+  const mockFrom = jest.fn().mockReturnValue({ select: mockSelect });
+
+  (getSupabaseServerClient as jest.Mock<any>).mockReturnValue({ from: mockFrom });
+
+  return { mockFrom, mockSelect, mockEq1, mockEq2 };
+}
+
+/** Minimal slot object shape returned by the automation_slots join query. */
+function makeSlot(trackerId: string, isActive: boolean) {
+  return {
+    tracker_id: trackerId,
+    trackers: {
+      id: trackerId,
+      title: `Tracker ${trackerId}`,
+      description: "desc",
+      owner_user_id: "user-1",
+      is_active: isActive,
+      template_type: "competitor_moves",
+      settings: { watchFor: "test", geographicFocus: "US" },
+      created_at: "2026-01-01T00:00:00Z",
+      updated_at: "2026-01-01T00:00:00Z",
+    },
+  };
+}
+
+/**
+ * Override global.Date so that `new Date().toISOString()` returns from the given
+ * ISO string. Returns the real Date class for teardown.
+ */
+function mockDate(isoString: string): typeof Date {
+  const original = global.Date;
+  const fixed = new original(isoString);
+  global.Date = class extends original {
+    constructor() {
+      super();
+      return fixed as any;
+    }
+    static now() {
+      return fixed.getTime();
+    }
+    static override parse(s: string) {
+      return original.parse(s);
+    }
+  } as any;
+  return original;
+}
+
+// ---------------------------------------------------------------------------
+// Test setup
+// ---------------------------------------------------------------------------
+
+const mockLogger = {
+  info: jest.fn(),
+  warn: jest.fn(),
+  error: jest.fn(),
+};
+
+const RealDate = Date;
 
 describe("Daily Cron Inngest Function", () => {
-  // Mock logger
-  const mockLogger = {
-    info: jest.fn(),
-    warn: jest.fn(),
-    error: jest.fn(),
-  };
-
-  // Store original Date
-  const RealDate = Date;
-
   beforeEach(() => {
     jest.clearAllMocks();
     (createLogger as jest.Mock<any>).mockReturnValue(mockLogger);
   });
 
   afterEach(() => {
-    // Restore original Date after each test
     global.Date = RealDate;
   });
 
-  // Helper to create mock step with both run and sendEvent
-  const createMockStep = () => {
-    const mockStep = {
-      run: jest.fn(async (_name: string, callback: () => any) => {
-        return await callback();
-      }),
-      sendEvent: jest.fn(async (_name: string, _events: any) => {
-        return;
-      }),
-    };
-    return mockStep;
-  };
+  // InngestTestEngine MUST be created fresh per-test because it caches step
+  // results internally in mockHandlerCache across executions. Sharing an
+  // engine between tests causes stale step data from an earlier run to bleed
+  // into subsequent tests.
+  function makeEngine() {
+    return new InngestTestEngine({ function: dailyCron });
+  }
 
-  describe("Empty List Handling", () => {
-    it("should return successfully when no active trackers exist", async () => {
-      // Arrange
-      (trackerRepo.findActive as jest.Mock<any>).mockResolvedValue([]);
+  // -------------------------------------------------------------------------
+  // 1. Empty slots
+  // -------------------------------------------------------------------------
+  describe("Empty slots", () => {
+    it("returns success with triggered:0 when no daily automation slots exist", async () => {
+      buildSupabaseMock({ data: [], error: null });
 
-      const mockStep = createMockStep();
+      const { result } = await makeEngine().execute();
 
-      // Act
-      const result = await dailyCronHandler({ step: mockStep } as any);
-
-      // Assert
       expect(result).toEqual({
         success: true,
         triggered: 0,
-        message: "No active trackers found",
+        message: "No daily automation slots found",
       });
+    });
 
-      // Should call get-active-trackers step
-      expect(mockStep.run).toHaveBeenCalledWith("get-active-trackers", expect.any(Function));
+    it("does not call step.sendEvent when there are no slots", async () => {
+      buildSupabaseMock({ data: [], error: null });
 
-      // Should NOT call sendEvent
-      expect(mockStep.sendEvent).not.toHaveBeenCalled();
+      const { ctx } = await makeEngine().execute();
 
-      // Verify logger was called
-      expect(mockLogger.info).toHaveBeenCalledWith(
-        {},
-        "no_active_trackers_found_exiting"
-      );
+      expect(ctx.step.sendEvent).not.toHaveBeenCalled();
     });
   });
 
-  describe("Successful Fan-out", () => {
-    it("should trigger digest generation for all active trackers", async () => {
-      // Arrange
-      const mockTrackers = [
-        {
-          id: "tracker-1",
-          title: "Tech News",
-          description: "Tech updates",
-          owner_user_id: "user-1",
-          is_active: true,
-          template_type: "competitor_moves",
-          settings: { watchFor: "Track AI developments", geographicFocus: "US" },
-          created_at: "2026-01-01T00:00:00Z",
-          updated_at: "2026-01-01T00:00:00Z",
-        },
-        {
-          id: "tracker-2",
-          title: "Market News",
-          description: "Market updates",
-          owner_user_id: "user-2",
-          is_active: true,
-          template_type: "competitor_moves",
-          settings: { watchFor: "Track Finance developments", geographicFocus: "US" },
-          created_at: "2026-01-01T00:00:00Z",
-          updated_at: "2026-01-01T00:00:00Z",
-        },
-      ];
+  // -------------------------------------------------------------------------
+  // 2. Slots with inactive trackers filtered out
+  // -------------------------------------------------------------------------
+  describe("Inactive tracker filtering", () => {
+    it("returns triggered:0 when all slots have inactive trackers", async () => {
+      buildSupabaseMock({
+        data: [makeSlot("tracker-inactive-1", false), makeSlot("tracker-inactive-2", false)],
+        error: null,
+      });
 
-      (trackerRepo.findActive as jest.Mock<any>).mockResolvedValue(mockTrackers);
+      const { result } = await makeEngine().execute();
 
-      const mockStep = createMockStep();
+      expect(result).toEqual({
+        success: true,
+        triggered: 0,
+        message: "No active trackers in daily slots",
+      });
+    });
 
-      // Mock Date to get consistent runDate
-      const mockDate = new Date("2026-01-31T06:00:00.000Z");
-      global.Date = class extends Date {
-        constructor() {
-          super();
-          return mockDate as any;
-        }
-        static now() {
-          return mockDate.getTime();
-        }
-      } as any;
+    it("does not call step.sendEvent when all trackers are inactive", async () => {
+      buildSupabaseMock({
+        data: [makeSlot("tracker-inactive", false)],
+        error: null,
+      });
 
-      // Act
-      const result = await dailyCronHandler({ step: mockStep } as any);
+      const { ctx } = await makeEngine().execute();
 
-      // Assert
+      expect(ctx.step.sendEvent).not.toHaveBeenCalled();
+    });
+
+    it("filters out null tracker entries (orphaned slots)", async () => {
+      buildSupabaseMock({
+        data: [{ tracker_id: "orphan", trackers: null }],
+        error: null,
+      });
+
+      const { result } = await makeEngine().execute();
+
+      expect(result).toEqual({
+        success: true,
+        triggered: 0,
+        message: "No active trackers in daily slots",
+      });
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // 3. Successful fan-out
+  // -------------------------------------------------------------------------
+  describe("Successful fan-out", () => {
+    it("triggers digest/generate.requested events for all active slots", async () => {
+      buildSupabaseMock({
+        data: [makeSlot("tracker-1", true), makeSlot("tracker-2", true)],
+        error: null,
+      });
+      mockDate("2026-01-31T06:00:00.000Z");
+
+      // Mock the sendEvent step so @inngest/test does not attempt a real API call
+      const { result } = await makeEngine().execute({
+        steps: [{ id: "trigger-generations", handler: () => undefined }],
+      });
+
       expect(result).toEqual({
         success: true,
         triggered: 2,
         runDate: "2026-01-31",
-        message: "Triggered digest generation for 2 tracker(s)",
+        message: "Triggered digest generation for 2 tracker(s) in daily slots",
       });
-
-      // Should call get-active-trackers step
-      expect(mockStep.run).toHaveBeenCalledWith("get-active-trackers", expect.any(Function));
-
-      // Should call sendEvent with correct events
-      expect(mockStep.sendEvent).toHaveBeenCalledWith(
-        "trigger-generations",
-        [
-          {
-            name: "digest/generate.requested",
-            data: {
-              trackerId: "tracker-1",
-              runDate: "2026-01-31",
-            },
-          },
-          {
-            name: "digest/generate.requested",
-            data: {
-              trackerId: "tracker-2",
-              runDate: "2026-01-31",
-            },
-          },
-        ]
-      );
-
-      // Verify logger was called
-      expect(mockLogger.info).toHaveBeenCalledWith(
-        {
-          trackersCount: 2,
-          runDate: "2026-01-31",
-        },
-        "digest_generation_events_triggered"
-      );
     });
 
-    it("should handle single active tracker", async () => {
-      // Arrange
-      const mockTrackers = [
-        {
-          id: "tracker-solo",
-          title: "Solo Tracker",
-          description: "Only tracker",
-          owner_user_id: "user-1",
-          is_active: true,
-          template_type: "competitor_moves",
-          settings: { watchFor: "Track Crypto developments", geographicFocus: "CA" },
-          created_at: "2026-01-01T00:00:00Z",
-          updated_at: "2026-01-01T00:00:00Z",
-        },
-      ];
+    it("handles a single active slot correctly", async () => {
+      buildSupabaseMock({
+        data: [makeSlot("tracker-solo", true)],
+        error: null,
+      });
+      mockDate("2026-02-15T06:00:00.000Z");
 
-      (trackerRepo.findActive as jest.Mock<any>).mockResolvedValue(mockTrackers);
+      const { result } = await makeEngine().execute({
+        steps: [{ id: "trigger-generations", handler: () => undefined }],
+      });
 
-      const mockStep = createMockStep();
-
-      // Mock Date to get consistent runDate
-      const mockDate = new Date("2026-02-15T06:00:00.000Z");
-      global.Date = class extends Date {
-        constructor() {
-          super();
-          return mockDate as any;
-        }
-        static now() {
-          return mockDate.getTime();
-        }
-      } as any;
-
-      // Act
-      const result = await dailyCronHandler({ step: mockStep } as any);
-
-      // Assert
       expect(result).toEqual({
         success: true,
         triggered: 1,
         runDate: "2026-02-15",
-        message: "Triggered digest generation for 1 tracker(s)",
+        message: "Triggered digest generation for 1 tracker(s) in daily slots",
       });
+    });
+  });
 
-      // Should call sendEvent with single event
-      expect(mockStep.sendEvent).toHaveBeenCalledWith(
+  // -------------------------------------------------------------------------
+  // 4. Event structure
+  // -------------------------------------------------------------------------
+  describe("Event structure", () => {
+    it("sends events with correct name and data shape", async () => {
+      buildSupabaseMock({
+        data: [makeSlot("tracker-abc", true)],
+        error: null,
+      });
+      mockDate("2026-03-10T06:00:00.000Z");
+
+      const { ctx } = await makeEngine().execute();
+
+      expect(ctx.step.sendEvent).toHaveBeenCalledWith(
         "trigger-generations",
-        [
-          {
+        expect.arrayContaining([
+          expect.objectContaining({
             name: "digest/generate.requested",
             data: {
-              trackerId: "tracker-solo",
-              runDate: "2026-02-15",
+              trackerId: "tracker-abc",
+              runDate: "2026-03-10",
             },
-          },
-        ]
+          }),
+        ])
+      );
+    });
+
+    it("formats runDate as YYYY-MM-DD (zero-padded months)", async () => {
+      buildSupabaseMock({
+        data: [makeSlot("tracker-date-test", true)],
+        error: null,
+      });
+      // January = month 01
+      mockDate("2026-01-01T06:00:00.000Z");
+
+      const { ctx } = await makeEngine().execute();
+
+      expect(ctx.step.sendEvent).toHaveBeenCalledWith(
+        "trigger-generations",
+        expect.arrayContaining([
+          expect.objectContaining({
+            data: expect.objectContaining({ runDate: "2026-01-01" }),
+          }),
+        ])
+      );
+    });
+
+    it("formats runDate correctly for December (month 12)", async () => {
+      buildSupabaseMock({
+        data: [makeSlot("tracker-dec", true)],
+        error: null,
+      });
+      mockDate("2026-12-31T06:00:00.000Z");
+
+      const { ctx } = await makeEngine().execute();
+
+      expect(ctx.step.sendEvent).toHaveBeenCalledWith(
+        "trigger-generations",
+        expect.arrayContaining([
+          expect.objectContaining({
+            data: expect.objectContaining({ runDate: "2026-12-31" }),
+          }),
+        ])
       );
     });
   });
 
-  describe("Event Structure", () => {
-    it("should format runDate as YYYY-MM-DD for January", async () => {
-      // Arrange
-      const mockTrackers = [
-        {
-          id: "tracker-xyz",
-          title: "Test Tracker",
-          description: "Test",
-          owner_user_id: "user-1",
-          is_active: true,
-          template_type: "competitor_moves",
-          settings: { watchFor: "Track Test developments", geographicFocus: "US" },
-          created_at: "2026-01-01T00:00:00Z",
-          updated_at: "2026-01-01T00:00:00Z",
-        },
-      ];
+  // -------------------------------------------------------------------------
+  // 5. Step names match implementation
+  // -------------------------------------------------------------------------
+  describe("Step names", () => {
+    it('calls step.run with "get-daily-slots"', async () => {
+      buildSupabaseMock({ data: [], error: null });
 
-      (trackerRepo.findActive as jest.Mock<any>).mockResolvedValue(mockTrackers);
+      const { ctx } = await makeEngine().execute();
 
-      const mockStep = createMockStep();
-
-      // Mock Date for January 1st
-      const mockDate = new Date("2026-01-01T06:00:00.000Z");
-      global.Date = class extends Date {
-        constructor() {
-          super();
-          return mockDate as any;
-        }
-        static now() {
-          return mockDate.getTime();
-        }
-      } as any;
-
-      // Act
-      await dailyCronHandler({ step: mockStep } as any);
-
-      // Assert
-      expect(mockStep.sendEvent).toHaveBeenCalledWith(
-        "trigger-generations",
-        expect.arrayContaining([
-          expect.objectContaining({
-            data: expect.objectContaining({
-              runDate: "2026-01-01",
-            }),
-          }),
-        ])
-      );
+      expect(ctx.step.run).toHaveBeenCalledWith("get-daily-slots", expect.any(Function));
     });
 
-    it("should format runDate as YYYY-MM-DD for December", async () => {
-      // Arrange
-      const mockTrackers = [
-        {
-          id: "tracker-xyz",
-          title: "Test Tracker",
-          description: "Test",
-          owner_user_id: "user-1",
-          is_active: true,
-          template_type: "competitor_moves",
-          settings: { watchFor: "Track Test developments", geographicFocus: "US" },
-          created_at: "2026-01-01T00:00:00Z",
-          updated_at: "2026-01-01T00:00:00Z",
-        },
-      ];
+    it('calls step.sendEvent with "trigger-generations" when active slots exist', async () => {
+      buildSupabaseMock({
+        data: [makeSlot("tracker-step-name", true)],
+        error: null,
+      });
 
-      (trackerRepo.findActive as jest.Mock<any>).mockResolvedValue(mockTrackers);
+      const { ctx } = await makeEngine().execute();
 
-      const mockStep = createMockStep();
-
-      // Mock Date for December 31st
-      const mockDate = new Date("2026-12-31T06:00:00.000Z");
-      global.Date = class extends Date {
-        constructor() {
-          super();
-          return mockDate as any;
-        }
-        static now() {
-          return mockDate.getTime();
-        }
-      } as any;
-
-      // Act
-      await dailyCronHandler({ step: mockStep } as any);
-
-      // Assert
-      expect(mockStep.sendEvent).toHaveBeenCalledWith(
+      expect(ctx.step.sendEvent).toHaveBeenCalledWith(
         "trigger-generations",
-        expect.arrayContaining([
-          expect.objectContaining({
-            data: expect.objectContaining({
-              runDate: "2026-12-31",
-            }),
-          }),
-        ])
+        expect.any(Array)
       );
     });
+  });
 
-    it("should include correct event name for digest generation", async () => {
-      // Arrange
-      const mockTrackers = [
-        {
-          id: "tracker-event-test",
-          title: "Event Test Tracker",
-          description: "Test event structure",
-          owner_user_id: "user-1",
-          is_active: true,
-          template_type: "competitor_moves",
-          settings: { watchFor: "Track Events developments", geographicFocus: "US" },
-          created_at: "2026-01-01T00:00:00Z",
-          updated_at: "2026-01-01T00:00:00Z",
-        },
-      ];
+  // -------------------------------------------------------------------------
+  // 6. DB error handling
+  // -------------------------------------------------------------------------
+  describe("DB error handling", () => {
+    it("throws when Supabase query returns an error", async () => {
+      const dbError = new Error("connection timeout");
+      buildSupabaseMock({ data: null, error: dbError });
 
-      (trackerRepo.findActive as jest.Mock<any>).mockResolvedValue(mockTrackers);
+      const { error } = await makeEngine().execute();
 
-      const mockStep = createMockStep();
-
-      // Act
-      await dailyCronHandler({ step: mockStep } as any);
-
-      // Assert - Verify event name matches digest generation trigger
-      expect(mockStep.sendEvent).toHaveBeenCalledWith(
-        "trigger-generations",
-        expect.arrayContaining([
-          expect.objectContaining({
-            name: "digest/generate.requested",
-          }),
-        ])
-      );
+      expect(error).toBeDefined();
+      expect((error as Error).message).toMatch(/connection timeout/);
     });
   });
 });
