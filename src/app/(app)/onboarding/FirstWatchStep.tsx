@@ -55,6 +55,7 @@ export function FirstWatchStep({
 
   // Loading state
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Inspiration cards state
   const [inspirationCards, setInspirationCards] = useState<CuratedTracker[]>(
@@ -111,6 +112,7 @@ export function FirstWatchStep({
   // Handle form submission
   const handleSubmit = async (data: WatchFormData) => {
     setIsSubmitting(true);
+    setError(null);
     try {
       // Create watch with enriched settings and manual cadence
       const res = await fetch("/api/trackers", {
@@ -147,9 +149,13 @@ export function FirstWatchStep({
         title: result.data.title,
         watchFor: data.watchFor,
       });
-    } catch (error) {
-      console.error("Failed to create watch:", error);
-      // TODO: Show error toast
+    } catch (err) {
+      console.error("Failed to create watch:", err);
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to create watch. Please try again."
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -269,8 +275,16 @@ export function FirstWatchStep({
         />
       ) : (
         <>
+          {/* Error Banner */}
+          {error && (
+            <div className="rounded-md border border-destructive/50 bg-destructive/10 p-4">
+              <p className="text-sm text-destructive">{error}</p>
+            </div>
+          )}
+
           {/* WatchForm */}
           <WatchForm
+            formId="watch-onboarding-form"
             mode="onboarding"
             profileDefaults={{
               industry: profileData.industry,
@@ -340,6 +354,7 @@ export function FirstWatchStep({
             secondaryOnClick={onBack}
             primaryLabel="Create Watch"
             primaryType="submit"
+            primaryFormId="watch-onboarding-form"
             primaryDisabled={isSubmitting}
           />
         </>

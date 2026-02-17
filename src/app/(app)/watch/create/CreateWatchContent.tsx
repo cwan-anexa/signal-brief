@@ -57,6 +57,7 @@ export function CreateWatchContent({
     whyItMatters: "",
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Success state
   const [successData, setSuccessData] = useState<SuccessData | null>(null);
@@ -66,6 +67,7 @@ export function CreateWatchContent({
 
   const handleSubmit = async (data: WatchFormData) => {
     setIsSubmitting(true);
+    setError(null);
     try {
       const res = await fetch("/api/trackers", {
         method: "POST",
@@ -99,8 +101,13 @@ export function CreateWatchContent({
         watchFor: data.watchFor,
         cadence: (data.cadence ?? "manual") as CadenceType,
       });
-    } catch (error) {
-      console.error("Failed to create watch:", error);
+    } catch (err) {
+      console.error("Failed to create watch:", err);
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to create watch. Please try again."
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -199,7 +206,13 @@ export function CreateWatchContent({
       ) : (
         /* Form */
         <>
+          {error && (
+            <div className="rounded-md border border-destructive/50 bg-destructive/10 p-4 mb-4">
+              <p className="text-sm text-destructive">{error}</p>
+            </div>
+          )}
           <WatchForm
+            formId="watch-create-form"
             mode="create"
             profileDefaults={profileDefaults}
             initialValues={formData}
@@ -227,6 +240,7 @@ export function CreateWatchContent({
             secondaryOnClick={() => router.push("/trackers")}
             primaryLabel="Create Watch"
             primaryType="submit"
+            primaryFormId="watch-create-form"
             primaryDisabled={isSubmitting}
           />
         </>

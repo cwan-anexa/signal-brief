@@ -43,6 +43,7 @@ export interface WatchFormData {
 }
 
 export interface WatchFormProps {
+  formId?: string;
   mode: "onboarding" | "create" | "edit";
   initialValues?: {
     title?: string;
@@ -78,6 +79,7 @@ export interface WatchFormProps {
 // ============================================================================
 
 export function WatchForm({
+  formId,
   mode,
   initialValues = {},
   profileDefaults = {},
@@ -185,6 +187,7 @@ export function WatchForm({
 
   return (
     <form
+      id={formId}
       onSubmit={handleSubmit}
       className="bg-card border border-border rounded-md p-6 space-y-6"
       data-testid="watch-form-loaded"

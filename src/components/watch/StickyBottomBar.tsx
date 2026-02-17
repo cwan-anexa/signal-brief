@@ -11,6 +11,7 @@ export interface StickyBottomBarProps {
   primaryOnClick?: () => void;
   primaryDisabled?: boolean;
   primaryType?: "button" | "submit";
+  primaryFormId?: string;
 }
 
 export function StickyBottomBar({
@@ -21,6 +22,7 @@ export function StickyBottomBar({
   primaryOnClick,
   primaryDisabled = false,
   primaryType = "button",
+  primaryFormId,
 }: StickyBottomBarProps) {
   if (!visible) return null;
 
@@ -45,6 +47,7 @@ export function StickyBottomBar({
         </Button>
         <Button
           type={primaryType}
+          form={primaryFormId}
           variant="default"
           className="flex-[2]"
           disabled={primaryDisabled}

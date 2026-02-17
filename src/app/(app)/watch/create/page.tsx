@@ -23,8 +23,13 @@ export default async function CreateWatchPage() {
   const supabase = await createServerClient();
 
   // Fetch profile and slot data in parallel
-  const [profileResult, dailyCount, weeklyCount, trackerCountResult] =
-    await Promise.all([
+  let profile: { industry: string | null; role: string | null; company_size: string | null; primary_market: string | null; subscription_tier: string | null } | null = null;
+  let dailyCount = 0;
+  let weeklyCount = 0;
+  let watchCount = 0;
+
+  try {
+    const [profileResult, daily, weekly, trackerCountResult] = await Promise.all([
       supabase
         .from("profiles")
         .select(
@@ -40,10 +45,17 @@ export default async function CreateWatchPage() {
         .eq("owner_user_id", userId),
     ]);
 
-  const profile = profileResult.data;
+    profile = profileResult.data;
+    dailyCount = daily;
+    weeklyCount = weekly;
+    watchCount = trackerCountResult.count ?? 0;
+  } catch (error) {
+    console.error("Failed to load watch creation data:", error);
+    // Continue with defaults — free tier, no slots, no watches
+  }
+
   const tier = (profile?.subscription_tier ?? "free") as SubscriptionTier;
   const limits = TIER_LIMITS[tier];
-  const watchCount = trackerCountResult.count ?? 0;
   const atLimit = watchCount >= limits.trackers_max;
 
   return (

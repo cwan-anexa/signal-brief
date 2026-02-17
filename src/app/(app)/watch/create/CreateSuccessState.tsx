@@ -40,6 +40,7 @@ export function CreateSuccessState({
   const [isEditing, setIsEditing] = useState(false);
   const [editedTitle, setEditedTitle] = useState(title);
   const [isSaving, setIsSaving] = useState(false);
+  const [renameError, setRenameError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -52,6 +53,7 @@ export function CreateSuccessState({
   const handleRenameClick = () => {
     setEditedTitle(title);
     setIsEditing(true);
+    setRenameError(null);
   };
 
   const handleCancel = () => {
@@ -66,12 +68,14 @@ export function CreateSuccessState({
     }
 
     setIsSaving(true);
+    setRenameError(null);
     try {
       await onRename(editedTitle);
       setIsEditing(false);
     } catch (error) {
       console.error("Failed to rename watch:", error);
-      setEditedTitle(title);
+      setRenameError("Failed to save. Please try again.");
+      // Keep editing mode open so user can retry
     } finally {
       setIsSaving(false);
     }
@@ -148,6 +152,9 @@ export function CreateSuccessState({
             </div>
           )}
         </div>
+        {renameError && (
+          <p className="text-xs text-destructive mt-1">{renameError}</p>
+        )}
 
         <div className="bg-muted/50 border-l-3 border-accent rounded-md px-3 py-2">
           <div className="text-xs text-muted-foreground font-medium mb-1">

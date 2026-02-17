@@ -35,20 +35,34 @@ export default async function EditWatchPage({
   }
 
   // Fetch profile and slot data in parallel
-  const [profileResult, slot, dailyCount, weeklyCount] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select(
-        "industry, role, company_size, primary_market, subscription_tier"
-      )
-      .eq("user_id", userId)
-      .single(),
-    getTrackerSlot(supabase, id),
-    countSlotsByType(supabase, userId, "daily"),
-    countSlotsByType(supabase, userId, "weekly"),
-  ]);
+  let profile: { industry: string | null; role: string | null; company_size: string | null; primary_market: string | null; subscription_tier: string | null } | null = null;
+  let slot: { slot_type: string } | null = null;
+  let dailyCount = 0;
+  let weeklyCount = 0;
 
-  const profile = profileResult.data;
+  try {
+    const [profileResult, slotResult, daily, weekly] = await Promise.all([
+      supabase
+        .from("profiles")
+        .select(
+          "industry, role, company_size, primary_market, subscription_tier"
+        )
+        .eq("user_id", userId)
+        .single(),
+      getTrackerSlot(supabase, id),
+      countSlotsByType(supabase, userId, "daily"),
+      countSlotsByType(supabase, userId, "weekly"),
+    ]);
+
+    profile = profileResult.data;
+    slot = slotResult;
+    dailyCount = daily;
+    weeklyCount = weekly;
+  } catch (error) {
+    console.error("Failed to load edit watch data:", error);
+    // Continue with defaults — free tier, no slots
+  }
+
   const tier = (profile?.subscription_tier ?? "free") as SubscriptionTier;
   const limits = TIER_LIMITS[tier];
   const currentCadence = slot?.slot_type ?? "manual";

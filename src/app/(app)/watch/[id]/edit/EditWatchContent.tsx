@@ -69,11 +69,13 @@ export function EditWatchContent({
   const [hasRegenerated, setHasRegenerated] = useState(false);
   const [isRegenerating, setIsRegenerating] = useState(false);
   const [showSuccessBanner, setShowSuccessBanner] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const initialValues = extractInitialValues(tracker, profileDefaults);
 
   const handleRegenerateTitle = async () => {
     setIsRegenerating(true);
+    setError(null);
     try {
       const response = await fetch(
         `/api/trackers/${tracker.id}/regenerate-title`,
@@ -83,49 +85,66 @@ export function EditWatchContent({
       );
 
       if (!response.ok) {
-        throw new Error("Failed to regenerate title");
+        const errorData = await response.json();
+        throw new Error(errorData.error ?? "Failed to regenerate title");
       }
 
       const data = await response.json();
       setTitle(data.title);
       setTitleSource("ai_generated");
       setHasRegenerated(true);
-    } catch (error) {
-      console.error("Error regenerating title:", error);
+    } catch (err) {
+      console.error("Error regenerating title:", err);
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to regenerate title. Please try again."
+      );
     } finally {
       setIsRegenerating(false);
     }
   };
 
   const handleSave = async (formData: WatchFormData) => {
-    const response = await fetch(`/api/trackers/${tracker.id}`, {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        title,
-        title_source: titleSource,
-        cadence: formData.cadence ?? currentCadence,
-        settings: {
-          watchFor: formData.watchFor,
-          whyItMatters: formData.whyItMatters,
-          industry: formData.industry,
-          actionsFor: formData.actionsFor,
-          geographicFocus: formData.geographicFocus,
+    setError(null);
+    try {
+      const response = await fetch(`/api/trackers/${tracker.id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
         },
-      }),
-    });
+        body: JSON.stringify({
+          title,
+          title_source: titleSource,
+          cadence: formData.cadence ?? currentCadence,
+          settings: {
+            watchFor: formData.watchFor,
+            whyItMatters: formData.whyItMatters,
+            industry: formData.industry,
+            actionsFor: formData.actionsFor,
+            geographicFocus: formData.geographicFocus,
+          },
+        }),
+      });
 
-    if (!response.ok) {
-      throw new Error("Failed to save changes");
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error ?? "Failed to save changes");
+      }
+
+      // Show success banner for 3 seconds
+      setShowSuccessBanner(true);
+      setTimeout(() => {
+        setShowSuccessBanner(false);
+      }, 3000);
+    } catch (err) {
+      console.error("Failed to save changes:", err);
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to save changes. Please try again."
+      );
     }
-
-    // Show success banner for 3 seconds
-    setShowSuccessBanner(true);
-    setTimeout(() => {
-      setShowSuccessBanner(false);
-    }, 3000);
   };
 
   return (
@@ -150,6 +169,12 @@ export function EditWatchContent({
           <p className="text-sm text-green-800 dark:text-green-200">
             Changes saved successfully
           </p>
+        </div>
+      )}
+
+      {error && (
+        <div className="mb-6 rounded-md border border-destructive/50 bg-destructive/10 p-4">
+          <p className="text-sm text-destructive">{error}</p>
         </div>
       )}
 
@@ -186,6 +211,7 @@ export function EditWatchContent({
       </div>
 
       <WatchForm
+        formId="watch-edit-form"
         mode="edit"
         showTitleField={false}
         showBriefPreview={true}
@@ -206,6 +232,7 @@ export function EditWatchContent({
         secondaryOnClick={() => router.push("/trackers")}
         primaryLabel="Save Changes"
         primaryType="submit"
+        primaryFormId="watch-edit-form"
       />
     </div>
   );
