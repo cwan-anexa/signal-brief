@@ -131,6 +131,8 @@ describe("Auth Proxy", () => {
     });
 
     it("should protect all routes in protected list", async () => {
+      // /tracker/create is excluded here because it matches the legacy redirect
+      // rule first (308 to /watch/create) before auth checks run.
       const protectedRoutes = [
         "/feed",
         "/trackers",
@@ -139,7 +141,6 @@ describe("Auth Proxy", () => {
         "/development",
         "/watch",
         "/digest",
-        "/tracker/create",
         "/explore",
       ];
 
@@ -155,6 +156,19 @@ describe("Auth Proxy", () => {
         expect(response.status).toBe(307);
         expect(response.headers.get("location")).toContain("/sign-in");
       }
+    });
+
+    it("should permanently redirect /tracker/create to /watch/create (legacy route, 308)", async () => {
+      setupClerkMocks(null);
+
+      const { proxy } = await import("../proxy");
+      const request = new NextRequest(
+        new URL("http://localhost:3000/tracker/create")
+      );
+      const response = await proxy(request);
+
+      expect(response.status).toBe(308);
+      expect(response.headers.get("location")).toContain("/watch/create");
     });
   });
 

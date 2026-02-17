@@ -143,6 +143,6 @@ describe("StatusTrackerCard - Edit Watch", () => {
     });
     await user.click(dropdownTrigger);
 
-    expect(screen.getByText("Delete Tracker")).toBeInTheDocument();
+    expect(screen.getByText("Delete Watch")).toBeInTheDocument();
   });
 });

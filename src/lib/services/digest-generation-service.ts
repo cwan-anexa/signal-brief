@@ -105,6 +105,9 @@ export enum GenerationErrorCode {
   /** Tracker has no watch description configured */
   TRACKER_MISSING_DESCRIPTION = "TRACKER_MISSING_DESCRIPTION",
 
+  /** Enriched tracker is missing required watchFor topic configuration */
+  TRACKER_MISSING_TOPICS = "TRACKER_MISSING_TOPICS",
+
   /** AI generation failed */
   AI_ERROR = "AI_ERROR",
 
@@ -336,10 +339,26 @@ export async function generateDigestWithContext(
   }
 
   // Step 4: Validate tracker configuration
-  const normalized = extractDigestSettings(tracker.settings);
+  const settings = tracker.settings as Record<string, unknown> | null | undefined;
 
-  // Validate that we have topics (either from enriched watchFor or legacy topics array)
-  if (normalized.topics.length === 0) {
+  // Check if watchFor key is entirely absent (enriched settings missing required field)
+  if (!settings || !("watchFor" in settings)) {
+    log.warn(
+      {
+        trackerId: tracker.id,
+        trackerTitle: tracker.title,
+      },
+      "tracker_missing_topics"
+    );
+
+    throw new DigestGenerationError(
+      GenerationErrorCode.TRACKER_MISSING_TOPICS,
+      `Tracker is missing required watchFor topic configuration: ${tracker.title}`
+    );
+  }
+
+  // Check if watchFor is present but empty
+  if (!settings.watchFor) {
     log.warn(
       {
         trackerId: tracker.id,
@@ -353,6 +372,8 @@ export async function generateDigestWithContext(
       `Tracker has no watch description configured: ${tracker.title}`
     );
   }
+
+  const normalized = extractDigestSettings(tracker.settings);
 
   log.info(
     {

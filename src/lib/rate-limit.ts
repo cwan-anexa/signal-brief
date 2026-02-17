@@ -339,6 +339,17 @@ export function recordAttempt(actor: Actor, resourceOrTier: string | RateLimitTi
 }
 
 /**
+ * Clear the request-scoped tier cache (testing only)
+ *
+ * Resets the in-memory tier cache so that subsequent calls will
+ * re-fetch subscription tiers from the database. Use in beforeEach
+ * hooks to prevent stale cache entries from leaking between tests.
+ */
+export function clearTierCache(): void {
+  tierCache.clear();
+}
+
+/**
  * Clean up expired rate limit entries
  *
  * Removes entries from previous days to prevent memory leaks.

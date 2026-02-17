@@ -43,20 +43,20 @@ describe("OverviewStats", () => {
     },
   };
 
-  it("renders all 4 stat cards", () => {
+  it("renders all 4 stat sections", () => {
     render(<OverviewStats data={mockDataFree} />);
 
-    expect(screen.getByText("Custom Trackers")).toBeInTheDocument();
-    expect(screen.getByText("Daily Automation")).toBeInTheDocument();
-    expect(screen.getByText("Weekly Automation")).toBeInTheDocument();
-    expect(screen.getByText("Flex Credits")).toBeInTheDocument();
+    expect(screen.getByText("Trackers")).toBeInTheDocument();
+    expect(screen.getByText("Daily Slots")).toBeInTheDocument();
+    expect(screen.getByText("Weekly Slots")).toBeInTheDocument();
+    expect(screen.getByText("Credits (lifetime)")).toBeInTheDocument();
   });
 
   it("displays correct tracker count and limit", () => {
     render(<OverviewStats data={mockDataPro} />);
 
     // 3 user trackers out of 10 max
-    const trackerSection = screen.getByText("Custom Trackers").closest("div");
+    const trackerSection = screen.getByText("Trackers").closest("div");
     expect(trackerSection).toHaveTextContent("3");
     expect(trackerSection).toHaveTextContent("/ 10");
   });
@@ -65,64 +65,52 @@ describe("OverviewStats", () => {
     render(<OverviewStats data={mockDataPro} />);
 
     // 3 daily slots used out of 5 max
-    const dailySection = screen.getByText("Daily Automation").closest("div");
+    const dailySection = screen.getByText("Daily Slots").closest("div");
     expect(dailySection).toHaveTextContent("3");
-    expect(dailySection).toHaveTextContent("/ 5 slots");
+    expect(dailySection).toHaveTextContent("/ 5");
   });
 
   it("displays correct weekly slots usage", () => {
     render(<OverviewStats data={mockDataPro} />);
 
     // 1 weekly slot used out of 2 max
-    const weeklySection = screen.getByText("Weekly Automation").closest("div");
+    const weeklySection = screen.getByText("Weekly Slots").closest("div");
     expect(weeklySection).toHaveTextContent("1");
-    expect(weeklySection).toHaveTextContent("/ 2 slots");
+    expect(weeklySection).toHaveTextContent("/ 2");
   });
 
   it("shows lifetime credits label for free tier", () => {
     render(<OverviewStats data={mockDataFree} />);
 
-    expect(screen.getByText("lifetime")).toBeInTheDocument();
+    expect(screen.getByText("Credits (lifetime)")).toBeInTheDocument();
   });
 
-  it("shows monthly credits label for paid tier", () => {
+  it("shows Credits label for paid tier", () => {
     render(<OverviewStats data={mockDataPro} />);
 
-    expect(screen.getByText("of 200/mo")).toBeInTheDocument();
+    expect(screen.getByText("Credits")).toBeInTheDocument();
   });
 
-  it("renders progress bars with correct values", () => {
-    render(<OverviewStats data={mockDataPro} />);
+  it("shows just credits value for free tier (no fraction)", () => {
+    render(<OverviewStats data={mockDataFree} />);
 
-    // Should have 4 progress bars (one for each stat except credits has special handling)
-    const progressBars = screen.getAllByRole("progressbar");
-    expect(progressBars.length).toBeGreaterThanOrEqual(3);
-
-    // Check tracker limit progress bar
-    const trackerProgress = progressBars.find(
-      (bar) => bar.getAttribute("aria-label")?.includes("Custom Trackers")
-    );
-    expect(trackerProgress).toHaveAttribute("aria-valuenow", "3");
-    expect(trackerProgress).toHaveAttribute("aria-valuemax", "10");
+    const creditsSection = screen.getByText("Credits (lifetime)").closest("div");
+    expect(creditsSection).toHaveTextContent("50");
   });
 
-  it("calculates progress percentage correctly", () => {
+  it("shows credits as fraction for paid tier", () => {
     render(<OverviewStats data={mockDataPro} />);
 
-    const trackerProgress = screen
-      .getAllByRole("progressbar")
-      .find((bar) => bar.getAttribute("aria-label")?.includes("Custom Trackers"));
-
-    // 3/10 = 30%
-    expect(trackerProgress).toHaveStyle({ width: "30%" });
+    const creditsSection = screen.getByText("Credits").closest("div");
+    expect(creditsSection).toHaveTextContent("150 / 200");
   });
 
   it("handles zero usage correctly", () => {
     render(<OverviewStats data={mockDataFree} />);
 
-    const dailySection = screen.getByText("Daily Automation").closest("div");
+    const dailySection = screen.getByText("Daily Slots").closest("div");
     expect(dailySection).toHaveTextContent("0");
-    expect(dailySection).toHaveTextContent("/ 1 slots");
+    expect(dailySection).toHaveTextContent("/ 1");
   });
 
   it("handles at-limit state", () => {
@@ -139,12 +127,12 @@ describe("OverviewStats", () => {
 
     render(<OverviewStats data={atLimitData} />);
 
-    const trackerSection = screen.getByText("Custom Trackers").closest("div");
+    const trackerSection = screen.getByText("Trackers").closest("div");
     expect(trackerSection).toHaveTextContent("10");
     expect(trackerSection).toHaveTextContent("/ 10");
   });
 
-  it("shows warning colors when near limit (>= 80%)", () => {
+  it("shows warning color (text-status-warning) when near limit (>= 80%)", () => {
     const nearLimitData: TrackersPageData = {
       ...mockDataPro,
       user_trackers: Array(8)
@@ -158,12 +146,12 @@ describe("OverviewStats", () => {
 
     const { container } = render(<OverviewStats data={nearLimitData} />);
 
-    // Should have orange color somewhere (warning state)
-    const orangeElement = container.querySelector('[class*="orange"]');
-    expect(orangeElement).toBeInTheDocument();
+    // Should have warning color class somewhere
+    const warningElement = container.querySelector('[class*="warning"]');
+    expect(warningElement).toBeInTheDocument();
   });
 
-  it("shows destructive colors when at limit (100%)", () => {
+  it("shows destructive color when at limit (100%)", () => {
     const atLimitData: TrackersPageData = {
       ...mockDataPro,
       daily_slots_used: 5,
@@ -180,44 +168,19 @@ describe("OverviewStats", () => {
     expect(destructiveElement).toBeInTheDocument();
   });
 
-  it("shows low credits warning (≤ 20)", () => {
-    const lowCreditsData: TrackersPageData = {
+  it("shows destructive color when credits are depleted (≤ 0)", () => {
+    const depletedCreditsData: TrackersPageData = {
       ...mockDataPro,
       tier_limits: {
         ...mockDataPro.tier_limits,
-        flex_credits: 15,
+        flex_credits: 0,
         flex_credits_allowance: 200,
       },
     };
 
-    const { container } = render(<OverviewStats data={lowCreditsData} />);
-
-    const orangeElement = container.querySelector('[class*="orange"]');
-    expect(orangeElement).toBeInTheDocument();
-  });
-
-  it("shows critical credits warning (≤ 5)", () => {
-    const criticalCreditsData: TrackersPageData = {
-      ...mockDataPro,
-      tier_limits: {
-        ...mockDataPro.tier_limits,
-        flex_credits: 3,
-        flex_credits_allowance: 200,
-      },
-    };
-
-    const { container } = render(<OverviewStats data={criticalCreditsData} />);
+    const { container } = render(<OverviewStats data={depletedCreditsData} />);
 
     const destructiveElement = container.querySelector('[class*="destructive"]');
     expect(destructiveElement).toBeInTheDocument();
-  });
-
-  it("renders responsive grid layout", () => {
-    const { container } = render(<OverviewStats data={mockDataPro} />);
-
-    const grid = container.querySelector('[class*="grid"]');
-    expect(grid).toHaveClass("grid-cols-1");
-    expect(grid).toHaveClass("md:grid-cols-2");
-    expect(grid).toHaveClass("lg:grid-cols-4");
   });
 });

@@ -40,7 +40,7 @@ describe("FinalCTA", () => {
     const primaryCTA = screen.getByTestId("final-cta-primary");
     expect(primaryCTA).toBeInTheDocument();
     expect(primaryCTA).toHaveTextContent("Get Started Free");
-    expect(primaryCTA).toHaveAttribute("href", "/signup");
+    expect(primaryCTA).toHaveAttribute("href", "/sign-up");
   });
 
   it("renders secondary CTA with correct link", () => {

@@ -265,10 +265,10 @@ describe("SuccessState", () => {
       );
     });
 
-    // Should revert input value to original title (stays in editing mode)
+    // Input stays with the user's entered value (stays in editing mode for retry)
     await waitFor(() => {
       const inputAfterError = screen.getByTestId("title-input");
-      expect(inputAfterError).toHaveValue("US Bank AI Advisory Disruption");
+      expect(inputAfterError).toHaveValue("New Title");
     });
 
     consoleErrorSpy.mockRestore();

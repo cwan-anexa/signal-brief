@@ -132,11 +132,10 @@ describe("ExploreTrackerCard", () => {
     expect(cta).toBeDisabled();
   });
 
-  it("has line-clamp-4 class on recipe text", () => {
+  it("renders description text directly in recipe block", () => {
     render(<ExploreTrackerCard tracker={baseTracker} />);
     const recipe = screen.getByTestId("explore-tracker-card-recipe");
-    const descText = recipe.querySelector(".line-clamp-4");
-    expect(descText).toBeInTheDocument();
+    expect(recipe).toHaveTextContent("Tracks developments in artificial intelligence");
   });
 
   it("renders FollowButton with correct props", () => {

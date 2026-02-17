@@ -44,10 +44,6 @@ describe("isProtectedPath", () => {
       expect(isProtectedPath("/explore")).toBe(true);
     });
 
-    it("should return true for /tracker/create", () => {
-      expect(isProtectedPath("/tracker/create")).toBe(true);
-    });
-
     it("should return true for /watch/abc", () => {
       expect(isProtectedPath("/watch/abc")).toBe(true);
     });
@@ -104,6 +100,10 @@ describe("isProtectedPath", () => {
 
     it("should return false for /reset-password", () => {
       expect(isProtectedPath("/reset-password")).toBe(false);
+    });
+
+    it("should return false for /tracker/create (legacy redirect, not directly protected)", () => {
+      expect(isProtectedPath("/tracker/create")).toBe(false);
     });
   });
 });

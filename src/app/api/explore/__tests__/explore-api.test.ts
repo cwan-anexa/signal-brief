@@ -11,12 +11,14 @@ import { POST as cloneTracker } from "../[id]/clone/route";
 import { POST as askQuestion } from "../[id]/ask/route";
 import { POST as followTracker, DELETE as unfollowTracker } from "../[id]/follow/route";
 import { GET as getFollowed } from "../followed/route";
+import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import * as curatedRepo from "@/lib/db/repositories/curated-tracker-repository";
 import * as creditRepo from "@/lib/db/repositories/credit-repository";
 import * as subscriptionRepo from "@/lib/db/repositories/user-tracker-subscription-repository";
 
 // Mock dependencies
+jest.mock("@clerk/nextjs/server");
 jest.mock("@/lib/supabase/server");
 jest.mock("@/lib/db/repositories/curated-tracker-repository");
 jest.mock("@/lib/db/repositories/credit-repository");
@@ -54,6 +56,7 @@ const mockCreateServerClient = createServerClient as jest.MockedFunction<
 
 describe("GET /api/explore/featured", () => {
   it("should return featured trackers with digests", async () => {
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
     const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
@@ -88,6 +91,7 @@ describe("GET /api/explore/featured", () => {
   });
 
   it("should handle no featured trackers", async () => {
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
     const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
@@ -104,6 +108,7 @@ describe("GET /api/explore/featured", () => {
 
 describe("GET /api/explore/templates", () => {
   it("should return all templates with categories", async () => {
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
     const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
@@ -139,6 +144,7 @@ describe("GET /api/explore/templates", () => {
   });
 
   it("should filter by category", async () => {
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
     const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
@@ -164,6 +170,7 @@ describe("GET /api/explore/templates", () => {
   });
 
   it("should filter by featured status", async () => {
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
     const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
@@ -189,6 +196,7 @@ describe("GET /api/explore/templates", () => {
 
 describe("GET /api/explore/[id]", () => {
   it("should return tracker details with digest", async () => {
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
     const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
@@ -224,6 +232,7 @@ describe("GET /api/explore/[id]", () => {
   });
 
   it("should return 404 for non-existent tracker", async () => {
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
     const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
@@ -244,6 +253,7 @@ describe("GET /api/explore/[id]", () => {
   });
 
   it("should handle enriched tracker settings in digest response", async () => {
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
     const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
@@ -321,15 +331,9 @@ describe("GET /api/explore/[id]", () => {
 
 describe("POST /api/explore/[id]/clone", () => {
   it("should clone tracker successfully under limit", async () => {
-    const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123" } },
-          error: null,
-        }),
-      },
-    } as any;
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
+    const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     const mockClonedTracker = {
@@ -361,15 +365,9 @@ describe("POST /api/explore/[id]/clone", () => {
   });
 
   it("should return 401 for unauthenticated user", async () => {
-    const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: null },
-          error: { message: "Not authenticated" },
-        }),
-      },
-    } as any;
+    jest.mocked(auth).mockResolvedValue({ userId: null } as any);
 
+    const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     const mockRequest = {
@@ -388,13 +386,9 @@ describe("POST /api/explore/[id]/clone", () => {
   });
 
   it("should return 403 when tracker limit exceeded", async () => {
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
+
     const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123" } },
-          error: null,
-        }),
-      },
       from: jest.fn().mockReturnValue({
         select: jest.fn().mockReturnValue({
           eq: jest.fn().mockReturnValue({
@@ -436,15 +430,9 @@ describe("POST /api/explore/[id]/clone", () => {
 
 describe("POST /api/explore/[id]/ask", () => {
   it("should answer question with sufficient credits", async () => {
-    const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123" } },
-          error: null,
-        }),
-      },
-    } as any;
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
+    const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     const mockTracker = {
@@ -501,15 +489,9 @@ describe("POST /api/explore/[id]/ask", () => {
   });
 
   it("should return 403 with insufficient credits", async () => {
-    const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123" } },
-          error: null,
-        }),
-      },
-    } as any;
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
+    const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     const mockTracker = {
@@ -551,15 +533,9 @@ describe("POST /api/explore/[id]/ask", () => {
   });
 
   it("should return 404 for tracker without digest", async () => {
-    const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123" } },
-          error: null,
-        }),
-      },
-    } as any;
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
+    const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     const mockTracker = {
@@ -590,15 +566,9 @@ describe("POST /api/explore/[id]/ask", () => {
   });
 
   it("should return 401 for unauthenticated user", async () => {
-    const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: null },
-          error: { message: "Not authenticated" },
-        }),
-      },
-    } as any;
+    jest.mocked(auth).mockResolvedValue({ userId: null } as any);
 
+    const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     const mockRequest = {
@@ -619,15 +589,9 @@ describe("POST /api/explore/[id]/ask", () => {
   });
 
   it("should return 400 for invalid question", async () => {
-    const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123" } },
-          error: null,
-        }),
-      },
-    } as any;
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
+    const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     const mockRequest = {
@@ -650,13 +614,9 @@ describe("POST /api/explore/[id]/ask", () => {
 
 describe("POST /api/explore/[id]/follow", () => {
   it("should successfully follow a curated tracker", async () => {
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
+
     const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123" } },
-          error: null,
-        }),
-      },
       from: jest.fn().mockReturnValue({
         select: jest.fn().mockReturnValue({
           eq: jest.fn().mockReturnValue({
@@ -695,15 +655,9 @@ describe("POST /api/explore/[id]/follow", () => {
   });
 
   it("should return 401 when not authenticated", async () => {
-    const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: null },
-          error: { message: "Not authenticated" },
-        }),
-      },
-    } as any;
+    jest.mocked(auth).mockResolvedValue({ userId: null } as any);
 
+    const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     const mockRequest = {} as any;
@@ -720,13 +674,9 @@ describe("POST /api/explore/[id]/follow", () => {
   });
 
   it("should return 404 when tracker doesn't exist", async () => {
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
+
     const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123" } },
-          error: null,
-        }),
-      },
       from: jest.fn().mockReturnValue({
         select: jest.fn().mockReturnValue({
           eq: jest.fn().mockReturnValue({
@@ -755,13 +705,9 @@ describe("POST /api/explore/[id]/follow", () => {
   });
 
   it("should return 404 when tracker is not curated", async () => {
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
+
     const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123" } },
-          error: null,
-        }),
-      },
       from: jest.fn().mockReturnValue({
         select: jest.fn().mockReturnValue({
           eq: jest.fn().mockReturnValue({
@@ -790,13 +736,9 @@ describe("POST /api/explore/[id]/follow", () => {
   });
 
   it("should return 500 when tracker query fails with unexpected error", async () => {
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
+
     const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123" } },
-          error: null,
-        }),
-      },
       from: jest.fn().mockReturnValue({
         select: jest.fn().mockReturnValue({
           eq: jest.fn().mockReturnValue({
@@ -825,13 +767,9 @@ describe("POST /api/explore/[id]/follow", () => {
   });
 
   it("should be idempotent (following twice doesn't error)", async () => {
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
+
     const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123" } },
-          error: null,
-        }),
-      },
       from: jest.fn().mockReturnValue({
         select: jest.fn().mockReturnValue({
           eq: jest.fn().mockReturnValue({
@@ -877,13 +815,9 @@ describe("POST /api/explore/[id]/follow", () => {
   });
 
   it("should return 500 on database error", async () => {
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
+
     const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123" } },
-          error: null,
-        }),
-      },
       from: jest.fn().mockReturnValue({
         select: jest.fn().mockReturnValue({
           eq: jest.fn().mockReturnValue({
@@ -916,13 +850,9 @@ describe("POST /api/explore/[id]/follow", () => {
   });
 
   it("should return 500 on unexpected error", async () => {
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
+
     const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123" } },
-          error: null,
-        }),
-      },
       from: jest.fn().mockReturnValue({
         select: jest.fn().mockReturnValue({
           eq: jest.fn().mockReturnValue({
@@ -957,15 +887,9 @@ describe("POST /api/explore/[id]/follow", () => {
 
 describe("DELETE /api/explore/[id]/follow", () => {
   it("should successfully unfollow a curated tracker", async () => {
-    const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123" } },
-          error: null,
-        }),
-      },
-    } as any;
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
+    const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     (subscriptionRepo.unsubscribe as jest.Mock).mockResolvedValue(true);
@@ -985,15 +909,9 @@ describe("DELETE /api/explore/[id]/follow", () => {
   });
 
   it("should return 401 when not authenticated", async () => {
-    const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: null },
-          error: { message: "Not authenticated" },
-        }),
-      },
-    } as any;
+    jest.mocked(auth).mockResolvedValue({ userId: null } as any);
 
+    const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     const mockRequest = {} as any;
@@ -1010,15 +928,9 @@ describe("DELETE /api/explore/[id]/follow", () => {
   });
 
   it("should be idempotent (unfollowing when not following succeeds)", async () => {
-    const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123" } },
-          error: null,
-        }),
-      },
-    } as any;
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
+    const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     // First call returns true (subscription was deleted)
@@ -1048,15 +960,9 @@ describe("DELETE /api/explore/[id]/follow", () => {
   });
 
   it("should return 500 on database error", async () => {
-    const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123" } },
-          error: null,
-        }),
-      },
-    } as any;
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
+    const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     (subscriptionRepo.unsubscribe as jest.Mock).mockRejectedValue(
@@ -1077,15 +983,9 @@ describe("DELETE /api/explore/[id]/follow", () => {
   });
 
   it("should return 500 on unexpected error", async () => {
-    const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123" } },
-          error: null,
-        }),
-      },
-    } as any;
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
+    const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     (subscriptionRepo.unsubscribe as jest.Mock).mockRejectedValue(
@@ -1105,9 +1005,10 @@ describe("DELETE /api/explore/[id]/follow", () => {
     expect(data.error).toBe("Internal server error");
   });
 });
+
 describe("GET /api/explore/followed", () => {
   it("should return followed trackers with digests for authenticated user", async () => {
-    const mockUser = { id: "user-123" };
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
     // Mock getFollowerCounts
     (curatedRepo.getFollowerCounts as jest.Mock).mockResolvedValue(
@@ -1115,58 +1016,104 @@ describe("GET /api/explore/followed", () => {
     );
 
     const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: mockUser },
-          error: null,
-        }),
-      },
-      from: jest.fn().mockReturnValue({
-        select: jest.fn().mockReturnValue({
-          in: jest.fn().mockReturnValue({
-            eq: jest.fn().mockReturnValue({
-              order: jest.fn().mockResolvedValue({
-                data: [
-                  {
-                    id: "tracker-1",
-                    title: "Followed Tracker 1",
-                    description: "Description 1",
-                    template_type: "industry",
-                    template_category: "Technology",
-                    template_outcome: "Track tech news",
-                    settings: {
-          watchFor: "Track AI and ML developments",
-          whyItMatters: "AI is transforming our industry",
-          industry: "Technology",
-          actionsFor: "CTO",
-          geographicFocus: "US",
-        },
-                    created_at: "2026-01-01T00:00:00Z",
-                    is_curated: true,
-                  },
-                  {
-                    id: "tracker-2",
-                    title: "Followed Tracker 2",
-                    description: "Description 2",
-                    template_type: "topic",
-                    template_category: "Business",
-                    template_outcome: "Track business news",
-                    settings: {
-          watchFor: "Track Finance developments",
-          whyItMatters: "Finance is transforming our industry",
-          industry: "Finance",
-          actionsFor: "CFO",
-          geographicFocus: "US",
-        },
-                    created_at: "2026-01-02T00:00:00Z",
-                    is_curated: true,
-                  },
-                ],
-                error: null,
+      from: jest.fn().mockImplementation((table: string) => {
+        if (table === "digests") {
+          return {
+            select: jest.fn().mockReturnValue({
+              in: jest.fn().mockReturnValue({
+                eq: jest.fn().mockReturnValue({
+                  order: jest.fn().mockResolvedValue({
+                    data: [
+                      {
+                        id: "digest-1",
+                        tracker_id: "tracker-1",
+                        run_date: "2026-02-11",
+                        status: "completed",
+                        created_at: "2026-02-11T00:00:00Z",
+                        updated_at: "2026-02-11T00:00:00Z",
+                        email_sent_at: null,
+                        sources: null,
+                        token_usage: 100,
+                        content: {
+                          summary: "Test summary 1",
+                          developments: [
+                            {
+                              id: "dev-1",
+                              title: "Development 1",
+                              bullets: ["Point 1", "Point 2"],
+                              fullSummary: ["Summary 1", "Summary 2", "Summary 3"],
+                              whyItMatters: ["Why 1", "Why 2", "Why 3"],
+                              sources: [
+                                {
+                                  url: "https://example.com/1",
+                                  title: "Source 1",
+                                  publisher: "Publisher 1",
+                                },
+                              ],
+                              sourceCount: 1,
+                            },
+                            {
+                              id: "dev-2",
+                              title: "Development 2",
+                              bullets: ["Point A", "Point B"],
+                              fullSummary: ["Summary A", "Summary B", "Summary C"],
+                              whyItMatters: ["Why A", "Why B", "Why C"],
+                              sources: [
+                                {
+                                  url: "https://example.com/2",
+                                  title: "Source 2",
+                                  publisher: "Publisher 2",
+                                },
+                              ],
+                              sourceCount: 1,
+                            },
+                          ],
+                          generatedAt: "2026-02-11T00:00:00Z",
+                        },
+                      },
+                    ],
+                    error: null,
+                  }),
+                }),
+              }),
+            }),
+          };
+        }
+        // Return trackers query
+        return {
+          select: jest.fn().mockReturnValue({
+            in: jest.fn().mockReturnValue({
+              eq: jest.fn().mockReturnValue({
+                order: jest.fn().mockResolvedValue({
+                  data: [
+                    {
+                      id: "tracker-1",
+                      title: "Followed Tracker 1",
+                      description: "Description 1",
+                      template_type: "industry",
+                      template_category: "Technology",
+                      template_outcome: "Track tech news",
+                      is_featured: false,
+                      last_digest_generated_at: "2026-02-11T00:00:00Z",
+                      last_digest_id: "digest-1",
+                      unread_development_count: 2,
+                      settings: {
+                        watchFor: "Track AI and ML developments",
+                        whyItMatters: "AI is transforming our industry",
+                        industry: "Technology",
+                        actionsFor: "CTO",
+                        geographicFocus: "US",
+                      },
+                      created_at: "2026-01-01T00:00:00Z",
+                      is_curated: true,
+                    },
+                  ],
+                  error: null,
+                }),
               }),
             }),
           }),
-        }),
+        };
       }),
     } as any;
 
@@ -1176,107 +1123,6 @@ describe("GET /api/explore/followed", () => {
       "tracker-1",
       "tracker-2",
     ]);
-
-    // Mock digest query
-    mockSupabase.from = jest.fn().mockImplementation((table: string) => {
-      if (table === "digests") {
-        return {
-          select: jest.fn().mockReturnValue({
-            in: jest.fn().mockReturnValue({
-              eq: jest.fn().mockReturnValue({
-                order: jest.fn().mockResolvedValue({
-                  data: [
-                    {
-                      id: "digest-1",
-                      tracker_id: "tracker-1",
-                      run_date: "2026-02-11",
-                      status: "completed",
-                      created_at: "2026-02-11T00:00:00Z",
-                      updated_at: "2026-02-11T00:00:00Z",
-                      email_sent_at: null,
-                      sources: null,
-                      token_usage: 100,
-                      content: {
-                        summary: "Test summary 1",
-                        developments: [
-                          {
-                            id: "dev-1",
-                            title: "Development 1",
-                            bullets: ["Point 1", "Point 2"],
-                            fullSummary: ["Summary 1", "Summary 2", "Summary 3"],
-                            whyItMatters: ["Why 1", "Why 2", "Why 3"],
-                            sources: [
-                              {
-                                url: "https://example.com/1",
-                                title: "Source 1",
-                                publisher: "Publisher 1",
-                              },
-                            ],
-                            sourceCount: 1,
-                          },
-                          {
-                            id: "dev-2",
-                            title: "Development 2",
-                            bullets: ["Point A", "Point B"],
-                            fullSummary: ["Summary A", "Summary B", "Summary C"],
-                            whyItMatters: ["Why A", "Why B", "Why C"],
-                            sources: [
-                              {
-                                url: "https://example.com/2",
-                                title: "Source 2",
-                                publisher: "Publisher 2",
-                              },
-                            ],
-                            sourceCount: 1,
-                          },
-                        ],
-                        generatedAt: "2026-02-11T00:00:00Z",
-                      },
-                    },
-                  ],
-                  error: null,
-                }),
-              }),
-            }),
-          }),
-        };
-      }
-      // Return trackers query
-      return {
-        select: jest.fn().mockReturnValue({
-          in: jest.fn().mockReturnValue({
-            eq: jest.fn().mockReturnValue({
-              order: jest.fn().mockResolvedValue({
-                data: [
-                  {
-                    id: "tracker-1",
-                    title: "Followed Tracker 1",
-                    description: "Description 1",
-                    template_type: "industry",
-                    template_category: "Technology",
-                    template_outcome: "Track tech news",
-                    is_featured: false,
-                    last_digest_generated_at: "2026-02-11T00:00:00Z",
-                    last_digest_id: "digest-1",
-                    unread_development_count: 2,
-                    settings: {
-          watchFor: "Track AI and ML developments",
-          whyItMatters: "AI is transforming our industry",
-          industry: "Technology",
-          actionsFor: "CTO",
-          geographicFocus: "US",
-        },
-                    created_at: "2026-01-01T00:00:00Z",
-                    is_curated: true,
-                  },
-                ],
-                error: null,
-              }),
-            }),
-          }),
-        }),
-      };
-    });
 
     const response = await getFollowed();
     const data = await response.json();
@@ -1291,15 +1137,9 @@ describe("GET /api/explore/followed", () => {
   });
 
   it("should return empty array when user has no followed trackers", async () => {
-    const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: { id: "user-123" } },
-          error: null,
-        }),
-      },
-    } as any;
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
+    const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     (subscriptionRepo.findSubscribedTrackerIds as jest.Mock).mockResolvedValue(
@@ -1315,15 +1155,9 @@ describe("GET /api/explore/followed", () => {
   });
 
   it("should return 401 for unauthenticated user", async () => {
-    const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: null },
-          error: { message: "Not authenticated" },
-        }),
-      },
-    } as any;
+    jest.mocked(auth).mockResolvedValue({ userId: null } as any);
 
+    const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     const response = await getFollowed();
@@ -1335,7 +1169,7 @@ describe("GET /api/explore/followed", () => {
   });
 
   it("should handle trackers without digests", async () => {
-    const mockUser = { id: "user-123" };
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
     // Mock getFollowerCounts
     (curatedRepo.getFollowerCounts as jest.Mock).mockResolvedValue(
@@ -1343,12 +1177,6 @@ describe("GET /api/explore/followed", () => {
     );
 
     const mockSupabase = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: mockUser },
-          error: null,
-        }),
-      },
       from: jest.fn().mockImplementation((table: string) => {
         if (table === "digests") {
           return {
@@ -1383,12 +1211,12 @@ describe("GET /api/explore/followed", () => {
                       last_digest_id: null,
                       unread_development_count: 0,
                       settings: {
-          watchFor: "Track AI developments",
-          whyItMatters: "AI is transforming our industry",
-          industry: "Technology",
-          actionsFor: "CTO",
-          geographicFocus: "US",
-        },
+                        watchFor: "Track AI developments",
+                        whyItMatters: "AI is transforming our industry",
+                        industry: "Technology",
+                        actionsFor: "CTO",
+                        geographicFocus: "US",
+                      },
                       created_at: "2026-01-01T00:00:00Z",
                       is_curated: true,
                     },

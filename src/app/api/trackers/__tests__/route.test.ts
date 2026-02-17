@@ -12,6 +12,12 @@ import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 // Mock dependencies
 jest.mock("@/lib/supabase/server");
 jest.mock("@/lib/db/repositories/tracker-repository");
+jest.mock("@/lib/ai/generate-title", () => ({
+  generateWatchTitle: jest.fn().mockResolvedValue("Generated Title"),
+}));
+jest.mock("@/lib/db/repositories/profile-repository", () => ({
+  getOrCreate: jest.fn().mockResolvedValue({ user_id: "user-123" }),
+}));
 
 const mockCreateServerClient = createServerClient as jest.MockedFunction<
   typeof createServerClient

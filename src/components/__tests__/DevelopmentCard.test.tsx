@@ -56,10 +56,10 @@ describe("DevelopmentCard", () => {
   it("renders all bullet points", () => {
     render(<DevelopmentCard development={mockDevelopment} />);
     expect(
-      screen.getByText("AI achieves 95% accuracy in early detection")
+      screen.getByText("• AI achieves 95% accuracy in early detection")
     ).toBeInTheDocument();
     expect(
-      screen.getByText("FDA approves first AI diagnostic tool")
+      screen.getByText("• FDA approves first AI diagnostic tool")
     ).toBeInTheDocument();
   });
 
