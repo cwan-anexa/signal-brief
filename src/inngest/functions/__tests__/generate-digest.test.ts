@@ -2,9 +2,11 @@
  * Generate Digest Inngest Function Tests
  *
  * Tests idempotency, error handling, and successful digest generation
+ * Uses InngestTestEngine from @inngest/test for proper Inngest function testing.
  */
 
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
+import { InngestTestEngine } from "@inngest/test";
 
 // Mock logger and db client
 jest.mock("@/lib/logging/logger");
@@ -26,8 +28,8 @@ jest.mock("@/lib/services/digest-generation-service", () => {
 import { generateDigestWithContext } from "@/lib/services/digest-generation-service";
 import { createLogger } from "@/lib/logging/logger";
 import { getSupabaseServerClient } from "@/lib/db/client";
-import { generateDigestHandler } from "../generate-digest";
 import { NonRetriableError } from "inngest";
+import generateDigest from "../generate-digest"; // default export
 
 describe("Generate Digest Inngest Function", () => {
   // Mock logger
@@ -44,16 +46,8 @@ describe("Generate Digest Inngest Function", () => {
     (getSupabaseServerClient as jest.Mock<any>).mockReturnValue({} as any);
   });
 
-  // Helper to create mock step.run that executes callbacks immediately
-  const createMockStep = () => {
-    const mockStep = {
-      run: jest.fn(async (_name: string, callback: () => any) => {
-        return await callback();
-      }),
-      sendEvent: jest.fn(),
-    };
-    return mockStep;
-  };
+  // Create a fresh engine per test to avoid step mock cache pollution
+  const makeEngine = () => new InngestTestEngine({ function: generateDigest });
 
   describe("Idempotency", () => {
     it("should skip generation if digest already exists (cache hit)", async () => {
@@ -93,18 +87,16 @@ describe("Generate Digest Inngest Function", () => {
         tracker: mockTracker,
       });
 
-      const mockEvent = {
-        id: "event-001",
-        data: {
-          trackerId: "tracker-456",
-          runDate: "2026-01-30",
-        },
-      };
-
-      const mockStep = createMockStep();
-
       // Act
-      const result = await generateDigestHandler({ event: mockEvent, step: mockStep } as any);
+      const { result, ctx } = await makeEngine().execute({
+        events: [
+          {
+            id: "event-001",
+            name: "digest/generate.requested",
+            data: { trackerId: "tracker-456", runDate: "2026-01-30" },
+          },
+        ],
+      });
 
       // Assert
       expect(result).toEqual({
@@ -115,7 +107,7 @@ describe("Generate Digest Inngest Function", () => {
       });
 
       // Should call core service
-      expect(mockStep.run).toHaveBeenCalledWith("generate-digest", expect.any(Function));
+      expect(ctx.step.run).toHaveBeenCalledWith("generate-digest", expect.any(Function));
       expect(generateDigestWithContext).toHaveBeenCalledWith(
         "tracker-456",
         "2026-01-30",
@@ -178,18 +170,16 @@ describe("Generate Digest Inngest Function", () => {
         tracker: mockTracker,
       });
 
-      const mockEvent = {
-        id: "event-002",
-        data: {
-          trackerId: "tracker-456",
-          runDate: "2026-01-30",
-        },
-      };
-
-      const mockStep = createMockStep();
-
       // Act
-      const result = await generateDigestHandler({ event: mockEvent, step: mockStep } as any);
+      const { result, ctx } = await makeEngine().execute({
+        events: [
+          {
+            id: "event-002",
+            name: "digest/generate.requested",
+            data: { trackerId: "tracker-456", runDate: "2026-01-30" },
+          },
+        ],
+      });
 
       // Assert
       expect(result).toEqual({
@@ -200,7 +190,7 @@ describe("Generate Digest Inngest Function", () => {
       });
 
       // Should call core service
-      expect(mockStep.run).toHaveBeenCalledWith("generate-digest", expect.any(Function));
+      expect(ctx.step.run).toHaveBeenCalledWith("generate-digest", expect.any(Function));
       expect(generateDigestWithContext).toHaveBeenCalledWith(
         "tracker-456",
         "2026-01-30",
@@ -214,28 +204,27 @@ describe("Generate Digest Inngest Function", () => {
 
   describe("Error Handling", () => {
     it("should throw NonRetriableError when tracker not found", async () => {
-      // Arrange
-      const error = new DigestGenerationError(
+      const err = new DigestGenerationError(
         GenerationErrorCode.TRACKER_NOT_FOUND,
         "Tracker not found: non-existent-tracker"
       );
 
-      (generateDigestWithContext as jest.Mock<any>).mockRejectedValue(error);
+      (generateDigestWithContext as jest.Mock<any>).mockRejectedValue(err);
 
-      const mockEvent = {
-        id: "event-003",
-        data: {
-          trackerId: "non-existent-tracker",
-          runDate: "2026-01-30",
-        },
-      };
+      const { error } = await makeEngine().execute({
+        events: [
+          {
+            id: "event-003",
+            name: "digest/generate.requested",
+            data: { trackerId: "non-existent-tracker", runDate: "2026-01-30" },
+          },
+        ],
+      });
 
-      const mockStep = createMockStep();
-
-      // Act & Assert
-      await expect(generateDigestHandler({ event: mockEvent, step: mockStep } as any)).rejects.toThrow(
-        NonRetriableError
-      );
+      // Config errors are wrapped in NonRetriableError (serialized by InngestTestEngine)
+      expect(error).toBeDefined();
+      expect((error as Error).message).toMatch(/Tracker not found/);
+      expect((error as any).stack).toMatch(/^NonRetriableError:/);
 
       expect(generateDigestWithContext).toHaveBeenCalledWith(
         "non-existent-tracker",
@@ -248,103 +237,95 @@ describe("Generate Digest Inngest Function", () => {
     });
 
     it("should throw NonRetriableError when tracker is inactive", async () => {
-      // Arrange
-      const error = new DigestGenerationError(
+      const err = new DigestGenerationError(
         GenerationErrorCode.TRACKER_INACTIVE,
         "Tracker is inactive: Inactive Tracker"
       );
 
-      (generateDigestWithContext as jest.Mock<any>).mockRejectedValue(error);
+      (generateDigestWithContext as jest.Mock<any>).mockRejectedValue(err);
 
-      const mockEvent = {
-        id: "event-004",
-        data: {
-          trackerId: "tracker-789",
-          runDate: "2026-01-30",
-        },
-      };
+      const { error } = await makeEngine().execute({
+        events: [
+          {
+            id: "event-004",
+            name: "digest/generate.requested",
+            data: { trackerId: "tracker-789", runDate: "2026-01-30" },
+          },
+        ],
+      });
 
-      const mockStep = createMockStep();
-
-      // Act & Assert
-      await expect(generateDigestHandler({ event: mockEvent, step: mockStep } as any)).rejects.toThrow(
-        NonRetriableError
-      );
+      expect(error).toBeDefined();
+      expect((error as any).stack).toMatch(/^NonRetriableError:/);
     });
 
     it("should throw NonRetriableError when tracker has no watch description", async () => {
-      // Arrange
-      const error = new DigestGenerationError(
+      const err = new DigestGenerationError(
         GenerationErrorCode.TRACKER_MISSING_DESCRIPTION,
         "Tracker has no watch description configured: Tracker Without Description"
       );
 
-      (generateDigestWithContext as jest.Mock<any>).mockRejectedValue(error);
+      (generateDigestWithContext as jest.Mock<any>).mockRejectedValue(err);
 
-      const mockEvent = {
-        id: "event-005",
-        data: {
-          trackerId: "tracker-999",
-          runDate: "2026-01-30",
-        },
-      };
+      const { error } = await makeEngine().execute({
+        events: [
+          {
+            id: "event-005",
+            name: "digest/generate.requested",
+            data: { trackerId: "tracker-999", runDate: "2026-01-30" },
+          },
+        ],
+      });
 
-      const mockStep = createMockStep();
-
-      // Act & Assert
-      await expect(generateDigestHandler({ event: mockEvent, step: mockStep } as any)).rejects.toThrow(
-        NonRetriableError
-      );
+      expect(error).toBeDefined();
+      expect((error as any).stack).toMatch(/^NonRetriableError:/);
     });
 
     it("should throw retriable error for database errors", async () => {
-      // Arrange
-      const error = new DigestGenerationError(
+      const err = new DigestGenerationError(
         GenerationErrorCode.DATABASE_ERROR,
         "Database connection failed"
       );
 
-      (generateDigestWithContext as jest.Mock<any>).mockRejectedValue(error);
+      (generateDigestWithContext as jest.Mock<any>).mockRejectedValue(err);
 
-      const mockEvent = {
-        id: "event-006",
-        data: {
-          trackerId: "tracker-123",
-          runDate: "2026-01-30",
-        },
-      };
+      const { error } = await makeEngine().execute({
+        events: [
+          {
+            id: "event-006",
+            name: "digest/generate.requested",
+            data: { trackerId: "tracker-123", runDate: "2026-01-30" },
+          },
+        ],
+      });
 
-      const mockStep = createMockStep();
-
-      // Act & Assert - should throw the error (retriable)
-      await expect(generateDigestHandler({ event: mockEvent, step: mockStep } as any)).rejects.toThrow(
-        DigestGenerationError
-      );
+      // DATABASE_ERROR is retriable: thrown as-is, NOT NonRetriableError
+      expect(error).toBeDefined();
+      expect((error as any).stack).not.toMatch(/^NonRetriableError:/);
+      expect((error as Error).message).toMatch(/Database connection failed/);
     });
 
     it("should throw retriable error for AI errors", async () => {
-      // Arrange
-      const error = new DigestGenerationError(
+      const err = new DigestGenerationError(
         GenerationErrorCode.AI_ERROR,
         "OpenAI rate limit exceeded"
       );
 
-      (generateDigestWithContext as jest.Mock<any>).mockRejectedValue(error);
+      (generateDigestWithContext as jest.Mock<any>).mockRejectedValue(err);
 
-      const mockEvent = {
-        id: "event-007",
-        data: {
-          trackerId: "tracker-123",
-          runDate: "2026-01-30",
-        },
-      };
+      const { error } = await makeEngine().execute({
+        events: [
+          {
+            id: "event-007",
+            name: "digest/generate.requested",
+            data: { trackerId: "tracker-123", runDate: "2026-01-30" },
+          },
+        ],
+      });
 
-      const mockStep = createMockStep();
-
-      // Act & Assert - should throw the error (retriable)
-      await expect(generateDigestHandler({ event: mockEvent, step: mockStep } as any)).rejects.toThrow(
-        DigestGenerationError
-      );
+      // AI_ERROR is retriable: thrown as-is, NOT NonRetriableError
+      expect(error).toBeDefined();
+      expect((error as any).stack).not.toMatch(/^NonRetriableError:/);
+      expect((error as Error).message).toMatch(/OpenAI rate limit/);
     });
   });
 
@@ -403,18 +384,16 @@ describe("Generate Digest Inngest Function", () => {
         tracker: mockTracker,
       });
 
-      const mockEvent = {
-        id: "event-008",
-        data: {
-          trackerId: "tracker-123",
-          runDate: "2026-01-30",
-        },
-      };
-
-      const mockStep = createMockStep();
-
       // Act
-      const result = await generateDigestHandler({ event: mockEvent, step: mockStep } as any);
+      const { result, ctx } = await makeEngine().execute({
+        events: [
+          {
+            id: "event-008",
+            name: "digest/generate.requested",
+            data: { trackerId: "tracker-123", runDate: "2026-01-30" },
+          },
+        ],
+      });
 
       // Assert
       expect(result).toEqual({
@@ -425,7 +404,7 @@ describe("Generate Digest Inngest Function", () => {
       });
 
       // Verify core service was called
-      expect(mockStep.run).toHaveBeenCalledWith("generate-digest", expect.any(Function));
+      expect(ctx.step.run).toHaveBeenCalledWith("generate-digest", expect.any(Function));
       expect(generateDigestWithContext).toHaveBeenCalledWith(
         "tracker-123",
         "2026-01-30",

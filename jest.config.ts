@@ -36,7 +36,7 @@ const config: Config = {
 
   // Transform ES modules from node_modules
   transformIgnorePatterns: [
-    "node_modules/(?!(nanoid|@clerk)/)",
+    "node_modules/(?!(nanoid|@clerk|@inngest|inngest)/)",
   ],
 
   // Coverage configuration (optional)
