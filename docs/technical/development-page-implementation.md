@@ -4,7 +4,7 @@
 
 The development detail page at `/development/[id]` currently shows a generic layout (hero image → title → raw bullet lists → "Ask a Question" button linking to a separate chat page). The design document specifies a Decision-First intelligence briefing layout: BLUF significance statement, labeled SITUATION/IMPACT/ACTION/OUTLOOK sections, inline Intelligence Assist with structured prompt buttons and two-tier query model (Instant Analysis vs Deep Research), and user profile for personalization.
 
-**Design reference:** [development-page-design.md](../ux/development-page-design.md)
+**Design reference:** [development-page-design.md](../ux/Legacy/development-page-design.md)
 
 ---
 

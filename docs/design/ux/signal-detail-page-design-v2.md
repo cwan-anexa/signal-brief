@@ -3,7 +3,7 @@
 **Version:** 2.0
 **Date:** 2026-02-15
 **Status:** UX Design Phase
-**Supersedes:** `development-page-design.md` (v1)
+**Supersedes:** `Legacy/development-page-design.md` (v1)
 **Target Audience:** C-suite, company executives, decision makers, professionals, SMB owners
 **References:** [core-design-philosophy.md](core-design-philosophy.md), [design-theme.md](design-theme.md), [digest-page-design.md](digest-page-design.md)
 

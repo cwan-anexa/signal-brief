@@ -121,7 +121,7 @@ The specialist skill will handle all planning and user interaction. Your job is 
 **Router action**:
 1. Detects @mentioned file: `docs/design/ux/signal-detail-page-design-v2.md`
 2. Reads the file to check for iteration indicators
-3. Finds "## Changes from v1" section + `Supersedes: development-page-design.md (v1)` → Iteration plan
+3. Finds "## Changes from v1" section + `Supersedes: Legacy/development-page-design.md (v1)` → Iteration plan
 4. Routes to `eng-design-with-iteration-plan` with full arguments
 
 ### Example 3: Direct Description

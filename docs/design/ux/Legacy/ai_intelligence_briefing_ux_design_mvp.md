@@ -1,3 +1,6 @@
+*** Critical ***
+This plan is legacy, do not use
+
 # UX Design Document: AI Intelligence Briefing (MVP)
 
 **Date:** February 10, 2026 (Updated)

@@ -11,7 +11,7 @@
  * 4. Multi-turn aware: Handles conversation history for follow-ups
  * 5. Follow-up generation: Suggests 2-3 contextAnswerable-tagged questions
  *
- * @see docs/design/ux/development-page-design.md (Intelligence Assist API, lines 548-577)
+ * @see docs/design/ux/Legacy/development-page-design.md (Intelligence Assist API, lines 548-577)
  */
 
 import type { ConversationMessage } from "@/contracts/intelligence-assist";
