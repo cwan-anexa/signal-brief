@@ -51,23 +51,16 @@ export function EmailPreferencesSection({
   }
 
   return (
-    <section
-      className="rounded-lg bg-white p-6 shadow-sm"
-      data-testid="email-preferences-loaded"
-    >
-      <h2 className="mb-4 text-lg font-semibold text-gray-900">
-        Email Preferences
-      </h2>
-
+    <div data-testid="email-preferences-loaded">
       <div className="flex items-center justify-between gap-4">
         <div>
           <Label
             htmlFor="email-toggle"
-            className="text-sm font-medium text-gray-700"
+            className="text-sm font-medium text-foreground"
           >
             Daily email briefings
           </Label>
-          <p className="mt-0.5 text-sm text-gray-500">
+          <p className="mt-0.5 text-sm text-muted-foreground">
             {isPro
               ? "Receive a bundled daily email with all your active tracker digests."
               : "Upgrade to Pro for daily email briefings."}
@@ -93,6 +86,6 @@ export function EmailPreferencesSection({
           {feedback.message}
         </p>
       )}
-    </section>
+    </div>
   );
 }

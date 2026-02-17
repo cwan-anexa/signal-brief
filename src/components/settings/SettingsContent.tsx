@@ -16,6 +16,7 @@ import { SubscriptionManagement } from "@/components/SubscriptionManagement";
 import { SignOutButton } from "@/components/SignOutButton";
 import { ProfileSection } from "@/components/settings/ProfileSection";
 import { ThemeSettings } from "@/components/settings/ThemeSettings";
+import { EmailPreferencesSection } from "@/components/settings/EmailPreferencesSection";
 
 interface SettingsContentProps {
   userEmail: string | undefined;
@@ -151,6 +152,19 @@ export function SettingsContent({
                 </CardHeader>
                 <CardContent>
                   <ThemeSettings />
+                </CardContent>
+              </Card>
+
+              {/* Email Preferences */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Email Preferences</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <EmailPreferencesSection
+                    emailDeliveryEnabled={profile.email_delivery_enabled ?? false}
+                    subscriptionTier={profile.subscription_tier}
+                  />
                 </CardContent>
               </Card>
 
