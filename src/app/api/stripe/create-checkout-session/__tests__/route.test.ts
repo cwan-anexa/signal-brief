@@ -242,6 +242,20 @@ describe("POST /api/stripe/create-checkout-session", () => {
         success_url: "https://example.com/settings?upgrade_success=true",
       })
     );
+
+    mockStripeCheckoutCreate.mockClear();
+
+    const request3 = new NextRequest("https://example.com/api/stripe/create-checkout-session", {
+      method: "POST",
+      body: JSON.stringify({ tier: "starter", returnUrl: "/\\evil.com" }),
+    });
+
+    await POST(request3);
+    expect(mockStripeCheckoutCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        success_url: "https://example.com/settings?upgrade_success=true",
+      })
+    );
   });
 
   it("should default to /settings when returnUrl is missing", async () => {

@@ -37,7 +37,12 @@ type CheckoutSuccess = z.infer<typeof CheckoutSuccessSchema>;
 type CheckoutError = z.infer<typeof CheckoutErrorSchema>;
 
 function isValidReturnUrl(url: string): boolean {
-  return url.startsWith("/") && !url.startsWith("//") && !url.includes("://");
+  try {
+    const { origin } = new URL(url, "https://placeholder.internal");
+    return origin === "https://placeholder.internal";
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -134,9 +139,9 @@ export async function POST(
       );
     }
 
-    const returnPath = returnUrl && isValidReturnUrl(returnUrl)
-      ? returnUrl
-      : "/settings";
+    const safeReturnUrl = returnUrl && isValidReturnUrl(returnUrl) ? returnUrl : null;
+    const returnPath = safeReturnUrl ?? "/settings";
+    const separator = returnPath.includes("?") ? "&" : "?";
 
     // Create Stripe checkout session
     const session = await stripe.checkout.sessions.create({
@@ -148,8 +153,8 @@ export async function POST(
         },
       ],
       mode: "subscription",
-      success_url: `${process.env.NEXT_PUBLIC_URL}${returnPath}?upgrade_success=true`,
-      cancel_url: `${process.env.NEXT_PUBLIC_URL}/pricing?upgrade_cancelled=true${returnUrl && isValidReturnUrl(returnUrl) ? `&returnUrl=${encodeURIComponent(returnUrl)}` : ""}`,
+      success_url: `${process.env.NEXT_PUBLIC_URL}${returnPath}${separator}upgrade_success=true`,
+      cancel_url: `${process.env.NEXT_PUBLIC_URL}/pricing?upgrade_cancelled=true${safeReturnUrl ? `&returnUrl=${encodeURIComponent(safeReturnUrl)}` : ""}`,
       metadata: {
         user_id: userId,
         tier: tier,
