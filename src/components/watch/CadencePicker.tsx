@@ -124,7 +124,7 @@ export function CadencePicker({
                 Starter: 1 daily + 4 weekly automated watches.
               </p>
               <Link
-                href="/pricing"
+                href="/pricing?returnUrl=/watch/create"
                 className="text-sm font-medium text-primary underline-offset-4 hover:underline mt-1 inline-block"
               >
                 See Plans →
@@ -286,7 +286,7 @@ export function CadencePicker({
               <>
                 {" "}or{" "}
                 <Link
-                  href="/pricing"
+                  href="/pricing?returnUrl=/watch/create"
                   className="font-medium text-primary underline-offset-4 hover:underline"
                 >
                   See Plans →

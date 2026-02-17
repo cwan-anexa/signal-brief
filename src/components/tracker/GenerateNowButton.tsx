@@ -124,7 +124,7 @@ export function GenerateNowButton({
             >
               Cancel
             </Button>
-            <Link href="/pricing">
+            <Link href="/pricing?returnUrl=/trackers">
               <Button>
                 <TrendingUp className="size-4" />
                 View Plans

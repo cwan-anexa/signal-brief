@@ -9,7 +9,11 @@ export const metadata = {
 // Force dynamic rendering to check user authentication state
 export const dynamic = "force-dynamic";
 
-export default async function PricingPage() {
+export default async function PricingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ returnUrl?: string }>;
+}) {
   // Get current user and tier if logged in
   const supabase = await createServerClient();
   const {
@@ -27,6 +31,9 @@ export default async function PricingPage() {
     currentTier = profile?.subscription_tier || null;
   }
 
+  const params = await searchParams;
+  const returnUrl = params.returnUrl;
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
       {/* Header */}
@@ -41,7 +48,7 @@ export default async function PricingPage() {
 
       {/* Pricing Table */}
       <div className="mt-16">
-        <PricingTable currentTier={currentTier} />
+        <PricingTable currentTier={currentTier} returnUrl={returnUrl} />
       </div>
 
       {/* FAQ Section */}

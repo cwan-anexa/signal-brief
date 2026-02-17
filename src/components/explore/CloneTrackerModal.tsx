@@ -25,6 +25,7 @@ import { Select } from "@/components/ui/select";
 import { TIER_LIMITS, type SubscriptionTier } from "@/lib/tier/limits";
 import type { Database } from "@/lib/db/types";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 type Tracker = Database["public"]["Tables"]["trackers"]["Row"];
 
@@ -46,6 +47,7 @@ export function CloneTrackerModal({
   userTrackers,
   onClone,
 }: CloneTrackerModalProps) {
+  const pathname = usePathname();
   const limits = TIER_LIMITS[userTier];
   const isAtLimit = currentTrackerCount >= limits.trackers_max;
 
@@ -129,7 +131,7 @@ export function CloneTrackerModal({
 
                 <p className="text-xs">
                   Or{" "}
-                  <Link href="/pricing" className="underline">
+                  <Link href={`/pricing?returnUrl=${encodeURIComponent(pathname)}`} className="underline">
                     upgrade your plan
                   </Link>{" "}
                   to create more.

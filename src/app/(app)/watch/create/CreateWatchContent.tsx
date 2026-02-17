@@ -200,7 +200,7 @@ export function CreateWatchContent({
             your plan to create more.
           </p>
           <Button asChild>
-            <Link href="/pricing">See Plans →</Link>
+            <Link href="/pricing?returnUrl=/watch/create">See Plans →</Link>
           </Button>
         </div>
       ) : (

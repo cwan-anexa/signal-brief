@@ -11,6 +11,7 @@ const CheckoutRequestSchema = z.object({
   tier: z.enum(["starter", "pro", "business"], {
     message: "Tier must be one of: starter, pro, business",
   }),
+  returnUrl: z.string().optional(),
 });
 
 /**
@@ -34,6 +35,15 @@ const CheckoutErrorSchema = z.object({
 
 type CheckoutSuccess = z.infer<typeof CheckoutSuccessSchema>;
 type CheckoutError = z.infer<typeof CheckoutErrorSchema>;
+
+function isValidReturnUrl(url: string): boolean {
+  try {
+    const { origin } = new URL(url, "https://placeholder.internal");
+    return origin === "https://placeholder.internal";
+  } catch {
+    return false;
+  }
+}
 
 /**
  * POST /api/stripe/create-checkout-session
@@ -82,7 +92,7 @@ export async function POST(
       );
     }
 
-    const { tier } = validationResult.data;
+    const { tier, returnUrl } = validationResult.data;
 
     // Verify user is authenticated
     const { userId } = await auth();
@@ -129,6 +139,10 @@ export async function POST(
       );
     }
 
+    const safeReturnUrl = returnUrl && isValidReturnUrl(returnUrl) ? returnUrl : null;
+    const returnPath = safeReturnUrl ?? "/settings";
+    const separator = returnPath.includes("?") ? "&" : "?";
+
     // Create Stripe checkout session
     const session = await stripe.checkout.sessions.create({
       customer_email: userEmail,
@@ -139,8 +153,8 @@ export async function POST(
         },
       ],
       mode: "subscription",
-      success_url: `${process.env.NEXT_PUBLIC_URL}/settings?upgrade_success=true`,
-      cancel_url: `${process.env.NEXT_PUBLIC_URL}/pricing?upgrade_cancelled=true`,
+      success_url: `${process.env.NEXT_PUBLIC_URL}${returnPath}${separator}upgrade_success=true`,
+      cancel_url: `${process.env.NEXT_PUBLIC_URL}/pricing?upgrade_cancelled=true${safeReturnUrl ? `&returnUrl=${encodeURIComponent(safeReturnUrl)}` : ""}`,
       metadata: {
         user_id: userId,
         tier: tier,
