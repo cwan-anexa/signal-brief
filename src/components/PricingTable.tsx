@@ -18,6 +18,7 @@ interface Tier {
 
 interface PricingTableProps {
   currentTier: string | null;
+  returnUrl?: string;
 }
 
 const tiers: Tier[] = [
@@ -96,7 +97,7 @@ const tiers: Tier[] = [
   },
 ];
 
-export function PricingTable({ currentTier }: PricingTableProps) {
+export function PricingTable({ currentTier, returnUrl }: PricingTableProps) {
   const handleCTAClick = async (tier: Tier) => {
     // For paid tiers (starter/pro), create checkout session via API
     if (tier.tierKey === "starter" || tier.tierKey === "pro") {
@@ -106,7 +107,7 @@ export function PricingTable({ currentTier }: PricingTableProps) {
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ tier: tier.tierKey }),
+          body: JSON.stringify({ tier: tier.tierKey, returnUrl }),
         });
 
         const data = await response.json();

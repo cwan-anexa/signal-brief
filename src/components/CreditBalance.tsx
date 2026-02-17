@@ -145,7 +145,7 @@ export function CreditBalance({
 
       {/* Upgrade Prompt */}
       {showUpgradePrompt && (isFree || isLow) && (
-        <Link href="/pricing">
+        <Link href="/pricing?returnUrl=/trackers">
           <Button
             variant={isCritical ? "default" : "outline"}
             size="sm"

@@ -68,7 +68,7 @@ describe("CadencePicker", () => {
     it("shows See Plans link in Automation Value Block", () => {
       render(<CadencePicker {...freeUserProps} />);
 
-      expect(screen.getByText("See Plans →")).toHaveAttribute("href", "/pricing");
+      expect(screen.getByText("See Plans →")).toHaveAttribute("href", "/pricing?returnUrl=/watch/create");
     });
 
     it("shows tier info text in value block", () => {
@@ -238,7 +238,7 @@ describe("CadencePicker", () => {
     it("includes upgrade link for non-business tier", () => {
       render(<CadencePicker {...allFullProps} />);
 
-      expect(screen.getByText("See Plans →")).toHaveAttribute("href", "/pricing");
+      expect(screen.getByText("See Plans →")).toHaveAttribute("href", "/pricing?returnUrl=/watch/create");
     });
 
     it("includes manage watches link", () => {

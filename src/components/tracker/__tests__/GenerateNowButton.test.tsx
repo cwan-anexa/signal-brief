@@ -223,7 +223,7 @@ describe("GenerateNowButton", () => {
     });
 
     const pricingLink = screen.getByRole("link");
-    expect(pricingLink).toHaveAttribute("href", "/pricing");
+    expect(pricingLink).toHaveAttribute("href", "/pricing?returnUrl=/trackers");
   });
 
   it("accepts custom className prop", () => {

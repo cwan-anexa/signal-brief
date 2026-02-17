@@ -133,7 +133,7 @@ export function WatchesHeader({
       {showUpgrade && subscriptionTier !== "pro" && (
         <div className="flex justify-end">
           <Button asChild size="sm" variant="outline">
-            <Link href="/pricing">Upgrade</Link>
+            <Link href="/pricing?returnUrl=/trackers">Upgrade</Link>
           </Button>
         </div>
       )}

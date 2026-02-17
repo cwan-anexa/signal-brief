@@ -59,7 +59,7 @@ export function TrackerLimits({
             <AlertDescription>
               You have reached your tracker limit.{" "}
               <Link
-                href="/pricing"
+                href="/pricing?returnUrl=/trackers"
                 className="underline font-medium hover:no-underline"
               >
                 Upgrade your plan

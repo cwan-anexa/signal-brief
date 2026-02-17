@@ -172,4 +172,102 @@ describe("POST /api/stripe/create-checkout-session", () => {
     expect(data.success).toBe(false);
     expect(data.code).toBe("INTERNAL_ERROR");
   });
+
+  it("should use valid returnUrl in success_url", async () => {
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
+    jest.mocked(currentUser).mockResolvedValue({
+      emailAddresses: [{ emailAddress: "test@example.com" }],
+    } as any);
+
+    const mockSupabase = {} as any;
+    mockCreateServerClient.mockResolvedValue(mockSupabase);
+
+    mockStripeCheckoutCreate.mockResolvedValue({
+      id: "cs_test_123",
+      url: "https://checkout.stripe.com/test",
+    } as any);
+
+    const request = new NextRequest("https://example.com/api/stripe/create-checkout-session", {
+      method: "POST",
+      body: JSON.stringify({ tier: "starter", returnUrl: "/watch/create" }),
+    });
+
+    const response = await POST(request);
+    expect(response.status).toBe(200);
+
+    expect(mockStripeCheckoutCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        success_url: "https://example.com/watch/create?upgrade_success=true",
+        cancel_url: "https://example.com/pricing?upgrade_cancelled=true&returnUrl=%2Fwatch%2Fcreate",
+      })
+    );
+  });
+
+  it("should reject malicious returnUrl and fall back to /settings", async () => {
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
+    jest.mocked(currentUser).mockResolvedValue({
+      emailAddresses: [{ emailAddress: "test@example.com" }],
+    } as any);
+
+    const mockSupabase = {} as any;
+    mockCreateServerClient.mockResolvedValue(mockSupabase);
+
+    mockStripeCheckoutCreate.mockResolvedValue({
+      id: "cs_test_123",
+      url: "https://checkout.stripe.com/test",
+    } as any);
+
+    const request1 = new NextRequest("https://example.com/api/stripe/create-checkout-session", {
+      method: "POST",
+      body: JSON.stringify({ tier: "starter", returnUrl: "https://evil.com" }),
+    });
+
+    await POST(request1);
+    expect(mockStripeCheckoutCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        success_url: "https://example.com/settings?upgrade_success=true",
+      })
+    );
+
+    mockStripeCheckoutCreate.mockClear();
+
+    const request2 = new NextRequest("https://example.com/api/stripe/create-checkout-session", {
+      method: "POST",
+      body: JSON.stringify({ tier: "starter", returnUrl: "//evil.com" }),
+    });
+
+    await POST(request2);
+    expect(mockStripeCheckoutCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        success_url: "https://example.com/settings?upgrade_success=true",
+      })
+    );
+  });
+
+  it("should default to /settings when returnUrl is missing", async () => {
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
+    jest.mocked(currentUser).mockResolvedValue({
+      emailAddresses: [{ emailAddress: "test@example.com" }],
+    } as any);
+
+    const mockSupabase = {} as any;
+    mockCreateServerClient.mockResolvedValue(mockSupabase);
+
+    mockStripeCheckoutCreate.mockResolvedValue({
+      id: "cs_test_123",
+      url: "https://checkout.stripe.com/test",
+    } as any);
+
+    const request = new NextRequest("https://example.com/api/stripe/create-checkout-session", {
+      method: "POST",
+      body: JSON.stringify({ tier: "starter" }),
+    });
+
+    await POST(request);
+    expect(mockStripeCheckoutCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        success_url: "https://example.com/settings?upgrade_success=true",
+      })
+    );
+  });
 });

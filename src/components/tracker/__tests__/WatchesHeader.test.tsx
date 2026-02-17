@@ -318,7 +318,7 @@ describe("WatchesHeader", () => {
         />
       );
       const upgradeLink = screen.getByRole("link", { name: /upgrade/i });
-      expect(upgradeLink).toHaveAttribute("href", "/pricing");
+      expect(upgradeLink).toHaveAttribute("href", "/pricing?returnUrl=/trackers");
     });
   });
 
