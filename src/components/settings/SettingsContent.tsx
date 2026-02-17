@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/PageHeader";
+import { routes } from "@/lib/routing";
 import { SubscriptionManagement } from "@/components/SubscriptionManagement";
 import { SignOutButton } from "@/components/SignOutButton";
 import { ProfileSection } from "@/components/settings/ProfileSection";
@@ -55,7 +56,7 @@ export function SettingsContent({
   function handleTabChange(value: string) {
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", value);
-    router.push(`${pathname}?${params.toString()}`);
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   }
 
   return (
@@ -119,7 +120,7 @@ export function SettingsContent({
                         plan.
                       </p>
                       {profile.subscription_tier === "free" && (
-                        <Link href="/pricing">
+                        <Link href={routes.pricing()}>
                           <Button>Upgrade Plan</Button>
                         </Link>
                       )}
@@ -238,7 +239,7 @@ export function SettingsContent({
                     </p>
                   </div>
                   <Link href="/trackers" className="inline-block pt-1">
-                    <Button variant="outline">Manage Trackers &rarr;</Button>
+                    <Button variant="outline">Manage Watches &rarr;</Button>
                   </Link>
                 </CardContent>
               </Card>

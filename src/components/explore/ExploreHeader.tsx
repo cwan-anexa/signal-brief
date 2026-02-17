@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
+import { routes } from "@/lib/routing";
 
 interface ExploreHeaderProps {
   searchQuery: string;
@@ -30,7 +31,7 @@ export function ExploreHeader({
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           type="text"
-          placeholder="Search trackers..."
+          placeholder="Search watches..."
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           className="pl-10"
@@ -49,7 +50,7 @@ export function ExploreHeader({
             you can focus on decisions.
           </p>
           <Button asChild size="sm">
-            <Link href="/signup?next=/explore">Get Started Free</Link>
+            <Link href={routes.signUpWithNext("/explore")}>Get Started Free</Link>
           </Button>
         </div>
       )}
