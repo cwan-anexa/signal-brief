@@ -18,12 +18,12 @@ export function ThemeHydration() {
           document.documentElement.classList.add('dark');
         }
 
-        // Apply palette data attribute (skip 'teal' as it's the default)
-        if (palette && palette !== 'teal') {
+        // Apply palette data attribute (skip 'slate' as it's the default)
+        if (palette && palette !== 'slate') {
           document.documentElement.setAttribute('data-palette', palette);
         }
       } catch (e) {
-        // Fail silently - will default to light mode + teal palette
+        // Fail silently - will default to light mode + slate palette
       }
     })();
   `;
