@@ -87,6 +87,8 @@ Follow this workflow for iteration design plans:
 
    **Do NOT suggest fixes** - just report gaps. The eng-design skill will create tasks for them.
 
+   **Output discipline**: Minimize descriptive narration. Report ONLY: verification status per requirement (✅/⚠️) and concise gap descriptions (file, what's missing). No step-by-step commentary or reasoning narratives.
+
    Begin verification now.
    ```
 

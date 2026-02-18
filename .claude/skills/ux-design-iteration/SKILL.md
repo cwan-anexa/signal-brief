@@ -92,6 +92,8 @@ Follow this workflow for iteration design planning:
      - Gaps found (if any)
 
      Do NOT redesign — just report issues.
+
+     **Output discipline**: Minimize descriptive narration. Report ONLY: section status (unchanged/changed), consistency issues, and gaps found. No step-by-step commentary or reasoning narratives.
      ```
    - **Wait for subagent report** before proceeding
 

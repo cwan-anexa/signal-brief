@@ -161,6 +161,7 @@ Use Task tool with multiple invocations in SINGLE message:
   - Code patterns to follow (reference existing files)
   - Verification steps
   - Engineering principles to follow (repository/actor patterns, etc.)
+  - **Output discipline instruction** (see Subagent Output Discipline section)
 ```
 
 **Model selection:**
@@ -276,7 +277,9 @@ After all tasks complete:
      - Summarize any failures or issues found
      - Confirm if verification passed or needs fixes
 
-     If tests fail, report the failures but do NOT attempt to fix them yet."
+     If tests fail, report the failures but do NOT attempt to fix them yet.
+
+     **Output discipline**: Minimize descriptive narration. Report ONLY pass/fail status per test suite and error details for failures. No step-by-step commentary."
      // DO NOT SET run_in_background (defaults to false = foreground)
    }
    ```
@@ -350,7 +353,9 @@ After PR is created:
      subagent_type: "general-purpose",
      model: "sonnet",  // ← REQUIRED: Use sonnet for code review
      description: "Review PR #123",
-     prompt: "Run /review on PR #123. Analyze the code changes and identify any critical issues that must be fixed before merge."
+     prompt: "Run /review on PR #123. Analyze the code changes and identify any critical issues that must be fixed before merge.
+
+     **Output discipline**: Minimize descriptive narration. Report ONLY: issue severity, location (file:line), and concise description. No code explanations or reasoning narratives."
      // DO NOT SET run_in_background (defaults to false = foreground)
    }
    ```
@@ -427,6 +432,8 @@ If review identifies **Critical** or **High** severity issues:
    1. Verify the fix with tests
    2. Commit the changes with clear commit message
    3. Report completion with summary of what was fixed
+
+   **Output discipline**: Minimize descriptive narration. Report ONLY: what was fixed (file:line), test results (pass/fail), and any remaining issues. No step-by-step commentary.
    ```
 
 3. **Wait for all fix subagents to complete** (foreground execution = blocking)
@@ -456,7 +463,9 @@ If review identifies **Critical** or **High** severity issues:
      - Confirm all tests pass
      - If any test fails, report the failure details
 
-     Do NOT attempt to fix any failures - just report them."
+     Do NOT attempt to fix any failures - just report them.
+
+     **Output discipline**: Minimize descriptive narration. Report ONLY pass/fail status per test suite and error details for failures."
      // DO NOT SET run_in_background (defaults to false = foreground)
    }
    ```
@@ -564,6 +573,21 @@ If review identifies **Critical** or **High** severity issues:
 - Tasks where you'll check results later
 
 **⚠️ DEFAULT**: If unsure, use **FOREGROUND with SONNET** (safest option)
+
+---
+
+### Subagent Output Discipline
+
+**⚠️ CRITICAL**: ALL subagent prompts MUST include this instruction:
+
+```
+**Output discipline**: Minimize descriptive narration in your response. Focus ONLY on:
+- Final result (what was created/modified, with file paths)
+- Errors or blockers encountered (with full details)
+Do NOT include: step-by-step commentary, reasoning narratives, code explanations, or progress updates. The orchestrator only needs outcomes.
+```
+
+**Why**: Subagent output goes back to the orchestrator, not the user. Verbose output wastes context window and obscures actionable information. The orchestrator only cares about: "did it work?" and "what went wrong?"
 
 ---
 
