@@ -1,16 +1,20 @@
 /**
  * Profile Repository Tests
  *
- * Tests for Pro user email eligibility queries and email delivery
- * preference updates. These functions call getSupabaseServerClient()
- * internally, so we mock the module rather than injecting the client.
+ * Tests for all profile repository functions. These functions call
+ * getSupabaseServerClient() internally, so we mock the module rather
+ * than injecting the client.
  */
 
 import { getSupabaseServerClient } from "@/lib/db/client";
 import {
+  findByUserId,
   findProUsersEligibleForEmail,
   updateLastEmailSentDate,
   updateEmailDeliveryEnabled,
+  create,
+  getOrCreate,
+  getSubscriptionTier,
   DatabaseError,
 } from "../profile-repository";
 
@@ -224,5 +228,259 @@ describe("updateEmailDeliveryEnabled", () => {
     await expect(updateEmailDeliveryEnabled("user-1", true)).rejects.toThrow(
       "Failed to update email delivery preference"
     );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// findByUserId
+// ---------------------------------------------------------------------------
+
+describe("findByUserId", () => {
+  it("returns profile when user exists", async () => {
+    const profile = buildProfile();
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const chain: any = {};
+    for (const method of ["select", "eq"]) {
+      chain[method] = jest.fn().mockReturnValue(chain);
+    }
+    chain.single = jest.fn().mockResolvedValue({ data: profile, error: null });
+
+    mockGetSupabaseServerClient.mockReturnValue({ from: jest.fn().mockReturnValue(chain) } as never);
+
+    const result = await findByUserId("user-1");
+
+    expect(result).toEqual(profile);
+    expect(chain.eq).toHaveBeenCalledWith("user_id", "user-1");
+  });
+
+  it("returns null when user does not exist (PGRST116)", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const chain: any = {};
+    for (const method of ["select", "eq"]) {
+      chain[method] = jest.fn().mockReturnValue(chain);
+    }
+    chain.single = jest.fn().mockResolvedValue({
+      data: null,
+      error: { message: "No rows found", code: "PGRST116", details: null, hint: null },
+    });
+
+    mockGetSupabaseServerClient.mockReturnValue({ from: jest.fn().mockReturnValue(chain) } as never);
+
+    const result = await findByUserId("user-missing");
+
+    expect(result).toBeNull();
+  });
+
+  it("throws DatabaseError for non-PGRST116 errors", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const chain: any = {};
+    for (const method of ["select", "eq"]) {
+      chain[method] = jest.fn().mockReturnValue(chain);
+    }
+    chain.single = jest.fn().mockResolvedValue({
+      data: null,
+      error: { message: "Connection refused", code: "08001", details: null, hint: null },
+    });
+
+    mockGetSupabaseServerClient.mockReturnValue({ from: jest.fn().mockReturnValue(chain) } as never);
+
+    await expect(findByUserId("user-1")).rejects.toThrow(DatabaseError);
+    await expect(findByUserId("user-1")).rejects.toThrow("Failed to find profile by user ID");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// create
+// ---------------------------------------------------------------------------
+
+describe("create", () => {
+  it("creates profile with default free tier", async () => {
+    const profile = buildProfile({ subscription_tier: "free" });
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const chain: any = {};
+    for (const method of ["insert", "select"]) {
+      chain[method] = jest.fn().mockReturnValue(chain);
+    }
+    chain.single = jest.fn().mockResolvedValue({ data: profile, error: null });
+
+    mockGetSupabaseServerClient.mockReturnValue({ from: jest.fn().mockReturnValue(chain) } as never);
+
+    const result = await create("user-1");
+
+    expect(result).toEqual(profile);
+    expect(chain.insert).toHaveBeenCalledWith([
+      { user_id: "user-1", subscription_tier: "free", email_delivery_enabled: true },
+    ]);
+  });
+
+  it("creates profile with explicit pro tier", async () => {
+    const profile = buildProfile({ subscription_tier: "pro" });
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const chain: any = {};
+    for (const method of ["insert", "select"]) {
+      chain[method] = jest.fn().mockReturnValue(chain);
+    }
+    chain.single = jest.fn().mockResolvedValue({ data: profile, error: null });
+
+    mockGetSupabaseServerClient.mockReturnValue({ from: jest.fn().mockReturnValue(chain) } as never);
+
+    const result = await create("user-1", "pro");
+
+    expect(result).toEqual(profile);
+    expect(chain.insert).toHaveBeenCalledWith([
+      { user_id: "user-1", subscription_tier: "pro", email_delivery_enabled: true },
+    ]);
+  });
+
+  it("throws DatabaseError when creation fails", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const chain: any = {};
+    for (const method of ["insert", "select"]) {
+      chain[method] = jest.fn().mockReturnValue(chain);
+    }
+    chain.single = jest.fn().mockResolvedValue({
+      data: null,
+      error: { message: "Duplicate key", code: "23505", details: null, hint: null },
+    });
+
+    mockGetSupabaseServerClient.mockReturnValue({ from: jest.fn().mockReturnValue(chain) } as never);
+
+    await expect(create("user-1")).rejects.toThrow(DatabaseError);
+    await expect(create("user-1")).rejects.toThrow("Failed to create profile");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// getOrCreate
+// ---------------------------------------------------------------------------
+
+describe("getOrCreate", () => {
+  it("returns existing profile when found", async () => {
+    const profile = buildProfile();
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const chain: any = {};
+    for (const method of ["select", "eq"]) {
+      chain[method] = jest.fn().mockReturnValue(chain);
+    }
+    chain.single = jest.fn().mockResolvedValue({ data: profile, error: null });
+
+    mockGetSupabaseServerClient.mockReturnValue({ from: jest.fn().mockReturnValue(chain) } as never);
+
+    const result = await getOrCreate("user-1");
+
+    expect(result).toEqual(profile);
+  });
+
+  it("creates new free-tier profile when not found", async () => {
+    const newProfile = buildProfile({ subscription_tier: "free" });
+
+    // First call: findByUserId returns PGRST116 (not found)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const findChain: any = {};
+    for (const method of ["select", "eq"]) {
+      findChain[method] = jest.fn().mockReturnValue(findChain);
+    }
+    findChain.single = jest.fn().mockResolvedValue({
+      data: null,
+      error: { message: "No rows found", code: "PGRST116", details: null, hint: null },
+    });
+
+    // Second call: create returns new profile
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const createChain: any = {};
+    for (const method of ["insert", "select"]) {
+      createChain[method] = jest.fn().mockReturnValue(createChain);
+    }
+    createChain.single = jest.fn().mockResolvedValue({ data: newProfile, error: null });
+
+    const mockFrom = jest.fn()
+      .mockReturnValueOnce(findChain)
+      .mockReturnValueOnce(createChain);
+
+    mockGetSupabaseServerClient.mockReturnValue({ from: mockFrom } as never);
+
+    const result = await getOrCreate("user-1");
+
+    expect(result).toEqual(newProfile);
+    expect(result.subscription_tier).toBe("free");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// getSubscriptionTier
+// ---------------------------------------------------------------------------
+
+describe("getSubscriptionTier", () => {
+  it("returns 'pro' when profile has pro tier", async () => {
+    const profile = buildProfile({ subscription_tier: "pro" });
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const chain: any = {};
+    for (const method of ["select", "eq"]) {
+      chain[method] = jest.fn().mockReturnValue(chain);
+    }
+    chain.single = jest.fn().mockResolvedValue({ data: profile, error: null });
+
+    mockGetSupabaseServerClient.mockReturnValue({ from: jest.fn().mockReturnValue(chain) } as never);
+
+    const tier = await getSubscriptionTier("user-1");
+
+    expect(tier).toBe("pro");
+  });
+
+  it("returns 'free' when profile has free tier", async () => {
+    const profile = buildProfile({ subscription_tier: "free" });
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const chain: any = {};
+    for (const method of ["select", "eq"]) {
+      chain[method] = jest.fn().mockReturnValue(chain);
+    }
+    chain.single = jest.fn().mockResolvedValue({ data: profile, error: null });
+
+    mockGetSupabaseServerClient.mockReturnValue({ from: jest.fn().mockReturnValue(chain) } as never);
+
+    const tier = await getSubscriptionTier("user-1");
+
+    expect(tier).toBe("free");
+  });
+
+  it("defaults to 'free' when profile does not exist", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const chain: any = {};
+    for (const method of ["select", "eq"]) {
+      chain[method] = jest.fn().mockReturnValue(chain);
+    }
+    chain.single = jest.fn().mockResolvedValue({
+      data: null,
+      error: { message: "No rows found", code: "PGRST116", details: null, hint: null },
+    });
+
+    mockGetSupabaseServerClient.mockReturnValue({ from: jest.fn().mockReturnValue(chain) } as never);
+
+    const tier = await getSubscriptionTier("user-missing");
+
+    expect(tier).toBe("free");
+  });
+
+  it("defaults to 'free' for unknown tier values", async () => {
+    const profile = buildProfile({ subscription_tier: "enterprise" });
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const chain: any = {};
+    for (const method of ["select", "eq"]) {
+      chain[method] = jest.fn().mockReturnValue(chain);
+    }
+    chain.single = jest.fn().mockResolvedValue({ data: profile, error: null });
+
+    mockGetSupabaseServerClient.mockReturnValue({ from: jest.fn().mockReturnValue(chain) } as never);
+
+    const tier = await getSubscriptionTier("user-1");
+
+    expect(tier).toBe("free");
   });
 });

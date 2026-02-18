@@ -304,14 +304,30 @@ Break implementation into parallelizable tasks.
 
 ### 6. Testing Strategy
 
-#### Unit Tests
-- **Coverage target**: >80% on new code
-- **What needs coverage**: Utilities, hooks, API routes, repositories, services, validation logic
-- **Pattern**: Follow existing test patterns (`*.test.ts`, `*.test.tsx`)
-- **Assertions**: Test happy path + edge cases + error handling
-- **Mocking**: Mock Supabase client, external APIs, time-dependent functions
+#### Unit & Integration Tests (Jest)
 
-#### E2E Tests (Gold Standard - REQUIRED)
+Unit and integration test conventions are defined in `.claude/skills/shared/unit-integration-test-writing-reference.md`. Do NOT apply these patterns to E2E tests.
+
+**Key points for planning:**
+- **Coverage target**: >80% on new code
+- **Unit tests**: One module in isolation, mock all deps, co-located `__tests__/` dirs
+- **Integration tests**: 2-5 interacting modules forming a feature flow, mock only external boundaries (DB, APIs, email), located in `src/integration/`
+- **Decision framework**: Before planning any test, consider: Is it needed? Should old tests be removed? Unit or integration? What's the minimal set?
+- **Pruning**: When modifying existing test files, remove tests that only assert CSS classes, render-without-crash, or duplicate other tests
+- **Integration tests must NOT involve UI elements** — test through service/repository/API function calls only
+- **Mock infrastructure**: Use shared factories from `src/test-utils/` (see reference doc for APIs)
+
+**When to plan integration tests:**
+- Feature involves 2+ modules interacting (e.g., service → repository → response formatting)
+- Cross-module error propagation needs verification
+- Feature has a critical path that spans multiple layers
+
+**When unit tests are sufficient:**
+- Single module with clear inputs/outputs
+- Pure functions, Zod schemas, utility helpers
+- UI components (test behavior, not styling)
+
+#### E2E Tests (Playwright — REQUIRED)
 
 **⚠️ CRITICAL: All E2E tests MUST be written using the `/write-e2e` skill.**
 

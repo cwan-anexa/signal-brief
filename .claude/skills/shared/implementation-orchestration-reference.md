@@ -533,9 +533,11 @@ If review identifies **Critical** or **High** severity issues:
 **When to use Haiku** (simple, well-defined tasks only):
 - Adding a simple Zod schema (single file, clear structure)
 - Creating a trivial component with no state or logic
-- Writing a unit test for an existing, simple function (NOT E2E tests)
+- Writing a unit test for an existing, simple function (NOT E2E tests, NOT integration tests)
 - Simple formatting or linting fixes
 - Adding simple type definitions
+
+**Unit & integration test writing**: All test-writing subagents must follow conventions in `.claude/skills/shared/unit-integration-test-writing-reference.md`. Include this reference in subagent prompts. Key requirements: apply the 4-question decision framework before writing tests, use shared mock factories, remove stale tests found during review.
 
 **⚠️ CRITICAL - NEVER use haiku for:**
 - **Verification tasks** (type checks, test execution, test analysis)
@@ -660,7 +662,8 @@ After all tasks complete, verify:
 - [ ] No hard-coded provider dependencies
 
 **Testing**
-- [ ] Unit tests written and passing
+- [ ] Unit tests written and passing (follow `unit-integration-test-writing-reference.md`)
+- [ ] Stale/redundant tests removed when modifying existing test files
 - [ ] E2E tests written using gold standard (data-testid + waitForComponentLoad)
 - [ ] Test coverage >80% on new code
 
