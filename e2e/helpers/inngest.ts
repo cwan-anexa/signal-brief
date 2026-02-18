@@ -54,7 +54,7 @@ export async function waitForInngestJob(
           throw new Error(`Inngest job ${runId} failed: ${JSON.stringify(run)}`);
         }
       }
-    } catch (err) {
+    } catch (_err) {
       // Dev server may not be ready yet, keep polling
     }
 

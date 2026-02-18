@@ -11,7 +11,6 @@
  */
 
 import { test, expect } from "./fixtures";
-import { waitForComponentLoad } from "./helpers/wait";
 
 test.describe("Landing Page", () => {
   // Flow: A1 — Landing → Explore CTA
