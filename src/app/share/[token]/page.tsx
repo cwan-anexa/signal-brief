@@ -135,16 +135,6 @@ export default async function SharePage(props: SharePageProps) {
     );
   }
 
-  // Authenticated user — redirect to full app view
-  const { userId } = await auth();
-  if (userId && share.digest) {
-    if (share.development_id) {
-      redirect(`/development/${share.development_id}?digestId=${share.digest.id}`);
-    } else {
-      redirect(`/digest/${share.digest.tracker_id}`);
-    }
-  }
-
   // No digest data
   if (!share.digest) {
     return (
@@ -163,6 +153,19 @@ export default async function SharePage(props: SharePageProps) {
         </div>
       </div>
     );
+  }
+
+  // Authenticated user — redirect to full app view
+  // Validate IDs are safe UUID format before redirecting
+  const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const { userId } = await auth();
+  if (userId) {
+    if (share.development_id && UUID_REGEX.test(share.development_id) && UUID_REGEX.test(share.digest.id)) {
+      redirect(`/development/${share.development_id}?digestId=${share.digest.id}`);
+    } else if (UUID_REGEX.test(share.digest.tracker_id)) {
+      redirect(`/digest/${share.digest.tracker_id}`);
+    }
+    // If IDs don't validate, fall through to anonymous view
   }
 
   // Parse digest content

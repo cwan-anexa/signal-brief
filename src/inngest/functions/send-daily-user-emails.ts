@@ -38,7 +38,14 @@ import { DailyDigestEmail, type TrackerDigest } from "@/lib/email/templates/dail
 import { createLogger } from "@/lib/logging/logger";
 import { NonRetriableError } from "inngest";
 import { render } from "@react-email/components";
+import { z } from "zod";
+import { KeyDevelopmentSchema } from "@/contracts/digest";
 import type { KeyDevelopment } from "@/contracts/digest";
+
+const DigestContentSchema = z.object({
+  developments: z.array(KeyDevelopmentSchema).default([]),
+  generatedAt: z.string().optional(),
+});
 
 export async function sendDailyUserEmailsHandler({ step }: { step: any }) {
   const requestId = `daily-emails-${new Date().toISOString()}`;
@@ -281,8 +288,8 @@ async function sendEmailToUser(
     const importanceOrder: Record<string, number> = { high: 0, medium: 1, low: 2 };
 
     const perWatchData = validDigests.map(({ tracker, digest }) => {
-      const contentData = digest.content as any;
-      const rawDevelopments = (contentData.developments ?? []) as KeyDevelopment[];
+      const parsed = DigestContentSchema.safeParse(digest.content);
+      const rawDevelopments = parsed.success ? parsed.data.developments : [];
 
       // Sort high → medium, exclude low
       const sorted = rawDevelopments
@@ -370,8 +377,8 @@ async function sendEmailToUser(
 
     const topHeadlineTitle = topHeadlineDev?.title ?? "";
     const subjectBase = `${totalSignalCount} signals — `;
-    const remainingChars = 60 - subjectBase.length;
-    const topHeadline = topHeadlineTitle.slice(0, remainingChars);
+    const remainingChars = Math.max(0, 60 - subjectBase.length);
+    const topHeadline = remainingChars > 0 ? topHeadlineTitle.slice(0, remainingChars) : "";
     const subject = `${subjectBase}${topHeadline}`;
 
     const dateFormatted = new Date().toLocaleDateString("en-US", {
@@ -422,7 +429,6 @@ async function sendEmailToUser(
         digestsWithTrackers,
         topLineSignificance,
         totalSignalCount,
-        topHeadline,
         watchCount: validDigests.length,
         appUrl,
         unsubscribeUrl: `${appUrl}/api/unsubscribe?userId=${userId}&token=${generateUnsubscribeToken(userId)}`,

@@ -49,7 +49,6 @@ const mockDigests = [
 const baseProps = {
   digestsWithTrackers: mockDigests,
   totalSignalCount: 5,
-  topHeadline: "Major AI Breakthrough",
   watchCount: 2,
   dateFormatted: "January 15, 2026",
   appUrl: "https://app.example.com",

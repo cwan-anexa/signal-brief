@@ -83,22 +83,22 @@ export async function GET(request: NextRequest): Promise<Response> {
     );
   }
 
+  let totalWatches = 0;
   try {
     await updateEmailDeliveryEnabled(userId, false);
+
+    // Only fetch watch count if unsubscribe succeeded
+    try {
+      const supabase = getSupabaseServerClient();
+      const customTrackers = await trackerRepo.findActive(supabase, userId);
+      const followedIds = await subscriptionRepo.findSubscribedTrackerIds(userId);
+      totalWatches = customTrackers.length + followedIds.length;
+    } catch {
+      // Non-critical — proceed with generic message
+    }
   } catch (error) {
     // Return success page regardless — don't reveal if user exists (enumeration oracle)
     console.error("Unsubscribe error:", error);
-  }
-
-  // Count user's active watches
-  let totalWatches = 0;
-  try {
-    const supabase = getSupabaseServerClient();
-    const customTrackers = await trackerRepo.findActive(supabase, userId);
-    const followedIds = await subscriptionRepo.findSubscribedTrackerIds(userId);
-    totalWatches = customTrackers.length + followedIds.length;
-  } catch {
-    // Non-critical — proceed with generic message
   }
 
   const watchMessage =

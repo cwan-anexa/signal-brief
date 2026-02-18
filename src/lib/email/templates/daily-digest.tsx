@@ -31,7 +31,6 @@ export interface DailyDigestEmailProps {
   digestsWithTrackers: TrackerDigest[];
   topLineSignificance?: string;
   totalSignalCount: number;
-  topHeadline: string;
   watchCount: number;
   appUrl?: string;
   unsubscribeUrl?: string;

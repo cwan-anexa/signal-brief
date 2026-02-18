@@ -526,6 +526,11 @@ export async function createBatch(
 
   const supabase = getSupabaseServerClient();
 
+  /**
+   * Note: On collision (23505), all tokens are regenerated for simplicity.
+   * With nanoid(21) providing ~126 bits of entropy, collision probability
+   * is negligible (~1 in 10^18). The retry is a safety net, not a common path.
+   */
   let lastError: Error | null = null;
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
