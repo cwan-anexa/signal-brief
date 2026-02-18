@@ -3,7 +3,7 @@
 -- increments the reserved counter, and creates a reservation record.
 -- Returns reservation_id for subsequent confirm/release.
 CREATE OR REPLACE FUNCTION reserve_credits(
-  p_user_id UUID,
+  p_user_id TEXT,
   p_amount INTEGER,
   p_action_type TEXT,
   p_related_id UUID DEFAULT NULL,

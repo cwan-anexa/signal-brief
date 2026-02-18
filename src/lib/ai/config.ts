@@ -29,10 +29,12 @@ export const AI_REASONING_EFFORT = "high";
  * Maximum output tokens per request
  * Enforces cost control by capping response length
  *
- * Typical digest with 5 stories:
- * - ~50 tokens per bullet × 8 bullets/story = 400 tokens/story
- * - 5 stories × 400 = 2000 tokens
- * - Add metadata + safety margin = 8000 tokens
+ * Typical digest with 5 developments:
+ * - Core fields (bullets, fullSummary, whyItMatters, sources): ~400 tokens/development
+ * - Rich fields (significance, actionHint, actionItems, outlook, suggestedFollowUps, freeFormExample): ~230 tokens/development
+ * - 5 developments × 630 = 3150 tokens
+ * - Summary + JSON structure overhead = ~500 tokens
+ * - Safety margin (2x) = 8000 tokens total
  *
  * @see https://platform.openai.com/docs/api-reference/responses/create#max-output-tokens
  */
