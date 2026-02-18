@@ -127,6 +127,17 @@ Shared URL → /digest/[id]
 ```
 **Source:** [digest-page-design-v2.md §7](digest-page-design-v2.md) — "Same `DigestViewContext` architecture. Same behavior per context."
 
+#### Flow A10: Share Token → Authenticated Smart Redirect
+```
+Shared URL → /share/{token}
+  → Server detects authenticated user (Clerk auth())
+  → If share.development_id present:
+      redirect to /development/[id]?digestId=[digestId]
+  → If digest-level share (no development_id):
+      redirect to /digest/[trackerId]
+```
+**User types:** Free tier, Paid tier | **Source:** `src/app/share/[token]/page.tsx` — auth check + smart redirect for authenticated users
+
 ---
 
 ### 2.2 Free Tier User Flows
@@ -401,6 +412,8 @@ Any page (localStorage['cookie-consent'] = 'accepted' OR 'declined')
 | E9 | Shared link → Signal detail | Anonymous | Direct URL → Signal detail (100% visible) → Sign up CTA |
 | E10 | Shared link → Brief | Anonymous | Direct URL → Brief (100% visible) → Sign up CTA |
 | E11 | Onboarding escape to explore | Free | Onboarding Step 2 → "I'll browse watches first" → Explore |
+| E23 | Share token redirect — development (authenticated) | Free/Paid | /share/{token} (development share) → authenticated → /development/[id]?digestId=[digestId] |
+| E24 | Share token redirect — digest (authenticated) | Free/Paid | /share/{token} (digest share) → authenticated → /digest/[trackerId] |
 
 ### Priority 3: Feature-Specific Paths (Nice to Test)
 

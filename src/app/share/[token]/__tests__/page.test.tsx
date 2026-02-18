@@ -21,11 +21,15 @@ jest.mock("next/navigation", () => ({
   notFound: jest.fn(() => {
     throw new Error("notFound");
   }),
+  redirect: jest.fn(() => {
+    throw new Error("redirect");
+  }),
 }));
 
 // Import after mocking
 import SharePage, { generateMetadata } from "../page";
 import * as shareRepo from "@/lib/db/repositories/share-repository";
+import { auth } from "@clerk/nextjs/server";
 
 const mockFindByToken = shareRepo.findByToken as jest.MockedFunction<
   typeof shareRepo.findByToken
@@ -107,6 +111,8 @@ describe("Share Page", () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
+    // Restore auth() default after resetAllMocks wipes the global setup mock
+    (auth as jest.Mock).mockResolvedValue({ userId: null });
   });
 
   describe("Valid Share", () => {
@@ -117,7 +123,7 @@ describe("Share Page", () => {
       render(await SharePage(props));
 
       // Check header
-      expect(screen.getByText("NewsAgg")).toBeInTheDocument();
+      expect(screen.getByText("SignalBrief")).toBeInTheDocument();
 
       // Check developments are rendered (titles should appear)
       expect(screen.getByText("Breaking News Story")).toBeInTheDocument();
@@ -284,7 +290,7 @@ describe("Share Page", () => {
       const props = { params: Promise.resolve({ token: VALID_TOKEN }) };
       render(await SharePage(props));
 
-      expect(screen.getByText("NewsAgg")).toBeInTheDocument();
+      expect(screen.getByText("SignalBrief")).toBeInTheDocument();
     });
 
     it("renders all CTA buttons linking to home", async () => {

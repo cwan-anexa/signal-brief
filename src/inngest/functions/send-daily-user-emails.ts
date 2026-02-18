@@ -30,13 +30,15 @@ import * as profileRepo from "@/lib/db/repositories/profile-repository";
 import * as subscriptionRepo from "@/lib/db/repositories/user-tracker-subscription-repository";
 import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import * as digestRepo from "@/lib/db/repositories/digest-repository";
+import * as shareRepo from "@/lib/db/repositories/share-repository";
 import { getSupabaseServerClient } from "@/lib/db/client";
 import { resend, getFromEmail } from "@/lib/email/client";
 import { generateUnsubscribeToken } from "@/lib/email/unsubscribe-token";
-import { DailyDigestEmail } from "@/lib/email/templates/daily-digest";
+import { DailyDigestEmail, type TrackerDigest } from "@/lib/email/templates/daily-digest";
 import { createLogger } from "@/lib/logging/logger";
 import { NonRetriableError } from "inngest";
 import { render } from "@react-email/components";
+import type { KeyDevelopment } from "@/contracts/digest";
 
 export async function sendDailyUserEmailsHandler({ step }: { step: any }) {
   const requestId = `daily-emails-${new Date().toISOString()}`;
@@ -275,34 +277,163 @@ async function sendEmailToUser(
       };
     }
 
-    // Step 4: Render and send bundled email
-    const from = getFromEmail();
+    // Step 4: Prepare per-watch development data (sort + cap)
+    const importanceOrder: Record<string, number> = { high: 0, medium: 1, low: 2 };
+
+    const perWatchData = validDigests.map(({ tracker, digest }) => {
+      const contentData = digest.content as any;
+      const rawDevelopments = (contentData.developments ?? []) as KeyDevelopment[];
+
+      // Sort high → medium, exclude low
+      const sorted = rawDevelopments
+        .filter((d) => (d.importance ?? "medium") !== "low")
+        .sort((a, b) => {
+          const aOrder = importanceOrder[a.importance ?? "medium"] ?? 1;
+          const bOrder = importanceOrder[b.importance ?? "medium"] ?? 1;
+          return aOrder - bOrder;
+        });
+
+      const highImpact = sorted.filter((d) => (d.importance ?? "medium") === "high").slice(0, 2);
+      const updates = sorted.filter((d) => (d.importance ?? "medium") === "medium").slice(0, 2);
+      const included = [...highImpact, ...updates];
+      const overflowCount = sorted.length - included.length;
+
+      return { tracker, digest, included, overflowCount, sorted };
+    });
+
+    // Step 5: Generate share tokens via createBatch
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+    const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+
+    const shareItems: Array<{
+      digestId: string;
+      developmentId: string | null;
+      createdBy: string;
+      expiresAt: string;
+    }> = [];
+
+    for (const { digest, included } of perWatchData) {
+      // One token per digest (for watch title link)
+      shareItems.push({
+        digestId: digest.id,
+        developmentId: null,
+        createdBy: userId,
+        expiresAt,
+      });
+      // One token per included development
+      for (const dev of included) {
+        shareItems.push({
+          digestId: digest.id,
+          developmentId: dev.id,
+          createdBy: userId,
+          expiresAt,
+        });
+      }
+    }
+
+    let shares: Awaited<ReturnType<typeof shareRepo.createBatch>> | null = null;
+    try {
+      shares = await shareRepo.createBatch(shareItems);
+    } catch (shareError) {
+      log.error(shareError, { userId }, "share_batch_create_failed_falling_back");
+      // shares remains null; links will fall back to appUrl/trackers
+    }
+
+    // Step 6: Compute TOP LINE (highest-importance development across all watches)
+    let topLineSignificance: string | undefined;
+    let topHeadlineDev: KeyDevelopment | undefined;
+
+    for (const { sorted } of perWatchData) {
+      if (sorted.length > 0) {
+        const candidate = sorted[0];
+        if (!topHeadlineDev) {
+          topHeadlineDev = candidate;
+        } else {
+          const candidateOrder = importanceOrder[candidate.importance ?? "medium"] ?? 1;
+          const currentOrder = importanceOrder[topHeadlineDev.importance ?? "medium"] ?? 1;
+          if (candidateOrder < currentOrder) {
+            topHeadlineDev = candidate;
+          }
+        }
+      }
+    }
+
+    if (validDigests.length >= 2 && topHeadlineDev?.significance) {
+      topLineSignificance = topHeadlineDev.significance;
+    }
+
+    // Step 7: Build subject & preview
+    const totalSignalCount = perWatchData.reduce(
+      (sum, { sorted }) => sum + sorted.length,
+      0
+    );
+
+    const topHeadlineTitle = topHeadlineDev?.title ?? "";
+    const subjectBase = `${totalSignalCount} signals — `;
+    const remainingChars = 60 - subjectBase.length;
+    const topHeadline = topHeadlineTitle.slice(0, remainingChars);
+    const subject = `${subjectBase}${topHeadline}`;
+
+    const dateFormatted = new Date().toLocaleDateString("en-US", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+
+    // Step 8: Build TrackerDigest[] with share URLs
+    const digestsWithTrackers: TrackerDigest[] = perWatchData.map(
+      ({ tracker, digest, included, overflowCount }) => {
+        const digestShare = shares?.find(
+          (s) => s.digest_id === digest.id && !s.development_id
+        );
+        const trackerShareUrl = digestShare
+          ? `${appUrl}/share/${digestShare.share_token}`
+          : `${appUrl}/trackers`;
+
+        return {
+          trackerTitle: tracker.title,
+          trackerShareUrl,
+          developments: included.map((dev) => {
+            const devShare = shares?.find(
+              (s) => s.digest_id === digest.id && s.development_id === dev.id
+            );
+            return {
+              title: dev.title,
+              shareUrl: devShare
+                ? `${appUrl}/share/${devShare.share_token}`
+                : `${appUrl}/trackers`,
+              significance: dev.significance || (dev.fullSummary?.[0] ?? undefined),
+              actionHint: dev.actionHint,
+              importance: (dev.importance ?? "medium") as "high" | "medium" | "low",
+              sourceCount: dev.sourceCount,
+            };
+          }),
+          overflowCount,
+        };
+      }
+    );
+
+    // Step 9: Render and send bundled email
+    const from = getFromEmail();
 
     const html = await render(
       DailyDigestEmail({
-        digestsWithTrackers: validDigests.map(({ tracker, digest }) => {
-          const contentData = digest.content as any;
-          const settings = tracker.settings as any;
-
-          return {
-            trackerTitle: tracker.title,
-            developments: contentData.developments ?? [],
-            generatedAt: contentData.generatedAt ?? new Date().toISOString(),
-          };
-        }),
+        digestsWithTrackers,
+        topLineSignificance,
+        totalSignalCount,
+        topHeadline,
+        watchCount: validDigests.length,
         appUrl,
         unsubscribeUrl: `${appUrl}/api/unsubscribe?userId=${userId}&token=${generateUnsubscribeToken(userId)}`,
+        dateFormatted,
       })
     );
 
     const result = await resend.emails.send({
       from,
       to: userEmail,
-      subject: `Your Daily Briefing - ${new Date().toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-      })}`,
+      subject,
       html,
     });
 
@@ -321,6 +452,7 @@ async function sendEmailToUser(
         userEmail,
         emailId: result.data.id,
         digestCount: validDigests.length,
+        totalSignalCount,
       },
       "email_sent_via_resend"
     );

@@ -5,365 +5,525 @@ import {
   Head,
   Hr,
   Html,
-  Img,
   Link,
   Preview,
-  Row,
   Section,
   Text,
 } from "@react-email/components";
-import { type KeyDevelopment } from "@/contracts/digest";
 
-interface TrackerDigest {
-  trackerTitle: string;
-  developments: KeyDevelopment[];
-  generatedAt: string;
+export interface EmailDevelopment {
+  title: string;
+  shareUrl: string;
+  significance?: string;
+  actionHint?: string;
+  importance: "high" | "medium" | "low";
+  sourceCount: number;
 }
 
-interface DailyDigestEmailProps {
+export interface TrackerDigest {
+  trackerTitle: string;
+  trackerShareUrl: string;
+  developments: EmailDevelopment[];
+  overflowCount: number;
+}
+
+export interface DailyDigestEmailProps {
   digestsWithTrackers: TrackerDigest[];
+  topLineSignificance?: string;
+  totalSignalCount: number;
+  topHeadline: string;
+  watchCount: number;
   appUrl?: string;
   unsubscribeUrl?: string;
+  dateFormatted: string;
 }
 
-/**
- * Daily bundled email template for multiple tracker digests
- * Combines multiple tracker digests into a single email with tracker sections
- *
- * Design constraints:
- * - Inline styles only (email client compatibility)
- * - Single column layout (mobile-friendly)
- * - Clear tracker separation with subsections
- * - Top 3 developments per tracker
- * - Shows source count badges for multi-source developments
- */
+const FONT_FAMILY =
+  "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
+
+const COLOR = {
+  bodyBg: "#F7F8FA",
+  deepTeal: "#0F4C5C",
+  amber: "#D97706",
+  textPrimary: "#1A1A2E",
+  textSecondary: "#64748B",
+  cardBg: "#FFFFFF",
+  border: "#E2E8F0",
+  topLineBg: "#F0F7F7",
+};
+
 export function DailyDigestEmail({
   digestsWithTrackers,
-  appUrl = "https://news-aggregator.example.com",
+  topLineSignificance,
+  totalSignalCount,
+  watchCount,
+  appUrl = "https://signalbrief.com",
   unsubscribeUrl,
+  dateFormatted,
 }: DailyDigestEmailProps) {
-  const generatedDate = new Date().toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
+  const previewText =
+    topLineSignificance
+      ? topLineSignificance.slice(0, 100)
+      : `Your daily brief for ${dateFormatted}`;
 
-  const baseStyles = {
-    fontFamily:
-      "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
-  };
-
-  const containerStyles = {
-    ...baseStyles,
-    backgroundColor: "#ffffff",
-    maxWidth: "600px",
-    margin: "0 auto",
-    padding: "20px 0",
-  } as const;
-
-  const headerStyles = {
-    backgroundColor: "#0f172a",
-    color: "#ffffff",
-    padding: "32px 24px",
-    textAlign: "center" as const,
-  };
-
-  const headerTextStyles = {
-    fontSize: "14px",
-    fontWeight: "600" as const,
-    letterSpacing: "0.5px",
-    margin: "0 0 8px 0",
-  };
-
-  const titleStyles = {
-    fontSize: "32px",
-    fontWeight: "700" as const,
-    margin: "8px 0 0 0",
-    lineHeight: "1.2",
-  };
-
-  const subtitleStyles = {
-    fontSize: "14px",
-    color: "#cbd5e1",
-    margin: "8px 0 0 0",
-  };
-
-  const contentPaddingStyles = {
-    padding: "32px 24px",
-  };
-
-  const trackerSectionStyles = {
-    marginBottom: "32px",
-  };
-
-  const trackerTitleStyles = {
-    fontSize: "20px",
-    fontWeight: "700" as const,
-    color: "#0f172a",
-    margin: "0 0 20px 0",
-    paddingBottom: "12px",
-    borderBottom: "2px solid #e2e8f0",
-  };
-
-  const developmentCardStyles = {
-    backgroundColor: "#f8fafc",
-    border: "1px solid #e2e8f0",
-    borderRadius: "8px",
-    padding: "20px",
-    marginBottom: "16px",
-  };
-
-  const developmentTitleStyles = {
-    fontSize: "16px",
-    fontWeight: "600" as const,
-    color: "#0f172a",
-    margin: "0 0 12px 0",
-    lineHeight: "1.4",
-  };
-
-  const sourceBadgeStyles = {
-    backgroundColor: "#e2e8f0",
-    color: "#64748b",
-    fontSize: "11px",
-    fontWeight: "600" as const,
-    padding: "4px 8px",
-    borderRadius: "4px",
-    display: "inline-block",
-    marginBottom: "12px",
-  };
-
-  const bulletListStyles = {
-    margin: "12px 0",
-    paddingLeft: "20px",
-  };
-
-  const bulletItemStyles = {
-    fontSize: "13px",
-    color: "#334155",
-    lineHeight: "1.6",
-    margin: "4px 0",
-  };
-
-  const sectionLabelStyles = {
-    fontSize: "11px",
-    fontWeight: "600" as const,
-    color: "#64748b",
-    margin: "12px 0 6px 0",
-    textTransform: "uppercase" as const,
-    letterSpacing: "0.5px",
-  };
-
-  const whyItMattersStyles = {
-    fontSize: "13px",
-    color: "#475569",
-    lineHeight: "1.6",
-    margin: "12px 0",
-    paddingLeft: "12px",
-    borderLeft: "3px solid #3b82f6",
-  };
-
-  const buttonStyles = {
-    backgroundColor: "#0f172a",
-    color: "#ffffff",
-    padding: "12px 24px",
-    borderRadius: "6px",
-    fontSize: "14px",
-    fontWeight: "600" as const,
-    textDecoration: "none",
-    display: "inline-block",
-    marginTop: "24px",
-  };
-
-  const footerStyles = {
-    backgroundColor: "#f1f5f9",
-    padding: "24px",
-    textAlign: "center" as const,
-    borderTop: "1px solid #e2e8f0",
-  };
-
-  const footerTextStyles = {
-    fontSize: "12px",
-    color: "#64748b",
-    margin: "8px 0",
-  };
-
-  const footerLinkStyles = {
-    color: "#0f172a",
-    textDecoration: "none",
-  };
+  const showTopLine =
+    !!topLineSignificance && watchCount >= 2;
 
   return (
-    <Html>
+    <Html lang="en">
       <Head>
-        <title>Your Daily Briefing</title>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="color-scheme" content="light dark" />
+        <style>{`
+          @media (prefers-color-scheme: dark) {
+            .email-body { background-color: #1a1a2e !important; }
+            .email-container { background-color: #16213e !important; }
+            .text-primary { color: #e0e0e0 !important; }
+            .text-secondary { color: #a0a0a0 !important; }
+          }
+        `}</style>
       </Head>
 
-      <Preview>Your daily briefing for {generatedDate}</Preview>
+      <Preview>{previewText}</Preview>
 
-      <Body style={baseStyles}>
-        <Container style={containerStyles}>
-          {/* Header */}
-          <Section style={headerStyles}>
-            <Text style={headerTextStyles}>📰 DAILY BRIEFING</Text>
-            <Text style={titleStyles}>Your Daily Briefing</Text>
-            <Text style={subtitleStyles}>Generated on {generatedDate}</Text>
+      <Body
+        className="email-body"
+        style={{
+          fontFamily: FONT_FAMILY,
+          backgroundColor: COLOR.bodyBg,
+          margin: "0",
+          padding: "0",
+        }}
+      >
+        <Container
+          className="email-container"
+          style={{
+            backgroundColor: COLOR.cardBg,
+            maxWidth: "600px",
+            margin: "0 auto",
+          }}
+        >
+          {/* ── Header ── */}
+          <Section
+            style={{
+              backgroundColor: COLOR.deepTeal,
+              padding: "32px 24px 28px",
+              textAlign: "center",
+            }}
+          >
+            <Text
+              style={{
+                fontFamily: FONT_FAMILY,
+                fontSize: "26px",
+                fontWeight: "700",
+                color: "#FFFFFF",
+                margin: "0 0 4px 0",
+                letterSpacing: "-0.5px",
+              }}
+            >
+              SignalBrief
+            </Text>
+            <Text
+              style={{
+                fontFamily: FONT_FAMILY,
+                fontSize: "13px",
+                color: "rgba(255,255,255,0.75)",
+                margin: "0 0 12px 0",
+              }}
+            >
+              {dateFormatted}
+            </Text>
+            <Text
+              style={{
+                fontFamily: FONT_FAMILY,
+                fontSize: "11px",
+                fontWeight: "600",
+                color: "rgba(255,255,255,0.6)",
+                letterSpacing: "1.5px",
+                textTransform: "uppercase",
+                margin: "0",
+              }}
+            >
+              {totalSignalCount} SIGNALS ACROSS {watchCount} WATCHES
+            </Text>
           </Section>
 
-          {/* Main Content */}
-          <Section style={contentPaddingStyles}>
-            {/* Tracker Sections */}
-            {digestsWithTrackers.map((trackerDigest, trackerIndex) => {
-              const topDevelopments = trackerDigest.developments.slice(0, 3);
+          {/* ── TOP LINE ── */}
+          {showTopLine && (
+            <Section style={{ padding: "0 24px" }}>
+              <div
+                style={{
+                  backgroundColor: COLOR.topLineBg,
+                  borderLeft: `4px solid ${COLOR.deepTeal}`,
+                  padding: "16px 20px",
+                  margin: "24px 0 0 0",
+                  borderRadius: "0 6px 6px 0",
+                }}
+              >
+                <Text
+                  style={{
+                    fontFamily: FONT_FAMILY,
+                    fontSize: "10px",
+                    fontWeight: "700",
+                    color: COLOR.deepTeal,
+                    letterSpacing: "1.5px",
+                    textTransform: "uppercase",
+                    margin: "0 0 8px 0",
+                  }}
+                >
+                  Top Line
+                </Text>
+                <Text
+                  className="text-primary"
+                  style={{
+                    fontFamily: FONT_FAMILY,
+                    fontSize: "15px",
+                    color: COLOR.textPrimary,
+                    lineHeight: "1.6",
+                    margin: "0",
+                  }}
+                >
+                  {topLineSignificance}
+                </Text>
+              </div>
+            </Section>
+          )}
+
+          {/* ── Per-Watch Sections ── */}
+          <Section style={{ padding: "24px 24px 0" }}>
+            {digestsWithTrackers.map((tracker, trackerIndex) => {
+              const highSignals = tracker.developments
+                .filter((d) => (d.importance ?? "medium") === "high")
+                .slice(0, 2);
+              const mediumSignals = tracker.developments
+                .filter((d) => (d.importance ?? "medium") === "medium")
+                .slice(0, 2);
 
               return (
-                <Section key={trackerIndex} style={trackerSectionStyles}>
-                  {/* Tracker Title */}
-                  <Text style={trackerTitleStyles}>
-                    {trackerDigest.trackerTitle}
-                  </Text>
-
-                  {/* Developments for this tracker */}
-                  {topDevelopments.map((development: KeyDevelopment) => (
-                    <Section key={development.id} style={developmentCardStyles}>
-                      {/* Development Title */}
-                      <Text style={developmentTitleStyles}>{development.title}</Text>
-
-                      {/* Source Count Badge */}
-                      {development.sourceCount > 1 && (
-                        <Text style={sourceBadgeStyles}>
-                          Based on {development.sourceCount} sources
-                        </Text>
-                      )}
-
-                      {/* Development Image if available */}
-                      {development.imageUrl && (
-                        <Img
-                          src={development.imageUrl}
-                          alt={development.title}
-                          style={{
-                            width: "100%",
-                            height: "auto",
-                            borderRadius: "6px",
-                            marginBottom: "12px",
-                            display: "block",
-                          }}
-                        />
-                      )}
-
-                      {/* Full Summary Bullets */}
-                      <div style={bulletListStyles}>
-                        {development.fullSummary.map((bullet: string, i: number) => (
-                          <Text key={i} style={bulletItemStyles}>
-                            • {bullet}
-                          </Text>
-                        ))}
-                      </div>
-
-                      {/* Why It Matters */}
-                      {development.whyItMatters && development.whyItMatters.length > 0 && (
-                        <div>
-                          <Text style={sectionLabelStyles}>Why It Matters</Text>
-                          <div style={whyItMattersStyles}>
-                            {development.whyItMatters.map(
-                              (item: string, i: number) => (
-                                <Text
-                                  key={i}
-                                  style={{
-                                    fontSize: "13px",
-                                    color: "#334155",
-                                    margin: i > 0 ? "6px 0 0 0" : "0",
-                                  }}
-                                >
-                                  {item}
-                                </Text>
-                              )
-                            )}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Sources */}
-                      {development.sources && development.sources.length > 0 && (
-                        <div>
-                          <Text style={sectionLabelStyles}>
-                            {development.sourceCount === 1 ? "Source" : `${development.sourceCount} Sources`}
-                          </Text>
-                          <div style={bulletListStyles}>
-                            {development.sources.map((source, i: number) => (
-                              <Text
-                                key={i}
-                                style={{
-                                  ...bulletItemStyles,
-                                  margin: "4px 0",
-                                }}
-                              >
-                                •{" "}
-                                <Link
-                                  href={source.url}
-                                  style={footerLinkStyles}
-                                >
-                                  {source.publisher || source.title || "Read more"}
-                                </Link>
-                              </Text>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </Section>
-                  ))}
-
-                  {/* More developments indicator */}
-                  {trackerDigest.developments.length > 3 && (
-                    <Text
+                <div key={trackerIndex} style={{ marginBottom: "32px" }}>
+                  {/* Watch title */}
+                  <Text
+                    style={{
+                      fontFamily: FONT_FAMILY,
+                      fontSize: "18px",
+                      fontWeight: "700",
+                      color: COLOR.textPrimary,
+                      margin: "0 0 16px 0",
+                      paddingBottom: "10px",
+                      borderBottom: `2px solid ${COLOR.border}`,
+                    }}
+                  >
+                    <Link
+                      href={tracker.trackerShareUrl}
                       style={{
-                        fontSize: "12px",
-                        color: "#64748b",
-                        fontStyle: "italic",
-                        marginTop: "12px",
+                        color: COLOR.textPrimary,
+                        textDecoration: "none",
                       }}
                     >
-                      and {trackerDigest.developments.length - 3} more{" "}
-                      {trackerDigest.developments.length - 3 === 1 ? "development" : "developments"}
+                      {tracker.trackerTitle}
+                    </Link>
+                  </Text>
+
+                  {/* HIGH IMPACT signals */}
+                  {highSignals.length > 0 && (
+                    <div style={{ marginBottom: "12px" }}>
+                      <Text
+                        style={{
+                          fontFamily: FONT_FAMILY,
+                          fontSize: "10px",
+                          fontWeight: "700",
+                          color: COLOR.amber,
+                          letterSpacing: "1.5px",
+                          textTransform: "uppercase",
+                          margin: "0 0 8px 0",
+                        }}
+                      >
+                        High Impact
+                      </Text>
+                      {highSignals.map((signal, i) => (
+                        <div
+                          key={i}
+                          style={{
+                            borderLeft: `3px solid ${COLOR.amber}`,
+                            paddingLeft: "14px",
+                            marginBottom: "14px",
+                          }}
+                        >
+                          <Text
+                            style={{
+                              fontFamily: FONT_FAMILY,
+                              fontSize: "15px",
+                              fontWeight: "600",
+                              color: COLOR.textPrimary,
+                              lineHeight: "1.4",
+                              margin: "0 0 6px 0",
+                            }}
+                          >
+                            <Link
+                              href={signal.shareUrl}
+                              style={{
+                                color: COLOR.textPrimary,
+                                textDecoration: "none",
+                              }}
+                            >
+                              {signal.title}
+                            </Link>
+                          </Text>
+                          {signal.significance && (
+                            <Text
+                              className="text-secondary"
+                              style={{
+                                fontFamily: FONT_FAMILY,
+                                fontSize: "13px",
+                                color: COLOR.textSecondary,
+                                lineHeight: "1.5",
+                                margin: "0 0 6px 0",
+                              }}
+                            >
+                              {signal.significance}
+                            </Text>
+                          )}
+                          {signal.actionHint && (
+                            <Text
+                              style={{
+                                fontFamily: FONT_FAMILY,
+                                fontSize: "13px",
+                                fontWeight: "600",
+                                color: COLOR.textPrimary,
+                                margin: "0 0 6px 0",
+                              }}
+                            >
+                              → {signal.actionHint}
+                            </Text>
+                          )}
+                          <Text
+                            style={{
+                              fontFamily: FONT_FAMILY,
+                              fontSize: "11px",
+                              color: COLOR.textSecondary,
+                              backgroundColor: COLOR.border,
+                              display: "inline-block",
+                              padding: "2px 8px",
+                              borderRadius: "4px",
+                              margin: "0",
+                            }}
+                          >
+                            {signal.sourceCount} sources
+                          </Text>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* UPDATES signals */}
+                  {mediumSignals.length > 0 && (
+                    <div style={{ marginBottom: "12px" }}>
+                      <Text
+                        style={{
+                          fontFamily: FONT_FAMILY,
+                          fontSize: "10px",
+                          fontWeight: "700",
+                          color: COLOR.textSecondary,
+                          letterSpacing: "1.5px",
+                          textTransform: "uppercase",
+                          margin: "0 0 8px 0",
+                        }}
+                      >
+                        Updates
+                      </Text>
+                      {mediumSignals.map((signal, i) => (
+                        <div
+                          key={i}
+                          style={{
+                            paddingLeft: "14px",
+                            marginBottom: "14px",
+                          }}
+                        >
+                          <Text
+                            style={{
+                              fontFamily: FONT_FAMILY,
+                              fontSize: "14px",
+                              fontWeight: "500",
+                              color: COLOR.textPrimary,
+                              lineHeight: "1.4",
+                              margin: "0 0 6px 0",
+                            }}
+                          >
+                            <Link
+                              href={signal.shareUrl}
+                              style={{
+                                color: COLOR.textPrimary,
+                                textDecoration: "none",
+                              }}
+                            >
+                              {signal.title}
+                            </Link>
+                          </Text>
+                          {signal.significance && (
+                            <Text
+                              className="text-secondary"
+                              style={{
+                                fontFamily: FONT_FAMILY,
+                                fontSize: "13px",
+                                color: COLOR.textSecondary,
+                                lineHeight: "1.5",
+                                margin: "0 0 6px 0",
+                              }}
+                            >
+                              {signal.significance}
+                            </Text>
+                          )}
+                          <Text
+                            style={{
+                              fontFamily: FONT_FAMILY,
+                              fontSize: "11px",
+                              color: COLOR.textSecondary,
+                              backgroundColor: COLOR.border,
+                              display: "inline-block",
+                              padding: "2px 8px",
+                              borderRadius: "4px",
+                              margin: "0",
+                            }}
+                          >
+                            {signal.sourceCount} sources
+                          </Text>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Overflow link */}
+                  {tracker.overflowCount > 0 && (
+                    <Text
+                      style={{
+                        fontFamily: FONT_FAMILY,
+                        fontSize: "13px",
+                        color: COLOR.deepTeal,
+                        margin: "8px 0 0 0",
+                      }}
+                    >
+                      <Link
+                        href={tracker.trackerShareUrl}
+                        style={{
+                          color: COLOR.deepTeal,
+                          textDecoration: "none",
+                          fontWeight: "500",
+                        }}
+                      >
+                        and {tracker.overflowCount} more signals →
+                      </Link>
                     </Text>
                   )}
 
-                  {/* Tracker separator */}
+                  {/* Section divider */}
                   {trackerIndex < digestsWithTrackers.length - 1 && (
                     <Hr
                       style={{
-                        borderColor: "#e2e8f0",
-                        margin: "24px 0",
+                        borderColor: COLOR.border,
+                        margin: "24px 0 0 0",
                       }}
                     />
                   )}
-                </Section>
+                </div>
               );
             })}
-
-            {/* Call-to-Action Button */}
-            <Section style={{ textAlign: "center" as const, marginTop: "24px" }}>
-              <Button href={`${appUrl}/feed`} style={buttonStyles}>
-                View All Your Trackers
-              </Button>
-            </Section>
           </Section>
 
-          {/* Footer */}
-          <Section style={footerStyles}>
-            <Text style={footerTextStyles}>
-              © {new Date().getFullYear()} News Aggregator. All rights reserved.
+          {/* ── Footer ── */}
+          <Section
+            style={{
+              backgroundColor: "#F1F5F9",
+              borderTop: `1px solid ${COLOR.border}`,
+              padding: "28px 24px",
+              textAlign: "center",
+            }}
+          >
+            {/* CTA button */}
+            <Button
+              href={`${appUrl}/trackers`}
+              style={{
+                backgroundColor: COLOR.deepTeal,
+                color: "#FFFFFF",
+                fontFamily: FONT_FAMILY,
+                fontSize: "14px",
+                fontWeight: "600",
+                padding: "12px 28px",
+                borderRadius: "6px",
+                textDecoration: "none",
+                display: "inline-block",
+                marginBottom: "20px",
+              }}
+            >
+              View all watches in SignalBrief
+            </Button>
+
+            {/* Forwarded-recipient line */}
+            <Text
+              style={{
+                fontFamily: FONT_FAMILY,
+                fontSize: "13px",
+                color: COLOR.textSecondary,
+                margin: "0 0 12px 0",
+              }}
+            >
+              New to SignalBrief?{" "}
+              <Link
+                href={appUrl}
+                style={{
+                  color: COLOR.deepTeal,
+                  textDecoration: "none",
+                  fontWeight: "500",
+                }}
+              >
+                Start with 50+ free watches
+              </Link>
             </Text>
-            {unsubscribeUrl && (
-              <Text style={footerTextStyles}>
-                <Link href={unsubscribeUrl} style={footerLinkStyles}>
-                  Manage email preferences
-                </Link>
-              </Text>
-            )}
-            <Text style={footerTextStyles}>
-              You received this email because you're a subscriber to News Aggregator
+
+            {/* Links row */}
+            <Text
+              style={{
+                fontFamily: FONT_FAMILY,
+                fontSize: "12px",
+                color: COLOR.textSecondary,
+                margin: "0 0 16px 0",
+              }}
+            >
+              <Link
+                href={`${appUrl}/settings`}
+                style={{
+                  color: COLOR.textSecondary,
+                  textDecoration: "none",
+                }}
+              >
+                Manage preferences
+              </Link>
+              {unsubscribeUrl && (
+                <>
+                  {" "}|{" "}
+                  <Link
+                    href={unsubscribeUrl}
+                    style={{
+                      color: COLOR.textSecondary,
+                      textDecoration: "none",
+                    }}
+                  >
+                    Unsubscribe
+                  </Link>
+                </>
+              )}
+            </Text>
+
+            {/* Copyright */}
+            <Text
+              style={{
+                fontFamily: FONT_FAMILY,
+                fontSize: "11px",
+                color: COLOR.textSecondary,
+                margin: "0",
+              }}
+            >
+              © 2026 SignalBrief
             </Text>
           </Section>
         </Container>
