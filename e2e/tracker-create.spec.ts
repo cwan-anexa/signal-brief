@@ -17,7 +17,7 @@ test.describe("Tracker Creation", () => {
     page,
     authenticatedUser,
   }) => {
-    await page.goto("/tracker/create");
+    await page.goto("/watch/create");
     await waitForComponentLoad(page, "tracker-create");
 
     await expect(page.getByTestId("tracker-create-loaded")).toBeVisible();
@@ -40,14 +40,14 @@ test.describe("Tracker Creation", () => {
 
   // Flow: F4 — Create Watch form validation
   test("should require topic [F4]", async ({ page, authenticatedUser }) => {
-    await page.goto("/tracker/create");
+    await page.goto("/watch/create");
     await waitForComponentLoad(page, "tracker-create");
 
     await page.getByRole("button", { name: /^continue$/i }).click();
 
     await expect(page.getByText(/topic is required/i)).toBeVisible();
 
-    await expect(page).toHaveURL("/tracker/create");
+    await expect(page).toHaveURL("/watch/create");
   });
 
   // Flow: F5 — Watches → Generate Brief (manual) - create with locale/timeframe
@@ -55,7 +55,7 @@ test.describe("Tracker Creation", () => {
     page,
     authenticatedUser,
   }) => {
-    await page.goto("/tracker/create");
+    await page.goto("/watch/create");
     await waitForComponentLoad(page, "tracker-create");
 
     await page.getByLabel("Topic").fill("Tech News");

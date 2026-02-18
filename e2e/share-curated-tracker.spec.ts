@@ -6,7 +6,7 @@
  */
 
 import { test, expect } from "./fixtures";
-import * as shareRepo from "@/lib/db/repositories/share-repository";
+import * as database from "./helpers/database";
 import { waitForDialog, waitForComponentLoad } from "./helpers/wait";
 
 test.describe("Share Curated Tracker [F8]", () => {
@@ -72,11 +72,11 @@ test.describe("Share Curated Tracker [F8]", () => {
       throw new Error("Digest not created");
     }
 
-    const share = await shareRepo.create({
-      digestId: digest.id,
-      createdBy: authenticatedUser.id,
-      developmentId: null,
-    });
+    const share = await database.createShare(
+      digest.id,
+      authenticatedUser.id,
+      null,
+    );
 
     const shareUrl = `/share/${share.share_token}`;
 

@@ -22,7 +22,6 @@ import { test, expect } from "./fixtures";
 import { test as baseTest, expect as baseExpect } from "@playwright/test";
 import * as database from "./helpers/database";
 import { createTestUser, deleteTestUser } from "./helpers/auth";
-import * as shareRepo from "@/lib/db/repositories/share-repository";
 import { waitForComponentLoad, waitForNavigation } from "./helpers/wait";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -273,11 +272,11 @@ baseTest.describe("A6: Explore → Brief → Signal → IA gate", () => {
         throw new Error("Digest not created for A6 test");
       }
 
-      try {
-        // Use incognito context to ensure anonymous state
-        const incognitoContext = await browser.newContext();
-        const incognitoPage = await incognitoContext.newPage();
+      // Use incognito context to ensure anonymous state
+      const incognitoContext = await browser.newContext();
+      const incognitoPage = await incognitoContext.newPage();
 
+      try {
         // Step 1: Visit explore page
         await incognitoPage.goto("/explore");
         await waitForComponentLoad(incognitoPage, "explore");
@@ -328,10 +327,9 @@ baseTest.describe("A6: Explore → Brief → Signal → IA gate", () => {
           name: /sign up free/i,
         });
         await baseExpect(signUpButton).toBeVisible();
-
-        await incognitoPage.close();
-        await incognitoContext.close();
       } finally {
+        await incognitoPage.close().catch(() => {});
+        await incognitoContext.close().catch(() => {});
         await database.deleteTracker(tracker.id);
       }
     }
@@ -359,10 +357,10 @@ baseTest.describe("A7: Explore → Follow → Sign-In Redirect", () => {
         createDigest: false,
       });
 
-      try {
-        const incognitoContext = await browser.newContext();
-        const incognitoPage = await incognitoContext.newPage();
+      const incognitoContext = await browser.newContext();
+      const incognitoPage = await incognitoContext.newPage();
 
+      try {
         await incognitoPage.goto("/explore");
         await waitForComponentLoad(incognitoPage, "explore");
 
@@ -385,10 +383,9 @@ baseTest.describe("A7: Explore → Follow → Sign-In Redirect", () => {
         await waitForNavigation(incognitoPage, /\/sign-in/);
         baseExpect(incognitoPage.url()).toContain("/sign-in");
         baseExpect(incognitoPage.url()).toContain("redirect_url");
-
-        await incognitoPage.close();
-        await incognitoContext.close();
       } finally {
+        await incognitoPage.close().catch(() => {});
+        await incognitoContext.close().catch(() => {});
         await database.deleteTracker(tracker.id);
       }
     }
@@ -433,16 +430,16 @@ baseTest.describe("A8: Shared Link → Signal Detail", () => {
       const developmentId =
         digestData?.content?.developments?.[0]?.id ?? null;
 
-      const share = await shareRepo.create({
-        digestId: digest.id,
-        createdBy: testUser.id,
-        developmentId: developmentId,
-      });
+      const share = await database.createShare(
+        digest.id,
+        testUser.id,
+        developmentId,
+      );
+
+      const incognitoContext = await browser.newContext();
+      const incognitoPage = await incognitoContext.newPage();
 
       try {
-        const incognitoContext = await browser.newContext();
-        const incognitoPage = await incognitoContext.newPage();
-
         const shareUrl = `/share/${share.share_token}`;
         await incognitoPage.goto(shareUrl);
 
@@ -471,10 +468,9 @@ baseTest.describe("A8: Shared Link → Signal Detail", () => {
             incognitoPage.locator("[data-testid='digest-content-loaded']")
           ).toBeVisible();
         }
-
-        await incognitoPage.close();
-        await incognitoContext.close();
       } finally {
+        await incognitoPage.close().catch(() => {});
+        await incognitoContext.close().catch(() => {});
         await database.deleteTracker(tracker.id);
         await deleteTestUser(testUser.id);
       }
@@ -507,16 +503,16 @@ baseTest.describe("A9: Shared Link → Brief Page", () => {
         throw new Error("Digest not created for A9 test");
       }
 
-      const share = await shareRepo.create({
-        digestId: digest.id,
-        createdBy: testUser.id,
-        developmentId: null,
-      });
+      const share = await database.createShare(
+        digest.id,
+        testUser.id,
+        null,
+      );
+
+      const incognitoContext = await browser.newContext();
+      const incognitoPage = await incognitoContext.newPage();
 
       try {
-        const incognitoContext = await browser.newContext();
-        const incognitoPage = await incognitoContext.newPage();
-
         const shareUrl = `/share/${share.share_token}`;
         await incognitoPage.goto(shareUrl);
         await waitForComponentLoad(incognitoPage, "digest-content");
@@ -555,10 +551,9 @@ baseTest.describe("A9: Shared Link → Brief Page", () => {
         );
         await baseExpect(bottomCTA).toBeVisible();
         await baseExpect(bottomCTA).toContainText(/build your own tracker/i);
-
-        await incognitoPage.close();
-        await incognitoContext.close();
       } finally {
+        await incognitoPage.close().catch(() => {});
+        await incognitoContext.close().catch(() => {});
         await database.deleteTracker(tracker.id);
         await deleteTestUser(testUser.id);
       }

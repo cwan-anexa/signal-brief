@@ -18,7 +18,6 @@
 
 import { test, expect } from "./fixtures";
 import { test as baseTest, expect as baseExpect } from "@playwright/test";
-import * as shareRepo from "@/lib/db/repositories/share-repository";
 import * as database from "./helpers/database";
 import { createTestUser, deleteTestUser } from "./helpers/auth";
 import { waitForComponentLoad } from "./helpers/wait";
@@ -43,11 +42,11 @@ baseTest.describe("Share Page - Anonymous Flow [E9][E10]", () => {
       throw new Error("Digest not created");
     }
 
-    const share = await shareRepo.create({
-      digestId: digest.id,
-      createdBy: testUser.id,
-      developmentId: null,
-    });
+    const share = await database.createShare(
+      digest.id,
+      testUser.id,
+      null,
+    );
 
     const shareUrl = `/share/${share.share_token}`;
 
@@ -115,11 +114,11 @@ baseTest.describe("Share Page - Anonymous Flow [E9][E10]", () => {
       throw new Error("Digest not created");
     }
 
-    const share = await shareRepo.create({
-      digestId: digest.id,
-      createdBy: testUser.id,
-      developmentId: null,
-    });
+    const share = await database.createShare(
+      digest.id,
+      testUser.id,
+      null,
+    );
 
     const shareUrl = `/share/${share.share_token}`;
 
@@ -165,11 +164,11 @@ baseTest.describe("Share Page - Share Flow Edge Cases [E16][E17]", () => {
       throw new Error("Digest not created");
     }
 
-    const share = await shareRepo.create({
-      digestId: digest.id,
-      createdBy: testUser.id,
-      developmentId: null,
-    });
+    const share = await database.createShare(
+      digest.id,
+      testUser.id,
+      null,
+    );
 
     const { getSupabaseAdmin } = await import("./helpers/auth");
     const supabase = getSupabaseAdmin();

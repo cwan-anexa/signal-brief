@@ -175,7 +175,7 @@ test.describe("Paid Tier - Create Watch with Cadence [P2]", () => {
 
     // Navigate to the watch creation page
     await page.goto("/watch/create");
-    await waitForComponentLoad(page, "createwatch");
+    await page.waitForSelector('[data-testid="createwatch-loaded"]', { state: "visible" });
 
     // The CadencePicker renders for paid users. Verify Daily option is NOT disabled.
     // For paid users with slots available, the button is clickable (no disabled attr).
@@ -213,7 +213,7 @@ test.describe("Paid Tier - Create Watch with Cadence [P2]", () => {
     );
 
     await page.goto("/watch/create");
-    await waitForComponentLoad(page, "createwatch");
+    await page.waitForSelector('[data-testid="createwatch-loaded"]', { state: "visible" });
 
     // Fill in the required watchFor field (≥10 chars) using the known data-testid
     await page.locator("[data-testid='watch-for-textarea']").fill(

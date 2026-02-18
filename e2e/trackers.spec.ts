@@ -99,8 +99,8 @@ test.describe("Trackers Page - Navigation [F2][F3][F4]", () => {
       .first();
     await createButton.click();
 
-    await waitForNavigation(page, /\/tracker\/create/i);
-    await expect(page).toHaveURL(/\/tracker\/create/i);
+    await waitForNavigation(page, /\/watch\/create/i);
+    await expect(page).toHaveURL(/\/watch\/create/i);
   });
 
   // Flow: F3 — Watches → Explore → Follow Curated Watch
