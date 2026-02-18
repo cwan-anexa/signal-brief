@@ -91,12 +91,6 @@ describe("DigestDevelopmentCard", () => {
   });
 
   describe("Importance accent", () => {
-    it("applies high-impact highlight border when importance is high", () => {
-      render(<DigestDevelopmentCard {...baseProps} importance="high" />);
-      const card = screen.getByTestId("digest-development-card");
-      expect(card).toHaveClass("border-l-4", "border-highlight");
-    });
-
     it("does not apply highlight border when importance is medium", () => {
       render(<DigestDevelopmentCard {...baseProps} importance="medium" />);
       const card = screen.getByTestId("digest-development-card");

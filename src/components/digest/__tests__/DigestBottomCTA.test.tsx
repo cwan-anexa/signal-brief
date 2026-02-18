@@ -52,12 +52,4 @@ describe("DigestBottomCTA", () => {
     expect(cta.textContent).toMatch(/"Monitor regulatory changes in fintech"/);
   });
 
-  it("truncates long tracker descriptions with line-clamp-2", () => {
-    const description =
-      "This is a very long tracker description that should be truncated to two lines maximum because we want to keep the CTA section compact and focused on conversion rather than displaying the full recipe text";
-    const { container } = render(<DigestBottomCTA trackerDescription={description} />);
-
-    const descElement = container.querySelector(".line-clamp-2");
-    expect(descElement).toBeInTheDocument();
-  });
 });

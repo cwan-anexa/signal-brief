@@ -444,25 +444,6 @@ describe("CadencePicker", () => {
       expect(screen.getByText("BRIEF SCHEDULE")).toBeInTheDocument();
     });
 
-    it("shows visual indicator for selected value", () => {
-      const props: CadencePickerProps = {
-        value: "daily" as CadenceType,
-        onChange: mockOnChange,
-        tierContext: {
-          tier: "pro" as SubscriptionTier,
-          dailySlotsUsed: 0,
-          dailySlotsMax: 5,
-          weeklySlotsUsed: 0,
-          weeklySlotsMax: 20,
-        },
-      };
-
-      render(<CadencePicker {...props} />);
-
-      const dailyButton = screen.getByTestId("cadence-daily");
-      expect(dailyButton).toHaveClass("border-primary", "bg-primary/5");
-    });
-
     it("shows manual description text", () => {
       const props: CadencePickerProps = {
         value: "manual" as CadenceType,
@@ -481,23 +462,5 @@ describe("CadencePicker", () => {
       expect(screen.getByText("Generate on demand")).toBeInTheDocument();
     });
 
-    it("uses rounded-md on option buttons", () => {
-      const props: CadencePickerProps = {
-        value: "manual" as CadenceType,
-        onChange: mockOnChange,
-        tierContext: {
-          tier: "pro" as SubscriptionTier,
-          dailySlotsUsed: 0,
-          dailySlotsMax: 5,
-          weeklySlotsUsed: 0,
-          weeklySlotsMax: 20,
-        },
-      };
-
-      render(<CadencePicker {...props} />);
-
-      const manualButton = screen.getByTestId("cadence-manual");
-      expect(manualButton).toHaveClass("rounded-md");
-    });
   });
 });

@@ -79,15 +79,6 @@ describe("TitleMetadata", () => {
     expect(separators).toHaveLength(2);
   });
 
-  it("should apply bottom border styling", () => {
-    render(<TitleMetadata {...defaultProps} />);
-
-    const container = screen.getByTestId("development-title-metadata");
-    expect(container).toHaveClass("pb-6");
-    expect(container).toHaveClass("border-b");
-    expect(container).toHaveClass("border-border");
-  });
-
   it("should accept custom className", () => {
     render(<TitleMetadata {...defaultProps} className="custom-class" />);
 

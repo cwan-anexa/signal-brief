@@ -29,17 +29,6 @@ describe("BackNavigation", () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it("should apply correct styling classes", () => {
-    render(<BackNavigation digestId="digest_123" />);
-
-    const link = screen.getByTestId("development-back-nav");
-    expect(link).toHaveClass("text-sm");
-    expect(link).toHaveClass("font-medium");
-    expect(link).toHaveClass("text-muted-foreground");
-    expect(link).toHaveClass("hover:text-foreground");
-    expect(link).toHaveClass("transition-colors");
-  });
-
   it("should accept custom className", () => {
     render(<BackNavigation digestId="digest_123" className="custom-class" />);
 

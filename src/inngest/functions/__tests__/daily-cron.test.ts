@@ -17,6 +17,7 @@ jest.mock("@/lib/logging/logger");
 
 import { getSupabaseServerClient } from "@/lib/db/client";
 import { createLogger } from "@/lib/logging/logger";
+import { wireLoggerMock } from "@/test-utils";
 import dailyCron from "../daily-cron";
 
 // ---------------------------------------------------------------------------
@@ -79,18 +80,14 @@ function mockDate(isoString: string): typeof Date {
 // Test setup
 // ---------------------------------------------------------------------------
 
-const mockLogger = {
-  info: jest.fn(),
-  warn: jest.fn(),
-  error: jest.fn(),
-};
+let mockLogger: ReturnType<typeof wireLoggerMock>;
 
 const RealDate = Date;
 
 describe("Daily Cron Inngest Function", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    (createLogger as jest.Mock<any>).mockReturnValue(mockLogger);
+    mockLogger = wireLoggerMock(createLogger as jest.Mock);
   });
 
   afterEach(() => {
@@ -231,7 +228,10 @@ describe("Daily Cron Inngest Function", () => {
       });
       mockDate("2026-03-10T06:00:00.000Z");
 
-      const { ctx } = await makeEngine().execute();
+      // Mock the sendEvent step so @inngest/test does not attempt a real API call
+      const { ctx } = await makeEngine().execute({
+        steps: [{ id: "trigger-generations", handler: () => undefined }],
+      });
 
       expect(ctx.step.sendEvent).toHaveBeenCalledWith(
         "trigger-generations",
@@ -255,7 +255,10 @@ describe("Daily Cron Inngest Function", () => {
       // January = month 01
       mockDate("2026-01-01T06:00:00.000Z");
 
-      const { ctx } = await makeEngine().execute();
+      // Mock the sendEvent step so @inngest/test does not attempt a real API call
+      const { ctx } = await makeEngine().execute({
+        steps: [{ id: "trigger-generations", handler: () => undefined }],
+      });
 
       expect(ctx.step.sendEvent).toHaveBeenCalledWith(
         "trigger-generations",
@@ -274,7 +277,10 @@ describe("Daily Cron Inngest Function", () => {
       });
       mockDate("2026-12-31T06:00:00.000Z");
 
-      const { ctx } = await makeEngine().execute();
+      // Mock the sendEvent step so @inngest/test does not attempt a real API call
+      const { ctx } = await makeEngine().execute({
+        steps: [{ id: "trigger-generations", handler: () => undefined }],
+      });
 
       expect(ctx.step.sendEvent).toHaveBeenCalledWith(
         "trigger-generations",
@@ -305,7 +311,10 @@ describe("Daily Cron Inngest Function", () => {
         error: null,
       });
 
-      const { ctx } = await makeEngine().execute();
+      // Mock the sendEvent step so @inngest/test does not attempt a real API call
+      const { ctx } = await makeEngine().execute({
+        steps: [{ id: "trigger-generations", handler: () => undefined }],
+      });
 
       expect(ctx.step.sendEvent).toHaveBeenCalledWith(
         "trigger-generations",

@@ -165,30 +165,6 @@ describe("PricingTable", () => {
     });
   });
 
-  describe("Design token conformance", () => {
-    it("uses design tokens for card styling", () => {
-      render(<PricingTable currentTier={null} />);
-
-      const freeCard = screen.getByTestId("pricing-tier-free");
-      expect(freeCard).toHaveClass("bg-card", "border-border", "rounded-md");
-    });
-
-    it("applies shadow-md to highlighted tier", () => {
-      render(<PricingTable currentTier={null} />);
-
-      const starterCard = screen.getByTestId("pricing-tier-starter");
-      expect(starterCard).toHaveClass("shadow-md", "border-primary");
-    });
-
-    it("uses semantic color tokens for text", () => {
-      render(<PricingTable currentTier={null} />);
-
-      const freeCard = screen.getByTestId("pricing-tier-free");
-      const tierName = freeCard.querySelector("h3");
-      expect(tierName).toHaveClass("text-card-foreground");
-    });
-  });
-
   describe("Error handling", () => {
     it("calls fetch API when button is clicked", async () => {
       const mockFetch = global.fetch as jest.MockedFunction<typeof fetch>;

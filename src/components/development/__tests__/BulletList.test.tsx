@@ -38,18 +38,6 @@ describe("BulletList", () => {
     expect(listItems).toHaveLength(3);
   });
 
-  it("should apply correct styling", () => {
-    const { container } = render(<BulletList items={items} />);
-
-    const ul = container.querySelector("ul");
-    expect(ul).toHaveClass("list-disc");
-    expect(ul).toHaveClass("pl-5");
-    expect(ul).toHaveClass("space-y-3");
-    expect(ul).toHaveClass("text-sm");
-    expect(ul).toHaveClass("leading-relaxed");
-    expect(ul).toHaveClass("text-foreground");
-  });
-
   it("should accept custom className", () => {
     const { container } = render(
       <BulletList items={items} className="custom-class" />

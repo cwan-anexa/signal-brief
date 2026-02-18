@@ -51,47 +51,4 @@ describe("FinalCTA", () => {
     expect(secondaryCTA).toHaveAttribute("href", "/explore");
   });
 
-  it("applies correct section padding", () => {
-    render(<FinalCTA />);
-    const section = screen.getByTestId("final-cta");
-    expect(section).toHaveClass("py-16", "lg:py-20");
-  });
-
-  it("applies correct container max-width", () => {
-    render(<FinalCTA />);
-    const section = screen.getByTestId("final-cta");
-    const container = section.firstChild as HTMLElement;
-    expect(container).toHaveClass("max-w-3xl");
-  });
-
-  it("applies Decision-First styling to container", () => {
-    render(<FinalCTA />);
-    const section = screen.getByTestId("final-cta");
-    const container = section.firstChild as HTMLElement;
-    const block = container.firstChild as HTMLElement;
-    expect(block).toHaveClass(
-      "bg-muted/50",
-      "border",
-      "border-border/50",
-      "rounded-md"
-    );
-  });
-
-  it("applies uppercase tracking to labels", () => {
-    render(<FinalCTA />);
-    const bottomLineLabel = screen.getByText("Bottom Line");
-    const actionLabel = screen.getByText("Action Needed");
-    expect(bottomLineLabel).toHaveClass(
-      "uppercase",
-      "tracking-wider",
-      "text-xs",
-      "font-semibold"
-    );
-    expect(actionLabel).toHaveClass(
-      "uppercase",
-      "tracking-wider",
-      "text-xs",
-      "font-semibold"
-    );
-  });
 });

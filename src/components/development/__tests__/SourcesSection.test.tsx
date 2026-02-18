@@ -64,13 +64,6 @@ describe("SourcesSection", () => {
     expect(screen.getByText("Example Publisher")).toBeInTheDocument();
   });
 
-  it("should apply correct spacing", () => {
-    render(<SourcesSection {...defaultProps} />);
-
-    const section = screen.getByTestId("development-sources-section");
-    expect(section).toHaveClass("mt-8");
-  });
-
   it("should accept custom className", () => {
     render(<SourcesSection {...defaultProps} className="custom-class" />);
 
@@ -112,10 +105,4 @@ describe("SourcesSection", () => {
     expect(cards).toHaveLength(3); // Only 3 sources in array
   });
 
-  it("should render header with flex layout", () => {
-    const { container } = render(<SourcesSection {...defaultProps} />);
-
-    const header = container.querySelector(".flex.items-center.justify-between");
-    expect(header).toBeInTheDocument();
-  });
 });

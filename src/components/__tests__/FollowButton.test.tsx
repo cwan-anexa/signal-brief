@@ -166,21 +166,39 @@ describe("FollowButton", () => {
       useSupabaseClient.mockReturnValue(makeMockSupabase(null));
     });
 
-    it("applies custom variant", async () => {
+    it("applies custom variant to the button element", async () => {
       render(<FollowButton trackerId={trackerId} variant="default" />);
 
       await waitFor(() => {
         const button = screen.getByRole("button", { name: /follow/i });
-        expect(button).toBeInTheDocument();
+        expect(button).toHaveAttribute("data-variant", "default");
       });
     });
 
-    it("applies custom size", async () => {
+    it("applies custom size to the button element", async () => {
       render(<FollowButton trackerId={trackerId} size="sm" />);
 
       await waitFor(() => {
         const button = screen.getByRole("button", { name: /follow/i });
-        expect(button).toBeInTheDocument();
+        expect(button).toHaveAttribute("data-size", "sm");
+      });
+    });
+
+    it("uses outline variant by default when not following", async () => {
+      render(<FollowButton trackerId={trackerId} />);
+
+      await waitFor(() => {
+        const button = screen.getByRole("button", { name: /follow/i });
+        expect(button).toHaveAttribute("data-variant", "outline");
+      });
+    });
+
+    it("uses default size by default", async () => {
+      render(<FollowButton trackerId={trackerId} />);
+
+      await waitFor(() => {
+        const button = screen.getByRole("button", { name: /follow/i });
+        expect(button).toHaveAttribute("data-size", "default");
       });
     });
   });

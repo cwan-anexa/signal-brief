@@ -18,18 +18,11 @@ import type { DigestContent } from "@/lib/db/types/digest-types";
 // Mock dependencies
 jest.mock("@/lib/services/settings-extractor");
 jest.mock("@/lib/db/types/digest-types");
-jest.mock("@/contracts/digest", () => ({
-  ...jest.requireActual("@/contracts/digest"),
-  DigestResponseSchema: {
-    parse: jest.fn((data) => data), // Pass-through by default
-  },
-}));
 
 describe("DigestResponse Factory", () => {
   let buildDigestResponse: (digest: Digest, tracker: Tracker) => unknown;
   let extractDigestSettings: jest.Mock;
   let isValidDigestContent: jest.Mock;
-  let DigestResponseSchema: { parse: jest.Mock };
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -40,9 +33,6 @@ describe("DigestResponse Factory", () => {
 
     const digestTypesModule = await import("@/lib/db/types/digest-types");
     isValidDigestContent = digestTypesModule.isValidDigestContent;
-
-    const contractsModule = await import("@/contracts/digest");
-    DigestResponseSchema = contractsModule.DigestResponseSchema;
 
     // Import service
     const factoryModule = await import("../digest-response-factory");
@@ -118,7 +108,6 @@ describe("DigestResponse Factory", () => {
       // Arrange
       (isValidDigestContent as jest.Mock as jest.Mock).mockReturnValue(true);
       (extractDigestSettings as jest.Mock as jest.Mock).mockReturnValue(mockNormalizedSettings);
-      (DigestResponseSchema.parse as jest.Mock as jest.Mock).mockImplementation((data) => data);
 
       // Act
       const result = buildDigestResponse(mockDigest, mockTracker);
@@ -169,7 +158,6 @@ describe("DigestResponse Factory", () => {
       const curatedTracker: Tracker = { ...mockTracker, is_curated: true };
       (isValidDigestContent as jest.Mock).mockReturnValue(true);
       (extractDigestSettings as jest.Mock).mockReturnValue(mockNormalizedSettings);
-      (DigestResponseSchema.parse as jest.Mock).mockImplementation((data) => data);
 
       // Act
       const result = buildDigestResponse(mockDigest, curatedTracker);
@@ -189,7 +177,6 @@ describe("DigestResponse Factory", () => {
       };
       (isValidDigestContent as jest.Mock).mockReturnValue(true);
       (extractDigestSettings as jest.Mock).mockReturnValue(mockNormalizedSettings);
-      (DigestResponseSchema.parse as jest.Mock).mockImplementation((data) => data);
 
       // Act
       const result = buildDigestResponse(digestWithoutTitle, mockTracker);
@@ -209,7 +196,6 @@ describe("DigestResponse Factory", () => {
       };
       (isValidDigestContent as jest.Mock).mockReturnValue(true);
       (extractDigestSettings as jest.Mock).mockReturnValue(mockNormalizedSettings);
-      (DigestResponseSchema.parse as jest.Mock).mockImplementation((data) => data);
 
       // Act
       const result = buildDigestResponse(digestWithoutGeneratedAt, mockTracker);
@@ -222,7 +208,6 @@ describe("DigestResponse Factory", () => {
       // Arrange
       (isValidDigestContent as jest.Mock).mockReturnValue(true);
       (extractDigestSettings as jest.Mock).mockReturnValue(mockNormalizedSettings);
-      (DigestResponseSchema.parse as jest.Mock).mockImplementation((data) => data);
 
       // Act
       const result = buildDigestResponse(mockDigest, mockTracker);
@@ -246,7 +231,6 @@ describe("DigestResponse Factory", () => {
       };
       (isValidDigestContent as jest.Mock).mockReturnValue(true);
       (extractDigestSettings as jest.Mock).mockReturnValue(settingsWithRegion);
-      (DigestResponseSchema.parse as jest.Mock).mockImplementation((data) => data);
 
       // Act
       const result = buildDigestResponse(mockDigest, mockTracker);
@@ -266,7 +250,6 @@ describe("DigestResponse Factory", () => {
       };
       (isValidDigestContent as jest.Mock).mockReturnValue(true);
       (extractDigestSettings as jest.Mock).mockReturnValue(settingsWithoutRegion);
-      (DigestResponseSchema.parse as jest.Mock).mockImplementation((data) => data);
 
       // Act
       const result = buildDigestResponse(mockDigest, mockTracker);
@@ -275,18 +258,25 @@ describe("DigestResponse Factory", () => {
       expect(result.geographicFocus).toBe("US");
     });
 
-    it("should throw when DigestResponseSchema validation fails", () => {
-      // Arrange
+    it("should throw when DigestResponseSchema validation fails due to invalid data", () => {
+      // Arrange: provide a digest with an empty development id, which fails KeyDevelopmentSchema
+      const digestWithInvalidDevelopment: Digest = {
+        ...mockDigest,
+        content: {
+          ...mockDigest.content,
+          developments: [
+            {
+              ...mockDigest.content.developments[0],
+              id: "", // violates z.string().min(1)
+            },
+          ],
+        } as DigestContent,
+      };
       (isValidDigestContent as jest.Mock).mockReturnValue(true);
       (extractDigestSettings as jest.Mock).mockReturnValue(mockNormalizedSettings);
-      (DigestResponseSchema.parse as jest.Mock).mockImplementation(() => {
-        throw new Error("Schema validation failed: invalid data");
-      });
 
-      // Act & Assert
-      expect(() => buildDigestResponse(mockDigest, mockTracker)).toThrow(
-        "Schema validation failed: invalid data"
-      );
+      // Act & Assert: real Zod schema rejects the empty id
+      expect(() => buildDigestResponse(digestWithInvalidDevelopment, mockTracker)).toThrow();
     });
   });
 });

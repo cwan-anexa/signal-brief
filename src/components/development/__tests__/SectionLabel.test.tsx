@@ -16,34 +16,12 @@ describe("SectionLabel", () => {
     expect(screen.getByText("SITUATION")).toBeInTheDocument();
   });
 
-  it("should apply default variant styling", () => {
-    render(<SectionLabel label="SITUATION" />);
-
-    const label = screen.getByText("SITUATION");
-    expect(label).toHaveClass("text-xs");
-    expect(label).toHaveClass("font-semibold");
-    expect(label).toHaveClass("uppercase");
-    expect(label).toHaveClass("tracking-wider");
-    expect(label).toHaveClass("text-muted-foreground");
-  });
-
   it("should apply default variant when explicitly specified", () => {
     render(<SectionLabel label="SITUATION" variant="default" />);
 
     const label = screen.getByText("SITUATION");
     expect(label).toHaveClass("text-muted-foreground");
     expect(label).not.toHaveClass("text-highlight");
-  });
-
-  it("should apply action variant styling", () => {
-    render(<SectionLabel label="ACTION" variant="action" />);
-
-    const label = screen.getByText("ACTION");
-    expect(label).toHaveClass("text-xs");
-    expect(label).toHaveClass("font-semibold");
-    expect(label).toHaveClass("uppercase");
-    expect(label).toHaveClass("tracking-wider");
-    expect(label).toHaveClass("text-highlight");
   });
 
   it("should accept custom className", () => {

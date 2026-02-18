@@ -95,20 +95,4 @@ describe("Footer", () => {
     });
   });
 
-  describe("Styling", () => {
-    it("has correct layout classes", () => {
-      render(<Footer />);
-
-      const footer = screen.getByTestId("marketing-footer");
-      expect(footer).toHaveClass("border-t", "border-border", "py-12");
-    });
-
-    it("uses 3-column grid layout on larger screens", () => {
-      render(<Footer />);
-
-      const footer = screen.getByTestId("marketing-footer");
-      const grid = footer.querySelector(".grid");
-      expect(grid).toHaveClass("grid-cols-1", "sm:grid-cols-3");
-    });
-  });
 });

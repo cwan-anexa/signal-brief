@@ -6,6 +6,7 @@
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
 import { NextRequest } from "next/server";
 import { DigestResponseSchema } from "@/contracts/digest";
+import { makeDigest, makeTracker } from "@/test-utils";
 
 // Mock dependencies
 jest.mock("@/lib/env", () => ({
@@ -65,11 +66,10 @@ describe("GET /api/digest/[id]", () => {
   describe("successful retrieval", () => {
     it("should return digest with tracker metadata (title and description)", async () => {
       // Mock digest from database
-      const mockDigest = {
+      const mockDigest = makeDigest({
         id: mockDigestId,
         tracker_id: mockTrackerId,
         run_date: "2026-02-13",
-        status: "completed",
         content: {
           developments: [
             {
@@ -91,29 +91,23 @@ describe("GET /api/digest/[id]", () => {
           summary: "Test summary",
           generatedAt: "2026-02-13T10:00:00Z",
         },
-        sources: null,
-        email_sent_at: null,
         token_usage: 100,
         created_at: "2026-02-13T10:00:00Z",
         updated_at: "2026-02-13T10:00:00Z",
-      };
+      });
 
       // Mock tracker from database
-      const mockTracker = {
+      const mockTracker = makeTracker({
         id: mockTrackerId,
         title: "AI Technology Tracker",
         description: "Tracking AI developments and breakthroughs",
-        is_curated: false,
         owner_user_id: "user_123",
         settings: {
           watchFor: "Track AI and Technology developments",
           geographicFocus: "US",
           timeframe: "7d",
         },
-        is_active: true,
-        created_at: "2026-01-01T00:00:00Z",
-        updated_at: "2026-01-01T00:00:00Z",
-      };
+      });
 
       (digestRepo.findById as jest.Mock).mockResolvedValue(mockDigest);
       (trackerRepo.findById as jest.Mock).mockResolvedValue(mockTracker);
@@ -138,11 +132,10 @@ describe("GET /api/digest/[id]", () => {
     });
 
     it("should handle tracker with null description", async () => {
-      const mockDigest = {
+      const mockDigest = makeDigest({
         id: mockDigestId,
         tracker_id: mockTrackerId,
         run_date: "2026-02-13",
-        status: "completed",
         content: {
           developments: [
             {
@@ -163,28 +156,22 @@ describe("GET /api/digest/[id]", () => {
           ],
           generatedAt: "2026-02-13T10:00:00Z",
         },
-        sources: null,
-        email_sent_at: null,
         token_usage: 100,
         created_at: "2026-02-13T10:00:00Z",
         updated_at: "2026-02-13T10:00:00Z",
-      };
+      });
 
-      const mockTracker = {
+      const mockTracker = makeTracker({
         id: mockTrackerId,
         title: "Test Tracker",
         description: null, // Null description
-        is_curated: false,
         owner_user_id: "user_123",
         settings: {
           watchFor: "Track Test developments",
           geographicFocus: "US",
           timeframe: "7d",
         },
-        is_active: true,
-        created_at: "2026-01-01T00:00:00Z",
-        updated_at: "2026-01-01T00:00:00Z",
-      };
+      });
 
       (digestRepo.findById as jest.Mock).mockResolvedValue(mockDigest);
       (trackerRepo.findById as jest.Mock).mockResolvedValue(mockTracker);
@@ -208,11 +195,10 @@ describe("GET /api/digest/[id]", () => {
     });
 
     it("should handle enriched tracker settings format", async () => {
-      const mockDigest = {
+      const mockDigest = makeDigest({
         id: mockDigestId,
         tracker_id: mockTrackerId,
         run_date: "2026-02-13",
-        status: "completed",
         content: {
           developments: [
             {
@@ -233,18 +219,15 @@ describe("GET /api/digest/[id]", () => {
           ],
           generatedAt: "2026-02-13T10:00:00Z",
         },
-        sources: null,
-        email_sent_at: null,
         token_usage: 100,
         created_at: "2026-02-13T10:00:00Z",
         updated_at: "2026-02-13T10:00:00Z",
-      };
+      });
 
-      const mockTracker = {
+      const mockTracker = makeTracker({
         id: mockTrackerId,
         title: "Enriched Tracker",
         description: "Old description (unused)",
-        is_curated: false,
         owner_user_id: "user_123",
         settings: {
           watchFor: "AI regulation developments in healthcare",
@@ -253,10 +236,7 @@ describe("GET /api/digest/[id]", () => {
           actionsFor: "Product Team",
           geographicFocus: "United States",
         },
-        is_active: true,
-        created_at: "2026-01-01T00:00:00Z",
-        updated_at: "2026-01-01T00:00:00Z",
-      };
+      });
 
       (digestRepo.findById as jest.Mock).mockResolvedValue(mockDigest);
       (trackerRepo.findById as jest.Mock).mockResolvedValue(mockTracker);
@@ -286,11 +266,10 @@ describe("GET /api/digest/[id]", () => {
     });
 
     it("should return 500 when tracker has invalid settings (missing watchFor)", async () => {
-      const mockDigest = {
+      const mockDigest = makeDigest({
         id: mockDigestId,
         tracker_id: mockTrackerId,
         run_date: "2026-02-13",
-        status: "completed",
         content: {
           developments: [
             {
@@ -311,28 +290,22 @@ describe("GET /api/digest/[id]", () => {
           ],
           generatedAt: "2026-02-13T10:00:00Z",
         },
-        sources: null,
-        email_sent_at: null,
         token_usage: 100,
         created_at: "2026-02-13T10:00:00Z",
         updated_at: "2026-02-13T10:00:00Z",
-      };
+      });
 
-      const mockTracker = {
+      const mockTracker = makeTracker({
         id: mockTrackerId,
         title: "Invalid Tracker",
         description: "Tracker with invalid settings",
-        is_curated: false,
         owner_user_id: "user_123",
         settings: {
           // Missing watchFor - should cause extraction to fail
           whyItMatters: "Some context",
           industry: "Technology",
         },
-        is_active: true,
-        created_at: "2026-01-01T00:00:00Z",
-        updated_at: "2026-01-01T00:00:00Z",
-      };
+      });
 
       (digestRepo.findById as jest.Mock).mockResolvedValue(mockDigest);
       (trackerRepo.findById as jest.Mock).mockResolvedValue(mockTracker);
@@ -365,11 +338,10 @@ describe("GET /api/digest/[id]", () => {
     });
 
     it("should return 500 when tracker not found", async () => {
-      const mockDigest = {
+      const mockDigest = makeDigest({
         id: mockDigestId,
         tracker_id: mockTrackerId,
         run_date: "2026-02-13",
-        status: "completed",
         content: {
           developments: [
             {
@@ -384,12 +356,10 @@ describe("GET /api/digest/[id]", () => {
           ],
           generatedAt: "2026-02-13T10:00:00Z",
         },
-        sources: null,
-        email_sent_at: null,
         token_usage: 100,
         created_at: "2026-02-13T10:00:00Z",
         updated_at: "2026-02-13T10:00:00Z",
-      };
+      });
 
       (digestRepo.findById as jest.Mock).mockResolvedValue(mockDigest);
       (trackerRepo.findById as jest.Mock).mockResolvedValue(null);

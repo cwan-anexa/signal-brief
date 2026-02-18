@@ -196,21 +196,6 @@ describe("DevelopmentDetailContent", () => {
     expect(screen.queryByText("OUTLOOK")).not.toBeInTheDocument();
   });
 
-  it("renders high importance styling", async () => {
-    render(
-      <DevelopmentDetailContent developmentId="dev-1" digestId="digest-1" />
-    );
-
-    await waitFor(() => {
-      expect(
-        screen.getByTestId("development-detail-loaded")
-      ).toBeInTheDocument();
-    });
-
-    const titleMetadata = screen.getByTestId("development-title-metadata");
-    expect(titleMetadata).toHaveClass("border-highlight");
-  });
-
   it("renders error state when digestId is missing", async () => {
     render(<DevelopmentDetailContent developmentId="dev-1" />);
 

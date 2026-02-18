@@ -5,6 +5,7 @@
 
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
 import { DigestResponseSchema } from "@/contracts/digest";
+import { makeTracker, makeDigest, createMockRateLimitResult } from "@/test-utils";
 
 // Mock dependencies
 jest.mock("@/lib/env", () => ({
@@ -57,12 +58,9 @@ describe("generateDigestAction", () => {
 
     // Setup default rate limit mock (can be overridden in individual tests)
     const rateLimit = await import("@/lib/rate-limit");
-    (rateLimit.checkRateLimit as jest.Mock).mockResolvedValue({
-      exceeded: false,
-      used: 0,
-      limit: 50,
-      tier: "free",
-    });
+    (rateLimit.checkRateLimit as jest.Mock).mockResolvedValue(
+      createMockRateLimitResult({ limit: 50, remaining: 50 })
+    );
   });
 
   const mockDevelopmentResponse = {
@@ -160,27 +158,30 @@ describe("generateDigestAction", () => {
     });
 
     const { getCachedDigest } = await import("@/lib/services/digest-service");
-    (getCachedDigest as jest.Mock).mockResolvedValue({
-      id: "digest_cached",
-      content: {
-        developments: mockDevelopmentResponse.developments,
-        generatedAt: "2026-02-09T10:00:00.000Z",
-      },
-      created_at: "2026-02-09T10:00:00Z",
-    });
+    (getCachedDigest as jest.Mock).mockResolvedValue(
+      makeDigest({
+        id: "digest_cached",
+        content: {
+          developments: mockDevelopmentResponse.developments,
+          generatedAt: "2026-02-09T10:00:00.000Z",
+        },
+        created_at: "2026-02-09T10:00:00Z",
+      })
+    );
 
     const trackerRepo = await import("@/lib/db/repositories/tracker-repository");
-    (trackerRepo.findById as jest.Mock).mockResolvedValue({
-      id: "550e8400-e29b-41d4-a716-446655440000",
-      title: "AI Tracker",
-      owner_user_id: "user_123",
-      is_active: true,
-      settings: {
-        watchFor: "Track AI developments",
-        geographicFocus: "US",
-        timeframe: "7d",
-      },
-    });
+    (trackerRepo.findById as jest.Mock).mockResolvedValue(
+      makeTracker({
+        id: "550e8400-e29b-41d4-a716-446655440000",
+        title: "AI Tracker",
+        owner_user_id: "user_123",
+        settings: {
+          watchFor: "Track AI developments",
+          geographicFocus: "US",
+          timeframe: "7d",
+        },
+      })
+    );
 
     const creditRepo = await import("@/lib/db/repositories/credit-repository");
     (creditRepo.getCreditBalance as jest.Mock).mockResolvedValue({
@@ -206,23 +207,24 @@ describe("generateDigestAction", () => {
     (getCachedDigest as jest.Mock).mockResolvedValue(null);
 
     const trackerRepo = await import("@/lib/db/repositories/tracker-repository");
-    (trackerRepo.findById as jest.Mock).mockResolvedValue({
-      id: "550e8400-e29b-41d4-a716-446655440000",
-      title: "AI Tracker",
-      owner_user_id: "user_123",
-      is_active: true,
-      settings: {
-        watchFor: "Track AI developments",
-        geographicFocus: "US",
-        timeframe: "7d",
-      },
-    });
+    (trackerRepo.findById as jest.Mock).mockResolvedValue(
+      makeTracker({
+        id: "550e8400-e29b-41d4-a716-446655440000",
+        title: "AI Tracker",
+        owner_user_id: "user_123",
+        settings: {
+          watchFor: "Track AI developments",
+          geographicFocus: "US",
+          timeframe: "7d",
+        },
+      })
+    );
 
     const { generateDigestWithContext } = await import(
       "@/lib/services/digest-generation-service"
     );
     (generateDigestWithContext as jest.Mock).mockResolvedValue({
-      digest: {
+      digest: makeDigest({
         id: "digest_new",
         tracker_id: "550e8400-e29b-41d4-a716-446655440000",
         content: {
@@ -230,9 +232,9 @@ describe("generateDigestAction", () => {
           generatedAt: "2026-02-09T10:00:00.000Z",
         },
         created_at: "2026-02-09T10:00:00Z",
-      },
+      }),
       cacheHit: false,
-      tracker: {
+      tracker: makeTracker({
         id: "550e8400-e29b-41d4-a716-446655440000",
         title: "AI Tracker",
         owner_user_id: "user_123",
@@ -241,7 +243,7 @@ describe("generateDigestAction", () => {
           whyItMatters: "AI is reshaping industry",
           geographicFocus: "US",
         },
-      },
+      }),
     });
 
     const creditRepo = await import("@/lib/db/repositories/credit-repository");
@@ -295,17 +297,18 @@ describe("generateDigestAction", () => {
     (getCachedDigest as jest.Mock).mockResolvedValue(null);
 
     const trackerRepo = await import("@/lib/db/repositories/tracker-repository");
-    (trackerRepo.findById as jest.Mock).mockResolvedValue({
-      id: "550e8400-e29b-41d4-a716-446655440000",
-      title: "AI Tracker",
-      owner_user_id: "user_123",
-      is_active: true,
-      settings: {
-        watchFor: "Track AI developments",
-        geographicFocus: "US",
-        timeframe: "7d",
-      },
-    });
+    (trackerRepo.findById as jest.Mock).mockResolvedValue(
+      makeTracker({
+        id: "550e8400-e29b-41d4-a716-446655440000",
+        title: "AI Tracker",
+        owner_user_id: "user_123",
+        settings: {
+          watchFor: "Track AI developments",
+          geographicFocus: "US",
+          timeframe: "7d",
+        },
+      })
+    );
 
     const { generateDigestWithContext } = await import(
       "@/lib/services/digest-generation-service"
@@ -345,17 +348,18 @@ describe("generateDigestAction", () => {
     });
 
     const trackerRepo = await import("@/lib/db/repositories/tracker-repository");
-    (trackerRepo.findById as jest.Mock).mockResolvedValue({
-      id: "550e8400-e29b-41d4-a716-446655440000",
-      title: "AI Tracker",
-      owner_user_id: "user_123",
-      is_active: true,
-      settings: {
-        watchFor: "Track AI developments",
-        geographicFocus: "US",
-        timeframe: "7d",
-      },
-    });
+    (trackerRepo.findById as jest.Mock).mockResolvedValue(
+      makeTracker({
+        id: "550e8400-e29b-41d4-a716-446655440000",
+        title: "AI Tracker",
+        owner_user_id: "user_123",
+        settings: {
+          watchFor: "Track AI developments",
+          geographicFocus: "US",
+          timeframe: "7d",
+        },
+      })
+    );
 
     const { getCachedDigest } = await import("@/lib/services/digest-service");
     (getCachedDigest as jest.Mock).mockResolvedValue(null);
@@ -383,17 +387,18 @@ describe("generateDigestAction", () => {
     });
 
     const trackerRepo = await import("@/lib/db/repositories/tracker-repository");
-    (trackerRepo.findById as jest.Mock).mockResolvedValue({
-      id: "550e8400-e29b-41d4-a716-446655440000",
-      title: "AI Tracker",
-      owner_user_id: "user_123",
-      is_active: true,
-      settings: {
-        watchFor: "Track AI developments",
-        geographicFocus: "US",
-        timeframe: "7d",
-      },
-    });
+    (trackerRepo.findById as jest.Mock).mockResolvedValue(
+      makeTracker({
+        id: "550e8400-e29b-41d4-a716-446655440000",
+        title: "AI Tracker",
+        owner_user_id: "user_123",
+        settings: {
+          watchFor: "Track AI developments",
+          geographicFocus: "US",
+          timeframe: "7d",
+        },
+      })
+    );
 
     const { getCachedDigest } = await import("@/lib/services/digest-service");
     (getCachedDigest as jest.Mock).mockResolvedValue(null);
@@ -403,7 +408,7 @@ describe("generateDigestAction", () => {
       "@/lib/services/digest-generation-service"
     );
     (generateDigestWithContext as jest.Mock).mockResolvedValue({
-      digest: {
+      digest: makeDigest({
         id: "digest_test123",
         tracker_id: "550e8400-e29b-41d4-a716-446655440000",
         content: {
@@ -411,9 +416,9 @@ describe("generateDigestAction", () => {
           generatedAt: "2026-02-09T10:00:00.000Z",
         },
         created_at: "2026-02-09T10:00:00Z",
-      },
+      }),
       cacheHit: false,
-      tracker: {
+      tracker: makeTracker({
         id: "550e8400-e29b-41d4-a716-446655440000",
         title: "AI Tracker",
         owner_user_id: "user_123",
@@ -422,7 +427,7 @@ describe("generateDigestAction", () => {
           whyItMatters: "AI is reshaping industry",
           geographicFocus: "US",
         },
-      },
+      }),
     });
 
     const creditRepo = await import("@/lib/db/repositories/credit-repository");

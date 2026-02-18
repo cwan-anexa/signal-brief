@@ -13,6 +13,7 @@ jest.mock("@/lib/logging/logger");
 
 import { getSupabaseServerClient } from "@/lib/db/client";
 import { createLogger } from "@/lib/logging/logger";
+import { wireLoggerMock } from "@/test-utils";
 import { weeklyCronHandler } from "../weekly-cron";
 
 // ---------------------------------------------------------------------------
@@ -82,17 +83,13 @@ const inactiveSlot = (trackerId: string) => ({
 // ---------------------------------------------------------------------------
 
 describe("Weekly Cron Inngest Function", () => {
-  const mockLogger = {
-    info: jest.fn(),
-    warn: jest.fn(),
-    error: jest.fn(),
-  };
+  let mockLogger: ReturnType<typeof wireLoggerMock>;
 
   const RealDate = Date;
 
   beforeEach(() => {
     jest.clearAllMocks();
-    (createLogger as jest.Mock<any>).mockReturnValue(mockLogger);
+    mockLogger = wireLoggerMock(createLogger as jest.Mock);
   });
 
   afterEach(() => {

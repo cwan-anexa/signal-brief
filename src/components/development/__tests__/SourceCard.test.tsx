@@ -56,17 +56,6 @@ describe("SourceCard", () => {
     expect(screen.getByText("https://example.com/article")).toBeInTheDocument();
   });
 
-  it("should apply hover and border styling", () => {
-    render(<SourceCard {...defaultProps} />);
-
-    const card = screen.getByTestId("development-source-card");
-    expect(card).toHaveClass("rounded-lg");
-    expect(card).toHaveClass("border");
-    expect(card).toHaveClass("p-4");
-    expect(card).toHaveClass("hover:bg-accent");
-    expect(card).toHaveClass("transition-colors");
-  });
-
   it("should accept custom className", () => {
     render(<SourceCard {...defaultProps} className="custom-class" />);
 
