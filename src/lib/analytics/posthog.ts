@@ -44,6 +44,8 @@ export function initPostHog(): void {
 
   posthog.init(apiKey, {
     api_host: apiHost,
+    // GDPR: Don't capture until user explicitly consents
+    opt_out_capturing_by_default: true,
     // Disable automatic pageview tracking - we'll track manually if needed
     capture_pageview: false,
     // Disable autocapture to avoid noise - only track intentional events
@@ -137,4 +139,35 @@ export function trackEvent(
 export function isPostHogReady(): boolean {
   if (typeof window === "undefined") return false;
   return posthog.__loaded === true;
+}
+
+const CONSENT_KEY = "cookie-consent";
+
+export type ConsentValue = "accepted" | "declined";
+
+/**
+ * Read cookie consent state from localStorage.
+ * Returns null if user hasn't made a choice yet.
+ */
+export function getAnalyticsConsent(): ConsentValue | null {
+  if (typeof window === "undefined") return null;
+  const value = localStorage.getItem(CONSENT_KEY);
+  if (value === "accepted" || value === "declined") return value;
+  return null;
+}
+
+/**
+ * Set cookie consent and update PostHog capturing accordingly.
+ */
+export function setAnalyticsConsent(value: ConsentValue): void {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(CONSENT_KEY, value);
+
+  if (!posthog.__loaded) return;
+
+  if (value === "accepted") {
+    posthog.opt_in_capturing();
+  } else {
+    posthog.opt_out_capturing();
+  }
 }

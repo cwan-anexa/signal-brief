@@ -4,6 +4,7 @@ import "./globals.css";
 import { ClerkProvider } from "@clerk/nextjs";
 import { AnalyticsProvider } from "@/components/AnalyticsProvider";
 import { PreviewToolbar } from "@/components/preview/PreviewToolbar";
+import { CookieConsentBanner } from "@/components/cookie-consent-banner";
 import { ThemeHydration } from "@/components/theme/ThemeHydration";
 import { ThemeProvider } from "@/lib/theme/theme-context";
 
@@ -40,6 +41,7 @@ export default function RootLayout({
           <ThemeProvider>
             <AnalyticsProvider />
             {children}
+            <CookieConsentBanner />
             <PreviewToolbar />
           </ThemeProvider>
         </body>

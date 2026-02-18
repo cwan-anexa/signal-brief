@@ -350,6 +350,35 @@ Automated cron generates briefs (6 AM daily/weekly per cadence)
 
 ---
 
+### 2.4 Cross-Cutting Flows (All User Types)
+
+#### Flow CC1: Cookie Consent Banner — First Visit
+```
+Any page (no 'cookie-consent' key in localStorage)
+  → CookieConsentBanner renders (data-testid='cookie-consent-loaded')
+  → Click "Accept All"
+    → localStorage['cookie-consent'] = 'accepted'
+    → PostHog opt-in capturing
+    → Banner hidden
+  OR
+  → Click "Decline"
+    → localStorage['cookie-consent'] = 'declined'
+    → PostHog opt-out capturing
+    → Banner hidden
+  → Click "Learn more"
+    → Navigate to /privacy#cookies
+```
+**User types:** Anonymous, Free, Paid | **Source:** `src/components/cookie-consent-banner.tsx`, `src/lib/analytics/posthog.ts`
+
+#### Flow CC2: Cookie Consent Banner — Return Visit
+```
+Any page (localStorage['cookie-consent'] = 'accepted' OR 'declined')
+  → CookieConsentBanner does NOT render the banner dialog
+```
+**User types:** Anonymous, Free, Paid | **Source:** `src/components/cookie-consent-banner.tsx`
+
+---
+
 ## 4. Golden Path Flows for E2E Testing
 
 ### Priority 1: Critical User Journeys (Must Test)
@@ -386,6 +415,8 @@ Automated cron generates briefs (6 AM daily/weekly per cadence)
 | E18 | Onboarding inspiration card | Free | Onboarding Step 2 → "Use this" → Pre-fill → Create Watch |
 | E19 | Cadence selection (paid) | Paid | Watch Create → Select Daily/Weekly → Verify automation |
 | E20 | Unfollow curated watch | Free/Paid | Explore → Unfollow → Verify removed from Following shelf |
+| E21 | Cookie consent banner — first visit | All (anonymous, free, paid) | Any page (first visit, no consent cookie) → Banner visible → Accept All OR Decline → Banner hidden → localStorage set |
+| E22 | Cookie consent banner — return visit | All (anonymous, free, paid) | Any page (consent cookie already set) → Banner does not appear |
 
 ---
 
