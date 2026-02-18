@@ -1,14 +1,20 @@
 /**
- * Share Page E2E Tests (Anonymous Flow)
+ * Share Page E2E Tests
  *
- * Tests the anonymous share page flow including:
+ * Tests the /share/[token] page for both anonymous and authenticated flows:
+ *
+ * Anonymous Flow (A8, A9):
  * - Anonymous access to shared digest
  * - "Shared Brief" badge display
- * - Sign Up / Sign In buttons with returnUrl
+ * - Sign Up / Sign In buttons
  * - Inline CTA between 2nd and 3rd card
  * - Bottom CTA with tracker description
  * - Development cards still clickable
  * - Edge cases: expired, revoked, not found
+ *
+ * Authenticated Flow (A10):
+ * - Authenticated user visiting development share → redirect to /development/[id]?digestId=[digestId]
+ * - Authenticated user visiting digest share → redirect to /digest/[trackerId]
  *
  * NOTE: Run with --workers=1 to avoid race conditions:
  *   pnpm exec playwright test e2e/share-page.spec.ts --workers=1
@@ -603,6 +609,129 @@ baseTest.describe("Share Page - Anonymous Flow", () => {
     await baseExpect(
       page.locator("[data-testid='digest-content-loaded']")
     ).not.toBeVisible();
+  });
+
+  // ────────────────────────────────────────────────────────────────
+  // Flow A10: Share Token → Authenticated Smart Redirect
+  // ────────────────────────────────────────────────────────────────
+
+  // NOTE: The tests below require the Clerk E2E testing foundation to be in place.
+  // They use the `authenticatedUser` fixture from `./fixtures`, which depends on
+  // `createTestUser()` + `loginViaUI()` via Clerk's `@clerk/testing` package.
+  // Until CLERK_TESTING_TOKEN is configured these tests will not run.
+  // See e2e/README.md §Clerk Auth Migration Status.
+
+  test.describe("Share Page - Authenticated Redirect (A10)", () => {
+    // Anonymous: N/A — anonymous users see share page content, not redirected (covered above)
+    // Free tier: ✅ tested below — redirect to /development/[id] (development share)
+    // Free tier: ✅ tested below — redirect to /digest/[trackerId] (digest share)
+    // Paid tier: N/A — same redirect behavior as free tier; no tier-gating on share redirect
+
+    test("authenticated user visiting development share is redirected to /development/[id] [A10]", async ({
+      page,
+      authenticatedUser,
+      db,
+    }) => {
+      // Flow: A10 — Share Token → Authenticated Smart Redirect (development share)
+
+      // Setup: Create tracker and digest with a known development
+      const { tracker, digest } = await db.createCuratedTracker({
+        title: "Authenticated Redirect Dev Test",
+        description: "Test authenticated redirect for development share",
+        settings: { topics: ["Tech"] },
+        template_type: "general_news",
+        createDigest: true,
+      });
+
+      if (!digest) {
+        throw new Error("Digest not created");
+      }
+
+      // Use a development id from the digest content if available,
+      // otherwise use a placeholder that matches the share repository contract.
+      // The share page reads share.development_id to determine the redirect target.
+      const developmentId = "test-dev-id-e2e-redirect";
+
+      const share = await shareRepo.create({
+        digestId: digest.id,
+        createdBy: authenticatedUser.id,
+        developmentId,
+      });
+
+      const shareUrl = `/share/${share.share_token}`;
+
+      try {
+        // Authenticated user navigates to share URL
+        await page.goto(shareUrl);
+
+        // Expect server-side redirect to /development/[id]?digestId=[digestId]
+        await page.waitForURL(
+          (url) =>
+            url.pathname.startsWith(`/development/${developmentId}`) &&
+            url.searchParams.get("digestId") === digest.id
+        );
+
+        // Wait for destination component to reach loaded state (gold standard)
+        await waitForComponentLoad(page, "development-detail");
+
+        // Verify we are on the signal detail page
+        await expect(
+          page.locator("[data-testid='development-detail-loaded']")
+        ).toBeVisible();
+      } finally {
+        await db.deleteTracker(tracker.id);
+      }
+    });
+
+    test("authenticated user visiting digest share is redirected to /digest/[trackerId] [A10]", async ({
+      page,
+      authenticatedUser,
+      db,
+    }) => {
+      // Flow: A10 — Share Token → Authenticated Smart Redirect (digest-level share)
+
+      // Setup: Create tracker and digest without a development_id (digest-level share)
+      const { tracker, digest } = await db.createCuratedTracker({
+        title: "Authenticated Redirect Digest Test",
+        description: "Test authenticated redirect for digest share",
+        settings: { topics: ["Finance"] },
+        template_type: "general_news",
+        createDigest: true,
+      });
+
+      if (!digest) {
+        throw new Error("Digest not created");
+      }
+
+      // Create digest-level share (no development_id)
+      const share = await shareRepo.create({
+        digestId: digest.id,
+        createdBy: authenticatedUser.id,
+        developmentId: null,
+      });
+
+      const shareUrl = `/share/${share.share_token}`;
+
+      try {
+        // Authenticated user navigates to share URL
+        await page.goto(shareUrl);
+
+        // Expect server-side redirect to /digest/[trackerId]
+        await page.waitForURL(
+          (url) => url.pathname === `/digest/${tracker.id}`
+        );
+
+        // Wait for destination component to reach loaded state (gold standard)
+        await waitForComponentLoad(page, "digest-content");
+
+        // Verify we are on the brief/digest page
+        await expect(
+          page.locator("[data-testid='digest-content-loaded']")
+        ).toBeVisible();
+      } finally {
+        await db.deleteTracker(tracker.id);
+      }
+    });
   });
 
   baseTest("should display structured executive summary and significance-based cards on share page", async ({

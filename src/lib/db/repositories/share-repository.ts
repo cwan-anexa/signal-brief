@@ -495,6 +495,82 @@ export async function deleteShare(id: string): Promise<boolean> {
 }
 
 /**
+ * Create multiple shares in a single batch insert
+ *
+ * Generates unique tokens for each item and inserts them in one round-trip.
+ * Retries the entire batch with new tokens on unique constraint violations.
+ *
+ * @param items - Array of share creation parameters
+ * @param maxRetries - Maximum collision retry attempts (default: 2)
+ * @returns Array of created share records
+ * @throws {DatabaseError} If creation fails after all retries
+ *
+ * @example
+ * ```ts
+ * const shares = await createBatch([
+ *   { digestId: "digest-1", createdBy: "user-id", expiresAt: "2026-03-18T00:00:00Z" },
+ *   { digestId: "digest-2", developmentId: "dev-1", createdBy: "user-id", expiresAt: "2026-03-18T00:00:00Z" },
+ * ]);
+ * ```
+ */
+export async function createBatch(
+  items: Array<{
+    digestId: string;
+    developmentId?: string | null;
+    createdBy: string;
+    expiresAt: string;
+  }>,
+  maxRetries = 2
+): Promise<Share[]> {
+  if (items.length === 0) return [];
+
+  const supabase = getSupabaseServerClient();
+
+  /**
+   * Note: On collision (23505), all tokens are regenerated for simplicity.
+   * With nanoid(21) providing ~126 bits of entropy, collision probability
+   * is negligible (~1 in 10^18). The retry is a safety net, not a common path.
+   */
+  let lastError: Error | null = null;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const shareData: ShareInsert[] = items.map((item) => ({
+      share_token: generateShareToken(),
+      digest_id: item.digestId,
+      created_by: item.createdBy,
+      development_id: item.developmentId ?? null,
+      expires_at: item.expiresAt,
+    }));
+
+    const { data, error } = await supabase
+      .from("shares")
+      .insert(shareData)
+      .select();
+
+    if (!error && data) {
+      return data;
+    }
+
+    if (error?.code === "23505" && attempt < maxRetries) {
+      lastError = error;
+      continue;
+    }
+
+    throw new DatabaseError(
+      `Failed to create share batch: ${error?.message ?? "Unknown error"}`,
+      error?.code,
+      error?.details,
+      error?.hint
+    );
+  }
+
+  throw new DatabaseError(
+    `Failed to create share batch after ${maxRetries} retries: ${lastError?.message ?? "Token collision"}`,
+    "SHARE_BATCH_CREATE_FAILED"
+  );
+}
+
+/**
  * Count shares (optionally by digest or creator)
  *
  * @param filters - Optional filters

@@ -11,6 +11,21 @@ jest.mock("@/lib/db/repositories/profile-repository");
 jest.mock("@/lib/db/repositories/user-tracker-subscription-repository");
 jest.mock("@/lib/db/repositories/tracker-repository");
 jest.mock("@/lib/db/repositories/digest-repository");
+jest.mock("@/lib/db/repositories/share-repository", () => ({
+  create: jest.fn(),
+  createBatch: jest.fn(),
+  findByToken: jest.fn(),
+  findById: jest.fn(),
+  findByDigest: jest.fn(),
+  findByCreator: jest.fn(),
+  update: jest.fn(),
+  revoke: jest.fn(),
+  revokeByToken: jest.fn(),
+  deleteShare: jest.fn(),
+  count: jest.fn(),
+  generateShareToken: jest.fn(() => "mock-token-21-chars__"),
+  calculateExpiry: jest.fn(),
+}));
 jest.mock("@/lib/db/client");
 jest.mock("@/lib/email/client");
 jest.mock("@/lib/logging/logger");

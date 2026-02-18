@@ -1,5 +1,6 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
+import { auth } from "@clerk/nextjs/server";
 import { DigestContent } from "@/components/digest";
 import * as shareRepo from "@/lib/db/repositories/share-repository";
 import { KeyDevelopmentSchema, DigestResponse, ExecutiveSummarySchema } from "@/contracts/digest";
@@ -154,6 +155,19 @@ export default async function SharePage(props: SharePageProps) {
     );
   }
 
+  // Authenticated user — redirect to full app view
+  // Validate IDs are safe UUID format before redirecting
+  const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const { userId } = await auth();
+  if (userId) {
+    if (share.development_id && UUID_REGEX.test(share.development_id) && UUID_REGEX.test(share.digest.id)) {
+      redirect(`/development/${share.development_id}?digestId=${share.digest.id}`);
+    } else if (UUID_REGEX.test(share.digest.tracker_id)) {
+      redirect(`/digest/${share.digest.tracker_id}`);
+    }
+    // If IDs don't validate, fall through to anonymous view
+  }
+
   // Parse digest content
   const parsed = DigestContentSchema.safeParse(share.digest.content);
 
@@ -214,7 +228,7 @@ export default async function SharePage(props: SharePageProps) {
       <header className="border-b">
         <div className="container mx-auto flex h-16 items-center justify-between px-4">
           <Link href="/" className="text-xl font-bold">
-            NewsAgg
+            SignalBrief
           </Link>
           <div className="flex gap-3">
             <Link

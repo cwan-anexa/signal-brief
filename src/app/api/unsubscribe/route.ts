@@ -1,6 +1,9 @@
 import { NextRequest } from "next/server";
 import { updateEmailDeliveryEnabled } from "@/lib/db/repositories/profile-repository";
 import { verifyUnsubscribeToken } from "@/lib/email/unsubscribe-token";
+import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
+import * as subscriptionRepo from "@/lib/db/repositories/user-tracker-subscription-repository";
+import { getSupabaseServerClient } from "@/lib/db/client";
 
 export const dynamic = "force-dynamic";
 
@@ -80,17 +83,33 @@ export async function GET(request: NextRequest): Promise<Response> {
     );
   }
 
+  let totalWatches = 0;
   try {
     await updateEmailDeliveryEnabled(userId, false);
+
+    // Only fetch watch count if unsubscribe succeeded
+    try {
+      const supabase = getSupabaseServerClient();
+      const customTrackers = await trackerRepo.findActive(supabase, userId);
+      const followedIds = await subscriptionRepo.findSubscribedTrackerIds(userId);
+      totalWatches = customTrackers.length + followedIds.length;
+    } catch {
+      // Non-critical — proceed with generic message
+    }
   } catch (error) {
     // Return success page regardless — don't reveal if user exists (enumeration oracle)
     console.error("Unsubscribe error:", error);
   }
 
+  const watchMessage =
+    totalWatches > 0
+      ? `Your ${totalWatches} active watch${totalWatches === 1 ? "" : "es"} ${totalWatches === 1 ? "is" : "are"} still running and collecting signals. You can access them anytime in the app.`
+      : "";
+
   // Always return success page
   return htmlPage(
     "Unsubscribed",
-    "You have been unsubscribed from email notifications",
-    "You will no longer receive daily digest emails. You can re-enable email delivery at any time from your settings page."
+    "You have been unsubscribed from daily brief emails",
+    `${watchMessage ? watchMessage + " " : ""}To re-enable email delivery, visit your settings page.`
   );
 }
