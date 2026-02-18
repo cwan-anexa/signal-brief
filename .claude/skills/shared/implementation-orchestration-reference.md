@@ -170,6 +170,48 @@ Use Task tool with multiple invocations in SINGLE message:
 **Execution mode:**
 - **Background** (default) for implementation tasks (parallel execution)
 
+**⚠️ E2E Test Tasks — MANDATORY PROTOCOL:**
+
+Any task that involves writing E2E tests MUST follow this protocol:
+
+```
+E2E Test Task:
+- Model: SONNET (never haiku — requires understanding user flows)
+- The subagent MUST invoke the write-e2e skill via the Skill tool
+- The subagent passes the feature/flow description as args
+- The write-e2e skill handles: coverage check against user-flow-map.md,
+  user type matrix (anonymous/free/paid), gold standard enforcement,
+  anti-mocking discipline, and foundation protocol for new services
+- The subagent does NOT write E2E tests directly
+```
+
+**Example E2E subagent prompt:**
+```
+Run /write-e2e with args: "Watch creation form added inline on trackers page.
+Files changed: src/app/(app)/trackers/TrackerList.tsx (new inline form),
+src/components/CreateWatchForm.tsx (new component).
+The feature allows free and paid users to create watches without navigating to /watch/create."
+
+The write-e2e skill will check user-flow-map.md coverage, write tests for all 3 user
+types where applicable, and enforce gold standard patterns. Do not write any E2E tests
+directly — invoke the skill only.
+```
+
+**Why this matters:** Direct E2E test writing bypasses the flow coverage check (risking duplicate or missing tests), skips the user type matrix, and can introduce mocks or flaky waiting patterns that the write-e2e skill actively prevents.
+
+**⚠️ Handling new flow discovery from write-e2e subagent:**
+
+If the write-e2e subagent returns a `⚠️ NEW USER FLOW DETECTED` block in its output:
+1. **Pause orchestration** — do NOT continue with remaining tasks
+2. **Surface to user** using `AskUserQuestion`:
+   - Present the new flow details from the subagent output
+   - Ask: "The E2E task detected a new user flow not documented in user-flow-map.md. How should we proceed?"
+   - Options: "Add it to user-flow-map.md now (I'll do it)", "I'll add it manually — continue after", "Skip documentation — write tests now"
+3. **After user responds:**
+   - If "Add now": Use the Edit tool to add the flow to `docs/design/ux/user-flow-map.md`, then re-invoke the write-e2e subagent to write the tests
+   - If "Manually / continue after": Re-invoke the write-e2e subagent with confirmation that the flow is documented
+   - If "Skip": Re-invoke the write-e2e subagent with `--undocumented-ok` flag in the args so it proceeds with an undocumented annotation
+
 **Parallel execution rules**:
 - Launch all independent tasks in **one message** (multiple Task tool calls)
 - Max 3-4 subagents in parallel (avoid overwhelming)
@@ -560,7 +602,7 @@ Every subagent needs:
 6. **Launch T4 + T5 + T6 in parallel** (single message, three Task tool calls):
    - T4: Create settings page UI component (sonnet)
    - T5: Write unit tests for API endpoint (haiku)
-   - T6: Write E2E test for settings flow (sonnet)
+   - T6: Write E2E test for settings flow (sonnet) — **subagent invokes `/write-e2e` skill**
 
 7. **Verify integration** (delegate to FOREGROUND SONNET subagent):
    - Launch verification subagent to run tests

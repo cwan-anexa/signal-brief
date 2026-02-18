@@ -312,43 +312,69 @@ Break implementation into parallelizable tasks.
 - **Mocking**: Mock Supabase client, external APIs, time-dependent functions
 
 #### E2E Tests (Gold Standard - REQUIRED)
-- **Reference**: `e2e/README.md` and `docs/technical/E2E_TESTING.md`
-- **Pattern**: REQUIRED - Use `data-testid` + `waitForComponentLoad()` for deterministic tests
-- **NO flaky patterns**: ❌ Never use `networkidle`, arbitrary timeouts, or indirect observation
-- **Coverage**: Critical user flows (auth, onboarding, core features, payment flows)
-- **Execution**: Run against production build (`pnpm build && pnpm start`)
-- **Fixtures**: Use existing fixtures (`authenticatedUser`, `db`, `stripeHelpers`, `posthog`)
 
-**Gold standard E2E pattern**:
+**⚠️ CRITICAL: All E2E tests MUST be written using the `/write-e2e` skill.**
+
+The `write-e2e` skill enforces:
+- Coverage check against `docs/design/ux/user-flow-map.md` before writing any test
+- User type coverage (anonymous / free tier / paid tier) for every flow
+- Gold standard wait patterns (no `networkidle`, no `waitForTimeout`)
+- Real integration discipline — no mocking 3rd-party services
+
+**When planning E2E test tasks, always specify:**
+```
+E2E Test Task — invoke /write-e2e skill
+Description: [Feature/flow being tested]
+The write-e2e skill will: check flow coverage, enforce user type matrix, apply gold standard patterns
+```
+
+**Anti-mocking principle (ENFORCED):**
+- E2E tests must use real service integrations — not mocks
+- Clerk: real dev instance via `@clerk/testing`
+- Stripe: sandbox keys + signed webhook simulation (real handler runs)
+- PostHog: `playwright-posthog` real network interception
+- Sentry: disabled entirely in test env (`CI_E2E=true`)
+- Inngest: `inngest-cli dev` server with HTTP trigger
+- New 3rd-party service: Foundation Task required BEFORE writing any tests
+
+**For new 3rd-party services in the plan**, include a Foundation Task:
+```
+Task ID: F-[ServiceName]
+Description: Establish [ServiceName] real test environment (sandbox/dev instance/test project)
+Must complete BEFORE any E2E tests use [ServiceName]
+```
+
+**Gold standard pattern (enforced by write-e2e):**
 ```typescript
 import { waitForComponentLoad } from "./helpers/wait";
 
-test("user can create tracker", async ({ page, authenticatedUser }) => {
-  await page.goto("/trackers/new");
-  await waitForComponentLoad(page, "tracker-form"); // ✅ Explicit state wait
+test("user can create watch [F4]", async ({ page, authenticatedUser }) => {
+  // Flow: F4 — Watches → Create Watch → Fill form → Success → Back to Watches
+  await page.goto("/trackers");
+  await waitForComponentLoad(page, "trackers"); // ✅ REQUIRED — explicit state wait
 
-  // Fill form
-  await page.fill('[data-testid="tracker-name-input"]', "Test Tracker");
-  await page.click('[data-testid="submit-button"]');
+  await page.getByTestId("create-watch-button").click();
+  await waitForComponentLoad(page, "watch-form");
 
-  // Wait for success state
-  await waitForComponentLoad(page, "tracker-list");
+  await page.fill('[data-testid="watch-name-input"]', "My Watch");
+  await page.getByTestId("submit-button").click();
 
-  // Verify
-  await expect(page.getByText("Test Tracker")).toBeVisible();
+  await waitForComponentLoad(page, "trackers");
+  await expect(page.getByTestId("watch-card-my-watch")).toBeVisible();
 });
 ```
 
-**Component `data-testid` requirements**:
-- Every tested component MUST have explicit state testids:
-  - `{componentname}-loading` - Loading state
-  - `{componentname}-loaded` - Loaded state
-  - `{componentname}-error` - Error state
+**Component `data-testid` requirements** (all 3 states required):
+- `{componentname}-loading` — Loading state
+- `{componentname}-loaded` — Loaded state
+- `{componentname}-error` — Error state
+
+**References:** `e2e/README.md`, `docs/technical/E2E_TESTING.md`, `.claude/skills/shared/e2e-testing-reference.md`
 
 #### Test Data
 - **Fixtures**: What test data is needed (users, trackers, digests)?
-- **Mocks**: What external services need mocking (AI API, Stripe, email)?
-- **Cleanup**: How to clean up test data after tests run
+- **External services**: Use real test environments (Clerk dev, Stripe sandbox, PostHog test project) — never mocks
+- **Cleanup**: How to clean up test data after tests run (Clerk user deletion + Supabase cleanup)
 
 ### 7. Migration & Rollout Plan
 
