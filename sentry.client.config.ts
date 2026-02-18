@@ -2,6 +2,7 @@ import * as Sentry from "@sentry/nextjs";
 
 Sentry.init({
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+  enabled: process.env.NODE_ENV !== "test" && !process.env.NEXT_PUBLIC_CI_E2E,
 
   // Set environment based on deployment
   environment: process.env.NODE_ENV,

@@ -1,22 +1,29 @@
 /**
  * Smoke Tests
  *
- * Basic tests to verify Playwright setup and core functionality.
+ * Tests mapped to user-flow-map.md:
+ * A1: Landing page loads (sanity check)
+ * A2: Sign-in page accessible
+ * A3: Pricing page accessible
+ *
+ * Basic tests to verify Playwright setup and core app accessibility.
  */
 
 import { test, expect } from "@playwright/test";
 
 test.describe("Smoke Tests", () => {
-  test("app loads successfully", async ({ page }) => {
-    await page.goto("/", { waitUntil: "networkidle" });
+  // Flow: A1 — Landing page loads successfully
+  test("app loads successfully [A1]", async ({ page }) => {
+    await page.goto("/");
 
     // Verify the page loaded
     await expect(page).toHaveTitle(/SignalBrief/i);
   });
 
-  test("sign-in page is accessible", async ({ page }) => {
+  // Flow: A2 — Sign-in page is accessible
+  test("sign-in page is accessible [A2]", async ({ page }) => {
     // Updated from /login to /sign-in for Clerk migration
-    await page.goto("/sign-in", { waitUntil: "networkidle" });
+    await page.goto("/sign-in");
 
     // Wait for Clerk's sign-in component to load
     // Note: Clerk's component may use different selectors than custom form
@@ -27,8 +34,9 @@ test.describe("Smoke Tests", () => {
     // May need to update assertions based on Clerk's actual component structure
   });
 
-  test("pricing page is accessible", async ({ page }) => {
-    await page.goto("/pricing", { waitUntil: "networkidle" });
+  // Flow: A3 — Pricing page accessible
+  test("pricing page is accessible [A3]", async ({ page }) => {
+    await page.goto("/pricing");
 
     // Verify at least one pricing tier is visible
     await expect(

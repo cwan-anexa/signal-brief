@@ -82,7 +82,6 @@ export async function waitForNavigation(
   urlPattern: string | RegExp
 ): Promise<void> {
   await page.waitForURL(urlPattern);
-  await page.waitForLoadState("networkidle");
 }
 
 /**

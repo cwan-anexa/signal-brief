@@ -59,6 +59,11 @@ export function initPostHog(): void {
     // Mask all text and inputs by default (privacy-first)
     mask_all_text: true,
     mask_all_element_attributes: true,
+    // In non-production, disable bot detection and batching for E2E test compatibility
+    ...(process.env.NODE_ENV !== "production" && {
+      opt_out_useragent_filter: true,
+      request_batching: false,
+    }),
   });
 
   if (process.env.NODE_ENV === "development") {

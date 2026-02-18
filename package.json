@@ -46,6 +46,8 @@
     "zod": "^4.3.5"
   },
   "devDependencies": {
+    "@clerk/backend": "^2.31.1",
+    "@clerk/testing": "^1.13.37",
     "@inngest/test": "^0.1.9",
     "@jest/globals": "^30.2.0",
     "@playwright/test": "^1.58.2",

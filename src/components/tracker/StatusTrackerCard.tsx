@@ -73,7 +73,7 @@ export function StatusTrackerCard({
   }[health];
 
   return (
-    <Card className="transition-shadow duration-150 hover:shadow-md motion-reduce:transition-none" data-tracker-id={tracker.id}>
+    <Card className="transition-shadow duration-150 hover:shadow-md motion-reduce:transition-none" data-tracker-id={tracker.id} data-testid="tracker-card">
       <CardHeader>
         <div className="flex items-start justify-between gap-2">
           <div className="flex-1 space-y-1">
@@ -88,7 +88,7 @@ export function StatusTrackerCard({
                 {tracker.title}
               </CardTitle>
               {hasUnread && (
-                <Badge variant="default" className="shrink-0" aria-label={`${tracker.unread_development_count} new signals`}>
+                <Badge variant="default" className="shrink-0" aria-label={`${tracker.unread_development_count} new signals`} data-testid="tracker-card-new-signals-badge">
                   {tracker.unread_development_count} new
                 </Badge>
               )}
@@ -200,6 +200,7 @@ export function StatusTrackerCard({
                 "w-full",
                 hasUnread && "border-primary text-primary hover:bg-primary/10"
               )}
+              data-testid={hasUnread ? "view-new-updates-button" : "view-brief-button"}
             >
               {hasUnread ? "View New Updates" : "View Brief"}
             </Button>

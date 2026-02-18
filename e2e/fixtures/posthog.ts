@@ -1,3 +1,17 @@
+/**
+ * PostHog E2E Test Fixture
+ *
+ * Uses Playwright network-level route interception to capture PostHog events.
+ * This replaces the previous client-side addInitScript mock, allowing real PostHog
+ * code paths to execute while capturing events locally and preventing them from
+ * being sent to PostHog servers.
+ *
+ * PostHog sends batched events as JSON arrays to:
+ *   - https://*.posthog.com/e/
+ *   - https://*.posthog.com/batch/
+ *   - https://*.posthog.com/capture/
+ */
+
 import { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 
@@ -15,84 +29,118 @@ export interface PostHogFixture {
 }
 
 /**
- * Setup PostHog mock for E2E tests
+ * Setup PostHog interception for E2E tests using Playwright's route API.
  *
- * Injects mock BEFORE page loads using addInitScript.
- * Captures all posthog.capture() calls synchronously.
+ * Intercepts real PostHog HTTP requests at the network level, extracts event
+ * payloads, and aborts the requests so nothing is sent to PostHog servers.
  *
  * @param page - Playwright page instance
  * @returns PostHogFixture with helper methods
  */
-export async function setupPostHogMock(page: Page): Promise<PostHogFixture> {
-  // Inject mock before ANY page load
-  await page.addInitScript(() => {
-    // Capture array stored on window
-    (window as any).__capturedPostHogEvents = [];
+export async function setupPostHogInterception(page: Page): Promise<PostHogFixture> {
+  const capturedEvents: CapturedEvent[] = [];
 
-    // Mock PostHog object
-    (window as any).posthog = {
-      capture: (eventName: string, properties: any) => {
-        (window as any).__capturedPostHogEvents.push({
-          eventName,
-          properties,
-          timestamp: Date.now()
-        });
-      },
-      init: () => {},
-      identify: () => {},
-      reset: () => {},
-      __loaded: true, // Critical: App checks this flag
-    };
-  });
+  // Intercept all PostHog ingestion endpoints
+  await page.route(
+    /posthog\.com\/(e|batch|capture)\//,
+    async (route) => {
+      try {
+        const request = route.request();
+        const postData = request.postData();
 
-  // Return helper methods
+        if (postData) {
+          let parsed: unknown;
+
+          // PostHog sends either JSON or base64-encoded JSON
+          try {
+            parsed = JSON.parse(postData);
+          } catch {
+            // Try base64 decode (PostHog sometimes uses `data=<base64>`)
+            const match = postData.match(/^data=(.+)$/);
+            if (match) {
+              try {
+                parsed = JSON.parse(Buffer.from(match[1], "base64").toString("utf-8"));
+              } catch {
+                // Ignore unparseable payload
+              }
+            }
+          }
+
+          // PostHog batch endpoint sends { batch: [...] }; capture endpoint sends single event
+          const events: unknown[] = [];
+          if (parsed && typeof parsed === "object" && "batch" in (parsed as Record<string, unknown>)) {
+            const batch = (parsed as Record<string, unknown>).batch;
+            if (Array.isArray(batch)) events.push(...batch);
+          } else if (Array.isArray(parsed)) {
+            events.push(...parsed);
+          } else if (parsed && typeof parsed === "object" && "event" in (parsed as Record<string, unknown>)) {
+            events.push(parsed);
+          }
+
+          for (const ev of events) {
+            if (ev && typeof ev === "object" && "event" in (ev as Record<string, unknown>)) {
+              const typedEv = ev as Record<string, unknown>;
+              capturedEvents.push({
+                eventName: typedEv.event as string,
+                properties: (typedEv.properties as Record<string, any>) ?? {},
+                timestamp: Date.now(),
+              });
+            }
+          }
+        }
+      } catch {
+        // Silently ignore parse errors — never block test execution
+      }
+
+      // Abort the request so nothing reaches PostHog servers
+      await route.abort();
+    }
+  );
+
   return {
-    getCapturedEvents: () =>
-      page.evaluate(() => (window as any).__capturedPostHogEvents || []),
+    getCapturedEvents: async () => [...capturedEvents],
 
-    clearEvents: () =>
-      page.evaluate(() => { (window as any).__capturedPostHogEvents = []; }),
+    clearEvents: async () => {
+      capturedEvents.length = 0;
+    },
 
     findEvent: async (eventName: string) => {
-      const events = await page.evaluate(() =>
-        (window as any).__capturedPostHogEvents || []
-      );
-      return events.find((e: any) => e.eventName === eventName);
+      return capturedEvents.find((e) => e.eventName === eventName);
     },
 
     assertEvent: async (eventName: string, properties?: Record<string, any>) => {
-      const event = await page.evaluate(
-        (name) => (window as any).__capturedPostHogEvents?.find((e: any) => e.eventName === name),
-        eventName
-      );
+      const event = capturedEvents.find((e) => e.eventName === eventName);
 
       if (!event) {
-        const capturedEventNames = await page.evaluate(() =>
-          (window as any).__capturedPostHogEvents?.map((e: any) => e.eventName) || []
-        );
+        const eventNames = capturedEvents.map((e) => e.eventName);
         throw new Error(
-          `Event "${eventName}" not captured. Captured events: ${JSON.stringify(capturedEventNames)}`
+          `Event "${eventName}" not captured. Captured events: ${JSON.stringify(eventNames)}`
         );
       }
 
       if (properties) {
-        // Verify properties match
         for (const [key, expectedValue] of Object.entries(properties)) {
           const actualValue = event.properties[key];
 
-          // Handle expect.any() matchers
-          if (typeof expectedValue === 'object' && expectedValue !== null && 'asymmetricMatch' in expectedValue) {
-            // This is a jest/playwright matcher like expect.any(Number)
+          // Support playwright/jest asymmetric matchers (e.g. expect.any(Number))
+          if (
+            typeof expectedValue === "object" &&
+            expectedValue !== null &&
+            "asymmetricMatch" in expectedValue
+          ) {
             expect(actualValue).toEqual(expectedValue);
           } else if (actualValue !== expectedValue) {
             throw new Error(
               `Event "${eventName}" property mismatch:\n` +
-              `  Expected "${key}": ${JSON.stringify(expectedValue)}\n` +
-              `  Received "${key}": ${JSON.stringify(actualValue)}`
+                `  Expected "${key}": ${JSON.stringify(expectedValue)}\n` +
+                `  Received "${key}": ${JSON.stringify(actualValue)}`
             );
           }
         }
       }
-    }
+    },
   };
 }
+
+// Backward-compatible alias
+export { setupPostHogInterception as setupPostHogMock };

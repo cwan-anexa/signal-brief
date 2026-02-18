@@ -158,8 +158,8 @@ export async function simulateSubscriptionDeleted(
  * Note: Only works with Stripe test mode
  */
 export async function fillStripeCheckout(page: Page): Promise<void> {
-  // Wait for Stripe checkout iframe to load
-  await page.waitForLoadState("networkidle");
+  // Wait for Stripe checkout form to be ready
+  await page.waitForSelector('input[name="cardNumber"]', { state: "visible", timeout: 30000 });
 
   // Stripe test card details
   const testCard = {
@@ -179,4 +179,114 @@ export async function fillStripeCheckout(page: Page): Promise<void> {
 
   // Submit payment
   await page.click('button[type="submit"]');
+}
+
+/**
+ * Create a Stripe Test Clock for subscription lifecycle testing
+ * Test Clocks allow advancing time to test billing cycles
+ * @see https://docs.stripe.com/billing/testing/test-clocks
+ */
+export async function createTestClock(
+  label: string = "e2e-test"
+): Promise<Stripe.TestHelpers.TestClock> {
+  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
+    apiVersion: "2026-01-28.clover",
+  });
+
+  return await stripe.testHelpers.testClocks.create({
+    frozen_time: Math.floor(Date.now() / 1000),
+    name: `${label}-${Date.now()}`,
+  });
+}
+
+/**
+ * Advance a Test Clock to a target time
+ * Stripe processes this asynchronously, so we poll until complete
+ */
+export async function advanceTestClock(
+  clockId: string,
+  targetTime: number
+): Promise<void> {
+  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
+    apiVersion: "2026-01-28.clover",
+  });
+
+  await stripe.testHelpers.testClocks.advance(clockId, {
+    frozen_time: targetTime,
+  });
+
+  await waitForClockAdvance(clockId, targetTime);
+}
+
+/**
+ * Poll until Test Clock reaches the target time
+ * Stripe processes clock advancement asynchronously
+ */
+async function waitForClockAdvance(
+  clockId: string,
+  targetTime: number,
+  timeoutMs: number = 30000
+): Promise<void> {
+  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
+    apiVersion: "2026-01-28.clover",
+  });
+
+  const startTime = Date.now();
+
+  while (Date.now() - startTime < timeoutMs) {
+    const clock = await stripe.testHelpers.testClocks.retrieve(clockId);
+
+    if (clock.status === "ready" && clock.frozen_time >= targetTime) {
+      return;
+    }
+
+    if (clock.status === "advancing") {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      continue;
+    }
+
+    if (clock.status === "internal_failure") {
+      throw new Error(`Test Clock ${clockId} failed to advance`);
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+
+  throw new Error(
+    `Test Clock ${clockId} did not reach target time within ${timeoutMs}ms`
+  );
+}
+
+/**
+ * Delete a Test Clock and all associated resources
+ * Call in test cleanup to avoid hitting Stripe's test clock limit
+ */
+export async function deleteTestClock(clockId: string): Promise<void> {
+  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
+    apiVersion: "2026-01-28.clover",
+  });
+
+  try {
+    await stripe.testHelpers.testClocks.del(clockId);
+  } catch (err) {
+    console.warn(`Failed to delete Test Clock ${clockId}:`, err);
+  }
+}
+
+/**
+ * Create a Stripe customer attached to a Test Clock
+ * Customers attached to test clocks can have their subscriptions time-advanced
+ */
+export async function createTestClockCustomer(
+  clockId: string,
+  metadata?: Record<string, string>
+): Promise<Stripe.Customer> {
+  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
+    apiVersion: "2026-01-28.clover",
+  });
+
+  return await stripe.customers.create({
+    test_clock: clockId,
+    metadata: metadata || {},
+  });
 }
