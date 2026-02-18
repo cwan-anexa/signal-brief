@@ -163,6 +163,8 @@ export function setAnalyticsConsent(value: ConsentValue): void {
   if (typeof window === "undefined") return;
   localStorage.setItem(CONSENT_KEY, value);
 
+  if (!posthog.__loaded) return;
+
   if (value === "accepted") {
     posthog.opt_in_capturing();
   } else {

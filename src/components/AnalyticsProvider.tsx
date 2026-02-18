@@ -24,8 +24,7 @@ export function AnalyticsProvider() {
 
     // Check if user has previously consented to analytics
     const consent = getAnalyticsConsent();
-    if (consent === "accepted") {
-      // Opt in returning users with prior consent
+    if (consent === "accepted" && posthog.__loaded) {
       posthog.opt_in_capturing();
     }
     // If null (first-time) or "declined", PostHog stays opted out by default

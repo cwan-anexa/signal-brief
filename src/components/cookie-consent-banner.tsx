@@ -28,8 +28,10 @@ export function CookieConsentBanner() {
     setVisible(false);
   }
 
+  // Return null pre-mount to avoid SSR hydration mismatch.
+  // waitForComponentLoad gracefully handles missing loading state.
   if (!mounted) {
-    return <div data-testid="cookie-consent-loading" />;
+    return null;
   }
 
   if (!visible) {

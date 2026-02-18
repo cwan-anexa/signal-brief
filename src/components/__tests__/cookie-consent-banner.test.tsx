@@ -122,15 +122,30 @@ describe("AnalyticsProvider", () => {
     (posthog as any).__loaded = false;
   });
 
-  it("calls posthog.opt_in_capturing() when prior consent is 'accepted'", async () => {
+  it("calls posthog.opt_in_capturing() when prior consent is 'accepted' and PostHog loaded", async () => {
     mockGetConsent.mockReturnValue("accepted");
-    mockInitPostHog.mockImplementation(() => {});
+    mockInitPostHog.mockImplementation(() => {
+      (posthog as any).__loaded = true;
+    });
 
     await act(async () => {
       render(<AnalyticsProvider />);
     });
 
     expect(jest.mocked(posthog.opt_in_capturing)).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not call posthog.opt_in_capturing() when PostHog failed to load", async () => {
+    mockGetConsent.mockReturnValue("accepted");
+    mockInitPostHog.mockImplementation(() => {
+      // PostHog failed to init (e.g. missing env vars) — __loaded stays false
+    });
+
+    await act(async () => {
+      render(<AnalyticsProvider />);
+    });
+
+    expect(jest.mocked(posthog.opt_in_capturing)).not.toHaveBeenCalled();
   });
 
   it("does not call posthog.opt_in_capturing() when consent is null (first visit)", async () => {
