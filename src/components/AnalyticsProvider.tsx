@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { initPostHog } from "@/lib/analytics";
+import { initPostHog, getAnalyticsConsent } from "@/lib/analytics";
+import posthog from "posthog-js";
 
 /**
  * Analytics Provider
@@ -20,6 +21,14 @@ export function AnalyticsProvider() {
   useEffect(() => {
     // Initialize PostHog once on mount
     initPostHog();
+
+    // Check if user has previously consented to analytics
+    const consent = getAnalyticsConsent();
+    if (consent === "accepted") {
+      // Opt in returning users with prior consent
+      posthog.opt_in_capturing();
+    }
+    // If null (first-time) or "declined", PostHog stays opted out by default
   }, []);
 
   // This component doesn't render anything

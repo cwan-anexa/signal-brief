@@ -20,6 +20,8 @@ jest.mock("posthog-js", () => ({
     identify: jest.fn(),
     reset: jest.fn(),
     capture: jest.fn(),
+    opt_in_capturing: jest.fn(),
+    opt_out_capturing: jest.fn(),
     __loaded: false,
   },
 }));
@@ -60,6 +62,7 @@ describe("PostHog analytics client", () => {
 
       expect(posthog.init).toHaveBeenCalledWith("test-key", {
         api_host: "https://test.posthog.com",
+        opt_out_capturing_by_default: true,
         capture_pageview: false,
         autocapture: false,
         session_recording: {

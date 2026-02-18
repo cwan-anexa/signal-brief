@@ -40,6 +40,9 @@ export {
   resetUser,
   trackEvent,
   isPostHogReady,
+  getAnalyticsConsent,
+  setAnalyticsConsent,
+  type ConsentValue,
 } from "./posthog";
 
 // Typed event helpers (preferred API)
