@@ -74,16 +74,4 @@ describe("CredibilityPricing", () => {
     expect(link).toHaveAttribute("href", "/pricing");
   });
 
-  it("applies correct container max-width", () => {
-    render(<CredibilityPricing />);
-    const section = screen.getByTestId("credibility-pricing");
-    const container = section.firstChild as HTMLElement;
-    expect(container).toHaveClass("max-w-7xl");
-  });
-
-  it("applies correct section padding", () => {
-    render(<CredibilityPricing />);
-    const section = screen.getByTestId("credibility-pricing");
-    expect(section).toHaveClass("py-16", "lg:py-24");
-  });
 });

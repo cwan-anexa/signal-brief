@@ -36,30 +36,41 @@ describe("Resend Email Client", () => {
   });
 
   describe("resend client proxy", () => {
-    it("should be an object", () => {
-      expect(typeof resend).toBe("object");
-    });
-
-    it("should have emails property when accessed", () => {
-      // Accessing through proxy should trigger lazy-loading
-      expect(resend.emails).toBeDefined();
-      expect(typeof resend.emails).toBe("object");
-    });
-
-    it("should expose send method on emails", () => {
-      // The proxy should expose the send method
-      expect(typeof resend.emails.send).toBe("function");
-    });
-
-    it("should allow calling send method", async () => {
-      const result = await resend.emails.send({
+    it("should call send with correct parameters and return email id", async () => {
+      const params = {
         from: "test@example.com",
         to: "user@example.com",
         subject: "Test",
         html: "<p>Test</p>",
+      };
+
+      const result = await resend.emails.send(params);
+
+      expect(result.data?.id).toBe("email_123");
+      expect(result.error).toBeNull();
+    });
+
+    it("should return response data when send succeeds", async () => {
+      const result = await resend.emails.send({
+        from: "sender@example.com",
+        to: "recipient@example.com",
+        subject: "Hello",
+        html: "<p>Hello</p>",
       });
 
-      expect(result).toBeDefined();
+      expect(result.data).toBeDefined();
+      expect(result.data?.id).toBe("email_123");
+    });
+
+    it("should expose a callable send method on emails", async () => {
+      const sendFn = resend.emails.send;
+      const result = await sendFn({
+        from: "test@example.com",
+        to: "user@example.com",
+        subject: "Direct call",
+        html: "<p>Direct</p>",
+      });
+
       expect(result.data?.id).toBe("email_123");
     });
   });

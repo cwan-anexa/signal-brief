@@ -26,9 +26,4 @@ describe("InlineCTA", () => {
     expect(link.closest("a")).toHaveAttribute("href", "/auth/sign-up");
   });
 
-  it("has dashed border styling", () => {
-    render(<InlineCTA totalSources={10} />);
-    const cta = screen.getByTestId("digest-inline-cta");
-    expect(cta).toHaveClass("border-dashed");
-  });
 });

@@ -31,6 +31,7 @@ import * as digestRepo from "@/lib/db/repositories/digest-repository";
 import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import * as rateLimit from "@/lib/rate-limit";
 import { createLogger } from "@/lib/logging/logger";
+import { wireLoggerMock, createMockRateLimitResult } from "@/test-utils";
 
 const mockGetActor = getActor as jest.MockedFunction<typeof getActor>;
 const mockShareCreate = shareRepo.create as jest.MockedFunction<
@@ -98,20 +99,12 @@ describe("POST /api/share", () => {
     jest.resetAllMocks();
 
     // Default logger mock
-    mockCreateLogger.mockReturnValue({
-      info: jest.fn(),
-      warn: jest.fn(),
-      error: jest.fn(),
-    });
+    wireLoggerMock(mockCreateLogger as jest.Mock);
 
     // Default rate limit mock (not exceeded) - use mockImplementation for reliable behavior
-    mockCheckRateLimit.mockImplementation(async () => ({
-      exceeded: false,
-      used: 0,
-      limit: 5,
-      remaining: 5,
-      tier: { daily: 5 },
-    }));
+    mockCheckRateLimit.mockImplementation(async () =>
+      createMockRateLimitResult({ limit: 5, remaining: 5, tier: { daily: 5 } })
+    );
 
     // Default record attempt mock
     mockRecordAttempt.mockImplementation(async () => undefined);
@@ -135,9 +128,9 @@ describe("POST /api/share", () => {
       mockCheckRateLimit.mockImplementation(async () => {
         callCount++;
         if (callCount === 1) {
-          return { exceeded: false, used: 0, limit: 5, remaining: 5, tier: { daily: 5 } };
+          return createMockRateLimitResult({ limit: 5, remaining: 5, tier: { daily: 5 } });
         }
-        return { exceeded: false, used: 1, limit: 5, remaining: 4, tier: { daily: 5 } };
+        return createMockRateLimitResult({ used: 1, limit: 5, remaining: 4, tier: { daily: 5 } });
       });
 
       mockDigestFindById.mockResolvedValueOnce(mockDigest);
@@ -177,9 +170,9 @@ describe("POST /api/share", () => {
       mockCheckRateLimit.mockImplementation(async () => {
         callCount++;
         if (callCount === 1) {
-          return { exceeded: false, used: 0, limit: 20, remaining: 20, tier: { daily: 20 } };
+          return createMockRateLimitResult({ limit: 20, remaining: 20, tier: { daily: 20 } });
         }
-        return { exceeded: false, used: 1, limit: 20, remaining: 19, tier: { daily: 20 } };
+        return createMockRateLimitResult({ used: 1, limit: 20, remaining: 19, tier: { daily: 20 } });
       });
 
       mockDigestFindById.mockResolvedValueOnce(mockDigest);
@@ -221,9 +214,9 @@ describe("POST /api/share", () => {
       mockCheckRateLimit.mockImplementation(async () => {
         callCount++;
         if (callCount === 1) {
-          return { exceeded: false, used: 0, limit: 5, remaining: 5, tier: { daily: 5 } };
+          return createMockRateLimitResult({ limit: 5, remaining: 5, tier: { daily: 5 } });
         }
-        return { exceeded: false, used: 1, limit: 5, remaining: 4, tier: { daily: 5 } };
+        return createMockRateLimitResult({ used: 1, limit: 5, remaining: 4, tier: { daily: 5 } });
       });
 
       mockDigestFindById.mockResolvedValueOnce(mockDigest);
@@ -264,13 +257,9 @@ describe("POST /api/share", () => {
       mockGetActor.mockResolvedValueOnce(anonActor);
 
       // Override default mock for this test - rate limit IS exceeded
-      mockCheckRateLimit.mockResolvedValueOnce({
-        exceeded: true,
-        used: 5,
-        limit: 5,
-        remaining: 0,
-        tier: { daily: 5 },
-      });
+      mockCheckRateLimit.mockResolvedValueOnce(
+        createMockRateLimitResult({ exceeded: true, used: 5, limit: 5, remaining: 0, tier: { daily: 5 } })
+      );
 
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
@@ -295,13 +284,9 @@ describe("POST /api/share", () => {
       const anonActor: Actor = { actorType: "anon", anonId: "anon-123" };
 
       mockGetActor.mockResolvedValueOnce(anonActor);
-      mockCheckRateLimit.mockResolvedValueOnce({
-        exceeded: true,
-        used: 5,
-        limit: 5,
-        remaining: 0,
-        tier: { daily: 5 },
-      });
+      mockCheckRateLimit.mockResolvedValueOnce(
+        createMockRateLimitResult({ exceeded: true, used: 5, limit: 5, remaining: 0, tier: { daily: 5 } })
+      );
 
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
@@ -319,13 +304,9 @@ describe("POST /api/share", () => {
       const userActor: Actor = { actorType: "user", userId: "user-123" };
 
       mockGetActor.mockResolvedValueOnce(userActor);
-      mockCheckRateLimit.mockResolvedValueOnce({
-        exceeded: true,
-        used: 20,
-        limit: 20,
-        remaining: 0,
-        tier: { daily: 20 },
-      });
+      mockCheckRateLimit.mockResolvedValueOnce(
+        createMockRateLimitResult({ exceeded: true, used: 20, limit: 20, remaining: 0, tier: { daily: 20 } })
+      );
 
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
@@ -442,9 +423,9 @@ describe("POST /api/share", () => {
       mockCheckRateLimit.mockImplementation(async () => {
         callCount++;
         if (callCount === 1) {
-          return { exceeded: false, used: 0, limit: 20, remaining: 20, tier: { daily: 20 } };
+          return createMockRateLimitResult({ limit: 20, remaining: 20, tier: { daily: 20 } });
         }
-        return { exceeded: false, used: 1, limit: 20, remaining: 19, tier: { daily: 20 } };
+        return createMockRateLimitResult({ used: 1, limit: 20, remaining: 19, tier: { daily: 20 } });
       });
 
       mockDigestFindById.mockResolvedValueOnce(mockDigest);
@@ -527,9 +508,9 @@ describe("POST /api/share", () => {
       mockCheckRateLimit.mockImplementation(async () => {
         callCount++;
         if (callCount === 1) {
-          return { exceeded: false, used: 0, limit: 5, remaining: 5, tier: { daily: 5 } };
+          return createMockRateLimitResult({ limit: 5, remaining: 5, tier: { daily: 5 } });
         }
-        return { exceeded: false, used: 1, limit: 5, remaining: 4, tier: { daily: 5 } };
+        return createMockRateLimitResult({ used: 1, limit: 5, remaining: 4, tier: { daily: 5 } });
       });
 
       mockDigestFindById.mockResolvedValueOnce(mockDigest);

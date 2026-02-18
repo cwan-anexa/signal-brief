@@ -131,6 +131,26 @@ Type guards: `isApiSuccess()`, `isApiError()`
 - **user_tracker_subscriptions**: Tracks which curated trackers user follows
 - **digests**: Includes email_sent_at for audit trail
 
+## Testing Conventions
+
+Full reference: `docs/technical/testing-guide.md`
+
+**Shared factories** — import everything from `@/test-utils`:
+- `createMockSupabaseClient()` — chainable Supabase mock with `resolveWith()` / `resolveWithError()`
+- `createMockLogger()` / `wireLoggerMock()` — logger mock with auto-wiring to `createLogger`
+- `createMockAuth()` — per-test Clerk auth override (global default is `userId: null`)
+- `createMockRateLimitResult()` / `createMockRateLimiter()` — rate limit mock
+
+**Domain fixtures** (spread overrides for any field): `makeTracker()`, `makeDigest()`, `makeDevelopment()`, `makeProfile()`, `makeSlot()`
+
+**Rules:**
+- Use shared factories; never inline mock objects — they drift from production types
+- `jest.mock()` at file top (hoisting); factories configure what mocks return
+- No CSS-only assertions — Tailwind class checks are banned
+- Behavioral assertions over structural (assert what callers observe, not internals)
+- Per-endpoint test file splitting for large API route test suites
+- Test naming: `describe("unitName")` → `it("should [behavior]")`
+
 ## Current AI State
 
 Real digest generation with OpenAI Responses API. When extending:

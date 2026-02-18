@@ -96,13 +96,6 @@ describe("MarketingHeader", () => {
   });
 
   describe("Styling and accessibility", () => {
-    it("has sticky header styling", () => {
-      render(<MarketingHeader isAuthenticated={false} />);
-
-      const header = screen.getByTestId("marketing-header");
-      expect(header).toHaveClass("sticky", "top-0", "z-50");
-    });
-
     it("hamburger menu has proper aria-label", () => {
       render(<MarketingHeader isAuthenticated={false} />);
 

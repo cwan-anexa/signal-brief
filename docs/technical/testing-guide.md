@@ -1,15 +1,17 @@
 # Testing Guide
 
-This guide covers the testing framework setup, how to write and run tests, and best practices for the News Aggregator project.
+This guide covers the testing framework setup, conventions, and patterns for the News Aggregator project. It reflects the conventions established by the test suite overhaul.
 
 ## Table of Contents
 
 - [Overview](#overview)
 - [Quick Start](#quick-start)
 - [Running Tests](#running-tests)
-- [Code Coverage](#code-coverage)
+- [Shared Mock Factories](#shared-mock-factories)
+- [Domain Fixtures](#domain-fixtures)
 - [Writing Tests](#writing-tests)
 - [Testing Patterns](#testing-patterns)
+- [Anti-Patterns](#anti-patterns)
 - [Configuration](#configuration)
 - [Troubleshooting](#troubleshooting)
 
@@ -17,321 +19,285 @@ This guide covers the testing framework setup, how to write and run tests, and b
 
 ### Tech Stack
 
-- **Test Runner**: [Jest](https://jestjs.io/) - JavaScript testing framework
-- **TypeScript Support**: [ts-jest](https://kulshekhar.github.io/ts-jest/) - TypeScript preprocessor for Jest
-- **Test Environment**: Node.js (configurable per test file)
+- **Test Runner**: [Jest](https://jestjs.io/) with [ts-jest](https://kulshekhar.github.io/ts-jest/)
+- **Component Testing**: React Testing Library + jsdom
+- **E2E Testing**: Playwright (see `docs/technical/E2E_TESTING.md`)
 
 ### What We Test
 
-- **Unit Tests**: Individual functions, utilities, error handlers
-- **Integration Tests**: API routes, database queries (future)
-- **Component Tests**: React components (future, with React Testing Library)
+- **Unit Tests**: Individual functions, utilities, error handlers, actors, repositories
+- **Integration Tests**: API route handlers end-to-end (per-endpoint test files)
+- **Component Tests**: React components with behavioral assertions
 
 ## Quick Start
 
 ```bash
-# Install dependencies (if not already installed)
-pnpm install
-
-# Run all tests
-pnpm test
-
-# Run tests in watch mode (for development)
-pnpm test:watch
-
-# Generate coverage report
-pnpm test:coverage
+pnpm test             # Run all tests
+pnpm test:watch       # Watch mode for TDD
+pnpm test:coverage    # Generate coverage report
+pnpm test -- src/lib/ai  # Run tests in a specific directory
+pnpm test -- -t "should detect OpenAI 429"  # Run tests by name pattern
 ```
 
 ## Running Tests
 
-### Basic Commands
-
-```bash
-# Run all tests
-pnpm test
-
-# Run tests in watch mode (re-runs on file changes)
-pnpm test:watch
-
-# Run tests with coverage
-pnpm test:coverage
-
-# Run a specific test file
-pnpm test error-handling
-
-# Run tests matching a pattern
-pnpm test --testPathPattern=ai
-```
-
 ### Watch Mode
 
-Watch mode is ideal for Test-Driven Development (TDD):
-
 ```bash
 pnpm test:watch
 ```
 
-**Interactive Options**:
-- Press `a` to run all tests
-- Press `f` to run only failed tests
-- Press `p` to filter by filename pattern
-- Press `t` to filter by test name pattern
-- Press `q` to quit
+Interactive options: `a` (all), `f` (failed only), `p` (filter by filename), `t` (filter by test name), `q` (quit).
 
-### Running Specific Tests
+### Coverage Reports
 
 ```bash
-# Run tests in a specific directory
-pnpm test src/lib/ai
-
-# Run tests matching a name pattern
-pnpm test -t "should detect OpenAI 429"
-
-# Run only tests in files that changed
-pnpm test --onlyChanged
-```
-
-## Code Coverage
-
-### Generating Coverage Reports
-
-```bash
-# Generate coverage report
-pnpm test:coverage
-```
-
-This generates:
-- **Terminal output**: Summary of coverage metrics
-- **HTML report**: `coverage/lcov-report/index.html` (open in browser)
-- **LCOV data**: `coverage/lcov.info` (for CI tools)
-
-### Coverage Metrics
-
-Jest tracks four coverage metrics:
-
-1. **Statements**: Percentage of code statements executed
-2. **Branches**: Percentage of conditional branches tested (if/else, switch, ternary)
-3. **Functions**: Percentage of functions called
-4. **Lines**: Percentage of lines executed
-
-### Viewing Coverage Reports
-
-```bash
-# Generate and view coverage in browser
 pnpm test:coverage
 open coverage/lcov-report/index.html
 ```
 
-The HTML report shows:
-- Overall coverage percentage
-- Per-file breakdown
-- Highlighted uncovered lines
+Coverage is collected from `src/**/*.{ts,tsx}`, excluding `*.d.ts`, `*.stories.*`, and `__tests__/**`.
 
-### Coverage Configuration
+## Shared Mock Factories
 
-Coverage is collected from:
-- ✅ All `src/**/*.{ts,tsx}` files
-- ❌ Excludes `*.d.ts` (type definitions)
-- ❌ Excludes `*.stories.{ts,tsx}` (Storybook stories)
-- ❌ Excludes `__tests__/**` (test files)
+All shared factories live in `src/test-utils/` and are barrel-exported from `@/test-utils`. Always import from `@/test-utils`; never inline mock objects.
 
-See `jest.config.ts` `collectCoverageFrom` for configuration.
+### Supabase Client: `createMockSupabaseClient()`
+
+Creates a chainable Supabase mock. All query builder methods (`select`, `eq`, `in`, `insert`, `update`, `delete`, `order`, `limit`, etc.) are pre-wired to return the chain. Terminal methods (`single`, `maybeSingle`) and bare `await` resolve the current result.
+
+```typescript
+import { createMockSupabaseClient } from "@/test-utils";
+
+const { client, resolveWith, resolveWithError } = createMockSupabaseClient();
+
+// Default: resolves { data: null, error: null }
+
+// Override per test:
+resolveWith({ data: [{ id: "tracker-1" }], error: null });
+resolveWithError("DB connection failed");
+```
+
+Use `createEmptySupabaseMock()` when you only need a typed stub that is never called.
+
+### Logger: `createMockLogger()` / `wireLoggerMock()`
+
+```typescript
+import { createMockLogger, wireLoggerMock } from "@/test-utils";
+
+// In a test that imports the module under test directly:
+const logger = createMockLogger();
+// logger.info / .warn / .error / .debug are all jest.fn()
+
+// When the module creates its own logger via createLogger():
+jest.mock("@/lib/logging/logger"); // hoisted at file top
+import { createLogger } from "@/lib/logging/logger";
+
+const logger = wireLoggerMock(jest.mocked(createLogger));
+// Automatically returns the mock logger from createLogger()
+```
+
+### Clerk Auth: `createMockAuth()`
+
+`jest.setup.ts` globally mocks `@clerk/nextjs/server` with `userId: null`. Use `createMockAuth()` only for per-test overrides where a signed-in user is required.
+
+```typescript
+import { createMockAuth } from "@/test-utils";
+import { auth } from "@clerk/nextjs/server";
+
+jest.mocked(auth).mockResolvedValue(createMockAuth({ userId: "user-abc" }));
+```
+
+### Rate Limiting: `createMockRateLimitResult()` / `createMockRateLimiter()`
+
+```typescript
+import { createMockRateLimitResult, createMockRateLimiter } from "@/test-utils";
+
+// Just the result object (for assertions):
+const result = createMockRateLimitResult({ exceeded: true, remaining: 0 });
+
+// Full mock with checkRateLimit / recordAttempt functions:
+const { checkRateLimit, recordAttempt } = createMockRateLimiter({ exceeded: false });
+```
+
+### Placement of `jest.mock()` calls
+
+`jest.mock()` is hoisted by Babel/Jest to the top of the compiled module. Always place them at the **file top** (before imports). Factory functions from `@/test-utils` configure what those mocks **return** — they are separate from the hoisted mock registration.
+
+```typescript
+// ✅ Correct structure
+jest.mock("@/lib/logging/logger");     // hoisted — stays at file top
+jest.mock("@/lib/rate-limit");         // hoisted
+
+import { createLogger } from "@/lib/logging/logger";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { wireLoggerMock, createMockRateLimiter } from "@/test-utils";
+
+describe("MyService", () => {
+  const logger = wireLoggerMock(jest.mocked(createLogger));
+  const { checkRateLimit: mockCheck } = createMockRateLimiter();
+  // ...
+});
+```
+
+## Domain Fixtures
+
+Domain fixtures are factory functions that produce valid database row shapes. Pass spread overrides for any field you need to change.
+
+```typescript
+import {
+  makeTracker,
+  makeDigest,
+  makeDevelopment,
+  makeProfile,
+  makeSlot,
+} from "@/test-utils";
+
+// Defaults — ready to use immediately
+const tracker = makeTracker();
+const digest  = makeDigest();
+const dev     = makeDevelopment();
+const profile = makeProfile();
+const slot    = makeSlot();
+
+// Per-test overrides via spread
+const proProfile = makeProfile({ subscription_tier: "pro", email_delivery_enabled: true });
+const inactiveTracker = makeTracker({ is_active: false, owner_user_id: "user-xyz" });
+const failedDigest = makeDigest({ status: "failed", content: null });
+```
+
+Default values for all fixtures use deterministic IDs (`"tracker-1"`, `"user-123"`, etc.) so tests are stable without seeding UUIDs.
 
 ## Writing Tests
 
-### Test File Location
-
-Follow these conventions:
+### File Location
 
 ```
 src/
 ├── lib/
-│   ├── ai/
-│   │   ├── errors.ts              # Source file
-│   │   └── __tests__/
-│   │       └── error-handling.test.ts  # Test file
-│   └── utils.ts                   # Source file
-│       └── utils.test.ts          # Co-located test
+│   └── ai/
+│       ├── errors.ts
+│       └── __tests__/
+│           └── error-handling.test.ts
+├── app/
+│   └── api/
+│       └── digest/
+│           └── __tests__/
+│               ├── route.happy-path.test.ts    # per-endpoint split
+│               └── route.error-cases.test.ts
 ```
 
-**Two patterns**:
-1. **`__tests__/` directory**: Group tests in a dedicated folder
-2. **Co-located `.test.ts`**: Place test next to source file
+**Large API test files must be split per-endpoint or per-concern.** This keeps files focused, fast, and independently runnable.
 
-### File Naming
-
-- `*.test.ts` or `*.test.tsx` - Test files
-- `*.spec.ts` or `*.spec.tsx` - Spec files (alternative)
-
-### Basic Test Structure
+### Naming Convention
 
 ```typescript
-import { describe, it, expect } from '@jest/globals';
-import { functionToTest } from '../module';
-
-describe('functionToTest', () => {
-  it('should do something', () => {
-    const result = functionToTest('input');
-    expect(result).toBe('expected output');
-  });
-
-  it('should handle edge cases', () => {
-    expect(() => functionToTest(null)).toThrow();
-  });
+describe("functionName" /* or "ComponentName" */, () => {
+  it("should [observable behavior]", () => { ... });
+  it("should [error condition]", () => { ... });
 });
 ```
 
-### Example: Testing a Utility Function
+Use `describe` for the unit under test. Use `it("should ...")` for every case. Avoid vague names like `it("works")` or `it("test case 1")`.
+
+### Basic Structure
 
 ```typescript
-// src/lib/utils/format.ts
-export function formatCurrency(amount: number): string {
-  return `$${amount.toFixed(2)}`;
-}
+import { makeTracker, createMockSupabaseClient } from "@/test-utils";
 
-// src/lib/utils/__tests__/format.test.ts
-import { describe, it, expect } from '@jest/globals';
-import { formatCurrency } from '../format';
+jest.mock("@/lib/db/server");
 
-describe('formatCurrency', () => {
-  it('should format whole numbers', () => {
-    expect(formatCurrency(100)).toBe('$100.00');
+import { getServerSupabase } from "@/lib/db/server";
+
+describe("TrackerRepository.findByUser", () => {
+  it("should return trackers for a given user", async () => {
+    // Arrange
+    const { client, resolveWith } = createMockSupabaseClient();
+    jest.mocked(getServerSupabase).mockReturnValue(client);
+    resolveWith({ data: [makeTracker()], error: null });
+
+    // Act
+    const result = await TrackerRepository.findByUser("user-123");
+
+    // Assert
+    expect(result).toHaveLength(1);
+    expect(result[0].owner_user_id).toBe("user-123");
   });
 
-  it('should format decimals', () => {
-    expect(formatCurrency(99.99)).toBe('$99.99');
-  });
+  it("should return empty array when user has no trackers", async () => {
+    const { client, resolveWith } = createMockSupabaseClient();
+    jest.mocked(getServerSupabase).mockReturnValue(client);
+    resolveWith({ data: [], error: null });
 
-  it('should round to 2 decimal places', () => {
-    expect(formatCurrency(99.999)).toBe('$100.00');
-  });
-});
-```
+    const result = await TrackerRepository.findByUser("user-123");
 
-### Example: Testing Error Handling
-
-```typescript
-// src/lib/ai/__tests__/error-handling.test.ts
-import { describe, it, expect } from '@jest/globals';
-import { toAiError, AiErrorCode } from '../errors';
-
-describe('toAiError', () => {
-  it('should detect OpenAI 429 RateLimitError', () => {
-    const mockError = {
-      status: 429,
-      message: 'Rate limit exceeded',
-      code: 'rate_limit_error',
-    };
-
-    const aiError = toAiError(mockError);
-
-    expect(aiError.code).toBe(AiErrorCode.RATE_LIMITED);
-    expect(aiError.status).toBe(429);
-    expect(aiError.retryable).toBe(true);
+    expect(result).toEqual([]);
   });
 });
 ```
 
 ## Testing Patterns
 
-### 1. Arrange-Act-Assert (AAA)
+### Arrange-Act-Assert (AAA)
 
-Structure tests clearly:
+Every test should have a clear Arrange / Act / Assert structure. One observable behavior per `it` block.
 
-```typescript
-it('should calculate total price', () => {
-  // Arrange: Set up test data
-  const items = [{ price: 10 }, { price: 20 }];
+### Behavioral Assertions Over Structural Assertions
 
-  // Act: Execute the function
-  const total = calculateTotal(items);
-
-  // Assert: Verify the result
-  expect(total).toBe(30);
-});
-```
-
-### 2. Test One Thing Per Test
+Test what the code **does**, not how it is internally structured. Prefer assertions on return values, side effects (mocked function calls), and thrown errors. Avoid assertions on implementation details like internal variable names, call counts that don't affect behavior, or private methods.
 
 ```typescript
-// ❌ Bad: Testing multiple things
-it('should handle user creation', () => {
-  const user = createUser({ name: 'Alice' });
-  expect(user.name).toBe('Alice');
-  expect(user.id).toBeDefined();
-  expect(user.createdAt).toBeInstanceOf(Date);
-});
+// ✅ Behavioral: what does the caller observe?
+expect(result.status).toBe("completed");
+expect(mockLogger.error).toHaveBeenCalledWith(
+  expect.stringContaining("rate limit exceeded"),
+  expect.any(Object)
+);
 
-// ✅ Good: Separate tests
-describe('createUser', () => {
-  it('should set the user name', () => {
-    const user = createUser({ name: 'Alice' });
-    expect(user.name).toBe('Alice');
-  });
-
-  it('should generate a unique ID', () => {
-    const user = createUser({ name: 'Alice' });
-    expect(user.id).toBeDefined();
-  });
-
-  it('should set the creation timestamp', () => {
-    const user = createUser({ name: 'Alice' });
-    expect(user.createdAt).toBeInstanceOf(Date);
-  });
-});
+// ❌ Structural: internal detail leaking into the test
+expect(internalHelper).toHaveBeenCalledTimes(3);
 ```
 
-### 3. Use Descriptive Test Names
+### Edge Cases
+
+Always cover: null/undefined inputs, empty arrays, error paths (DB error, auth failure, rate limit exceeded), and boundary values.
+
+## Anti-Patterns
+
+### No CSS-Only Assertions
+
+Tailwind class assertions are banned. They are low-value, tightly coupled to styling decisions, and break on any refactor.
 
 ```typescript
-// ❌ Bad: Vague names
-it('works', () => { ... });
-it('test case 1', () => { ... });
+// ❌ Never do this
+expect(element).toHaveClass("bg-red-500");
+expect(container.querySelector(".text-sm.font-bold")).toBeTruthy();
 
-// ✅ Good: Descriptive names
-it('should return empty array when no items match', () => { ... });
-it('should throw error when API key is missing', () => { ... });
-it('should retry on 429 rate limit error', () => { ... });
+// ✅ Assert on accessible or semantic properties
+expect(screen.getByRole("alert")).toBeInTheDocument();
+expect(screen.getByText("Error: rate limit exceeded")).toBeInTheDocument();
 ```
 
-### 4. Test Edge Cases
+### No Inline Mock Objects
+
+Do not hand-craft mock objects that duplicate what shared factories already provide. This leads to drift between tests and production types.
 
 ```typescript
-describe('divide', () => {
-  it('should divide positive numbers', () => {
-    expect(divide(10, 2)).toBe(5);
-  });
+// ❌ Inline mock — will go stale when schema changes
+const tracker = {
+  id: "123",
+  title: "My Tracker",
+  is_active: true,
+  // missing 8 fields...
+};
 
-  it('should handle negative numbers', () => {
-    expect(divide(-10, 2)).toBe(-5);
-  });
-
-  it('should throw error on division by zero', () => {
-    expect(() => divide(10, 0)).toThrow('Division by zero');
-  });
-
-  it('should handle zero dividend', () => {
-    expect(divide(0, 5)).toBe(0);
-  });
-});
+// ✅ Use factory — always type-safe
+const tracker = makeTracker({ title: "My Tracker" });
 ```
 
-### 5. Mock External Dependencies
+### No Hardcoded Sleeps
 
-```typescript
-import { jest } from '@jest/globals';
-
-// Mock external API
-jest.mock('../api/client', () => ({
-  fetchData: jest.fn().mockResolvedValue({ data: 'mock data' }),
-}));
-
-it('should process fetched data', async () => {
-  const result = await processData();
-  expect(result).toEqual({ data: 'mock data' });
-});
-```
+Never use `setTimeout` / `sleep` in tests. Use `async/await` and proper mock resolution.
 
 ## Configuration
 
@@ -341,24 +307,16 @@ it('should process fetched data', async () => {
 import type { Config } from "jest";
 
 const config: Config = {
-  // Use ts-jest for TypeScript support
   preset: "ts-jest",
-
-  // Test environment (node | jsdom)
   testEnvironment: "node",
-
-  // Test file patterns
+  setupFilesAfterFramework: ["<rootDir>/jest.setup.ts"],
   testMatch: [
     "**/__tests__/**/*.+(ts|tsx|js)",
     "**/?(*.)+(spec|test).+(ts|tsx|js)",
   ],
-
-  // Path alias mapping (must match tsconfig.json)
   moduleNameMapper: {
     "^@/(.*)$": "<rootDir>/src/$1",
   },
-
-  // Coverage collection
   collectCoverageFrom: [
     "src/**/*.{ts,tsx}",
     "!src/**/*.d.ts",
@@ -369,136 +327,59 @@ const config: Config = {
 export default config;
 ```
 
-### Path Aliases
+### Test Environment Override
 
-Jest doesn't read `tsconfig.json` by default. Path aliases must be duplicated:
-
-**tsconfig.json**:
-```json
-{
-  "compilerOptions": {
-    "paths": {
-      "@/*": ["./src/*"]
-    }
-  }
-}
-```
-
-**jest.config.ts**:
-```typescript
-{
-  moduleNameMapper: {
-    "^@/(.*)$": "<rootDir>/src/$1"
-  }
-}
-```
-
-### Test Environment
-
-Change environment per test file if needed:
+For component tests that need browser APIs:
 
 ```typescript
 /**
  * @jest-environment jsdom
  */
-import { render } from '@testing-library/react';
-
-it('should render component', () => {
-  // This test runs in browser-like environment (jsdom)
-  const { getByText } = render(<MyComponent />);
-  expect(getByText('Hello')).toBeInTheDocument();
-});
+import { render, screen } from "@testing-library/react";
 ```
+
+### Global Setup (`jest.setup.ts`)
+
+`jest.setup.ts` provides:
+- `@testing-library/jest-dom` matchers
+- Global mocks for `server-only`, `@clerk/nextjs/server`, `@clerk/nextjs`
+- `ResizeObserver` polyfill for Radix UI
+- Test environment variables
+
+Do not duplicate these global mocks in individual test files.
 
 ## Troubleshooting
 
+### Path Alias Not Resolving
+
+**Cause**: `moduleNameMapper` missing or misconfigured.
+
+**Fix**: Ensure `jest.config.ts` has `"^@/(.*)$": "<rootDir>/src/$1"`.
+
+### `jest.mock()` Not Intercepting Imports
+
+**Cause**: `jest.mock()` placed after the import it should intercept.
+
+**Fix**: Place all `jest.mock()` calls before any imports. Jest hoists them, but the source ordering still needs to be correct for editor tooling and clarity.
+
 ### TypeScript Errors in Tests
 
-**Issue**: TypeScript can't find `@jest/globals` types
-
-**Solution**: Ensure packages are installed:
 ```bash
 pnpm add -D @jest/globals @types/jest
 ```
 
-### Path Alias Not Resolving
-
-**Issue**: `Cannot find module '@/lib/utils'`
-
-**Solution**: Check `jest.config.ts` has correct `moduleNameMapper`:
-```typescript
-moduleNameMapper: {
-  "^@/(.*)$": "<rootDir>/src/$1",
-}
-```
-
 ### Tests Timing Out
 
-**Issue**: Tests hang or timeout
+Ensure all async paths use `async/await` or return a `Promise`. Increase timeout when integrating with real I/O:
 
-**Solution**: Increase timeout or check for unresolved promises:
 ```typescript
-jest.setTimeout(10000); // 10 seconds
-
-// Ensure async tests return promises or use async/await
-it('should fetch data', async () => {
-  await fetchData(); // Don't forget await!
-});
+jest.setTimeout(10000);
 ```
-
-### Module Not Mocked
-
-**Issue**: `jest.mock()` not working
-
-**Solution**: Move mock to top of file (before imports):
-```typescript
-import { jest } from '@jest/globals';
-
-// Mock must be at top level
-jest.mock('@/lib/api');
-
-import { functionThatUsesApi } from '@/lib/service';
-```
-
-## Best Practices
-
-### ✅ Do
-
-- Write tests alongside code (TDD when possible)
-- Test edge cases and error conditions
-- Use descriptive test names
-- Keep tests simple and focused
-- Mock external dependencies
-- Run tests before committing (`pnpm test`)
-- Check coverage regularly (`pnpm test:coverage`)
-
-### ❌ Don't
-
-- Test implementation details (test behavior, not internals)
-- Write tests that depend on execution order
-- Use hardcoded sleeps (`setTimeout`) - use proper async/await
-- Commit code without running tests
-- Ignore failing tests
 
 ## Resources
 
 - [Jest Documentation](https://jestjs.io/docs/getting-started)
+- [Testing Library](https://testing-library.com/docs/)
 - [ts-jest Documentation](https://kulshekhar.github.io/ts-jest/)
-- [Testing Best Practices](https://github.com/goldbergyoni/javascript-testing-best-practices)
-- [Jest Matchers](https://jestjs.io/docs/expect) (expect API reference)
-
-## Next Steps
-
-### Future Enhancements
-
-- [ ] Add React Testing Library for component tests
-- [ ] Set up CI/CD with test coverage reporting
-- [ ] Add E2E tests with Playwright
-- [ ] Configure test coverage thresholds
-- [ ] Add visual regression testing
-
-### Getting Help
-
-- Check existing tests in `src/lib/ai/__tests__/` for examples
-- Review this guide for common patterns
-- Ask team members for code review on test PRs
+- [Jest Matchers Reference](https://jestjs.io/docs/expect)
+- E2E testing: `docs/technical/E2E_TESTING.md`

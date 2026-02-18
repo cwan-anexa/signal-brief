@@ -28,19 +28,15 @@ jest.mock("@/lib/services/digest-generation-service", () => {
 import { generateDigestWithContext } from "@/lib/services/digest-generation-service";
 import { createLogger } from "@/lib/logging/logger";
 import { getSupabaseServerClient } from "@/lib/db/client";
+import { wireLoggerMock } from "@/test-utils";
 import generateDigest from "../generate-digest"; // default export
 
 describe("Generate Digest Inngest Function", () => {
-  // Mock logger
-  const mockLogger = {
-    info: jest.fn(),
-    warn: jest.fn(),
-    error: jest.fn(),
-  };
+  let mockLogger: ReturnType<typeof wireLoggerMock>;
 
   beforeEach(() => {
     jest.clearAllMocks();
-    (createLogger as jest.Mock<any>).mockReturnValue(mockLogger);
+    mockLogger = wireLoggerMock(createLogger as jest.Mock);
     // Mock Supabase client
     (getSupabaseServerClient as jest.Mock<any>).mockReturnValue({} as any);
   });

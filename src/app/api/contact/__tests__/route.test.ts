@@ -36,6 +36,7 @@ jest.mock("@/lib/rate-limit", () => ({
 import { POST } from "../route";
 import { resend, getFromEmail } from "@/lib/email/client";
 import { checkRateLimit, recordAttempt } from "@/lib/rate-limit";
+import { createMockRateLimitResult } from "@/test-utils";
 
 const mockResendSend = resend.emails.send as jest.MockedFunction<
   typeof resend.emails.send
@@ -49,13 +50,9 @@ describe("POST /api/contact", () => {
     jest.clearAllMocks();
     mockGetFromEmail.mockReturnValue("noreply@test.com");
     // Default: rate limit not exceeded, 3 remaining
-    mockCheckRateLimit.mockResolvedValue({
-      exceeded: false,
-      used: 0,
-      limit: 3,
-      remaining: 3,
-      tier: { daily: 3 },
-    });
+    mockCheckRateLimit.mockResolvedValue(
+      createMockRateLimitResult({ limit: 3, remaining: 3, tier: { daily: 3 } })
+    );
     mockRecordAttempt.mockReturnValue(undefined);
   });
 
@@ -150,13 +147,9 @@ describe("POST /api/contact", () => {
 
   describe("rate limiting", () => {
     it("should return 429 when rate limit is exceeded", async () => {
-      mockCheckRateLimit.mockResolvedValueOnce({
-        exceeded: true,
-        used: 3,
-        limit: 3,
-        remaining: 0,
-        tier: { daily: 3 },
-      });
+      mockCheckRateLimit.mockResolvedValueOnce(
+        createMockRateLimitResult({ exceeded: true, used: 3, limit: 3, remaining: 0, tier: { daily: 3 } })
+      );
 
       const request = new NextRequest("http://localhost:3000/api/contact", {
         method: "POST",

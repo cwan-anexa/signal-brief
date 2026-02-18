@@ -10,6 +10,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import * as slotRepo from "@/lib/db/repositories/automation-slot-repository";
 import * as tierLimits from "@/lib/tier/limits";
+import { createMockSupabaseClient, makeTracker } from "@/test-utils";
 
 // Mock dependencies
 jest.mock("@/lib/supabase/server");
@@ -22,31 +23,23 @@ const mockCreateServerClient = createServerClient as jest.MockedFunction<
 >;
 
 describe("PATCH /api/trackers/[id] - Error Handling", () => {
-  const mockSupabase = {
-    from: jest.fn(() => ({
-      select: jest.fn(() => ({
-        eq: jest.fn(() => ({
-          single: jest.fn().mockResolvedValue({
-            data: { subscription_tier: "pro" },
-            error: null,
-          }),
-        })),
-      })),
-    })),
-  } as any;
+  const supabaseMock = createMockSupabaseClient({
+    data: { subscription_tier: "pro" },
+    error: null,
+  });
+  const mockSupabase = supabaseMock.client;
 
-  const mockTracker = {
+  const mockTracker = makeTracker({
     id: "tracker-123",
     owner_user_id: "user-123",
     title: "Test Tracker",
     description: "Test description",
     settings: { watchFor: "test" },
     template_type: "custom",
-    is_active: true,
     generation_cadence: "daily", // Set to daily so we can test changing it
     created_at: "2026-02-10T00:00:00Z",
     updated_at: "2026-02-10T00:00:00Z",
-  };
+  });
 
   beforeEach(() => {
     jest.clearAllMocks();

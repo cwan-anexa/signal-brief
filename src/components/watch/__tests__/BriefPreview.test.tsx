@@ -156,13 +156,6 @@ describe("BriefPreview", () => {
     ).toBeInTheDocument();
   });
 
-  it("applies correct styling classes", () => {
-    render(<BriefPreview {...defaultProps} />);
-
-    const preview = screen.getByTestId("brief-preview");
-    expect(preview).toHaveClass("transition-opacity", "duration-200");
-  });
-
   it("renders all sections in correct order", () => {
     render(<BriefPreview {...defaultProps} />);
 

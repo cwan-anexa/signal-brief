@@ -207,30 +207,6 @@ describe("StatusTrackerCard", () => {
     expect(screen.getByText("0 sources")).toBeInTheDocument();
   });
 
-  it("applies hover styles via className", () => {
-    const { container } = render(
-      <StatusTrackerCard tracker={baseUserTracker} variant="user" />
-    );
-
-    const card = container.querySelector('[data-slot="card"]');
-    expect(card).toHaveClass("hover:shadow-md");
-  });
-
-  it("truncates long descriptions with line-clamp", () => {
-    const trackerWithLongDesc = {
-      ...baseUserTracker,
-      description:
-        "This is a very long description that should be truncated after two lines to ensure the card maintains a consistent height and doesn't take up too much space in the grid layout.",
-    };
-
-    const { container } = render(
-      <StatusTrackerCard tracker={trackerWithLongDesc} variant="user" />
-    );
-
-    const description = container.querySelector(".line-clamp-1");
-    expect(description).toBeInTheDocument();
-  });
-
   it("formats relative time correctly for recent digest", () => {
     render(
       <StatusTrackerCard tracker={baseUserTracker} variant="user" />

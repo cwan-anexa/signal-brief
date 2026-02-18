@@ -3,6 +3,9 @@
  * Imported automatically before each test suite
  */
 
+// Shared mock factories: src/test-utils/
+// Import from "@/test-utils" in test files. See docs/technical/testing-guide.md
+
 import "@testing-library/jest-dom";
 
 // Mock server-only module (throws when imported in non-server context)

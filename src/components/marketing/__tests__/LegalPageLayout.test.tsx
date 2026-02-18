@@ -163,44 +163,4 @@ describe("LegalPageLayout", () => {
     expect(screen.getByText("Custom child content")).toBeInTheDocument();
   });
 
-  describe("Styling", () => {
-    it("has correct max-width container", () => {
-      const { container } = render(<LegalPageLayout {...defaultProps} />);
-
-      const wrapper = container.firstChild as HTMLElement;
-      expect(wrapper).toHaveClass("max-w-4xl", "mx-auto", "px-4", "py-12");
-    });
-
-    it("TOC has correct styling", () => {
-      render(<LegalPageLayout {...defaultProps} />);
-
-      const tocNav = screen.getByRole("navigation");
-      const tocContainer = tocNav.closest("div");
-      expect(tocContainer).toHaveClass("bg-muted/30", "rounded-lg", "p-6");
-    });
-
-    it("TOC links have hover styles", () => {
-      render(<LegalPageLayout {...defaultProps} />);
-
-      const link = screen.getByRole("link", { name: "Information We Collect" });
-      expect(link).toHaveClass(
-        "text-sm",
-        "text-muted-foreground",
-        "hover:text-foreground",
-        "transition-colors"
-      );
-    });
-
-    it("section titles have correct styling", () => {
-      render(<LegalPageLayout {...defaultProps} />);
-
-      const sectionHeading = screen.getByRole("heading", { level: 2, name: "Information We Collect" });
-      expect(sectionHeading).toHaveClass(
-        "text-2xl",
-        "font-semibold",
-        "text-foreground",
-        "mb-4"
-      );
-    });
-  });
 });

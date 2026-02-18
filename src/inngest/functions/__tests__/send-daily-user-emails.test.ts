@@ -20,13 +20,10 @@ import { InngestTestEngine } from "@inngest/test";
 import sendDailyUserEmails from "../send-daily-user-emails";
 import * as profileRepo from "@/lib/db/repositories/profile-repository";
 import * as logger from "@/lib/logging/logger";
+import { wireLoggerMock } from "@/test-utils";
 
 describe("send-daily-user-emails (InngestTestEngine)", () => {
-  const mockLogger = {
-    info: jest.fn(),
-    error: jest.fn(),
-    warn: jest.fn(),
-  };
+  let mockLogger: ReturnType<typeof wireLoggerMock>;
 
   // Freeze Date to avoid midnight race conditions in assertions
   const FIXED_DATE = "2026-02-17T10:00:00.000Z";
@@ -52,7 +49,7 @@ describe("send-daily-user-emails (InngestTestEngine)", () => {
         return RealDate.parse(s);
       }
     } as any;
-    (logger.createLogger as jest.Mock<any>).mockReturnValue(mockLogger);
+    mockLogger = wireLoggerMock(logger.createLogger as jest.Mock);
     t = new InngestTestEngine({ function: sendDailyUserEmails });
   });
 
