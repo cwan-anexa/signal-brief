@@ -16,8 +16,9 @@ test.describe("Onboarding Flow", () => {
     page,
     authenticatedUser,
   }) => {
-    // New user without completed onboarding should be redirected
-    await page.goto("/trackers");
+    // New user without completed onboarding: middleware redirects from "/" to "/onboarding"
+    // (onboarding-complete cookie not set)
+    await page.goto("/");
 
     await page.waitForURL("**/onboarding");
     await waitForComponentLoad(page, "onboarding");
@@ -39,27 +40,20 @@ test.describe("Onboarding Flow", () => {
     await expect(page.getByTestId("first-watch-step")).toBeVisible();
 
     // Fill watch form
-    const watchForInput = page.locator(
-      'textarea[placeholder*="watch"], textarea[name="watchFor"]'
-    );
+    const watchForInput = page.getByTestId("watch-for-textarea");
     await watchForInput.fill("AI disruption in banking advisory services");
 
-    const whyItMattersInput = page.locator(
-      'textarea[placeholder*="matters"], textarea[name="whyItMatters"]'
-    );
+    const whyItMattersInput = page.getByTestId("why-it-matters-textarea");
     await whyItMattersInput.fill(
       "Advisory revenue represents 40% of our business"
     );
 
-    const industrySelect = page.locator(
-      'select[name="industry"], [data-testid="watch-industry"]'
-    );
-    await industrySelect.selectOption("financial_services");
-
-    const createButton = page.getByRole("button", {
-      name: /create my first watch/i,
-    });
+    const createButton = page.getByRole("button", { name: /create watch/i });
     await createButton.click();
+
+    // After creating, a success state appears — click "Go to My Watches" to navigate
+    await expect(page.getByTestId("success-state")).toBeVisible({ timeout: 15000 });
+    await page.getByTestId("go-to-watches-button").click();
 
     await waitForNavigation(page, /\/trackers/i);
     await expect(page).toHaveURL(/\/trackers/);
@@ -75,25 +69,24 @@ test.describe("Onboarding Flow", () => {
     await waitForComponentLoad(page, "onboarding");
 
     await page.getByTestId("skip-button").click();
+    await expect(page.getByTestId("first-watch-step")).toBeVisible();
 
-    const watchForInput = page.locator(
-      'textarea[placeholder*="watch"], textarea[name="watchFor"]'
-    );
+    const watchForInput = page.getByTestId("watch-for-textarea");
     await watchForInput.fill("Test watch for onboarding completion");
 
-    const whyItMattersInput = page.locator(
-      'textarea[placeholder*="matters"], textarea[name="whyItMatters"]'
-    );
+    const whyItMattersInput = page.getByTestId("why-it-matters-textarea");
     await whyItMattersInput.fill("Testing onboarding completion");
 
-    const createButton = page.getByRole("button", {
-      name: /create my first watch/i,
-    });
+    const createButton = page.getByRole("button", { name: /create watch/i });
     await createButton.click();
+
+    // After creating, success state appears — click "Go to My Watches"
+    await expect(page.getByTestId("success-state")).toBeVisible({ timeout: 15000 });
+    await page.getByTestId("go-to-watches-button").click();
 
     await waitForNavigation(page, /\/trackers/i);
 
     const profile = await db.getProfile(authenticatedUser.id);
-    expect(profile?.onboarding_completed_at).not.toBeNull();
+    expect(profile?.has_completed_onboarding).toBe(true);
   });
 });

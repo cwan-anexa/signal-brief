@@ -40,13 +40,30 @@ export interface TestUser {
 export async function createTestUser(
   emailPrefix: string = "test"
 ): Promise<TestUser> {
-  const email = `${emailPrefix}+${Date.now()}@test.com`;
-  const password = "TestPassword123!";
+  const email = `${emailPrefix}+${Date.now()}${Math.floor(Math.random() * 10000)}@test.com`;
+  const password = "Sbr!3f_E2E_T3st_2026";
 
   const user = await clerkClient.users.createUser({
     emailAddress: [email],
     password,
   });
+
+  // Create the Supabase profile immediately (bypasses Clerk webhook race condition).
+  // Normally the Clerk webhook creates this, but locally webhooks may not fire
+  // before the test runs.
+  const { error: profileError } = await supabaseAdmin.from("profiles").insert({
+    user_id: user.id,
+    subscription_tier: "free",
+    flex_credits_remaining: 40,
+    email_delivery_enabled: false,
+    has_completed_onboarding: false,
+    first_brief_used: false,
+  });
+
+  if (profileError && profileError.code !== "23505") {
+    // 23505 = unique violation (profile already exists from webhook) — ignore
+    throw new Error(`Failed to create test user profile: ${profileError.message}`);
+  }
 
   return {
     id: user.id,
@@ -115,20 +132,18 @@ export async function deleteTestUser(userId: string): Promise<void> {
 
 /**
  * Login via Clerk testing helper (programmatic sign-in)
- * Uses @clerk/testing which bypasses bot detection via Testing Token
+ * Uses emailAddress strategy which creates a backend sign-in token,
+ * bypasses password/captcha, and waits for window.Clerk?.user !== null
+ * before returning — ensuring the session cookie is fully set.
  */
 export async function loginViaClerk(
   page: Page,
   email: string,
-  password: string
+  _password: string
 ): Promise<void> {
   await clerk.signIn({
     page,
-    signInParams: {
-      strategy: "password",
-      identifier: email,
-      password,
-    },
+    emailAddress: email,
   });
 }
 

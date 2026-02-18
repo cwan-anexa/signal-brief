@@ -62,6 +62,8 @@ test.describe("Follow Operations [E4]", () => {
     expect(subscription?.user_id).toBe(authenticatedUser.id);
     expect(subscription?.tracker_id).toBe(tracker.id);
 
+    // Flush PostHog (default 10s batch interval; flush immediately for test reliability)
+    await page.evaluate(() => (window as any).posthog?.flush?.());
     await posthog.assertEvent("tracker_followed", {
       tracker_id: tracker.id,
       tracker_title: tracker.title,
@@ -121,6 +123,8 @@ test.describe("Unfollow Operations [E20]", () => {
     );
     expect(subscription).toBeNull();
 
+    // Flush PostHog (default 10s batch interval; flush immediately for test reliability)
+    await page.evaluate(() => (window as any).posthog?.flush?.());
     await posthog.assertEvent("tracker_unfollowed", {
       tracker_id: tracker.id,
       tracker_title: tracker.title,

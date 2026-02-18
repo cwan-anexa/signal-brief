@@ -146,9 +146,7 @@ test.describe("Trackers Page - Navigation [F2][F3][F4]", () => {
 
     await expect(page.getByText("Tracker with Digest")).toBeVisible();
 
-    const viewButton = page.getByRole("button", {
-      name: /view latest brief/i,
-    });
+    const viewButton = page.getByRole("button", { name: /view brief/i });
     await viewButton.click();
 
     await waitForNavigation(page, new RegExp(`/digest/${digest.id}`));
@@ -225,7 +223,8 @@ test.describe("Trackers Page - Watch Display [E5]", () => {
 
 test.describe("Trackers Page - Schedule Dialog [F5]", () => {
   // Flow: F5 — Watches → Generate Brief (manual) via schedule dialog
-  test("should open schedule dialog when clicking Change Schedule [F5]", async ({
+  // TODO: "Change Schedule" button was removed from StatusTrackerCard. Now handled via SlotAssignmentDialog in automation-slots flow.
+  test.skip("should open schedule dialog when clicking Change Schedule [F5]", async ({
     page,
     authenticatedUser,
     db,

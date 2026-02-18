@@ -126,11 +126,20 @@ export async function createTracker(
   data: {
     title: string;
     description?: string;
-    settings: any;
+    settings?: any;
     template_type: string;
   }
 ) {
   const supabase = getSupabaseAdmin();
+
+  // Ensure settings always satisfy WatchSettingsSchema (watchFor + whyItMatters required)
+  const settings = {
+    watchFor: `Track developments related to ${data.title}`,
+    whyItMatters: "Important for business monitoring and decision making",
+    industry: null,
+    actionsFor: null,
+    ...(data.settings ?? {}),
+  };
 
   const { data: tracker, error } = await supabase
     .from("trackers")
@@ -138,7 +147,7 @@ export async function createTracker(
       owner_user_id: userId,
       title: data.title,
       description: data.description ?? null,
-      settings: data.settings,
+      settings,
       template_type: data.template_type,
       is_active: true,
       is_curated: false,
@@ -210,7 +219,7 @@ export async function deleteAllTrackers(userId: string): Promise<void> {
 export async function createCuratedTracker(data: {
   title: string;
   description?: string;
-  settings: any;
+  settings?: any;
   template_type: string;
   template_category?: string;
   template_outcome?: string;
@@ -219,13 +228,22 @@ export async function createCuratedTracker(data: {
 }) {
   const supabase = getSupabaseAdmin();
 
+  // Ensure settings always satisfy WatchSettingsSchema (watchFor + whyItMatters required)
+  const settings = {
+    watchFor: `Track developments related to ${data.title}`,
+    whyItMatters: "Important for monitoring industry trends and strategic decisions",
+    industry: null,
+    actionsFor: null,
+    ...(data.settings ?? {}),
+  };
+
   // Create curated tracker (no owner)
   const { data: tracker, error } = await supabase
     .from("trackers")
     .insert({
       title: data.title,
       description: data.description ?? null,
-      settings: data.settings,
+      settings,
       template_type: data.template_type,
       template_category: data.template_category ?? null,
       template_outcome: data.template_outcome ?? null,
@@ -343,6 +361,16 @@ export async function createDigestForTracker(
 
   if (error) {
     throw new Error(`Failed to create digest: ${error.message}`);
+  }
+
+  // Update tracker's last_digest_id so the tracker card shows "View Brief"
+  const { error: updateError } = await supabase
+    .from("trackers")
+    .update({ last_digest_id: digest.id })
+    .eq("id", trackerId);
+
+  if (updateError) {
+    console.warn(`Failed to update tracker last_digest_id: ${updateError.message}`);
   }
 
   return digest;

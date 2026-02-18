@@ -26,13 +26,17 @@ export const test = base.extend<TestFixtures>({
     const user = await createTestUser();
 
     try {
-      // Navigate to app first (Clerk needs a page context)
+      // Navigate to "/" first so window.Clerk is initialized in the browser.
       await page.goto("/");
 
-      // Login via Clerk programmatic sign-in
+      // Login via Clerk programmatic sign-in (emailAddress strategy).
+      // Internally: creates a backend sign-in token, calls setActive() with ticket strategy,
+      // then waits for window.Clerk?.user !== null. After that resolves, Clerk's SDK
+      // calls router.push(afterSignInUrl) which navigates the page — so we must NOT
+      // call page.goto("/") again or it will conflict (ERR_ABORTED).
       await loginViaClerk(page, user.email, user.password);
 
-      // Wait for redirect after auth
+      // Wait for Clerk's internal navigation to complete (to /trackers or /onboarding).
       await page.waitForURL(/\/(trackers|feed|settings|onboarding)/, {
         timeout: 30000,
       });
