@@ -32,11 +32,11 @@ export const AI_REASONING_EFFORT = "high";
  * Typical digest with 5 stories:
  * - ~50 tokens per bullet × 8 bullets/story = 400 tokens/story
  * - 5 stories × 400 = 2000 tokens
- * - Add metadata + safety margin = 4000 tokens
+ * - Add metadata + safety margin = 8000 tokens
  *
  * @see https://platform.openai.com/docs/api-reference/responses/create#max-output-tokens
  */
-export const AI_MAX_OUTPUT_TOKENS = 4000;
+export const AI_MAX_OUTPUT_TOKENS = 8000;
 
 /**
  * Request timeout in milliseconds
