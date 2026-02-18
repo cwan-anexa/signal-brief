@@ -6,6 +6,7 @@ import { GET as getFeatured } from "../featured/route";
 import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import * as curatedRepo from "@/lib/db/repositories/curated-tracker-repository";
+import { createMockSupabaseClient } from "@/test-utils";
 
 jest.mock("@clerk/nextjs/server");
 jest.mock("@/lib/supabase/server");
@@ -38,8 +39,8 @@ const mockCreateServerClient = createServerClient as jest.MockedFunction<typeof 
 describe("GET /api/explore/featured", () => {
   it("should return featured trackers with digests", async () => {
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
-    const mockSupabase = {} as any;
-    mockCreateServerClient.mockResolvedValue(mockSupabase);
+    const { client } = createMockSupabaseClient();
+    mockCreateServerClient.mockResolvedValue(client);
 
     const mockFeatured = [
       {
@@ -71,8 +72,8 @@ describe("GET /api/explore/featured", () => {
 
   it("should handle no featured trackers", async () => {
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
-    const mockSupabase = {} as any;
-    mockCreateServerClient.mockResolvedValue(mockSupabase);
+    const { client } = createMockSupabaseClient();
+    mockCreateServerClient.mockResolvedValue(client);
 
     (curatedRepo.getFeaturedTrackers as jest.Mock).mockResolvedValue([]);
 

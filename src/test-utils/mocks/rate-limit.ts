@@ -1,10 +1,6 @@
-interface RateLimitResult {
-  exceeded: boolean;
-  used: number;
-  limit: number;
-  remaining: number;
-  tier: { daily: number };
-}
+import { checkRateLimit } from "@/lib/rate-limit";
+
+type RateLimitResult = Awaited<ReturnType<typeof checkRateLimit>>;
 
 export function createMockRateLimitResult(
   overrides: Partial<RateLimitResult> = {}

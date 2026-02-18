@@ -6,6 +6,7 @@ import { POST as cloneTracker } from "../[id]/clone/route";
 import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import * as curatedRepo from "@/lib/db/repositories/curated-tracker-repository";
+import { createMockSupabaseClient } from "@/test-utils";
 
 jest.mock("@clerk/nextjs/server");
 jest.mock("@/lib/supabase/server");
@@ -39,8 +40,8 @@ describe("POST /api/explore/[id]/clone", () => {
   it("should clone tracker successfully under limit", async () => {
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
-    const mockSupabase = {} as any;
-    mockCreateServerClient.mockResolvedValue(mockSupabase);
+    const { client } = createMockSupabaseClient();
+    mockCreateServerClient.mockResolvedValue(client);
 
     const mockClonedTracker = {
       id: "new-tracker-1",
@@ -73,8 +74,8 @@ describe("POST /api/explore/[id]/clone", () => {
   it("should return 401 for unauthenticated user", async () => {
     jest.mocked(auth).mockResolvedValue({ userId: null } as any);
 
-    const mockSupabase = {} as any;
-    mockCreateServerClient.mockResolvedValue(mockSupabase);
+    const { client } = createMockSupabaseClient();
+    mockCreateServerClient.mockResolvedValue(client);
 
     const mockRequest = {
       json: jest.fn().mockResolvedValue({}),
@@ -94,20 +95,9 @@ describe("POST /api/explore/[id]/clone", () => {
   it("should return 403 when tracker limit exceeded", async () => {
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
-    const mockSupabase = {
-      from: jest.fn().mockReturnValue({
-        select: jest.fn().mockReturnValue({
-          eq: jest.fn().mockReturnValue({
-            single: jest.fn().mockResolvedValue({
-              data: { subscription_tier: "free" },
-              error: null,
-            }),
-          }),
-        }),
-      }),
-    } as any;
-
-    mockCreateServerClient.mockResolvedValue(mockSupabase);
+    const { client, resolveWith } = createMockSupabaseClient();
+    resolveWith({ data: { subscription_tier: "free" }, error: null });
+    mockCreateServerClient.mockResolvedValue(client);
 
     const { DatabaseError } = await import("@/lib/db/repositories/tracker-repository");
 

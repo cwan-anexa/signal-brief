@@ -6,6 +6,7 @@ import { DELETE as unfollowTracker } from "../[id]/follow/route";
 import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import * as subscriptionRepo from "@/lib/db/repositories/user-tracker-subscription-repository";
+import { createMockSupabaseClient } from "@/test-utils";
 
 jest.mock("@clerk/nextjs/server");
 jest.mock("@/lib/supabase/server");
@@ -39,8 +40,8 @@ describe("DELETE /api/explore/[id]/follow", () => {
   it("should successfully unfollow a curated tracker", async () => {
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
-    const mockSupabase = {} as any;
-    mockCreateServerClient.mockResolvedValue(mockSupabase);
+    const { client } = createMockSupabaseClient();
+    mockCreateServerClient.mockResolvedValue(client);
 
     (subscriptionRepo.unsubscribe as jest.Mock).mockResolvedValue(true);
 
@@ -61,8 +62,8 @@ describe("DELETE /api/explore/[id]/follow", () => {
   it("should return 401 when not authenticated", async () => {
     jest.mocked(auth).mockResolvedValue({ userId: null } as any);
 
-    const mockSupabase = {} as any;
-    mockCreateServerClient.mockResolvedValue(mockSupabase);
+    const { client } = createMockSupabaseClient();
+    mockCreateServerClient.mockResolvedValue(client);
 
     const mockRequest = {} as any;
     const mockContext = {
@@ -80,8 +81,8 @@ describe("DELETE /api/explore/[id]/follow", () => {
   it("should be idempotent (unfollowing when not following succeeds)", async () => {
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
-    const mockSupabase = {} as any;
-    mockCreateServerClient.mockResolvedValue(mockSupabase);
+    const { client } = createMockSupabaseClient();
+    mockCreateServerClient.mockResolvedValue(client);
 
     // First call returns true (subscription was deleted)
     // Second call returns false (no subscription to delete)
@@ -112,8 +113,8 @@ describe("DELETE /api/explore/[id]/follow", () => {
   it("should return 500 on database error", async () => {
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
-    const mockSupabase = {} as any;
-    mockCreateServerClient.mockResolvedValue(mockSupabase);
+    const { client } = createMockSupabaseClient();
+    mockCreateServerClient.mockResolvedValue(client);
 
     (subscriptionRepo.unsubscribe as jest.Mock).mockRejectedValue(
       new subscriptionRepo.DatabaseError("Database connection failed")
@@ -135,8 +136,8 @@ describe("DELETE /api/explore/[id]/follow", () => {
   it("should return 500 on unexpected error", async () => {
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
-    const mockSupabase = {} as any;
-    mockCreateServerClient.mockResolvedValue(mockSupabase);
+    const { client } = createMockSupabaseClient();
+    mockCreateServerClient.mockResolvedValue(client);
 
     (subscriptionRepo.unsubscribe as jest.Mock).mockRejectedValue(
       new Error("Unexpected error")

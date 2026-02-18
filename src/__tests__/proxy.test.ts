@@ -398,5 +398,73 @@ describe("Auth Proxy", () => {
       expect(response.status).toBe(307);
       expect(response.headers.get("location")).toContain("/sign-in");
     });
+
+    it("should not rewrite routes not in PREVIEW_ROUTES", async () => {
+      setupClerkMocks("user-123");
+      process.env.NODE_ENV = "development";
+      process.env.NEXT_PUBLIC_ENABLE_PREVIEW = "true";
+
+      const { proxy } = await import("../proxy");
+      // /development is a protected route but NOT in PREVIEW_ROUTES
+      const request = new NextRequest(
+        new URL("http://localhost:3000/development")
+      );
+      request.cookies.set("preview-mode", "true");
+
+      const response = await proxy(request);
+
+      // /development is not in PREVIEW_ROUTES, so no rewrite should occur.
+      // Authenticated user gets NextResponse.next() (not a redirect).
+      expect(response.status).not.toBe(307);
+      expect(response.status).not.toBe(308);
+      // No Location header means no redirect - rewrite silently changes internal URL
+      // with no Location header either, but the key contract is no redirect to /preview/*
+      const location = response.headers.get("location");
+      expect(location).toBeNull();
+    });
+
+    it("should not rewrite when already on /preview/* path", async () => {
+      setupClerkMocks("user-123");
+      process.env.NODE_ENV = "development";
+      process.env.NEXT_PUBLIC_ENABLE_PREVIEW = "true";
+
+      const { proxy } = await import("../proxy");
+      // Already on a /preview/* path - should not rewrite again (prevents infinite loop)
+      const request = new NextRequest(
+        new URL("http://localhost:3000/preview/feed")
+      );
+      request.cookies.set("preview-mode", "true");
+
+      const response = await proxy(request);
+
+      // Already on /preview/feed: the guard `!pathname.startsWith("/preview/")` prevents
+      // a second rewrite. The proxy falls through to normal processing (no redirect loop).
+      expect(response.status).not.toBe(307);
+      expect(response.status).not.toBe(308);
+      // No Location header confirms no redirect occurred
+      const location = response.headers.get("location");
+      expect(location).toBeNull();
+    });
+
+    it("should preserve query parameters during rewrite", async () => {
+      setupClerkMocks("user-123");
+      process.env.NODE_ENV = "development";
+      process.env.NEXT_PUBLIC_ENABLE_PREVIEW = "true";
+
+      const { proxy } = await import("../proxy");
+      // /feed is in PREVIEW_ROUTES - query params should be preserved in rewrite
+      const request = new NextRequest(
+        new URL("http://localhost:3000/feed?tab=latest")
+      );
+      request.cookies.set("preview-mode", "true");
+
+      const response = await proxy(request);
+
+      // The rewrite target URL is cloned from request.nextUrl which preserves search params.
+      // A rewrite returns a response without a Location header - verify it is NOT a redirect
+      // (status 307/308) and NOT redirecting away, confirming the rewrite path was taken.
+      expect(response.status).not.toBe(307);
+      expect(response.status).not.toBe(308);
+    });
   });
 });

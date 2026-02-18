@@ -6,6 +6,7 @@ import { GET as getTemplates } from "../templates/route";
 import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import * as curatedRepo from "@/lib/db/repositories/curated-tracker-repository";
+import { createMockSupabaseClient } from "@/test-utils";
 
 jest.mock("@clerk/nextjs/server");
 jest.mock("@/lib/supabase/server");
@@ -38,8 +39,8 @@ const mockCreateServerClient = createServerClient as jest.MockedFunction<typeof 
 describe("GET /api/explore/templates", () => {
   it("should return all templates with categories", async () => {
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
-    const mockSupabase = {} as any;
-    mockCreateServerClient.mockResolvedValue(mockSupabase);
+    const { client } = createMockSupabaseClient();
+    mockCreateServerClient.mockResolvedValue(client);
 
     const mockCategories = ["Technology", "Business"];
     const mockTrackers = [
@@ -70,8 +71,8 @@ describe("GET /api/explore/templates", () => {
 
   it("should filter by category", async () => {
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
-    const mockSupabase = {} as any;
-    mockCreateServerClient.mockResolvedValue(mockSupabase);
+    const { client } = createMockSupabaseClient();
+    mockCreateServerClient.mockResolvedValue(client);
 
     (curatedRepo.getTemplateCategories as jest.Mock).mockResolvedValue(["Technology"]);
     (curatedRepo.getCuratedTrackers as jest.Mock).mockResolvedValue([]);
@@ -85,7 +86,7 @@ describe("GET /api/explore/templates", () => {
     await getTemplates(mockRequest);
 
     expect(curatedRepo.getCuratedTrackers).toHaveBeenCalledWith(
-      mockSupabase,
+      client,
       expect.objectContaining({
         category: "Technology",
       })
@@ -94,8 +95,8 @@ describe("GET /api/explore/templates", () => {
 
   it("should filter by featured status", async () => {
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
-    const mockSupabase = {} as any;
-    mockCreateServerClient.mockResolvedValue(mockSupabase);
+    const { client } = createMockSupabaseClient();
+    mockCreateServerClient.mockResolvedValue(client);
 
     (curatedRepo.getTemplateCategories as jest.Mock).mockResolvedValue([]);
     (curatedRepo.getCuratedTrackers as jest.Mock).mockResolvedValue([]);
@@ -109,7 +110,7 @@ describe("GET /api/explore/templates", () => {
     await getTemplates(mockRequest);
 
     expect(curatedRepo.getCuratedTrackers).toHaveBeenCalledWith(
-      mockSupabase,
+      client,
       expect.objectContaining({
         featured: true,
       })

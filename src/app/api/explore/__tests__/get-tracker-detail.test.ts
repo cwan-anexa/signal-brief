@@ -6,6 +6,7 @@ import { GET as getTrackerDetail } from "../[id]/route";
 import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import * as curatedRepo from "@/lib/db/repositories/curated-tracker-repository";
+import { createMockSupabaseClient } from "@/test-utils";
 
 jest.mock("@clerk/nextjs/server");
 jest.mock("@/lib/supabase/server");
@@ -38,8 +39,8 @@ const mockCreateServerClient = createServerClient as jest.MockedFunction<typeof 
 describe("GET /api/explore/[id]", () => {
   it("should return tracker details with digest", async () => {
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
-    const mockSupabase = {} as any;
-    mockCreateServerClient.mockResolvedValue(mockSupabase);
+    const { client } = createMockSupabaseClient();
+    mockCreateServerClient.mockResolvedValue(client);
 
     const mockResult = {
       id: "tracker-1",
@@ -72,8 +73,8 @@ describe("GET /api/explore/[id]", () => {
 
   it("should return 404 for non-existent tracker", async () => {
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
-    const mockSupabase = {} as any;
-    mockCreateServerClient.mockResolvedValue(mockSupabase);
+    const { client } = createMockSupabaseClient();
+    mockCreateServerClient.mockResolvedValue(client);
 
     (curatedRepo.getCuratedTrackerWithDigest as jest.Mock).mockResolvedValue(null);
 
@@ -91,8 +92,8 @@ describe("GET /api/explore/[id]", () => {
 
   it("should handle enriched tracker settings in digest response", async () => {
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
-    const mockSupabase = {} as any;
-    mockCreateServerClient.mockResolvedValue(mockSupabase);
+    const { client } = createMockSupabaseClient();
+    mockCreateServerClient.mockResolvedValue(client);
 
     const mockResult = {
       id: "tracker-1",

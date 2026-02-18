@@ -6,6 +6,7 @@ import { POST as followTracker } from "../[id]/follow/route";
 import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import * as subscriptionRepo from "@/lib/db/repositories/user-tracker-subscription-repository";
+import { createMockSupabaseClient } from "@/test-utils";
 
 jest.mock("@clerk/nextjs/server");
 jest.mock("@/lib/supabase/server");
@@ -39,20 +40,9 @@ describe("POST /api/explore/[id]/follow", () => {
   it("should successfully follow a curated tracker", async () => {
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
-    const mockSupabase = {
-      from: jest.fn().mockReturnValue({
-        select: jest.fn().mockReturnValue({
-          eq: jest.fn().mockReturnValue({
-            single: jest.fn().mockResolvedValue({
-              data: { id: "tracker-1", is_curated: true },
-              error: null,
-            }),
-          }),
-        }),
-      }),
-    } as any;
-
-    mockCreateServerClient.mockResolvedValue(mockSupabase);
+    const { client, resolveWith } = createMockSupabaseClient();
+    resolveWith({ data: { id: "tracker-1", is_curated: true }, error: null });
+    mockCreateServerClient.mockResolvedValue(client);
 
     const mockSubscription = {
       id: "sub-1",
@@ -80,8 +70,8 @@ describe("POST /api/explore/[id]/follow", () => {
   it("should return 401 when not authenticated", async () => {
     jest.mocked(auth).mockResolvedValue({ userId: null } as any);
 
-    const mockSupabase = {} as any;
-    mockCreateServerClient.mockResolvedValue(mockSupabase);
+    const { client } = createMockSupabaseClient();
+    mockCreateServerClient.mockResolvedValue(client);
 
     const mockRequest = {} as any;
     const mockContext = {
@@ -99,20 +89,9 @@ describe("POST /api/explore/[id]/follow", () => {
   it("should return 404 when tracker doesn't exist", async () => {
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
-    const mockSupabase = {
-      from: jest.fn().mockReturnValue({
-        select: jest.fn().mockReturnValue({
-          eq: jest.fn().mockReturnValue({
-            single: jest.fn().mockResolvedValue({
-              data: null,
-              error: { code: "PGRST116" },
-            }),
-          }),
-        }),
-      }),
-    } as any;
-
-    mockCreateServerClient.mockResolvedValue(mockSupabase);
+    const { client, resolveWith } = createMockSupabaseClient();
+    resolveWith({ data: null, error: { code: "PGRST116" } });
+    mockCreateServerClient.mockResolvedValue(client);
 
     const mockRequest = {} as any;
     const mockContext = {
@@ -130,20 +109,9 @@ describe("POST /api/explore/[id]/follow", () => {
   it("should return 404 when tracker is not curated", async () => {
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
-    const mockSupabase = {
-      from: jest.fn().mockReturnValue({
-        select: jest.fn().mockReturnValue({
-          eq: jest.fn().mockReturnValue({
-            single: jest.fn().mockResolvedValue({
-              data: { id: "tracker-1", is_curated: false },
-              error: null,
-            }),
-          }),
-        }),
-      }),
-    } as any;
-
-    mockCreateServerClient.mockResolvedValue(mockSupabase);
+    const { client, resolveWith } = createMockSupabaseClient();
+    resolveWith({ data: { id: "tracker-1", is_curated: false }, error: null });
+    mockCreateServerClient.mockResolvedValue(client);
 
     const mockRequest = {} as any;
     const mockContext = {
@@ -161,20 +129,12 @@ describe("POST /api/explore/[id]/follow", () => {
   it("should return 500 when tracker query fails with unexpected error", async () => {
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
-    const mockSupabase = {
-      from: jest.fn().mockReturnValue({
-        select: jest.fn().mockReturnValue({
-          eq: jest.fn().mockReturnValue({
-            single: jest.fn().mockResolvedValue({
-              data: { id: "tracker-1", is_curated: true },
-              error: { code: "OTHER_ERROR", message: "Database error" },
-            }),
-          }),
-        }),
-      }),
-    } as any;
-
-    mockCreateServerClient.mockResolvedValue(mockSupabase);
+    const { client, resolveWith } = createMockSupabaseClient();
+    resolveWith({
+      data: { id: "tracker-1", is_curated: true },
+      error: { code: "OTHER_ERROR", message: "Database error" },
+    });
+    mockCreateServerClient.mockResolvedValue(client);
 
     const mockRequest = {} as any;
     const mockContext = {
@@ -192,20 +152,9 @@ describe("POST /api/explore/[id]/follow", () => {
   it("should be idempotent (following twice doesn't error)", async () => {
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
-    const mockSupabase = {
-      from: jest.fn().mockReturnValue({
-        select: jest.fn().mockReturnValue({
-          eq: jest.fn().mockReturnValue({
-            single: jest.fn().mockResolvedValue({
-              data: { id: "tracker-1", is_curated: true },
-              error: null,
-            }),
-          }),
-        }),
-      }),
-    } as any;
-
-    mockCreateServerClient.mockResolvedValue(mockSupabase);
+    const { client, resolveWith } = createMockSupabaseClient();
+    resolveWith({ data: { id: "tracker-1", is_curated: true }, error: null });
+    mockCreateServerClient.mockResolvedValue(client);
 
     const mockSubscription = {
       id: "sub-1",
@@ -240,20 +189,9 @@ describe("POST /api/explore/[id]/follow", () => {
   it("should return 500 on database error", async () => {
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
-    const mockSupabase = {
-      from: jest.fn().mockReturnValue({
-        select: jest.fn().mockReturnValue({
-          eq: jest.fn().mockReturnValue({
-            single: jest.fn().mockResolvedValue({
-              data: { id: "tracker-1", is_curated: true },
-              error: null,
-            }),
-          }),
-        }),
-      }),
-    } as any;
-
-    mockCreateServerClient.mockResolvedValue(mockSupabase);
+    const { client, resolveWith } = createMockSupabaseClient();
+    resolveWith({ data: { id: "tracker-1", is_curated: true }, error: null });
+    mockCreateServerClient.mockResolvedValue(client);
 
     (subscriptionRepo.subscribe as jest.Mock).mockRejectedValue(
       new subscriptionRepo.DatabaseError("Database connection failed")
@@ -275,20 +213,9 @@ describe("POST /api/explore/[id]/follow", () => {
   it("should return 500 on unexpected error", async () => {
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
-    const mockSupabase = {
-      from: jest.fn().mockReturnValue({
-        select: jest.fn().mockReturnValue({
-          eq: jest.fn().mockReturnValue({
-            single: jest.fn().mockResolvedValue({
-              data: { id: "tracker-1", is_curated: true },
-              error: null,
-            }),
-          }),
-        }),
-      }),
-    } as any;
-
-    mockCreateServerClient.mockResolvedValue(mockSupabase);
+    const { client, resolveWith } = createMockSupabaseClient();
+    resolveWith({ data: { id: "tracker-1", is_curated: true }, error: null });
+    mockCreateServerClient.mockResolvedValue(client);
 
     (subscriptionRepo.subscribe as jest.Mock).mockRejectedValue(
       new Error("Unexpected error")

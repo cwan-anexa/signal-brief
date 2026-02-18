@@ -7,6 +7,7 @@ import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import * as curatedRepo from "@/lib/db/repositories/curated-tracker-repository";
 import * as creditRepo from "@/lib/db/repositories/credit-repository";
+import { createMockSupabaseClient } from "@/test-utils";
 
 jest.mock("@clerk/nextjs/server");
 jest.mock("@/lib/supabase/server");
@@ -40,8 +41,8 @@ describe("POST /api/explore/[id]/ask", () => {
   it("should answer question with sufficient credits", async () => {
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
-    const mockSupabase = {} as any;
-    mockCreateServerClient.mockResolvedValue(mockSupabase);
+    const { client } = createMockSupabaseClient();
+    mockCreateServerClient.mockResolvedValue(client);
 
     const mockTracker = {
       id: "tracker-1",
@@ -97,8 +98,8 @@ describe("POST /api/explore/[id]/ask", () => {
   it("should return 403 with insufficient credits", async () => {
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
-    const mockSupabase = {} as any;
-    mockCreateServerClient.mockResolvedValue(mockSupabase);
+    const { client } = createMockSupabaseClient();
+    mockCreateServerClient.mockResolvedValue(client);
 
     const mockTracker = {
       id: "tracker-1",
@@ -139,8 +140,8 @@ describe("POST /api/explore/[id]/ask", () => {
   it("should return 404 for tracker without digest", async () => {
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
-    const mockSupabase = {} as any;
-    mockCreateServerClient.mockResolvedValue(mockSupabase);
+    const { client } = createMockSupabaseClient();
+    mockCreateServerClient.mockResolvedValue(client);
 
     const mockTracker = {
       id: "tracker-1",
@@ -170,8 +171,8 @@ describe("POST /api/explore/[id]/ask", () => {
   it("should return 401 for unauthenticated user", async () => {
     jest.mocked(auth).mockResolvedValue({ userId: null } as any);
 
-    const mockSupabase = {} as any;
-    mockCreateServerClient.mockResolvedValue(mockSupabase);
+    const { client } = createMockSupabaseClient();
+    mockCreateServerClient.mockResolvedValue(client);
 
     const mockRequest = {
       json: jest.fn().mockResolvedValue({
@@ -193,8 +194,8 @@ describe("POST /api/explore/[id]/ask", () => {
   it("should return 400 for invalid question", async () => {
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
-    const mockSupabase = {} as any;
-    mockCreateServerClient.mockResolvedValue(mockSupabase);
+    const { client } = createMockSupabaseClient();
+    mockCreateServerClient.mockResolvedValue(client);
 
     const mockRequest = {
       json: jest.fn().mockResolvedValue({
