@@ -19,8 +19,8 @@ import { FinalCTA } from "@/components/marketing/FinalCTA";
  * Preview System:
  * - In development with preview enabled, dynamically imports cookies()
  *   to check preview-mode cookie and render V2 components
- * - Dynamic import inside NODE_ENV guard ensures dead-code elimination
- *   in production builds, preserving ISR
+ * - The NODE_ENV === "development" runtime guard ensures cookies() is
+ *   never called in production, preserving ISR static generation
  */
 export const revalidate = 43200; // 12 hours
 

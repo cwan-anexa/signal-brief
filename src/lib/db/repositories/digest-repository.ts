@@ -457,11 +457,3 @@ export async function count(filters?: {
 
   return totalCount ?? 0;
 }
-
-/**
- * Get count of completed digests (for landing page metrics)
- * @returns Total number of completed digests
- */
-export async function getCompletedCount(): Promise<number> {
-  return count({ status: "completed" });
-}

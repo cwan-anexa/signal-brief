@@ -1,14 +1,10 @@
 import Link from "next/link";
 import { PricingTable } from "@/components/PricingTable";
 import { Eye, Mail, Filter, UnlockKeyhole } from "lucide-react";
+import { formatBriefCount } from "@/lib/format/brief-count";
 
 interface CredibilityPricingV2Props {
   briefCount: number;
-}
-
-function formatBriefCount(count: number): string {
-  const rounded = Math.floor(count / 100) * 100;
-  return `${rounded.toLocaleString()}+`;
 }
 
 export function CredibilityPricingV2({ briefCount }: CredibilityPricingV2Props) {
