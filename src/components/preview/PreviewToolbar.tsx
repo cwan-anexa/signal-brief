@@ -13,7 +13,6 @@ import {
   disablePreviewMode,
   type PreviewFlagKey,
 } from "@/lib/preview/feature-flags";
-import { PALETTES } from "@/lib/theme/palettes";
 import { useTheme } from "@/lib/theme/theme-context";
 
 /**
@@ -48,7 +47,7 @@ export function PreviewToolbar() {
   const [flags, setFlags] = useState<Record<PreviewFlagKey, boolean>>(
     {} as any
   );
-  const { theme, palette, setTheme, setPalette } = useTheme();
+  const { theme, setTheme } = useTheme();
 
   useEffect(() => {
     if (!isPreviewEnabled()) return;
@@ -102,9 +101,8 @@ export function PreviewToolbar() {
     });
     // Disable preview mode
     disablePreviewMode();
-    // Reset theme to defaults
+    // Reset theme to defaults (palette is server-controlled)
     setTheme("light");
-    setPalette("teal");
     // Reload to apply middleware routing (preview mode change)
     window.location.reload();
   };
@@ -205,7 +203,7 @@ export function PreviewToolbar() {
             )}
           </div>
 
-          {/* THEME CONTROLS - Dark mode + Palette */}
+          {/* THEME CONTROLS - Dark mode only (palette is server-controlled) */}
           <div className="mb-2 text-sm font-semibold text-muted-foreground">
             Theme Settings
           </div>
@@ -222,35 +220,6 @@ export function PreviewToolbar() {
                 onChange={(e) => setTheme(e.target.checked ? "dark" : "light")}
                 className="h-4 w-4 cursor-pointer accent-accent"
               />
-            </div>
-
-            {/* Palette Selector */}
-            <div className="space-y-2 border-t pt-2">
-              <div className="text-xs font-medium text-muted-foreground">
-                Color Palette
-              </div>
-              {PALETTES.map((p) => (
-                <div key={p.id} className="flex items-center gap-3">
-                  <input
-                    type="radio"
-                    id={`palette-${p.id}`}
-                    name="palette"
-                    value={p.id}
-                    checked={palette === p.id}
-                    onChange={() => setPalette(p.id)}
-                    className="h-4 w-4 cursor-pointer accent-accent"
-                  />
-                  <label
-                    htmlFor={`palette-${p.id}`}
-                    className="flex-1 cursor-pointer text-sm"
-                  >
-                    <div className="font-medium">{p.label}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {p.description}
-                    </div>
-                  </label>
-                </div>
-              ))}
             </div>
           </div>
 
