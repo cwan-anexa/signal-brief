@@ -24,7 +24,11 @@ function getYesterday6AM(): string {
   return `${dateStr} · ${timeStr}`;
 }
 
-export function ProductVisual() {
+interface ProductVisualProps {
+  compact?: boolean;
+}
+
+export function ProductVisual({ compact = false }: ProductVisualProps = {}) {
   const sampleData = {
     bottomLine:
       "Major banks accelerating AI adoption in customer service, credit decisioning, and fraud detection. BlackRock, JPMorgan lead institutional AI integration. Regulatory frameworks lagging technology deployment.",
@@ -55,7 +59,13 @@ export function ProductVisual() {
       </div>
 
       {/* Executive Summary content */}
-      <div className="p-4 space-y-3">
+      <div
+        className={
+          compact
+            ? "p-4 space-y-3 max-h-[180px] overflow-hidden relative"
+            : "p-4 space-y-3"
+        }
+      >
         <div className="flex flex-col sm:flex-row gap-1 sm:gap-3">
           <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap min-w-[110px] shrink-0 pt-0.5">
             BOTTOM LINE
@@ -74,24 +84,38 @@ export function ProductVisual() {
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-1 sm:gap-3">
-          <div className="text-xs font-semibold uppercase tracking-wider text-highlight whitespace-nowrap min-w-[110px] shrink-0 pt-0.5">
-            ACTION NEEDED
-          </div>
-          <div className="text-sm leading-relaxed text-foreground flex-1">
-            {sampleData.actionNeeded}
-          </div>
-        </div>
+        {!compact && (
+          <>
+            <div className="flex flex-col sm:flex-row gap-1 sm:gap-3">
+              <div className="text-xs font-semibold uppercase tracking-wider text-highlight whitespace-nowrap min-w-[110px] shrink-0 pt-0.5">
+                ACTION NEEDED
+              </div>
+              <div className="text-sm leading-relaxed text-foreground flex-1">
+                {sampleData.actionNeeded}
+              </div>
+            </div>
 
-        <div className="flex flex-col sm:flex-row gap-1 sm:gap-3">
-          <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap min-w-[110px] shrink-0 pt-0.5">
-            WATCH FOR
-          </div>
-          <div className="text-sm leading-relaxed text-foreground flex-1">
-            {sampleData.whatToWatch}
-          </div>
-        </div>
+            <div className="flex flex-col sm:flex-row gap-1 sm:gap-3">
+              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap min-w-[110px] shrink-0 pt-0.5">
+                WATCH FOR
+              </div>
+              <div className="text-sm leading-relaxed text-foreground flex-1">
+                {sampleData.whatToWatch}
+              </div>
+            </div>
+          </>
+        )}
+
+        {compact && (
+          <div className="absolute bottom-0 left-0 right-0 h-12 bg-gradient-to-t from-card to-transparent" />
+        )}
       </div>
+
+      {compact && (
+        <div className="px-4 pb-3 text-center">
+          <span className="text-xs text-muted-foreground">See full brief ↓</span>
+        </div>
+      )}
     </div>
   );
 }

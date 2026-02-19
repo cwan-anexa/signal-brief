@@ -15,10 +15,53 @@ import { FinalCTA } from "@/components/marketing/FinalCTA";
  * - Revalidates every 12 hours (43200 seconds)
  * - Curated trackers update daily max, so 12-hour cache is optimal
  * - Static HTML served to all visitors for SEO/performance
+ *
+ * Preview System:
+ * - In development with preview enabled, dynamically imports cookies()
+ *   to check preview-mode cookie and render V2 components
+ * - Dynamic import inside NODE_ENV guard ensures dead-code elimination
+ *   in production builds, preserving ISR
  */
 export const revalidate = 43200; // 12 hours
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  // Dev-only preview branch: dynamically import to avoid bundling cookies() in production
+  if (process.env.NODE_ENV === "development") {
+    const { isPreviewMode } = await import("@/lib/preview/server");
+    if (await isPreviewMode()) {
+      const { HeroSectionV2 } = await import(
+        "@/components/marketing/preview/HeroSectionV2"
+      );
+      const { RecipeShowcaseV2 } = await import(
+        "@/components/marketing/preview/RecipeShowcaseV2"
+      );
+      const { CredibilityPricingV2 } = await import(
+        "@/components/marketing/preview/CredibilityPricingV2"
+      );
+      const { fetchBriefCount } = await import(
+        "@/lib/api/fetch-brief-count"
+      );
+      const { fetchFeaturedWatches } = await import(
+        "@/lib/api/fetch-featured-watches"
+      );
+
+      const [briefCount, watches] = await Promise.all([
+        fetchBriefCount(),
+        fetchFeaturedWatches(),
+      ]);
+
+      return (
+        <div data-testid="landing-page-v2">
+          <HeroSectionV2 briefCount={briefCount} />
+          <RecipeShowcaseV2 watches={watches} />
+          <CredibilityPricingV2 briefCount={briefCount} />
+          <FinalCTA />
+        </div>
+      );
+    }
+  }
+
+  // V1 path (production default)
   return (
     <div data-testid="landing-page">
       <HeroSection />
