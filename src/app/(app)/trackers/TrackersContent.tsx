@@ -1,24 +1,24 @@
 "use client";
 
 /**
- * TrackersContent Component (Day 3 Implementation)
+ * TrackersContent Component
  *
  * Client component that fetches and displays:
  * - User's custom trackers (with status indicators)
  * - Followed curated trackers
  * - Overview stats (limits, slots, credits)
  *
- * Provides actions:
- * - Change schedule (via SlotAssignmentDialog)
- * - Unfollow curated tracker
- * - Delete custom tracker
- * - Generate manual digest
+ * Uses SWR for data fetching with:
+ * - Conditional polling (3s interval only while a digest is generating)
+ * - Auto-deduplication of concurrent requests
+ * - Instant optimistic invalidation via mutate() after generate actions
  */
 
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
+import useSWR from "swr";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -37,12 +37,60 @@ import {
 import type { TrackersPageData, TrackerStatus } from "./types";
 import { routes } from "@/lib/routing";
 
+const fetcher = (url: string) => fetch(url).then((r) => r.json());
+
+function hasInFlightGeneration(data: { data: TrackersPageData } | undefined): boolean {
+  if (!data?.data) return false;
+  return data.data.user_trackers.some(
+    (t) => t.digestStatus === "processing" || t.digestStatus === "pending"
+  );
+}
+
 export function TrackersContent() {
   const router = useRouter();
   const { isLoaded, isSignedIn } = useAuth();
-  const [data, setData] = React.useState<TrackersPageData | null>(null);
-  const [loading, setLoading] = React.useState(true);
-  const [error, setError] = React.useState<string | null>(null);
+
+  const {
+    data: result,
+    error,
+    isLoading,
+    mutate,
+  } = useSWR(
+    // Only start fetching once Clerk auth is resolved and user is signed in
+    isLoaded && isSignedIn ? "/api/trackers/status" : null,
+    fetcher,
+    {
+      // Poll every 3s only while a digest is generating; stop automatically when done
+      refreshInterval: (data) => (hasInFlightGeneration(data) ? 3000 : 0),
+      // Don't re-fetch on window focus — avoids surprise refetches mid-interaction
+      revalidateOnFocus: false,
+    }
+  );
+
+  const data: TrackersPageData | null = result?.success ? result.data : null;
+
+  // Redirect unauthenticated users
+  React.useEffect(() => {
+    if (isLoaded && !isSignedIn) {
+      router.push(routes.login());
+    }
+  }, [isLoaded, isSignedIn, router]);
+
+  // Track page view once on initial data load (not on every SWR poll)
+  const trackedRef = React.useRef(false);
+  React.useEffect(() => {
+    if (!data || trackedRef.current) return;
+    trackedRef.current = true;
+    trackTrackersPageViewed({
+      user_id: data.user_id,
+      custom_tracker_count: data.user_trackers.length,
+      followed_tracker_count: data.followed_trackers.length,
+      subscription_tier: data.subscription_tier,
+      daily_slots_used: data.daily_slots_used,
+      weekly_slots_used: data.weekly_slots_used,
+      credits_remaining: data.tier_limits.flex_credits,
+    });
+  }, [data]);
 
   // Confirm dialog state
   const [confirmDialog, setConfirmDialog] = React.useState<{
@@ -51,65 +99,6 @@ export function TrackersContent() {
     tracker: TrackerStatus | null;
     isLoading: boolean;
   }>({ open: false, type: "delete", tracker: null, isLoading: false });
-
-  // Fetch trackers data
-  const fetchTrackers = React.useCallback(async (silent = false) => {
-    try {
-      if (!silent) setLoading(true);
-      const response = await fetch("/api/trackers/status");
-
-      if (!response.ok) {
-        if (response.status === 401) {
-          router.push(routes.login());
-          return;
-        }
-        throw new Error("Failed to fetch trackers");
-      }
-
-      const result = await response.json();
-
-      if (result.success) {
-        setData(result.data);
-
-        // Track page view after successful data fetch
-        trackTrackersPageViewed({
-          user_id: result.data.user_id,
-          custom_tracker_count: result.data.user_trackers.length,
-          followed_tracker_count: result.data.followed_trackers.length,
-          subscription_tier: result.data.subscription_tier,
-          daily_slots_used: result.data.daily_slots_used,
-          weekly_slots_used: result.data.weekly_slots_used,
-          credits_remaining: result.data.tier_limits.flex_credits,
-        });
-      } else {
-        throw new Error(result.error || "Failed to fetch trackers");
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unknown error");
-    } finally {
-      if (!silent) setLoading(false);
-    }
-  }, [router]);
-
-  const refreshTrackers = React.useCallback(() => fetchTrackers(true), [fetchTrackers]);
-
-  React.useEffect(() => {
-    // Wait for Clerk auth to load before fetching
-    if (!isLoaded) return;
-
-    // Redirect to login if not signed in
-    if (!isSignedIn) {
-      router.push(routes.login());
-      return;
-    }
-
-    fetchTrackers();
-  }, [isLoaded, isSignedIn, fetchTrackers, router]);
-
-  // Handle unfollow curated tracker
-  const handleUnfollow = (tracker: TrackerStatus) => {
-    setConfirmDialog({ open: true, type: "unfollow", tracker, isLoading: false });
-  };
 
   // Handle digest view
   const handleDigestView = (tracker: TrackerStatus) => {
@@ -124,15 +113,17 @@ export function TrackersContent() {
     });
   };
 
-  // Handle delete custom tracker
   const handleDelete = (tracker: TrackerStatus) => {
     setConfirmDialog({ open: true, type: "delete", tracker, isLoading: false });
   };
 
-  // Handle confirmation action (delete or unfollow)
+  const handleUnfollow = (tracker: TrackerStatus) => {
+    setConfirmDialog({ open: true, type: "unfollow", tracker, isLoading: false });
+  };
+
   const handleConfirmAction = async () => {
     if (!confirmDialog.tracker) return;
-    setConfirmDialog(prev => ({ ...prev, isLoading: true }));
+    setConfirmDialog((prev) => ({ ...prev, isLoading: true }));
 
     try {
       if (confirmDialog.type === "delete") {
@@ -140,11 +131,8 @@ export function TrackersContent() {
           method: "DELETE",
         });
 
-        if (!response.ok) {
-          throw new Error("Failed to delete tracker");
-        }
+        if (!response.ok) throw new Error("Failed to delete tracker");
 
-        // Track deletion
         trackTrackerDeleted({
           tracker_id: confirmDialog.tracker.id,
           cadence: confirmDialog.tracker.cadence as "daily" | "weekly" | "manual",
@@ -156,11 +144,8 @@ export function TrackersContent() {
           method: "DELETE",
         });
 
-        if (!response.ok) {
-          throw new Error("Failed to unfollow tracker");
-        }
+        if (!response.ok) throw new Error("Failed to unfollow tracker");
 
-        // Track unfollow action
         trackTrackerUnfollowedFromTrackers({
           tracker_id: confirmDialog.tracker.id,
           tracker_title: confirmDialog.tracker.title,
@@ -169,14 +154,14 @@ export function TrackersContent() {
       }
 
       setConfirmDialog({ open: false, type: "delete", tracker: null, isLoading: false });
-      await fetchTrackers();
+      await mutate(); // revalidate after delete/unfollow
     } catch (err) {
-      setConfirmDialog(prev => ({ ...prev, isLoading: false }));
+      setConfirmDialog((prev) => ({ ...prev, isLoading: false }));
       console.error(`${confirmDialog.type} error:`, err);
     }
   };
 
-  if (loading) {
+  if (!isLoaded || isLoading) {
     return (
       <div className="flex items-center justify-center py-12" data-testid="trackers-loading">
         <div className="text-center">
@@ -187,13 +172,15 @@ export function TrackersContent() {
     );
   }
 
-  if (error) {
+  if (error || (result && !result.success)) {
     return (
       <div className="text-center py-12" data-testid="trackers-error">
         <Alert variant="destructive" className="mb-4">
-          <AlertDescription>Error: {error}</AlertDescription>
+          <AlertDescription>
+            Error: {error?.message ?? result?.error ?? "Failed to fetch trackers"}
+          </AlertDescription>
         </Alert>
-        <Button onClick={() => fetchTrackers()}>Retry</Button>
+        <Button onClick={() => mutate()}>Retry</Button>
       </div>
     );
   }
@@ -245,7 +232,7 @@ export function TrackersContent() {
                 availableCredits={data.tier_limits.flex_credits}
                 onDelete={handleDelete}
                 onDigestView={handleDigestView}
-                onGenerateComplete={refreshTrackers}
+                onGenerateComplete={() => mutate()}
               />
             ))}
           </TrackerGrid>
@@ -283,7 +270,7 @@ export function TrackersContent() {
                 availableCredits={data.tier_limits.flex_credits}
                 onUnfollow={handleUnfollow}
                 onDigestView={handleDigestView}
-                onGenerateComplete={refreshTrackers}
+                onGenerateComplete={() => mutate()}
               />
             ))}
           </TrackerGrid>
@@ -294,7 +281,7 @@ export function TrackersContent() {
       <ConfirmDialog
         open={confirmDialog.open}
         onOpenChange={(open) => {
-          if (!open) setConfirmDialog(prev => ({ ...prev, open: false }));
+          if (!open) setConfirmDialog((prev) => ({ ...prev, open: false }));
         }}
         title={confirmDialog.type === "delete" ? "Delete Watch" : "Unfollow Watch"}
         description={
@@ -311,11 +298,6 @@ export function TrackersContent() {
   );
 }
 
-/**
- * EmptyState Component
- *
- * Reusable empty state for tracker sections.
- */
 function EmptyState({
   icon,
   title,
@@ -331,9 +313,7 @@ function EmptyState({
     <div className="flex flex-col items-center justify-center rounded-lg border border-dashed p-12 text-center">
       <div className="mb-4 text-5xl">{icon}</div>
       <h3 className="mb-2 text-lg font-semibold">{title}</h3>
-      <p className="mb-6 text-sm text-muted-foreground max-w-md">
-        {description}
-      </p>
+      <p className="mb-6 text-sm text-muted-foreground max-w-md">{description}</p>
       {action}
     </div>
   );

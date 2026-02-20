@@ -29,16 +29,21 @@ export const AI_REASONING_EFFORT = "high";
  * Maximum output tokens per request
  * Enforces cost control by capping response length
  *
- * Typical digest with 5 developments:
- * - Core fields (bullets, fullSummary, whyItMatters, sources): ~400 tokens/development
- * - Rich fields (significance, actionHint, actionItems, outlook, suggestedFollowUps, freeFormExample): ~230 tokens/development
- * - 5 developments × 630 = 3150 tokens
- * - Summary + JSON structure overhead = ~500 tokens
- * - Safety margin (2x) = 8000 tokens total
+ * IMPORTANT: For the Responses API with web_search tool, max_output_tokens covers
+ * ALL output tokens — tool planning + web search results + JSON text output.
+ * Web search tool results alone can consume 3000–6000 tokens depending on query verbosity.
+ *
+ * Budget breakdown:
+ * - Web search tool overhead (planning + results): ~4000–6000 tokens
+ * - JSON text output for 5 developments × 630 tokens: ~3150 tokens
+ * - Summary + JSON structure overhead: ~500 tokens
+ * - Total needed: ~10,000 tokens; headroom to 16,000 for verbose topics
+ *
+ * gpt-4o-mini max output: 16,384 tokens
  *
  * @see https://platform.openai.com/docs/api-reference/responses/create#max-output-tokens
  */
-export const AI_MAX_OUTPUT_TOKENS = 8000;
+export const AI_MAX_OUTPUT_TOKENS = 16000;
 
 /**
  * Request timeout in milliseconds

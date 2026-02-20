@@ -43,7 +43,6 @@ export function GenerateNowButton({
   const hasEnoughCredits = availableCredits >= CREDITS_REQUIRED;
 
   async function handleGenerate() {
-    // Check credits before generating
     if (!hasEnoughCredits) {
       setShowUpgradeDialog(true);
       return;
@@ -51,14 +50,16 @@ export function GenerateNowButton({
 
     setIsGenerating(true);
     setError(null);
+    let skipSpinnerReset = false;
 
     try {
       const result = await generateDigestAction(trackerId);
 
       if (!result.success) {
         if (result.code === "GENERATION_IN_PROGRESS") {
-          // Already generating — trigger re-fetch so the component re-mounts
-          // with isGenerating initialized from digestStatus:"processing".
+          // Already in progress — keep spinner on while SWR re-fetches and
+          // returns digestStatus:"processing", which will re-initialize isGenerating:true
+          skipSpinnerReset = true;
           if (onGenerateComplete) {
             onGenerateComplete();
           } else {
@@ -69,7 +70,6 @@ export function GenerateNowButton({
         throw new Error(result.error || "Failed to generate digest. Please try again.");
       }
 
-      // Success - refresh tracker data to show new digest
       if (onGenerateComplete) {
         onGenerateComplete();
       } else {
@@ -78,7 +78,7 @@ export function GenerateNowButton({
     } catch (err) {
       setError(err instanceof Error ? err.message : "An error occurred");
     } finally {
-      setIsGenerating(false);
+      if (!skipSpinnerReset) setIsGenerating(false);
     }
   }
 

@@ -147,9 +147,8 @@ test.describe("F5: Automated watch with existing digest does NOT show Regenerate
   }) => {
     // Flow: F5 — Automated (daily) watches have cadence !== "manual";
     //             isManualCustomWatch is false → regenerate icon is NOT rendered
-    const supabase = (await import("./helpers/auth")).getSupabaseAdmin();
 
-    // Create a user tracker then force generation_cadence to "daily" to simulate an automated watch
+    // Create a user tracker and assign a daily automation slot to simulate an automated watch
     const tracker = await db.createTracker(authenticatedUser.id, {
       title: "F5 Automated Daily Watch",
       description: "Automated daily watch with brief",
@@ -157,11 +156,8 @@ test.describe("F5: Automated watch with existing digest does NOT show Regenerate
       template_type: "news",
     });
 
-    // Update to daily cadence (simulating an automated slot assignment)
-    await supabase
-      .from("trackers")
-      .update({ generation_cadence: "daily" })
-      .eq("id", tracker.id);
+    // Assign a daily slot — the status API derives cadence from automation_slots, not generation_cadence
+    await db.assignSlot(authenticatedUser.id, tracker.id, "daily");
 
     await db.createDigestForTracker(tracker.id, { status: "completed" });
 
@@ -384,6 +380,85 @@ test.describe("F5: Generate Now double-click protection prevents duplicate gener
       // The requestCount check: only 1 request should have been dispatched by the button
       // (force click on a disabled button does not invoke onClick in React)
       expect(requestCount).toBeLessThanOrEqual(1);
+    } finally {
+      await db.deleteTracker(tracker.id);
+    }
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// F5 (E25): SWR polling — digestStatus processing → completed → UI auto-transitions
+// ─────────────────────────────────────────────────────────────────────────────
+
+test.describe("F5 (E25): SWR polling transitions card from Generating... to View Brief automatically", () => {
+  // Anonymous: N/A — protected route
+  // Free tier: ✅
+  // Paid tier: N/A — same SWR polling logic
+
+  test("card auto-transitions from Generating... to View Brief when digest completes [F5][E25]", async ({
+    page,
+    authenticatedUser,
+    db,
+  }) => {
+    // Flow: F5 (E25) — SWR polls /api/trackers/status every 3s while digestStatus is "processing".
+    //                   When DB updates to "completed", next poll triggers card UI to show "View Brief".
+    const supabase = (await import("./helpers/auth")).getSupabaseAdmin();
+
+    const tracker = await db.createTracker(authenticatedUser.id, {
+      title: "F5 E25 Polling Completion Watch",
+      description: "Watch for SWR polling transition test",
+      settings: { topics: ["Technology"] },
+      template_type: "news",
+    });
+
+    // Insert a digest with status="processing" — triggers SWR polling on load
+    const { data: digest } = await supabase
+      .from("digests")
+      .insert({
+        tracker_id: tracker.id,
+        status: "processing",
+        run_date: new Date().toISOString().split("T")[0],
+        content: {},
+        sources: [],
+        token_usage: 0,
+      })
+      .select("id")
+      .single();
+
+    try {
+      await page.goto("/trackers");
+      await waitForComponentLoad(page, "trackers");
+
+      const trackerCard = page
+        .locator("[data-testid='tracker-card']")
+        .filter({ hasText: "F5 E25 Polling Completion Watch" });
+      await expect(trackerCard).toBeVisible();
+
+      // Verify initial state: button shows "Generating..." and is disabled
+      const generateButton = trackerCard.locator("[data-testid='generate-now-button']");
+      await expect(generateButton).toBeVisible();
+      await expect(generateButton).toContainText("Generating...");
+      await expect(generateButton).toBeDisabled();
+
+      // Simulate background job completing: update digest to "completed"
+      await supabase
+        .from("digests")
+        .update({
+          status: "completed",
+          content: {
+            summary: "Test summary",
+            developments: [],
+          },
+        })
+        .eq("id", digest!.id);
+
+      // SWR polls every 3s — wait for UI to auto-transition (up to 10s)
+      // "View Brief" appearing confirms the poll detected the status change
+      const viewBriefButton = trackerCard.locator("[data-testid='view-brief-button']");
+      await expect(viewBriefButton).toBeVisible({ timeout: 10000 });
+
+      // Generate Now button should no longer show "Generating..."
+      await expect(generateButton).not.toContainText("Generating...");
     } finally {
       await db.deleteTracker(tracker.id);
     }

@@ -51,12 +51,17 @@ export async function createTestUser(
   // Create the Supabase profile immediately (bypasses Clerk webhook race condition).
   // Normally the Clerk webhook creates this, but locally webhooks may not fire
   // before the test runs.
+  //
+  // Default: has_completed_onboarding: true — most tests exercise post-onboarding
+  // flows (F1–F5) and expect /trackers to be accessible. Tests that specifically
+  // exercise the unonboarded redirect (onboarding.spec.ts) must explicitly reset
+  // this via db.updateProfile(userId, { has_completed_onboarding: false }).
   const { error: profileError } = await supabaseAdmin.from("profiles").insert({
     user_id: user.id,
     subscription_tier: "free",
     flex_credits_remaining: 40,
     email_delivery_enabled: false,
-    has_completed_onboarding: false,
+    has_completed_onboarding: true,
     first_brief_used: false,
   });
 

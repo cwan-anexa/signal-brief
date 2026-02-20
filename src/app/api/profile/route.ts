@@ -5,6 +5,7 @@ import {
   UserProfileSchema,
   UpdateUserProfileRequestSchema,
 } from "@/contracts/user-profile";
+import { setOnboardingCookie } from "@/lib/routing";
 
 /**
  * GET /api/profile
@@ -145,7 +146,15 @@ export async function PATCH(request: Request) {
       firstBriefUsed: updatedProfile?.first_brief_used ?? false,
     };
 
-    return NextResponse.json(response);
+    const res = NextResponse.json(response);
+
+    // Set the onboarding-complete cookie so the middleware allows access to
+    // protected routes without redirecting back to /onboarding.
+    if (validated.data.hasCompletedOnboarding === true) {
+      setOnboardingCookie(res);
+    }
+
+    return res;
   } catch (error) {
     console.error("PATCH /api/profile error:", error);
     return NextResponse.json(

@@ -5,7 +5,7 @@
  * - Uses Clerk for authentication
  * - Protects authenticated routes
  * - Redirects unauthenticated users to /sign-in
- * - Redirects authenticated users without onboarding cookie to /onboarding
+ * - Redirects authenticated users on auth pages to /trackers (server components handle onboarding check)
  * - Handles legacy route redirects (/story -> /development)
  * - Routes preview pages when preview mode is enabled (development-only)
  *
@@ -131,32 +131,12 @@ export const proxy = clerkMiddleware(async (auth, request) => {
   // AUTHENTICATED USER ON AUTH PAGES → REDIRECT TO /TRACKERS
   // ============================================================================
   // Authenticated users shouldn't see landing/login/signup pages.
+  // Always send to /trackers — the server component handles the DB-based
+  // onboarding check and redirects to /onboarding if needed.
   if (userId && isAuthRedirectRoute(request)) {
     const redirectUrl = request.nextUrl.clone();
-    // Check onboarding cookie to determine redirect destination
-    const hasOnboarded =
-      request.cookies.get("onboarding-complete")?.value === "true";
-    redirectUrl.pathname = hasOnboarded ? "/trackers" : "/onboarding";
+    redirectUrl.pathname = "/trackers";
     return NextResponse.redirect(redirectUrl);
-  }
-
-  // ============================================================================
-  // ONBOARDING GUARD FOR PROTECTED ROUTES
-  // ============================================================================
-  // Authenticated users who haven't completed onboarding are redirected to
-  // /onboarding. The /onboarding route itself is excluded to prevent an
-  // infinite redirect loop.
-  if (userId && isProtectedRoute(request)) {
-    const isOnboarding = pathname.startsWith("/onboarding");
-    if (!isOnboarding) {
-      const hasOnboarded =
-        request.cookies.get("onboarding-complete")?.value === "true";
-      if (!hasOnboarded) {
-        const onboardingUrl = request.nextUrl.clone();
-        onboardingUrl.pathname = "/onboarding";
-        return NextResponse.redirect(onboardingUrl);
-      }
-    }
   }
 
   // ============================================================================

@@ -4,6 +4,10 @@
  * Tests mapped to user-flow-map.md:
  * E1: New user signup + onboarding (complete watch creation after signup)
  *
+ * Note: createTestUser() defaults to has_completed_onboarding: true (so most
+ * other test suites can access /trackers directly). Onboarding tests explicitly
+ * reset to false before navigating so the server component triggers the redirect.
+ *
  * @group e2e
  */
 
@@ -11,13 +15,17 @@ import { test, expect } from "./fixtures";
 import { waitForComponentLoad, waitForNavigation } from "./helpers/wait";
 
 test.describe("Onboarding Flow", () => {
-  // Flow: E1 — New user signup + onboarding (redirect to onboarding)
+  // Flow: E1 — New user without completed onboarding: server component redirects /trackers → /onboarding
   test("should redirect new user to onboarding [E1]", async ({
     page,
     authenticatedUser,
+    db,
   }) => {
-    // New user without completed onboarding: middleware redirects from "/" to "/onboarding"
-    // (onboarding-complete cookie not set)
+    // Reset to unonboarded state — trackers/page.tsx will redirect to /onboarding
+    await db.updateProfile(authenticatedUser.id, {
+      has_completed_onboarding: false,
+    });
+
     await page.goto("/");
 
     await page.waitForURL("**/onboarding");
@@ -30,7 +38,13 @@ test.describe("Onboarding Flow", () => {
   test("should complete watch creation and redirect to trackers [E1]", async ({
     page,
     authenticatedUser,
+    db,
   }) => {
+    // Reset to unonboarded state so onboarding/page.tsx allows access
+    await db.updateProfile(authenticatedUser.id, {
+      has_completed_onboarding: false,
+    });
+
     await page.goto("/onboarding");
     await waitForComponentLoad(page, "onboarding");
 
@@ -65,6 +79,11 @@ test.describe("Onboarding Flow", () => {
     authenticatedUser,
     db,
   }) => {
+    // Reset to unonboarded state so onboarding/page.tsx allows access
+    await db.updateProfile(authenticatedUser.id, {
+      has_completed_onboarding: false,
+    });
+
     await page.goto("/onboarding");
     await waitForComponentLoad(page, "onboarding");
 

@@ -28,7 +28,7 @@ import {
   releaseReservation,
   getCreditBalance,
 } from "@/lib/db/repositories/credit-repository";
-import { findByTrackerAndDate } from "@/lib/db/repositories/digest-repository";
+import { findByTrackerAndDate, upsert as upsertDigest } from "@/lib/db/repositories/digest-repository";
 import { CREDIT_COSTS } from "@/lib/tier/limits";
 import * as rateLimit from "@/lib/rate-limit";
 import { DIGEST_GENERATION_RATE_LIMITS } from "@/lib/rate-limit";
@@ -358,6 +358,16 @@ export async function generateDigestAction(
         "curated_tracker_generation_free"
       );
     }
+
+    // Write processing row BEFORE generation so concurrent requests hit the in-flight guard
+    await upsertDigest({
+      tracker_id: trackerId,
+      run_date: runDate,
+      status: "processing",
+      content: null,
+      sources: [],
+      token_usage: 0,
+    });
 
     // Generate digest using core service (credits are reserved, preventing concurrent overspend)
     let result;

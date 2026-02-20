@@ -250,6 +250,17 @@ Visit site (token cached from previous session)
 ```
 **Source:** [explore-page-design.md §ExploreTrackerCard](explore-page-design.md) — "View Latest Brief" → `/explore/[id]`
 
+#### Flow F5 (E25): SWR polling — digestStatus processing → completed UI auto-transition
+```
+/trackers (watch card shows "Generating..." + disabled button)
+  → SWR polls /api/trackers/status every 3s (while digestStatus is "processing"/"pending")
+  → Background job updates digest status to "completed" in DB
+  → SWR detects change on next poll
+  → Card UI transitions: "Generating..." button disappears → "View Brief" button appears
+  → No user interaction required
+```
+**User types:** Free tier | **Source:** TrackersContent.tsx (SWR refreshInterval), GenerateNowButton.tsx (isGenerating state)
+
 ---
 
 ### 2.3 Paid User (Pro+) Flows
@@ -434,6 +445,7 @@ Any page (localStorage['cookie-consent'] = 'accepted' OR 'declined')
 | E20 | Unfollow curated watch | Free/Paid | Explore → Unfollow → Verify removed from Following shelf |
 | E21 | Cookie consent banner — first visit | All (anonymous, free, paid) | Any page (first visit, no consent cookie) → Banner visible → Accept All OR Decline → Banner hidden → localStorage set |
 | E22 | Cookie consent banner — return visit | All (anonymous, free, paid) | Any page (consent cookie already set) → Banner does not appear |
+| E25 | Polling: processing → completed UI transition | Free | Watches (card in processing state) → SWR polls → DB updates to completed → card shows View Brief automatically |
 
 ---
 

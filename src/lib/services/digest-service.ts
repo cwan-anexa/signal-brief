@@ -195,7 +195,19 @@ export async function getOrGenerateDigest(
   const timeframe = normalized.timeframe;
   const maxStories = normalized.maxStories;
 
-  // Step 5: Generate digest via AI
+  // Step 5: Write processing sentinel to DB before AI call.
+  // This prevents concurrent requests from also triggering generation
+  // (they'll find status="processing" in findByTrackerAndDate and bail out).
+  await digestRepo.upsert({
+    tracker_id: trackerId,
+    run_date: normalizedDate,
+    status: "processing",
+    content: null,
+    sources: null,
+    token_usage: 0,
+  });
+
+  // Step 6: Generate digest via AI
   let aiContent: GeneratedDigestContent;
   const tokenUsage = 0;
 
@@ -231,7 +243,7 @@ export async function getOrGenerateDigest(
       "ai_generation_succeeded"
     );
   } catch (error) {
-    // Step 6 (error path): Save failure state
+    // Step 7 (error path): Save failure state
     log.error(
       error,
       {
@@ -268,7 +280,7 @@ export async function getOrGenerateDigest(
     throw error;
   }
 
-  // Step 7 (success path): Save completed digest
+  // Step 8 (success path): Save completed digest
   const savedDigest = await digestRepo.upsert({
     tracker_id: trackerId,
     run_date: normalizedDate,
