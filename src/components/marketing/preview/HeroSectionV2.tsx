@@ -21,12 +21,13 @@ export function HeroSectionV2({ briefCount }: HeroSectionV2Props) {
               className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-[1.1]"
               data-testid="hero-v2-headline"
             >
-              Describe what matters. We deliver the signal.
+              Clarity on what matters. Before you have to look for it.
             </h1>
 
             <p className="text-base sm:text-lg text-muted-foreground leading-relaxed max-w-lg mt-5">
-              Set up a watch in plain language. Get structured briefs with what
-              changed, why it matters, and what to do next.
+              Describe what matters to your business in plain language. Get a
+              structured daily brief with what changed, why it matters, and
+              what to do next.
             </p>
 
             {/* CTAs */}
@@ -49,19 +50,21 @@ export function HeroSectionV2({ briefCount }: HeroSectionV2Props) {
               className="text-sm text-muted-foreground mt-6 flex flex-wrap items-center gap-x-2"
               data-testid="hero-v2-trust-line"
             >
-              {showLiveCount && (
+              {showLiveCount ? (
                 <>
                   <span>{formatBriefCount(briefCount)} briefs delivered</span>
                   <span className="text-border">·</span>
-                </>
-              )}
-              <span>50+ curated watches</span>
-              <span className="text-border">·</span>
-              <span>Free to follow</span>
-              {!showLiveCount && (
-                <>
+                  <span>Plain language setup</span>
                   <span className="text-border">·</span>
-                  <span>No credit card</span>
+                  <span>Free to start</span>
+                </>
+              ) : (
+                <>
+                  <span>Plain language setup</span>
+                  <span className="text-border">·</span>
+                  <span>Decision-ready briefs</span>
+                  <span className="text-border">·</span>
+                  <span>Free to start</span>
                 </>
               )}
             </div>

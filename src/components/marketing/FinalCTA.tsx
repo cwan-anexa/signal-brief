@@ -20,8 +20,9 @@ export function FinalCTA() {
 
           {/* Core value proposition */}
           <p className="text-base sm:text-lg text-foreground leading-relaxed">
-            One watch. Daily signals. A structured brief before your first
-            meeting. Noise distilled. Risks defined. Actions clear.
+            Describe what matters to your business. Get a structured brief —
+            what changed, why it matters, and what to do next — delivered
+            before you have to ask.
           </p>
 
           {/* ACTION NEEDED label */}
@@ -40,7 +41,7 @@ export function FinalCTA() {
               asChild
               data-testid="final-cta-secondary"
             >
-              <Link href="/explore">Explore Curated Briefs</Link>
+              <Link href="/explore">Explore Briefs</Link>
             </Button>
           </div>
         </div>

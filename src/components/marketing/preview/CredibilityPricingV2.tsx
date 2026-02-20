@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PricingTable } from "@/components/PricingTable";
-import { Eye, Mail, Filter, UnlockKeyhole } from "lucide-react";
+import { Pencil, FileText, Filter, UnlockKeyhole } from "lucide-react";
 import { formatBriefCount } from "@/lib/format/brief-count";
 
 interface CredibilityPricingV2Props {
@@ -15,12 +15,12 @@ export function CredibilityPricingV2({ briefCount }: CredibilityPricingV2Props) 
 
   const metrics = [
     {
-      icon: Eye,
-      label: "50+ curated watches",
+      icon: Pencil,
+      label: "Plain language setup",
       description: "Watches",
     },
     {
-      icon: Mail,
+      icon: FileText,
       label: deliveryLabel,
       description: "Delivery",
     },

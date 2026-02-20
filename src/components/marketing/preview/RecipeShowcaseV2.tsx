@@ -21,68 +21,70 @@ export function RecipeShowcaseV2({ watches }: RecipeShowcaseV2Props) {
             className="text-2xl sm:text-3xl font-bold mb-3"
             data-testid="recipe-showcase-headline"
           >
-            Intelligence Recipes
+            What will you track?
           </h2>
           <p
             className="text-muted-foreground max-w-2xl mx-auto"
             data-testid="recipe-showcase-subheadline"
           >
-            Pre-configured watches that combine the right sources, timing, and
-            framing to deliver clarity on what matters most.
+            Describe any topic in your own words. We&apos;ll monitor it daily
+            and deliver a structured brief.
           </p>
         </div>
 
-        {/* Featured tracker cards - 3 column grid OR empty state */}
-        {watches.length === 0 ? (
+        {/* Primary CTA block */}
+        <div className="max-w-2xl mx-auto mb-12">
           <div
-            className="text-center py-12 mb-12"
-            data-testid="recipe-showcase-empty"
-          >
-            <p className="text-muted-foreground text-lg mb-4">
-              Featured intelligence recipes are being prepared.
-            </p>
-            <p className="text-muted-foreground text-sm">
-              In the meantime, create your own custom watch to get started.
-            </p>
-          </div>
-        ) : (
-          <div
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12"
-            data-testid="recipe-showcase-grid"
-          >
-            {watches.map((tracker) => (
-              <RecipeCard key={tracker.id} tracker={tracker} />
-            ))}
-          </div>
-        )}
-
-        {/* CTA card */}
-        <div className="max-w-sm mx-auto mt-8">
-          <div
-            className="border-2 border-dashed border-border/60 rounded-md p-6 text-center"
+            className="border border-border rounded-md p-6 sm:p-8 bg-card"
             data-testid="recipe-showcase-v2-cta"
           >
-            <Pencil className="h-6 w-6 mx-auto mb-3 text-muted-foreground" />
-            <h3 className="text-base font-semibold mb-3">
-              Create Your Own Watch
-            </h3>
-            <div className="space-y-1.5 mb-4">
-              <p className="text-xs text-muted-foreground italic">
-                &ldquo;Track EU AI regulation changes affecting fintech&rdquo;
-              </p>
-              <p className="text-xs text-muted-foreground italic">
-                &ldquo;Monitor competitor pricing moves in enterprise SaaS&rdquo;
-              </p>
-              <p className="text-xs text-muted-foreground italic">
-                &ldquo;Follow supply chain disruptions in semiconductor
-                industry&rdquo;
-              </p>
+            <div className="flex items-center gap-2 mb-4">
+              <Pencil className="h-5 w-5 text-foreground" />
+              <h3 className="text-lg font-semibold">Create Your Watch</h3>
             </div>
-            <Button asChild size="sm">
-              <Link href="/sign-up">Get Started</Link>
-            </Button>
+            <div className="space-y-3">
+              <div className="bg-muted border-l-3 border-accent rounded-md px-4 py-3 italic text-sm">
+                Track EU AI regulation changes affecting fintech compliance and
+                licensing requirements
+              </div>
+              <div className="bg-muted border-l-3 border-accent rounded-md px-4 py-3 italic text-sm">
+                Monitor competitor pricing moves in enterprise SaaS — new tiers,
+                packaging changes, discounting patterns
+              </div>
+              <div className="bg-muted border-l-3 border-accent rounded-md px-4 py-3 italic text-sm">
+                Follow supply chain disruptions in semiconductor industry
+                affecting consumer electronics production timelines
+              </div>
+            </div>
+            <div className="text-center mt-6">
+              <Button size="lg" asChild>
+                <Link href="/sign-up">Get Started Free</Link>
+              </Button>
+            </div>
           </div>
         </div>
+
+        {/* Example watches divider + curated card grid */}
+        {watches.length > 0 && (
+          <>
+            <div className="flex items-center gap-4 mb-12">
+              <div className="flex-1 h-px bg-border/50" />
+              <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                Example watches
+              </span>
+              <div className="flex-1 h-px bg-border/50" />
+            </div>
+
+            <div
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+              data-testid="recipe-showcase-grid"
+            >
+              {watches.map((tracker) => (
+                <RecipeCard key={tracker.id} tracker={tracker} />
+              ))}
+            </div>
+          </>
+        )}
       </div>
     </section>
   );

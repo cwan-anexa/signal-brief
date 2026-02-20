@@ -58,11 +58,23 @@ export function ProductVisual({ compact = false }: ProductVisualProps = {}) {
         </div>
       </div>
 
+      {/* Watch prompt */}
+      <div className="mx-4 mt-3 mb-0">
+        <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
+          WATCHING FOR
+        </div>
+        <div className="bg-muted border-l-3 border-accent rounded-md px-4 py-3 italic text-sm text-foreground">
+          Track when major banks or fintechs announce AI products that could
+          replace financial advisors, loan officers, or compliance teams. Focus
+          on deployment timelines, customer impact, and regulatory response.
+        </div>
+      </div>
+
       {/* Executive Summary content */}
       <div
         className={
           compact
-            ? "p-4 space-y-3 max-h-[180px] overflow-hidden relative"
+            ? "p-4 space-y-3 max-h-[120px] overflow-hidden relative"
             : "p-4 space-y-3"
         }
       >
@@ -75,14 +87,16 @@ export function ProductVisual({ compact = false }: ProductVisualProps = {}) {
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-1 sm:gap-3">
-          <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap min-w-[110px] shrink-0 pt-0.5">
-            WHY IT MATTERS
+        {!compact && (
+          <div className="flex flex-col sm:flex-row gap-1 sm:gap-3">
+            <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap min-w-[110px] shrink-0 pt-0.5">
+              WHY IT MATTERS
+            </div>
+            <div className="text-sm leading-relaxed text-foreground flex-1">
+              {sampleData.whyItMatters}
+            </div>
           </div>
-          <div className="text-sm leading-relaxed text-foreground flex-1">
-            {sampleData.whyItMatters}
-          </div>
-        </div>
+        )}
 
         {!compact && (
           <>
