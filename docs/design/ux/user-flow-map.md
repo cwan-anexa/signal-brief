@@ -15,8 +15,9 @@ Map all user flows for 3 user types (anonymous, free-tier, paid) to generate aut
 | Free Tier | Signed in | Yes (Clerk token) | Yes | Free |
 | Paid (Pro+) | Signed in | Yes (Clerk token) | Yes | Pro/Business |
 
-**Auth redirect behavior** (Source: [proxy.ts:67-71, 134-141](../../src/proxy.ts)):
+**Auth redirect behavior** (Source: [proxy.ts:67-71, 134-164](../../src/proxy.ts)):
 - Authenticated users on `/`, `/sign-in`, `/sign-up` → redirected to `/trackers` (or `/onboarding` if `onboarding-complete` cookie is not set)
+- Authenticated users on protected routes (except `/onboarding`) without `onboarding-complete` cookie → redirected to `/onboarding`
 - Unauthenticated users on protected routes → redirected to `/sign-in?redirect_url={path}`
 
 **Protected routes** (Source: [proxy.ts:52-62](../../src/proxy.ts)):

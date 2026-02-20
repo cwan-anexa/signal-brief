@@ -5,6 +5,7 @@
  * - Uses Clerk for authentication
  * - Protects authenticated routes
  * - Redirects unauthenticated users to /sign-in
+ * - Redirects authenticated users without onboarding cookie to /onboarding
  * - Handles legacy route redirects (/story -> /development)
  * - Routes preview pages when preview mode is enabled (development-only)
  *
@@ -137,6 +138,25 @@ export const proxy = clerkMiddleware(async (auth, request) => {
       request.cookies.get("onboarding-complete")?.value === "true";
     redirectUrl.pathname = hasOnboarded ? "/trackers" : "/onboarding";
     return NextResponse.redirect(redirectUrl);
+  }
+
+  // ============================================================================
+  // ONBOARDING GUARD FOR PROTECTED ROUTES
+  // ============================================================================
+  // Authenticated users who haven't completed onboarding are redirected to
+  // /onboarding. The /onboarding route itself is excluded to prevent an
+  // infinite redirect loop.
+  if (userId && isProtectedRoute(request)) {
+    const isOnboarding = pathname.startsWith("/onboarding");
+    if (!isOnboarding) {
+      const hasOnboarded =
+        request.cookies.get("onboarding-complete")?.value === "true";
+      if (!hasOnboarded) {
+        const onboardingUrl = request.nextUrl.clone();
+        onboardingUrl.pathname = "/onboarding";
+        return NextResponse.redirect(onboardingUrl);
+      }
+    }
   }
 
   // ============================================================================

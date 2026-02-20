@@ -2,6 +2,16 @@
 
 Identified during user flow mapping exercise (2026-02-17). These gaps represent mismatches between design docs and current implementation that would block E2E golden path tests.
 
+| Gap | Route | Status |
+|-----|-------|--------|
+| 1 | `/explore` | ✅ Resolved |
+| 2 | `/digest` | ✅ Resolved |
+| 3 | `/development` | ✅ Resolved |
+| 4 | Settings design doc | Open (documentation) |
+| 5 | Watch edit flow | Open (verification) |
+| 6 | Onboarding redirect | ✅ Resolved |
+| 7 | Landing → `/explore` | ✅ Resolved (via Gap 1) |
+
 ---
 
 ## Gap 1: `/explore` is Protected but Design Says Public
@@ -11,6 +21,8 @@ Identified during user flow mapping exercise (2026-02-17). These gaps represent 
 **Impact:** Anonymous users clicking "Explore Briefs" from landing page get redirected to `/sign-in` instead of seeing the catalog. This breaks the primary conversion funnel.
 
 **Fix needed:** Remove `/explore(.*)` from `isProtectedRoute` in proxy.ts.
+
+**Status: ✅ RESOLVED** — `/explore`, `/digest`, and `/development` were removed from `isProtectedRoute` in proxy.ts. The comment on line 59-61 confirms these are intentionally public.
 
 **Affected flows:** Landing → Explore (browse), Landing → Recipe card → Brief, Explore → Follow → Sign-in redirect
 
@@ -24,6 +36,8 @@ Identified during user flow mapping exercise (2026-02-17). These gaps represent 
 
 **Fix needed:** Either remove `/digest(.*)` from `isProtectedRoute`, or add share-token-based bypass logic.
 
+**Status: ✅ RESOLVED** — `/explore`, `/digest`, and `/development` were removed from `isProtectedRoute` in proxy.ts. The comment on line 59-61 confirms these are intentionally public.
+
 **Affected flows:** Shared link → Brief page (anonymous)
 
 ---
@@ -35,6 +49,8 @@ Identified during user flow mapping exercise (2026-02-17). These gaps represent 
 **Impact:** Shared signal detail links redirect anonymous recipients to sign-in.
 
 **Fix needed:** Either remove `/development(.*)` from `isProtectedRoute`, or add share-token-based bypass logic.
+
+**Status: ✅ RESOLVED** — `/explore`, `/digest`, and `/development` were removed from `isProtectedRoute` in proxy.ts. The comment on line 59-61 confirms these are intentionally public.
 
 **Affected flows:** Shared link → Signal detail (anonymous)
 
@@ -70,6 +86,8 @@ Identified during user flow mapping exercise (2026-02-17). These gaps represent 
 
 **Fix needed:** Add onboarding check to proxy for all protected app routes (or at minimum `/trackers`), not just auth redirect routes.
 
+**Status: ✅ RESOLVED** — Added onboarding guard in proxy.ts that checks `onboarding-complete` cookie for authenticated users on all protected routes (except `/onboarding` itself). Users without the cookie are redirected to `/onboarding`.
+
 ---
 
 ## Gap 7: Landing Page Recipe Cards Link to `/explore/[id]` but `/explore` is Protected
@@ -79,3 +97,5 @@ Identified during user flow mapping exercise (2026-02-17). These gaps represent 
 **Impact:** The recipe showcase "View Latest Brief" CTA — designed to be the "aha moment" — fails for its primary audience (anonymous visitors).
 
 **Fix needed:** Resolving Gap 1 (removing `/explore` from protected routes) fixes this gap as well.
+
+**Status: ✅ RESOLVED** — `/explore`, `/digest`, and `/development` were removed from `isProtectedRoute` in proxy.ts. The comment on line 59-61 confirms these are intentionally public.

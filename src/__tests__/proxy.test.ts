@@ -124,6 +124,8 @@ describe("Auth Proxy", () => {
 
       const { proxy } = await import("../proxy");
       const request = new NextRequest(new URL("http://localhost:3000/trackers"));
+      // Onboarding must be complete to reach protected routes
+      request.cookies.set("onboarding-complete", "true");
       const response = await proxy(request);
 
       // Should not redirect
@@ -133,15 +135,14 @@ describe("Auth Proxy", () => {
     it("should protect all routes in protected list", async () => {
       // /tracker/create is excluded here because it matches the legacy redirect
       // rule first (308 to /watch/create) before auth checks run.
+      // /development, /digest, /explore are intentionally PUBLIC (anon users can
+      // read briefs); they are not in isProtectedRoute and are therefore omitted.
       const protectedRoutes = [
         "/feed",
         "/trackers",
         "/settings",
         "/onboarding",
-        "/development",
         "/watch",
-        "/digest",
-        "/explore",
       ];
 
       for (const route of protectedRoutes) {
@@ -231,6 +232,87 @@ describe("Auth Proxy", () => {
 
       expect(response.status).toBe(307);
       expect(response.headers.get("location")).toContain("/trackers");
+    });
+  });
+
+  // ============================================================================
+  // Onboarding Guard
+  // ============================================================================
+  describe("Onboarding Guard", () => {
+    it("should redirect authenticated user without onboarding cookie from /trackers to /onboarding", async () => {
+      setupClerkMocks("user-123");
+
+      const { proxy } = await import("../proxy");
+      const request = new NextRequest(
+        new URL("http://localhost:3000/trackers")
+      );
+      // No onboarding-complete cookie
+
+      const response = await proxy(request);
+
+      expect(response.status).toBe(307);
+      expect(response.headers.get("location")).toContain("/onboarding");
+    });
+
+    it("should allow authenticated user with onboarding cookie to access /trackers", async () => {
+      setupClerkMocks("user-123");
+
+      const { proxy } = await import("../proxy");
+      const request = new NextRequest(
+        new URL("http://localhost:3000/trackers")
+      );
+      request.cookies.set("onboarding-complete", "true");
+
+      const response = await proxy(request);
+
+      // Should pass through to the route — no redirect at all
+      expect(response.status).not.toBe(307);
+    });
+
+    it("should NOT redirect authenticated user on /onboarding itself (avoid redirect loop)", async () => {
+      setupClerkMocks("user-123");
+
+      const { proxy } = await import("../proxy");
+      const request = new NextRequest(
+        new URL("http://localhost:3000/onboarding")
+      );
+      // No onboarding-complete cookie — but we are already on /onboarding
+
+      const response = await proxy(request);
+
+      // Must not be a redirect at all — the guard excludes /onboarding to
+      // prevent an infinite redirect loop.
+      expect(response.status).not.toBe(307);
+    });
+
+    it("should redirect authenticated user without onboarding cookie from /settings to /onboarding", async () => {
+      setupClerkMocks("user-123");
+
+      const { proxy } = await import("../proxy");
+      const request = new NextRequest(
+        new URL("http://localhost:3000/settings")
+      );
+      // No onboarding-complete cookie
+
+      const response = await proxy(request);
+
+      expect(response.status).toBe(307);
+      expect(response.headers.get("location")).toContain("/onboarding");
+    });
+
+    it("should redirect authenticated user without onboarding cookie from /watch/create to /onboarding", async () => {
+      setupClerkMocks("user-123");
+
+      const { proxy } = await import("../proxy");
+      const request = new NextRequest(
+        new URL("http://localhost:3000/watch/create")
+      );
+      // No onboarding-complete cookie
+
+      const response = await proxy(request);
+
+      expect(response.status).toBe(307);
+      expect(response.headers.get("location")).toContain("/onboarding");
     });
   });
 
