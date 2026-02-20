@@ -80,7 +80,7 @@ export function SlotAssignmentDialog({
         <DialogHeader>
           <DialogTitle>Schedule: {tracker.title}</DialogTitle>
           <DialogDescription>
-            Choose when this tracker should generate digests automatically.
+            Choose when this brief should generate automatically.
           </DialogDescription>
         </DialogHeader>
 

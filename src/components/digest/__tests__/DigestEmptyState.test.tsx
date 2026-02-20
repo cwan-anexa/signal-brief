@@ -12,29 +12,29 @@ describe("DigestEmptyState", () => {
 
     it("renders heading and description", () => {
       render(<DigestEmptyState viewContext={viewContext} />);
-      expect(screen.getByText("No developments found")).toBeInTheDocument();
+      expect(screen.getByText("No signals found")).toBeInTheDocument();
       expect(
-        screen.getByText(/This brief didn't find any relevant developments/i)
+        screen.getByText(/This brief didn't find any relevant signals/i)
       ).toBeInTheDocument();
     });
 
     it("shows authenticated message about next scheduled run", () => {
       render(<DigestEmptyState viewContext={viewContext} />);
       expect(
-        screen.getByText(/Your tracker will check again on its next scheduled run/i)
+        screen.getByText(/Your brief will check again on its next scheduled run/i)
       ).toBeInTheDocument();
     });
 
-    it("shows Back to Trackers button", () => {
+    it("shows Back to Briefs button", () => {
       render(<DigestEmptyState viewContext={viewContext} />);
-      const button = screen.getByText("Back to Trackers");
+      const button = screen.getByText("Back to Briefs");
       expect(button).toBeInTheDocument();
     });
 
     it("calls onBack when button is clicked", () => {
       const onBack = jest.fn();
       render(<DigestEmptyState viewContext={{ mode: "authenticated", onBack }} />);
-      const button = screen.getByText("Back to Trackers");
+      const button = screen.getByText("Back to Briefs");
       button.click();
       expect(onBack).toHaveBeenCalledTimes(1);
     });
@@ -45,9 +45,9 @@ describe("DigestEmptyState", () => {
 
     it("renders heading and description", () => {
       render(<DigestEmptyState viewContext={viewContext} />);
-      expect(screen.getByText("No developments found")).toBeInTheDocument();
+      expect(screen.getByText("No signals found")).toBeInTheDocument();
       expect(
-        screen.getByText(/This brief didn't find any relevant developments/i)
+        screen.getByText(/This brief didn't find any relevant signals/i)
       ).toBeInTheDocument();
     });
 
@@ -61,7 +61,7 @@ describe("DigestEmptyState", () => {
     it("does not show authenticated message", () => {
       render(<DigestEmptyState viewContext={viewContext} />);
       expect(
-        screen.queryByText(/Your tracker will check again on its next scheduled run/i)
+        screen.queryByText(/Your brief will check again on its next scheduled run/i)
       ).not.toBeInTheDocument();
     });
 
@@ -72,9 +72,9 @@ describe("DigestEmptyState", () => {
       expect(button.closest("a")).toHaveAttribute("href", "/explore");
     });
 
-    it("does not show Back to Trackers button", () => {
+    it("does not show Back to Briefs button", () => {
       render(<DigestEmptyState viewContext={viewContext} />);
-      expect(screen.queryByText("Back to Trackers")).not.toBeInTheDocument();
+      expect(screen.queryByText("Back to Briefs")).not.toBeInTheDocument();
     });
   });
 

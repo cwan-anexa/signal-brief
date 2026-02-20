@@ -12,7 +12,7 @@ export function DigestBottomCTA({ trackerDescription }: DigestBottomCTAProps) {
       className="mt-12 bg-muted/50 border border-border rounded-lg p-6 sm:p-8 text-center"
     >
       <p className="text-sm text-muted-foreground mb-3">
-        This brief was created by an AI tracker monitoring:
+        This brief was created by SignalBrief monitoring:
       </p>
 
       {trackerDescription && (
@@ -22,7 +22,7 @@ export function DigestBottomCTA({ trackerDescription }: DigestBottomCTAProps) {
       )}
 
       <p className="text-base font-medium text-foreground mb-6">
-        Build your own tracker — describe any topic in plain English and get intelligence briefs delivered
+        Create your own brief — describe any topic in plain English and get intelligence delivered
         automatically.
       </p>
 

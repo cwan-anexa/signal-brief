@@ -150,9 +150,9 @@ export function EditWatchContent({
     <div data-testid="edit-watch-loaded" className="container mx-auto px-4 py-8">
       <PageHeader
         backHref="/trackers"
-        backLabel="Back to My Watches"
-        title="Edit Watch"
-        subtitle="Update your watch settings and schedule."
+        backLabel="Back to My Briefs"
+        title="Edit Brief"
+        subtitle="Update your brief settings and schedule."
       />
 
       {showSuccessBanner && (
@@ -177,7 +177,7 @@ export function EditWatchContent({
           htmlFor="watch-title"
           className="block text-sm font-medium mb-2"
         >
-          Watch Title
+          Brief Title
         </label>
         <div className="flex gap-2">
           <Input
@@ -188,7 +188,7 @@ export function EditWatchContent({
               setTitle(e.target.value);
               setTitleSource("user_provided");
             }}
-            placeholder="Enter watch title"
+            placeholder="Enter brief title"
             className="flex-1"
           />
           {!hasRegenerated && (

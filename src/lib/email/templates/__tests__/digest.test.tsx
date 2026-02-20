@@ -117,7 +117,7 @@ describe("DigestEmail", () => {
 
     const html = renderToStaticMarkup(DigestEmail({ digest: manyDevDigest as any }));
 
-    // Only top 3 shown, so "1 more development" should appear
-    expect(html).toContain("1 more development");
+    // Only top 3 shown, so "1 more signal" should appear
+    expect(html).toContain("1 more signal");
   });
 });

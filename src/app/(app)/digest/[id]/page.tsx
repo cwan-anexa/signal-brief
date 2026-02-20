@@ -82,12 +82,12 @@ export default function DigestPage() {
     return (
       <Card data-testid="digest-page-not-found">
         <CardContent className="flex flex-col items-center justify-center py-12 text-center">
-          <p className="mb-2 text-lg font-semibold">Digest Not Found</p>
+          <p className="mb-2 text-lg font-semibold">Brief Not Found</p>
           <p className="mb-4 text-sm text-muted-foreground">
-            This digest may have been removed or the link is invalid.
+            This brief may have been removed or the link is invalid.
           </p>
           <Button variant="outline" asChild>
-            <a href="/trackers">Back to Trackers</a>
+            <a href="/trackers">Back to Briefs</a>
           </Button>
         </CardContent>
       </Card>
@@ -116,7 +116,7 @@ export default function DigestPage() {
   // Construct DigestPageData from DigestResponse
   const data = {
     digest: state.digest,
-    trackerTitle: state.digest.trackerTitle ?? "Tracker",
+    trackerTitle: state.digest.trackerTitle ?? "Brief",
     trackerDescription: state.digest.trackerDescription,
     cadence: "Manual" as const, // TODO: Add cadence to DigestResponse schema
     totalSources: state.digest.developments.reduce(

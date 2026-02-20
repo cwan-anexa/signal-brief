@@ -67,7 +67,7 @@ export function ProductVisual({ compact = false }: ProductVisualProps = {}) {
       {/* Watch prompt */}
       <div className="mx-4 mt-3 mb-0">
         <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
-          WATCHING FOR
+          BRIEFED ON
         </div>
         <div className="bg-muted border-l-3 border-accent rounded-md px-4 py-3 italic text-sm text-foreground">
           Track when major banks or fintechs announce AI products that could

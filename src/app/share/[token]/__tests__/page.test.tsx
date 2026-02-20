@@ -216,7 +216,7 @@ describe("Share Page", () => {
 
       expect(screen.getByText("Content Not Available")).toBeInTheDocument();
       expect(
-        screen.getByText(/The digest content could not be found./i)
+        screen.getByText(/The brief content could not be found./i)
       ).toBeInTheDocument();
     });
 
@@ -236,7 +236,7 @@ describe("Share Page", () => {
 
       expect(screen.getByText("Invalid Content Format")).toBeInTheDocument();
       expect(
-        screen.getByText(/The digest content could not be parsed./i)
+        screen.getByText(/The brief content could not be parsed./i)
       ).toBeInTheDocument();
     });
   });

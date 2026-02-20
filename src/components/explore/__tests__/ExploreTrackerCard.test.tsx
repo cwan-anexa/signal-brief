@@ -33,7 +33,7 @@ jest.mock("@/lib/utils/formatters", () => ({
 const baseTracker: ExploreTrackerData = {
   id: "tracker-1",
   title: "AI Industry Monitor",
-  description: "Tracks developments in artificial intelligence, machine learning, and deep learning research",
+  description: "Tracks signals in artificial intelligence, machine learning, and deep learning research",
   template_category: "Technology",
   is_featured: true,
   settings: {
@@ -57,7 +57,7 @@ describe("ExploreTrackerCard", () => {
       "AI Industry Monitor"
     );
     expect(screen.getByTestId("explore-tracker-card-recipe")).toHaveTextContent(
-      "Tracks developments in artificial intelligence"
+      "Tracks signals in artificial intelligence"
     );
   });
 
@@ -98,7 +98,7 @@ describe("ExploreTrackerCard", () => {
   it("shows metrics when digest exists", () => {
     render(<ExploreTrackerCard tracker={baseTracker} />);
     const metrics = screen.getByTestId("explore-tracker-card-metrics");
-    expect(metrics).toHaveTextContent("12 developments");
+    expect(metrics).toHaveTextContent("12 signals");
     expect(metrics).toHaveTextContent("2h ago");
     expect(metrics).toHaveTextContent("1234 followers");
   });
@@ -135,7 +135,7 @@ describe("ExploreTrackerCard", () => {
   it("renders description text directly in recipe block", () => {
     render(<ExploreTrackerCard tracker={baseTracker} />);
     const recipe = screen.getByTestId("explore-tracker-card-recipe");
-    expect(recipe).toHaveTextContent("Tracks developments in artificial intelligence");
+    expect(recipe).toHaveTextContent("Tracks signals in artificial intelligence");
   });
 
   it("renders FollowButton with correct props", () => {

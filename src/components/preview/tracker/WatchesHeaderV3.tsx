@@ -104,7 +104,7 @@ export function WatchesHeaderV3({
   if (watchesNearLimit) {
     escalationParts.push(
       <span key="watches" className="text-sm text-muted-foreground">
-        {userTrackersCount} of {tierLimits.max_trackers} watches
+        {userTrackersCount} of {tierLimits.max_trackers} briefs
       </span>
     );
   }
@@ -128,10 +128,10 @@ export function WatchesHeaderV3({
       {/* Title row with Create Watch button */}
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          My Watches
+          My Briefs
         </h1>
         <Button asChild variant="default" size="sm">
-          <Link href={routes.watchCreate()}>Create Watch</Link>
+          <Link href={routes.watchCreate()}>Create Brief</Link>
         </Button>
       </div>
 

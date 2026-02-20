@@ -22,7 +22,7 @@ export function ExploreHeader({
       <div className="space-y-2">
         <h1 className="text-2xl font-bold tracking-tight">Explore</h1>
         <p className="text-sm text-muted-foreground">
-          Curated watches built by our research team.
+          Curated briefs built by our research team.
         </p>
       </div>
 

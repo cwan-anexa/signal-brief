@@ -20,7 +20,7 @@ describe("ExploreHeader", () => {
       screen.getByText("Explore")
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Curated watches built by our research team/i)
+      screen.getByText(/Curated briefs built by our research team/i)
     ).toBeInTheDocument();
   });
 

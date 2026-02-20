@@ -1,7 +1,7 @@
 /**
  * StatusTrackerCard Edit Watch Tests
  *
- * Tests that the dropdown menu shows "Edit Watch" for user trackers
+ * Tests that the dropdown menu shows "Edit Brief" for user trackers
  * and navigation to the edit page works correctly.
  *
  * @jest-environment jsdom
@@ -75,8 +75,8 @@ describe("StatusTrackerCard - Edit Watch", () => {
     });
     await user.click(dropdownTrigger);
 
-    // Should show "Edit Watch", not "Change Schedule"
-    expect(screen.getByText("Edit Watch")).toBeInTheDocument();
+    // Should show "Edit Brief", not "Change Schedule"
+    expect(screen.getByText("Edit Brief")).toBeInTheDocument();
     expect(screen.queryByText("Change Schedule")).not.toBeInTheDocument();
   });
 
@@ -96,7 +96,7 @@ describe("StatusTrackerCard - Edit Watch", () => {
     });
     await user.click(dropdownTrigger);
 
-    const editLink = screen.getByText("Edit Watch").closest("a");
+    const editLink = screen.getByText("Edit Brief").closest("a");
     expect(editLink).toHaveAttribute(
       "href",
       "/watch/user-tracker-123/edit"
@@ -121,7 +121,7 @@ describe("StatusTrackerCard - Edit Watch", () => {
     });
     await user.click(dropdownTrigger);
 
-    expect(screen.queryByText("Edit Watch")).not.toBeInTheDocument();
+    expect(screen.queryByText("Edit Brief")).not.toBeInTheDocument();
     expect(screen.getByText("Unfollow")).toBeInTheDocument();
   });
 
@@ -143,6 +143,6 @@ describe("StatusTrackerCard - Edit Watch", () => {
     });
     await user.click(dropdownTrigger);
 
-    expect(screen.getByText("Delete Watch")).toBeInTheDocument();
+    expect(screen.getByText("Delete Brief")).toBeInTheDocument();
   });
 });

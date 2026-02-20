@@ -65,7 +65,7 @@ export function WatchesHeader({
 
   // Format stats text
   const watchesText = watchesNearLimit
-    ? `${userTrackersCount} of ${tierLimits.max_trackers} watches`
+    ? `${userTrackersCount} of ${tierLimits.max_trackers} briefs`
     : `${userTrackersCount} active`;
 
   const dailyText = dailyNearLimit
@@ -92,7 +92,7 @@ export function WatchesHeader({
       {/* Title and stats line */}
       <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-bold tracking-tight">My Watches</h1>
+          <h1 className="text-2xl font-bold tracking-tight">My Briefs</h1>
           <p className="text-sm text-muted-foreground leading-relaxed">
             Monitors your topics and delivers structured briefs on schedule.
           </p>

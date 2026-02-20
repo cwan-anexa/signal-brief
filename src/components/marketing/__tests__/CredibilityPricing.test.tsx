@@ -25,7 +25,7 @@ describe("CredibilityPricing", () => {
 
   it("displays all 4 metrics", () => {
     render(<CredibilityPricing />);
-    expect(screen.getByTestId("credibility-metric-watches")).toBeInTheDocument();
+    expect(screen.getByTestId("credibility-metric-briefs")).toBeInTheDocument();
     expect(screen.getByTestId("credibility-metric-delivery")).toBeInTheDocument();
     expect(screen.getByTestId("credibility-metric-quality")).toBeInTheDocument();
     expect(screen.getByTestId("credibility-metric-access")).toBeInTheDocument();
@@ -33,7 +33,7 @@ describe("CredibilityPricing", () => {
 
   it("displays correct metric labels", () => {
     render(<CredibilityPricing />);
-    expect(screen.getByText("50+ curated watches")).toBeInTheDocument();
+    expect(screen.getByText("50+ curated briefs")).toBeInTheDocument();
     expect(screen.getByText("Daily briefs, delivered")).toBeInTheDocument();
     expect(screen.getByText("Distilled, not aggregated")).toBeInTheDocument();
     expect(
@@ -50,7 +50,7 @@ describe("CredibilityPricing", () => {
     render(<CredibilityPricing />);
     expect(
       screen.getByText(
-        "All curated watches are free to follow. Pay only for custom watches and automation."
+        "All curated briefs are free to follow. Pay only for custom briefs and automation."
       )
     ).toBeInTheDocument();
   });

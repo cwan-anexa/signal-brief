@@ -29,7 +29,7 @@ describe("DigestPageHeader", () => {
     it("renders back link with correct text", () => {
       render(<DigestPageHeader {...baseProps} viewContext={viewContext} />);
       const backLink = screen.getByTestId("digest-header-back-link");
-      expect(backLink).toHaveTextContent("Back to My Watches");
+      expect(backLink).toHaveTextContent("Back to My Briefs");
     });
 
     it("does not show Shared Brief badge", () => {
@@ -93,7 +93,7 @@ describe("DigestPageHeader", () => {
     it("shows correct metrics with plural forms", () => {
       render(<DigestPageHeader {...baseProps} viewContext={viewContext} />);
       const metrics = screen.getByTestId("digest-header-metrics");
-      expect(metrics).toHaveTextContent("7 developments");
+      expect(metrics).toHaveTextContent("7 signals");
       expect(metrics).toHaveTextContent("34 sources");
       expect(metrics).toHaveTextContent("Daily");
     });
@@ -101,7 +101,7 @@ describe("DigestPageHeader", () => {
     it("uses singular form for single development", () => {
       render(<DigestPageHeader {...baseProps} viewContext={viewContext} developmentCount={1} />);
       const metrics = screen.getByTestId("digest-header-metrics");
-      expect(metrics).toHaveTextContent("1 development");
+      expect(metrics).toHaveTextContent("1 signal");
     });
 
     it("uses singular form for single source", () => {

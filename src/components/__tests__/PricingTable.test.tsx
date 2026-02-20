@@ -57,7 +57,7 @@ describe("PricingTable", () => {
     it("displays features for Free tier", () => {
       render(<PricingTable currentTier={null} />);
 
-      expect(screen.getByText("1 tracker")).toBeInTheDocument();
+      expect(screen.getByText("1 brief")).toBeInTheDocument();
       expect(screen.getByText("0 automation (manual only)")).toBeInTheDocument();
       expect(screen.getByText("40 lifetime Flex Credits")).toBeInTheDocument();
     });
@@ -65,7 +65,7 @@ describe("PricingTable", () => {
     it("displays features for Starter tier", () => {
       render(<PricingTable currentTier={null} />);
 
-      expect(screen.getByText("5 trackers")).toBeInTheDocument();
+      expect(screen.getByText("5 briefs")).toBeInTheDocument();
       expect(screen.getByText("1 daily + 4 weekly briefings")).toBeInTheDocument();
       expect(screen.getByText("300 Flex Credits / month")).toBeInTheDocument();
     });

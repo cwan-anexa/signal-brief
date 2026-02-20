@@ -46,7 +46,7 @@ describe("OverviewStats", () => {
   it("renders all 4 stat sections", () => {
     render(<OverviewStats data={mockDataFree} />);
 
-    expect(screen.getByText("Trackers")).toBeInTheDocument();
+    expect(screen.getByText("Briefs")).toBeInTheDocument();
     expect(screen.getByText("Daily Slots")).toBeInTheDocument();
     expect(screen.getByText("Weekly Slots")).toBeInTheDocument();
     expect(screen.getByText("Credits (lifetime)")).toBeInTheDocument();
@@ -56,7 +56,7 @@ describe("OverviewStats", () => {
     render(<OverviewStats data={mockDataPro} />);
 
     // 3 user trackers out of 10 max
-    const trackerSection = screen.getByText("Trackers").closest("div");
+    const trackerSection = screen.getByText("Briefs").closest("div");
     expect(trackerSection).toHaveTextContent("3");
     expect(trackerSection).toHaveTextContent("/ 10");
   });
@@ -127,7 +127,7 @@ describe("OverviewStats", () => {
 
     render(<OverviewStats data={atLimitData} />);
 
-    const trackerSection = screen.getByText("Trackers").closest("div");
+    const trackerSection = screen.getByText("Briefs").closest("div");
     expect(trackerSection).toHaveTextContent("10");
     expect(trackerSection).toHaveTextContent("/ 10");
   });

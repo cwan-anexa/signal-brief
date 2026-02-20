@@ -109,7 +109,7 @@ export function StatusTrackerCard({
             />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label="Watch actions" className="focus-visible:ring-[3px] focus-visible:ring-ring/50">
+                <Button variant="ghost" size="icon" aria-label="Brief actions" className="focus-visible:ring-[3px] focus-visible:ring-ring/50">
                   <MoreHorizontal className="size-4" />
                 </Button>
               </DropdownMenuTrigger>
@@ -118,7 +118,7 @@ export function StatusTrackerCard({
                   <>
                     <DropdownMenuItem asChild>
                       <a href={`/watch/${tracker.id}/edit`}>
-                        Edit Watch
+                        Edit Brief
                       </a>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
@@ -126,7 +126,7 @@ export function StatusTrackerCard({
                       variant="destructive"
                       onClick={() => onDelete?.(tracker)}
                     >
-                      Delete Watch
+                      Delete Brief
                     </DropdownMenuItem>
                   </>
                 ) : (

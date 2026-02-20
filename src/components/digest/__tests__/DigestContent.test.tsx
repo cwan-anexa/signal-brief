@@ -104,7 +104,7 @@ describe("DigestContent", () => {
         />
       );
       expect(screen.getByTestId("digest-content-error")).toBeInTheDocument();
-      expect(screen.getByText("Failed to load digest")).toBeInTheDocument();
+      expect(screen.getByText("Failed to load brief")).toBeInTheDocument();
       expect(screen.getByText("Network error occurred")).toBeInTheDocument();
     });
 

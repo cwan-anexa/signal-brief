@@ -30,7 +30,7 @@ export async function RecipeShowcase() {
             className="text-muted-foreground max-w-2xl mx-auto"
             data-testid="recipe-showcase-subheadline"
           >
-            Pre-configured watches that combine the right sources, timing, and
+            Pre-configured briefs that combine the right sources, timing, and
             framing to deliver clarity on what matters most.
           </p>
         </div>
@@ -45,7 +45,7 @@ export async function RecipeShowcase() {
               Featured intelligence recipes are being prepared.
             </p>
             <p className="text-muted-foreground text-sm">
-              In the meantime, describe your own custom tracker below to get started.
+              In the meantime, describe your own custom brief below to get started.
             </p>
           </div>
         ) : (

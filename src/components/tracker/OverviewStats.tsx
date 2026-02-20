@@ -43,7 +43,7 @@ export function OverviewStats({ data }: OverviewStatsProps) {
         <div className="flex flex-wrap items-center">
           {/* Trackers */}
           <div className="flex min-w-[120px] flex-col gap-1 px-4 py-3">
-            <span className="text-xs text-muted-foreground">Trackers</span>
+            <span className="text-xs text-muted-foreground">Briefs</span>
             <span
               className={cn(
                 "text-sm font-semibold",

@@ -63,7 +63,7 @@ describe("SuccessState", () => {
     expect(screen.getByTestId("go-to-watches-button")).toBeInTheDocument();
   });
 
-  it('"Go to My Watches" button calls onGoToWatches', () => {
+  it('"Go to My Briefs" button calls onGoToWatches', () => {
     render(<SuccessState {...defaultProps} />);
 
     const button = screen.getByTestId("go-to-watches-button");
@@ -277,7 +277,7 @@ describe("SuccessState", () => {
   it("displays success indicator", () => {
     render(<SuccessState {...defaultProps} />);
 
-    expect(screen.getByText(/watch created/i)).toBeInTheDocument();
+    expect(screen.getByText(/brief created/i)).toBeInTheDocument();
   });
 
   it("displays generate prompt message", () => {

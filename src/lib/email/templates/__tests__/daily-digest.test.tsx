@@ -74,7 +74,7 @@ describe("DailyDigestEmail", () => {
 
   it("should render signal count and watch count in header", () => {
     const html = renderToStaticMarkup(DailyDigestEmail(baseProps));
-    expect(html).toContain("5 SIGNALS ACROSS 2 WATCHES");
+    expect(html).toContain("5 SIGNALS ACROSS 2 BRIEFS");
   });
 
   it("should render date in header", () => {
@@ -147,7 +147,7 @@ describe("DailyDigestEmail", () => {
   it("should render CTA button pointing to /trackers", () => {
     const html = renderToStaticMarkup(DailyDigestEmail(baseProps));
     expect(html).toContain("https://app.example.com/trackers");
-    expect(html).toContain("View all watches in SignalBrief");
+    expect(html).toContain("View all briefs in SignalBrief");
   });
 
   it("should render manage preferences link to /settings", () => {
@@ -158,7 +158,7 @@ describe("DailyDigestEmail", () => {
 
   it("should render forwarded-recipient onboarding line", () => {
     const html = renderToStaticMarkup(DailyDigestEmail(baseProps));
-    expect(html).toContain("Start with 50+ free watches");
+    expect(html).toContain("Start with 50+ free briefs");
   });
 
   it("should render copyright line", () => {

@@ -16,7 +16,7 @@ describe("WatchForm", () => {
   const defaultProps: WatchFormProps = {
     mode: "create",
     onSubmit: mockOnSubmit as () => Promise<void>,
-    submitLabel: "Create Watch",
+    submitLabel: "Create Brief",
     showTitleField: true,
     showBriefPreview: false,
     showCadencePicker: false,
@@ -39,7 +39,7 @@ describe("WatchForm", () => {
     render(<WatchForm {...defaultProps} />);
 
     expect(screen.getByTestId("watch-form-loaded")).toBeInTheDocument();
-    expect(screen.getByLabelText(/what to watch for/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/what to brief on/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/why it matters to you/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/industry/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/actions for/i)).toBeInTheDocument();
@@ -48,12 +48,12 @@ describe("WatchForm", () => {
 
   it("shows title field when showTitleField is true", () => {
     render(<WatchForm {...defaultProps} showTitleField={true} />);
-    expect(screen.getByLabelText(/watch name/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/brief name/i)).toBeInTheDocument();
   });
 
   it("hides title field when showTitleField is false", () => {
     render(<WatchForm {...defaultProps} showTitleField={false} />);
-    expect(screen.queryByLabelText(/watch name/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/brief name/i)).not.toBeInTheDocument();
   });
 
   it("shows cadence picker when showCadencePicker is true and tierContext provided", () => {
@@ -191,7 +191,7 @@ describe("WatchForm", () => {
     render(<WatchForm {...defaultProps} showTitleField={true} />);
 
     // Fill in required fields using fireEvent for speed
-    const titleInput = screen.getByLabelText(/watch name/i);
+    const titleInput = screen.getByLabelText(/brief name/i);
     const watchForTextarea = screen.getByTestId("watch-for-textarea");
     const whyItMattersTextarea = screen.getByTestId("why-it-matters-textarea");
 

@@ -82,7 +82,7 @@ export function SuccessState({
     >
       {/* Success indicator */}
       <div className="text-status-healthy text-sm font-semibold uppercase tracking-wider mb-4">
-        ✓ WATCH CREATED
+        ✓ BRIEF CREATED
       </div>
 
       {/* Watch card preview */}
@@ -146,7 +146,7 @@ export function SuccessState({
         {/* Recipe block */}
         <div className="bg-muted/50 border-l-3 border-accent rounded-md px-3 py-2">
           <div className="text-xs text-muted-foreground font-medium mb-1">
-            Watching
+            Briefed on
           </div>
           <div className="text-sm italic line-clamp-3">{watchFor}</div>
         </div>
@@ -170,7 +170,7 @@ export function SuccessState({
         onClick={onGoToWatches}
         data-testid="go-to-watches-button"
       >
-        Go to My Watches →
+        Go to My Briefs →
       </Button>
     </div>
   );

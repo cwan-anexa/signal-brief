@@ -171,19 +171,19 @@ export function DigestEmail({
   return (
     <Html>
       <Head>
-        <title>AI Intelligence Briefing</title>
+        <title>SignalBrief</title>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
       </Head>
 
-      <Preview>Your personalized news briefing for {generatedDate}</Preview>
+      <Preview>Your SignalBrief for {generatedDate}</Preview>
 
       <Body style={baseStyles}>
         <Container style={containerStyles}>
           {/* Header */}
           <Section style={headerStyles}>
-            <Text style={headerTextStyles}>📰 DAILY BRIEFING</Text>
-            <Text style={titleStyles}>AI Intelligence Briefing</Text>
+            <Text style={headerTextStyles}>📰 DAILY BRIEF</Text>
+            <Text style={titleStyles}>SignalBrief</Text>
             <Text style={subtitleStyles}>Generated on {generatedDate}</Text>
           </Section>
 
@@ -284,7 +284,7 @@ export function DigestEmail({
                 {digest.developments.length > 3 && (
                   <>
                     and {digest.developments.length - 3} more{" "}
-                    {digest.developments.length - 3 === 1 ? "development" : "developments"}
+                    {digest.developments.length - 3 === 1 ? "signal" : "signals"}
                   </>
                 )}
               </Text>
@@ -294,7 +294,7 @@ export function DigestEmail({
           {/* Footer */}
           <Section style={footerStyles}>
             <Text style={footerTextStyles}>
-              © {new Date().getFullYear()} News Aggregator. All rights reserved.
+              © {new Date().getFullYear()} SignalBrief. All rights reserved.
             </Text>
             {unsubscribeUrl && (
               <Text style={footerTextStyles}>

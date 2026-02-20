@@ -133,7 +133,7 @@ export function DevelopmentChatContent({ developmentId, digestId }: DevelopmentC
         </CardHeader>
         <CardContent>
           <div className="flex items-center justify-center py-12">
-            <p className="text-muted-foreground">Loading development and chat...</p>
+            <p className="text-muted-foreground">Loading signal and chat...</p>
           </div>
         </CardContent>
       </Card>
@@ -144,16 +144,16 @@ export function DevelopmentChatContent({ developmentId, digestId }: DevelopmentC
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="text-2xl">Development Not Found</CardTitle>
+          <CardTitle className="text-2xl">Signal Not Found</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="text-muted-foreground">{error || "The development you're looking for doesn't exist."}</p>
+          <p className="text-muted-foreground">{error || "The signal you're looking for doesn't exist."}</p>
           <div className="flex gap-2">
             <Link href="/feed">
               <Button variant="outline">Back to Feed</Button>
             </Link>
             <Link href={`/development/${developmentId}${digestId ? `?digestId=${digestId}` : ''}`}>
-              <Button variant="outline">View Development</Button>
+              <Button variant="outline">View Signal</Button>
             </Link>
           </div>
         </CardContent>
@@ -172,7 +172,7 @@ export function DevelopmentChatContent({ developmentId, digestId }: DevelopmentC
             </div>
             <Link href={`/development/${developmentId}${digestId ? `?digestId=${digestId}` : ''}`}>
               <Button variant="ghost" size="sm">
-                Back to Development
+                Back to Signal
               </Button>
             </Link>
           </div>
@@ -185,7 +185,7 @@ export function DevelopmentChatContent({ developmentId, digestId }: DevelopmentC
                 <div className="text-center">
                   <p className="text-lg font-medium text-muted-foreground">No messages yet</p>
                   <p className="mt-2 text-sm text-muted-foreground">
-                    Ask a question about this development to get started.
+                    Ask a question about this signal to get started.
                   </p>
                 </div>
               </div>
@@ -247,7 +247,7 @@ export function DevelopmentChatContent({ developmentId, digestId }: DevelopmentC
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyPress={handleKeyPress}
-              placeholder="Ask a question about this development..."
+              placeholder="Ask a question about this signal..."
               disabled={isLoading}
               className="flex-1"
             />

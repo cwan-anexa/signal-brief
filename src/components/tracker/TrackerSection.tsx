@@ -20,7 +20,7 @@ export function TrackerSection({
           <h2 className="text-lg font-semibold">{title}</h2>
           {count !== undefined && (
             <span className="text-sm text-muted-foreground">
-              {count} {count === 1 ? "watch" : "watches"}
+              {count} {count === 1 ? "brief" : "briefs"}
             </span>
           )}
         </div>

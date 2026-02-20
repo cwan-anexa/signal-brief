@@ -144,7 +144,7 @@ export function DailyDigestEmail({
                 margin: "0",
               }}
             >
-              {totalSignalCount} SIGNALS ACROSS {watchCount} WATCHES
+              {totalSignalCount} SIGNALS ACROSS {watchCount} BRIEFS
             </Text>
           </Section>
 
@@ -454,7 +454,7 @@ export function DailyDigestEmail({
                 marginBottom: "20px",
               }}
             >
-              View all watches in SignalBrief
+              View all briefs in SignalBrief
             </Button>
 
             {/* Forwarded-recipient line */}
@@ -475,7 +475,7 @@ export function DailyDigestEmail({
                   fontWeight: "500",
                 }}
               >
-                Start with 50+ free watches
+                Start with 50+ free briefs
               </Link>
             </Text>
 

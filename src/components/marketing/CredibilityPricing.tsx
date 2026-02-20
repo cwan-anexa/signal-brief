@@ -12,8 +12,8 @@ export function CredibilityPricing() {
   const metrics = [
     {
       icon: Eye,
-      label: "50+ curated watches",
-      description: "Watches",
+      label: "50+ curated briefs",
+      description: "Briefs",
     },
     {
       icon: Mail,
@@ -62,7 +62,7 @@ export function CredibilityPricing() {
             Start free. Scale when ready.
           </h2>
           <p className="text-muted-foreground max-w-2xl mx-auto">
-            All curated watches are free to follow. Pay only for custom watches
+            All curated briefs are free to follow. Pay only for custom briefs
             and automation.
           </p>
         </div>

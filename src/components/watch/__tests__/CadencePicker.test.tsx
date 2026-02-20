@@ -75,7 +75,7 @@ describe("CadencePicker", () => {
       render(<CadencePicker {...freeUserProps} />);
 
       const banner = screen.getByTestId("cadence-upgrade-banner");
-      expect(banner).toHaveTextContent("Starter: 1 daily + 4 weekly automated watches.");
+      expect(banner).toHaveTextContent("Starter: 1 daily + 4 weekly automated briefs.");
     });
 
     it("shows [Active] badge on manual when selected", () => {
@@ -187,12 +187,12 @@ describe("CadencePicker", () => {
       expect(weeklyButton).not.toBeDisabled();
     });
 
-    it("shows daily full banner with manage watches link", () => {
+    it("shows daily full banner with manage briefs link", () => {
       render(<CadencePicker {...dailyFullProps} />);
 
       const banner = screen.getByTestId("cadence-upgrade-banner");
       expect(banner).toHaveTextContent("All daily slots in use. Choose weekly or free up a slot.");
-      expect(screen.getByText("Manage Watches")).toHaveAttribute("href", "/trackers");
+      expect(screen.getByText("Manage Briefs")).toHaveAttribute("href", "/trackers");
     });
 
     it("highlights daily slot usage in red when full", () => {
@@ -241,10 +241,10 @@ describe("CadencePicker", () => {
       expect(screen.getByText("See Plans →")).toHaveAttribute("href", "/pricing?returnUrl=/watch/create");
     });
 
-    it("includes manage watches link", () => {
+    it("includes manage briefs link", () => {
       render(<CadencePicker {...allFullProps} />);
 
-      expect(screen.getByText("Manage Watches")).toHaveAttribute("href", "/trackers");
+      expect(screen.getByText("Manage Briefs")).toHaveAttribute("href", "/trackers");
     });
   });
 
@@ -284,10 +284,10 @@ describe("CadencePicker", () => {
       expect(screen.queryByText("See Plans →")).not.toBeInTheDocument();
     });
 
-    it("still includes manage watches link", () => {
+    it("still includes manage briefs link", () => {
       render(<CadencePicker {...businessMaxProps} />);
 
-      expect(screen.getByText("Manage Watches")).toHaveAttribute("href", "/trackers");
+      expect(screen.getByText("Manage Briefs")).toHaveAttribute("href", "/trackers");
     });
   });
 

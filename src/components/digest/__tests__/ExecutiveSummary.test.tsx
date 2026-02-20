@@ -22,7 +22,7 @@ describe("ExecutiveSummary", () => {
       expect(element).toHaveTextContent("BOTTOM LINE");
       expect(element).toHaveTextContent("WHY IT MATTERS");
       expect(element).toHaveTextContent("ACTION NEEDED");
-      expect(element).toHaveTextContent("WATCH FOR");
+      expect(element).toHaveTextContent("LOOK AHEAD");
     });
 
     it("renders content for each field", () => {

@@ -26,9 +26,9 @@ const tiers: Tier[] = [
     name: "Free",
     price: "$0",
     period: "forever",
-    description: "Create one tracker + explore templates",
+    description: "Create one brief + explore templates",
     features: [
-      "1 tracker",
+      "1 brief",
       "0 automation (manual only)",
       "40 lifetime Flex Credits",
       "Browse curated briefs (free)",
@@ -47,7 +47,7 @@ const tiers: Tier[] = [
     period: "per month",
     description: "Autopilot for your top priority",
     features: [
-      "5 trackers",
+      "5 briefs",
       "1 daily + 4 weekly briefings",
       "300 Flex Credits / month",
       "Email delivery",
@@ -65,7 +65,7 @@ const tiers: Tier[] = [
     period: "per month",
     description: "Your daily research stack",
     features: [
-      "25 trackers",
+      "25 briefs",
       "5 daily + 20 weekly briefings",
       "1,500 Flex Credits / month",
       "Priority generation queue",
@@ -83,7 +83,7 @@ const tiers: Tier[] = [
     period: "per month",
     description: "Team intelligence at scale",
     features: [
-      "100 trackers",
+      "100 briefs",
       "15 daily + 85 weekly briefings",
       "5,000 Flex Credits / month",
       "Shared workspaces",

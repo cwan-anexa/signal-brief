@@ -39,29 +39,76 @@
 - **Executive feel:** "My SignalBrief arrived" — natural, newsletter-like adoption
 - **Research basis:** Compound names dramatically outperform single-word names for SEO. All single-word candidates (Vantage, Dispatch, Arbiter, Precis) face 8-15+ established competitors. SignalBrief has zero.
 
-### Unified Nomenclature (DECIDED)
+### Unified Nomenclature (DECIDED — updated 2026-02-19)
 
-The brand name encodes the product taxonomy: **Signal** (what's detected) + **Brief** (how it's delivered).
+The brand name encodes the entire taxonomy: **Signal** (what's detected) + **Brief** (what you set up and what you receive). Two concepts. No third term.
 
-| Concept | Old term | New term | Definition |
-|---------|----------|----------|------------|
-| What you set up | Tracker | **Watch** | A natural-language instruction defining what to monitor. "I have 3 watches set up." Intelligence/executive standard — matches recipe language ("Watch for..."). |
-| What's detected | Development | **Signal** | An individual event or development detected by a watch. "Your watch detected 5 new signals." Maps directly to brand name. |
-| What's delivered | Digest | **Brief** | The structured daily output (BOTTOM LINE → WHY IT MATTERS → ACTION NEEDED → WATCH FOR). "Your morning brief arrived." |
+#### The Two Concepts
 
-**The chain:** Watch → detects Signals → delivered as a Brief
+**Brief** — does double duty as both the monitoring instruction and the daily output.
 
-> "Your watches detected 12 new signals. Here's your brief."
+| Context | What "Brief" means | Example |
+|---------|-------------------|---------|
+| Setup | The topic instruction you configure | "Create a brief on EU fintech regulation" |
+| Output | The daily structured delivery | "Your brief on EU fintech arrived" |
+| List | Your collection of monitored topics | "Your Briefs" |
+| Curated | Pre-built topics to follow | "Follow this brief" |
 
-**UI language examples:**
-- "Create a Watch" (was: Create a Tracker)
-- "Your Watches" (was: Your Trackers)
-- "5 signals detected" (was: 5 signals)
-- "View latest brief" (was: View latest digest)
-- "Follow this watch" (was: Follow this tracker)
-- Curated watches (was: Curated trackers)
+Executives already use "brief" this way: "I need a brief on competitor pricing" = standing instruction. "Here's your brief" = delivery. Same word, temporal context differentiates. The intelligence community (CIA PDB, McKinsey) operates identically. **Precedent:** Google Alerts uses "alert" for both setup and notification; Feedly uses "feed" for both subscription and content.
 
-**Note:** This nomenclature applies to **user-facing copy only** (landing page, UI labels, marketing). Internal code can retain existing variable/table names — renaming database columns and API routes is a separate migration task.
+**Signal** — an individual development or event detected inside a brief.
+
+| Context | Example |
+|---------|---------|
+| Count | "5 new signals" |
+| In brief | "Your brief found 3 signals this morning" |
+| Empty state | "No new signals since your last brief" |
+
+Signals exist inside a brief. Users navigate: Brief → see its signals → drill into a signal.
+
+#### The Chain
+
+```
+Brief (set up) → detects Signals → delivered as your Brief
+```
+
+> "Your brief on EU fintech detected 5 new signals. Here's this morning's brief."
+
+#### Retired Terms
+
+| Retired | Reason | Use instead |
+|---------|--------|-------------|
+| **Watch** | Count noun fails ("3 watches" = wristwatches). Orphaned from brand name — not in "SignalBrief". | **Brief** |
+| **Tracker** | Generic, no brand association | **Brief** |
+| **Digest** | Internal output term | **Brief** / "Today's Brief" |
+| **Development** | Internal jargon | **Signal** |
+
+#### UI Copy Reference
+
+| Surface | Copy |
+|---------|------|
+| Primary CTA | "Create a Brief" |
+| Nav label | "Briefs" |
+| List page title | "Your Briefs" |
+| Followed section | "Briefs You Follow" |
+| Card CTA | "View latest brief" |
+| After creation | "Brief created. First delivery tomorrow at 6 AM." |
+| Empty state | "You haven't set up any briefs yet." |
+| Explore page | "Explore Briefs" / "Follow this brief" |
+| Signal count | "5 new signals" |
+| Daily email subject | "Your SignalBrief: [Topic] — [Day, Date]" |
+| Sharing | "Share this brief" |
+
+#### The Double-Duty Disambiguation Pattern
+
+When "Brief" could mean setup or output in the same view, use temporal qualifiers:
+
+| Ambiguous | Clear |
+|-----------|-------|
+| "Your brief" | "Today's brief" (output) or "Your brief on X" (topic name anchors it) |
+| "Brief created" | "Brief created. First delivery tomorrow at 6 AM." |
+
+**Note:** This nomenclature applies to **user-facing copy only**. Internal code retains existing variable/table names (`trackers`, `digests`, `developments`) — renaming those is a separate engineering migration.
 
 ---
 

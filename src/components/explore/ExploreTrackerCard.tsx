@@ -97,7 +97,7 @@ export function ExploreTrackerCard({ tracker }: ExploreTrackerCardProps) {
             <>
               <span className="flex items-center gap-1">
                 <FileText className="h-3 w-3" />
-                {tracker.unread_development_count} developments
+                {tracker.unread_development_count} signals
               </span>
               <span className="flex items-center gap-1">
                 <Clock className="h-3 w-3" />

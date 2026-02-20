@@ -39,7 +39,7 @@ export function HeroSection() {
 
             {/* Trust line */}
             <div className="text-sm text-muted-foreground mt-6 flex flex-wrap items-center gap-x-2">
-              <span>50+ curated watches</span>
+              <span>50+ curated briefs</span>
               <span className="text-border">·</span>
               <span>Free to follow</span>
               <span className="text-border">·</span>

@@ -79,7 +79,7 @@ export function InspirationSection({
             className="text-sm text-muted-foreground hover:text-foreground transition-colors underline"
             data-testid="inspiration-expand-button"
           >
-            Need ideas? Browse watch templates ›
+            Need ideas? Browse brief templates ›
           </button>
         </div>
       ) : (

@@ -28,7 +28,7 @@ describe("WatchesHeader", () => {
   describe("Default rendering", () => {
     it("renders title and subtitle", () => {
       render(<WatchesHeader {...defaultProps} />);
-      expect(screen.getByText("My Watches")).toBeInTheDocument();
+      expect(screen.getByText("My Briefs")).toBeInTheDocument();
       expect(
         screen.getByText(
           /Monitors your topics and delivers structured briefs on schedule\./
@@ -62,7 +62,7 @@ describe("WatchesHeader", () => {
         />
       );
       expect(screen.getAllByText(/5 active/)[0]).toBeInTheDocument();
-      expect(screen.queryByText(/5 of 10 watches/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/5 of 10 briefs/)).not.toBeInTheDocument();
     });
 
     it("shows 'X daily' when below 80% of daily slots", () => {
@@ -94,7 +94,7 @@ describe("WatchesHeader", () => {
   });
 
   describe("Fraction format at ≥80% limit", () => {
-    it("shows 'X of Y watches' when at exactly 80%", () => {
+    it("shows 'X of Y briefs' when at exactly 80%", () => {
       render(
         <WatchesHeader
           {...defaultProps}
@@ -102,10 +102,10 @@ describe("WatchesHeader", () => {
           tierLimits={{ ...defaultProps.tierLimits, max_trackers: 10 }}
         />
       );
-      expect(screen.getAllByText(/8 of 10 watches/)[0]).toBeInTheDocument();
+      expect(screen.getAllByText(/8 of 10 briefs/)[0]).toBeInTheDocument();
     });
 
-    it("shows 'X of Y watches' when above 80%", () => {
+    it("shows 'X of Y briefs' when above 80%", () => {
       render(
         <WatchesHeader
           {...defaultProps}
@@ -113,10 +113,10 @@ describe("WatchesHeader", () => {
           tierLimits={{ ...defaultProps.tierLimits, max_trackers: 10 }}
         />
       );
-      expect(screen.getAllByText(/9 of 10 watches/)[0]).toBeInTheDocument();
+      expect(screen.getAllByText(/9 of 10 briefs/)[0]).toBeInTheDocument();
     });
 
-    it("shows 'X of Y watches' when at max limit", () => {
+    it("shows 'X of Y briefs' when at max limit", () => {
       render(
         <WatchesHeader
           {...defaultProps}
@@ -124,7 +124,7 @@ describe("WatchesHeader", () => {
           tierLimits={{ ...defaultProps.tierLimits, max_trackers: 10 }}
         />
       );
-      expect(screen.getAllByText(/10 of 10 watches/)[0]).toBeInTheDocument();
+      expect(screen.getAllByText(/10 of 10 briefs/)[0]).toBeInTheDocument();
     });
   });
 
@@ -421,7 +421,7 @@ describe("WatchesHeader", () => {
           }}
         />
       );
-      expect(screen.getAllByText(/8 of 10 watches/)[0]).toBeInTheDocument();
+      expect(screen.getAllByText(/8 of 10 briefs/)[0]).toBeInTheDocument();
       expect(screen.getAllByText(/4 of 5 daily/)[0]).toBeInTheDocument();
       expect(screen.getAllByText(/3 of 3 weekly/)[0]).toBeInTheDocument();
       expect(screen.getAllByText(/5 credits left/)[0]).toBeInTheDocument();

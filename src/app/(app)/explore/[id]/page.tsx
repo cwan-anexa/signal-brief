@@ -28,7 +28,7 @@ export default async function CuratedTrackerPage({
 
   return (
     <div className="container mx-auto px-4 py-8 sm:px-6 lg:px-8">
-      <Suspense fallback={<div>Loading tracker...</div>}>
+      <Suspense fallback={<div>Loading brief...</div>}>
         <CuratedTrackerDetail trackerId={id} action={action} />
       </Suspense>
     </div>

@@ -18,7 +18,7 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   {
-    label: "My Watches",
+    label: "My Briefs",
     href: routes.trackers(),
     isActive: (pathname) =>
       pathname.startsWith("/trackers") ||
@@ -85,7 +85,7 @@ export function Header() {
         <div className="flex items-center gap-3">
           {/* Create Watch CTA — desktop text, mobile icon-only */}
           <Button variant="default" size="sm" asChild className="hidden md:inline-flex">
-            <Link href={routes.watchCreate()}>Create Watch</Link>
+            <Link href={routes.watchCreate()}>Create Brief</Link>
           </Button>
           <Button
             variant="default"
@@ -93,7 +93,7 @@ export function Header() {
             asChild
             className="md:hidden size-8"
           >
-            <Link href={routes.watchCreate()} aria-label="Create Watch">
+            <Link href={routes.watchCreate()} aria-label="Create Brief">
               <Plus className="size-4" />
             </Link>
           </Button>

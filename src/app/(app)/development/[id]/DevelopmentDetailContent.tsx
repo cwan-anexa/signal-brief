@@ -43,7 +43,7 @@ export function DevelopmentDetailContent({
       try {
         if (!digestId) {
           // No digestId provided - cannot load development without digest context
-          setError("This development must be accessed from a digest page.");
+          setError("This signal must be accessed from a brief page.");
           setIsLoading(false);
           return;
         }
@@ -71,7 +71,7 @@ export function DevelopmentDetailContent({
         );
 
         if (!foundDevelopment) {
-          setError("Development not found in current digest.");
+          setError("Signal not found in current brief.");
           setIsLoading(false);
           return;
         }
@@ -79,7 +79,7 @@ export function DevelopmentDetailContent({
         setDevelopment(foundDevelopment);
       } catch (err) {
         console.error("Failed to load development:", err);
-        setError("Failed to load development. Please try again.");
+        setError("Failed to load signal. Please try again.");
       } finally {
         setIsLoading(false);
         isRequestInFlightRef.current = false;
@@ -93,7 +93,7 @@ export function DevelopmentDetailContent({
     return (
       <div data-testid="development-detail-loading" className="py-12">
         <p className="text-muted-foreground text-center">
-          Loading development details...
+          Loading signal details...
         </p>
       </div>
     );
@@ -103,7 +103,7 @@ export function DevelopmentDetailContent({
     return (
       <div data-testid="development-detail-error" className="py-12">
         <p className="text-muted-foreground text-center">
-          {error || "The development you're looking for doesn't exist."}
+          {error || "The signal you're looking for doesn't exist."}
         </p>
       </div>
     );

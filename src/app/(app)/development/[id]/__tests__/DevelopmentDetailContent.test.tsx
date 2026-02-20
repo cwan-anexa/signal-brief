@@ -104,7 +104,7 @@ describe("DevelopmentDetailContent", () => {
       screen.getByTestId("development-detail-loading")
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Loading development details...")
+      screen.getByText("Loading signal details...")
     ).toBeInTheDocument();
   });
 
@@ -206,7 +206,7 @@ describe("DevelopmentDetailContent", () => {
     });
 
     expect(
-      screen.getByText("This development must be accessed from a digest page.")
+      screen.getByText("This signal must be accessed from a brief page.")
     ).toBeInTheDocument();
   });
 
@@ -233,7 +233,7 @@ describe("DevelopmentDetailContent", () => {
     });
 
     expect(
-      screen.getByText("Development not found in current digest.")
+      screen.getByText("Signal not found in current brief.")
     ).toBeInTheDocument();
   });
 
@@ -254,7 +254,7 @@ describe("DevelopmentDetailContent", () => {
     });
 
     expect(
-      screen.getByText("Failed to load development. Please try again.")
+      screen.getByText("Failed to load signal. Please try again.")
     ).toBeInTheDocument();
   });
 

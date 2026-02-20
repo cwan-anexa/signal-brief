@@ -38,9 +38,9 @@ describe("DigestBottomCTA", () => {
   it("renders instructional text", () => {
     render(<DigestBottomCTA />);
     const cta = screen.getByTestId("digest-bottom-cta");
-    expect(cta).toHaveTextContent("This brief was created by an AI tracker monitoring:");
+    expect(cta).toHaveTextContent("This brief was created by SignalBrief monitoring:");
     expect(cta).toHaveTextContent(
-      "Build your own tracker — describe any topic in plain English and get intelligence briefs delivered automatically."
+      "Create your own brief — describe any topic in plain English and get intelligence delivered automatically."
     );
   });
 

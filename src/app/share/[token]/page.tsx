@@ -105,7 +105,7 @@ export default async function SharePage(props: SharePageProps) {
             href="/"
             className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-8 text-sm font-medium text-primary-foreground hover:bg-primary/90"
           >
-            Create your own tracker
+            Create your own brief
           </Link>
         </div>
       </div>
@@ -128,7 +128,7 @@ export default async function SharePage(props: SharePageProps) {
             href="/"
             className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-8 text-sm font-medium text-primary-foreground hover:bg-primary/90"
           >
-            Create your own tracker
+            Create your own brief
           </Link>
         </div>
       </div>
@@ -142,13 +142,13 @@ export default async function SharePage(props: SharePageProps) {
         <div className="text-center">
           <h1 className="mb-4 text-4xl font-bold">Content Not Available</h1>
           <p className="mb-8 text-lg text-muted-foreground">
-            The digest content could not be found.
+            The brief content could not be found.
           </p>
           <Link
             href="/"
             className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-8 text-sm font-medium text-primary-foreground hover:bg-primary/90"
           >
-            Create your own tracker
+            Create your own brief
           </Link>
         </div>
       </div>
@@ -177,13 +177,13 @@ export default async function SharePage(props: SharePageProps) {
         <div className="text-center">
           <h1 className="mb-4 text-4xl font-bold">Invalid Content Format</h1>
           <p className="mb-8 text-lg text-muted-foreground">
-            The digest content could not be parsed.
+            The brief content could not be parsed.
           </p>
           <Link
             href="/"
             className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-8 text-sm font-medium text-primary-foreground hover:bg-primary/90"
           >
-            Create your own tracker
+            Create your own brief
           </Link>
         </div>
       </div>

@@ -255,7 +255,7 @@ export function FirstWatchStep({
       {/* Section Label */}
       <div className="space-y-1">
         <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          YOUR FIRST WATCH
+          YOUR FIRST BRIEF
         </div>
         <p className="text-sm text-muted-foreground">
           Describe what your business needs to track. You&apos;ll receive a
@@ -293,7 +293,7 @@ export function FirstWatchStep({
             }}
             initialValues={formData}
             onSubmit={handleSubmit}
-            submitLabel="Create Watch"
+            submitLabel="Create Brief"
             showTitleField={false}
             showBriefPreview={true}
             showCadencePicker={false}
@@ -340,7 +340,7 @@ export function FirstWatchStep({
               data-testid="browse-watches-link"
               type="button"
             >
-              I&apos;ll browse watches first
+              I&apos;ll browse briefs first
             </button>
           </div>
 
@@ -352,7 +352,7 @@ export function FirstWatchStep({
             visible={showStickyBar}
             secondaryLabel="← Back"
             secondaryOnClick={onBack}
-            primaryLabel="Create Watch"
+            primaryLabel="Create Brief"
             primaryType="submit"
             primaryFormId="watch-onboarding-form"
             primaryDisabled={isSubmitting}

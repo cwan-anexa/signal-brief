@@ -17,7 +17,7 @@ export function CredibilityPricingV2({ briefCount }: CredibilityPricingV2Props) 
     {
       icon: Pencil,
       label: "Plain language setup",
-      description: "Watches",
+      description: "Briefs",
     },
     {
       icon: FileText,
@@ -66,7 +66,7 @@ export function CredibilityPricingV2({ briefCount }: CredibilityPricingV2Props) 
             Start free. Scale when ready.
           </h2>
           <p className="text-muted-foreground max-w-2xl mx-auto">
-            All curated watches are free to follow. Pay only for custom watches
+            All curated briefs are free to follow. Pay only for custom briefs
             and automation.
           </p>
         </div>

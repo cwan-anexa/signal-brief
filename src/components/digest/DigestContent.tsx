@@ -30,7 +30,7 @@ export function DigestContent({ data, viewContext, isLoading = false, error }: D
         className="max-w-3xl mx-auto px-4 py-8"
       >
         <div className="bg-destructive/10 border border-destructive/50 rounded-lg p-6 text-center">
-          <h2 className="text-lg font-semibold text-destructive mb-2">Failed to load digest</h2>
+          <h2 className="text-lg font-semibold text-destructive mb-2">Failed to load brief</h2>
           <p className="text-sm text-muted-foreground">{error}</p>
         </div>
       </div>

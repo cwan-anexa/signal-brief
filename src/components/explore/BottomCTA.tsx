@@ -23,7 +23,7 @@ export function BottomCTA({ isAuthenticated }: BottomCTAProps) {
           what matters, automatically.
         </p>
         <Button asChild data-testid="explore-bottom-cta-button">
-          <Link href="/trackers">Create Your Tracker</Link>
+          <Link href="/trackers">Create Your Brief</Link>
         </Button>
       </section>
     );
@@ -35,11 +35,11 @@ export function BottomCTA({ isAuthenticated }: BottomCTAProps) {
       data-testid="explore-bottom-cta"
     >
       <h2 className="text-xl font-semibold mb-2">
-        Want to build trackers like these for your business?
+        Want briefs like these for your business?
       </h2>
       <p className="text-muted-foreground mb-6 max-w-2xl mx-auto">
-        Describe any topic in plain English and get an AI-powered intelligence
-        brief — no keywords, no filters, just tell it what to watch for.
+        Describe any topic in plain English and get a structured intelligence
+        brief — no keywords, no filters, just describe what matters.
       </p>
       <Button asChild data-testid="explore-bottom-cta-button">
         <Link href="/signup?next=/explore">Get Started Free</Link>

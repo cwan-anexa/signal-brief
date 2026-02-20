@@ -199,7 +199,7 @@ export function WatchForm({
             htmlFor="title"
             className="text-sm font-medium text-foreground"
           >
-            Watch name
+            Brief name
           </label>
           <Input
             id="title"
@@ -217,7 +217,7 @@ export function WatchForm({
           htmlFor="watchFor"
           className="text-sm font-medium text-foreground"
         >
-          What to watch for <span className="text-destructive">*</span>
+          What to brief on <span className="text-destructive">*</span>
         </label>
         <Textarea
           id="watchFor"

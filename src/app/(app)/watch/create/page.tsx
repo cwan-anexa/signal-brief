@@ -10,7 +10,7 @@ import { routes } from "@/lib/routing";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Create Watch",
+  title: "Create Brief",
 };
 
 export default async function CreateWatchPage() {

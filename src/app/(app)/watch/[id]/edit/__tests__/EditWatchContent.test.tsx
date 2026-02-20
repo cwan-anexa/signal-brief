@@ -128,7 +128,7 @@ describe("EditWatchContent", () => {
       />
     );
 
-    const backLink = screen.getByText(/back to my watches/i).closest("a");
+    const backLink = screen.getByText(/back to my briefs/i).closest("a");
     expect(backLink).toHaveAttribute("href", "/trackers");
   });
 

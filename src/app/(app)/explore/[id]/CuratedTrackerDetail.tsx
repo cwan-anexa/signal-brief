@@ -263,9 +263,9 @@ export function CuratedTrackerDetail({
         />
       ) : (
         <Alert data-testid="digest-content-error">
-          <AlertTitle>No digest available</AlertTitle>
+          <AlertTitle>No brief available</AlertTitle>
           <AlertDescription>
-            This tracker hasn't generated a digest yet. Check back soon!
+            This brief hasn't been generated yet. Check back soon!
           </AlertDescription>
         </Alert>
       )}

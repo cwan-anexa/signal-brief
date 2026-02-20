@@ -181,7 +181,7 @@ export function TrackersContent() {
       <div className="flex items-center justify-center py-12" data-testid="trackers-loading">
         <div className="text-center">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent mx-auto mb-4" />
-          <p className="text-muted-foreground">Loading watches...</p>
+          <p className="text-muted-foreground">Loading briefs...</p>
         </div>
       </div>
     );
@@ -216,22 +216,22 @@ export function TrackersContent() {
 
       {/* My Custom Trackers Section */}
       <TrackerSection
-        title="My Custom Watches"
+        title="My Custom Briefs"
         count={data.user_trackers.length}
         action={
           <Button asChild>
-            <Link href={routes.watchCreate()}>Create Watch</Link>
+            <Link href={routes.watchCreate()}>Create Brief</Link>
           </Button>
         }
       >
         {data.user_trackers.length === 0 ? (
           <EmptyState
             icon="📊"
-            title="No custom watches yet"
-            description="Create a custom watch to stay updated on topics that matter to you"
+            title="No custom briefs yet"
+            description="Create a custom brief to stay updated on topics that matter to you"
             action={
               <Button asChild>
-                <Link href={routes.watchCreate()}>Create Watch</Link>
+                <Link href={routes.watchCreate()}>Create Brief</Link>
               </Button>
             }
           />
@@ -254,22 +254,22 @@ export function TrackersContent() {
 
       {/* Following Curated Trackers Section */}
       <TrackerSection
-        title="Following Curated Watches"
+        title="Following Curated Briefs"
         count={data.followed_trackers.length}
         action={
           <Button asChild variant="outline">
-            <Link href="/explore">Browse Watches</Link>
+            <Link href="/explore">Browse Briefs</Link>
           </Button>
         }
       >
         {data.followed_trackers.length === 0 ? (
           <EmptyState
             icon="🌐"
-            title="Not following any curated watches"
-            description="Browse expert-curated watches to stay informed on key topics"
+            title="Not following any curated briefs"
+            description="Browse expert-curated briefs to stay informed on key topics"
             action={
               <Button asChild>
-                <Link href="/explore">Browse Watches</Link>
+                <Link href="/explore">Browse Briefs</Link>
               </Button>
             }
           />
@@ -296,7 +296,7 @@ export function TrackersContent() {
         onOpenChange={(open) => {
           if (!open) setConfirmDialog(prev => ({ ...prev, open: false }));
         }}
-        title={confirmDialog.type === "delete" ? "Delete Watch" : "Unfollow Watch"}
+        title={confirmDialog.type === "delete" ? "Delete Brief" : "Unfollow Brief"}
         description={
           confirmDialog.type === "delete"
             ? `Are you sure you want to delete "${confirmDialog.tracker?.title}"? This action cannot be undone and all brief history will be lost.`

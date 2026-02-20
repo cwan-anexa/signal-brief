@@ -7,11 +7,11 @@ import { render, screen } from "@testing-library/react";
 import { BottomCTA } from "../BottomCTA";
 
 describe("BottomCTA", () => {
-  it("shows 'Create Your Tracker' linking to /trackers when authenticated", () => {
+  it("shows 'Create Your Brief' linking to /trackers when authenticated", () => {
     render(<BottomCTA isAuthenticated={true} />);
 
     const button = screen.getByTestId("explore-bottom-cta-button");
-    expect(button).toHaveTextContent("Create Your Tracker");
+    expect(button).toHaveTextContent("Create Your Brief");
 
     const link = button.closest("a");
     expect(link).toHaveAttribute("href", "/trackers");
@@ -40,7 +40,7 @@ describe("BottomCTA", () => {
 
     expect(
       screen.getByText(
-        "Want to build trackers like these for your business?"
+        "Want briefs like these for your business?"
       )
     ).toBeInTheDocument();
   });

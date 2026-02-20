@@ -46,7 +46,7 @@ export function ExecutiveSummary({ summary }: ExecutiveSummaryProps) {
             </div>
             <div className="flex flex-col sm:flex-row gap-1 sm:gap-3">
               <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap min-w-[110px] shrink-0 pt-0.5">
-                WATCH FOR
+                LOOK AHEAD
               </div>
               <div className="text-sm leading-relaxed text-foreground flex-1">
                 {summary.whatToWatch}

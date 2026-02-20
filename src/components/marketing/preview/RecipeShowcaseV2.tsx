@@ -21,14 +21,14 @@ export function RecipeShowcaseV2({ watches }: RecipeShowcaseV2Props) {
             className="text-2xl sm:text-3xl font-bold mb-3"
             data-testid="recipe-showcase-headline"
           >
-            What will you track?
+            What do you need briefed on?
           </h2>
           <p
             className="text-muted-foreground max-w-2xl mx-auto"
             data-testid="recipe-showcase-subheadline"
           >
-            Describe any topic in your own words. We&apos;ll monitor it daily
-            and deliver a structured brief.
+            Describe any topic in your own words. Get a structured brief
+            with what changed, why it matters, and what to do next.
           </p>
         </div>
 
@@ -40,7 +40,7 @@ export function RecipeShowcaseV2({ watches }: RecipeShowcaseV2Props) {
           >
             <div className="flex items-center gap-2 mb-4">
               <Pencil className="h-5 w-5 text-foreground" />
-              <h3 className="text-lg font-semibold">Create Your Watch</h3>
+              <h3 className="text-lg font-semibold">Create Your Brief</h3>
             </div>
             <div className="space-y-3">
               <div className="bg-muted border-l-3 border-accent rounded-md px-4 py-3 italic text-sm">
@@ -70,7 +70,7 @@ export function RecipeShowcaseV2({ watches }: RecipeShowcaseV2Props) {
             <div className="flex items-center gap-4 mb-12">
               <div className="flex-1 h-px bg-border/50" />
               <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                Example watches
+                Popular briefs
               </span>
               <div className="flex-1 h-px bg-border/50" />
             </div>

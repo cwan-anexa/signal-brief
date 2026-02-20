@@ -21,8 +21,8 @@ export function FinalCTA() {
           {/* Core value proposition */}
           <p className="text-base sm:text-lg text-foreground leading-relaxed">
             Describe what matters to your business. Get a structured brief —
-            what changed, why it matters, and what to do next — delivered
-            before you have to ask.
+            what changed, why it matters, and what to do next. Your brief
+            is already waiting.
           </p>
 
           {/* ACTION NEEDED label */}

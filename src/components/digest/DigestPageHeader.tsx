@@ -67,7 +67,7 @@ export function DigestPageHeader({
           data-testid="digest-header-back-link"
         >
           <ArrowLeft className="size-4" />
-          Back to My Watches
+          Back to My Briefs
         </Link>
       )}
 
@@ -95,7 +95,7 @@ export function DigestPageHeader({
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-1.5 text-sm text-muted-foreground" data-testid="digest-header-metrics">
           <span>
-            {developmentCount} {developmentCount === 1 ? "development" : "developments"}
+            {developmentCount} {developmentCount === 1 ? "signal" : "signals"}
           </span>
           <span className="text-muted-foreground/50">·</span>
           <span>

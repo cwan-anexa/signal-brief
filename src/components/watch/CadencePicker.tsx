@@ -121,7 +121,7 @@ export function CadencePicker({
                 </div>
               </div>
               <p className="text-xs text-muted-foreground mt-3">
-                Starter: 1 daily + 4 weekly automated watches.
+                Starter: 1 daily + 4 weekly automated briefs.
               </p>
               <Link
                 href="/pricing?returnUrl=/watch/create"
@@ -262,7 +262,7 @@ export function CadencePicker({
               href="/trackers"
               className="font-medium text-primary underline-offset-4 hover:underline"
             >
-              Manage Watches
+              Manage Briefs
             </Link>
           </p>
         </div>
@@ -280,7 +280,7 @@ export function CadencePicker({
               href="/trackers"
               className="font-medium text-primary underline-offset-4 hover:underline"
             >
-              Manage Watches
+              Manage Briefs
             </Link>
             {!isBusinessTier && (
               <>

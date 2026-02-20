@@ -21,7 +21,7 @@ export function HeroSectionV2({ briefCount }: HeroSectionV2Props) {
               className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-[1.1]"
               data-testid="hero-v2-headline"
             >
-              Clarity on what matters. Before you have to look for it.
+              Clarity on what matters. Before the chase.
             </h1>
 
             <p className="text-base sm:text-lg text-muted-foreground leading-relaxed max-w-lg mt-5">

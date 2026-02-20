@@ -153,13 +153,13 @@ export function CreateWatchContent({
     >
       <PageHeader
         backHref="/trackers"
-        backLabel="Back to My Watches"
-        title="Create Watch"
+        backLabel="Back to My Briefs"
+        title="Create Brief"
         subtitle="Describe what you want to monitor. You'll receive a structured brief with signals, analysis, and recommended actions."
         actions={
           showLimitIndicator ? (
             <div className="text-xs text-muted-foreground">
-              {watchCount} of {watchMax} watches
+              {watchCount} of {watchMax} briefs
             </div>
           ) : undefined
         }
@@ -183,7 +183,7 @@ export function CreateWatchContent({
           data-testid="createwatch-limit-reached"
         >
           <p className="text-sm text-muted-foreground mb-4">
-            You&apos;ve reached your watch limit ({watchMax} watches). Upgrade
+            You&apos;ve reached your brief limit ({watchMax} briefs). Upgrade
             your plan to create more.
           </p>
           <Button asChild>
@@ -204,7 +204,7 @@ export function CreateWatchContent({
             profileDefaults={profileDefaults}
             initialValues={formData}
             onSubmit={handleSubmit}
-            submitLabel="Create Watch"
+            submitLabel="Create Brief"
             showTitleField={false}
             showBriefPreview={true}
             showCadencePicker={tierContext.tier !== "free"}
@@ -225,7 +225,7 @@ export function CreateWatchContent({
             visible={showStickyBar && !successData}
             secondaryLabel="Cancel"
             secondaryOnClick={() => router.push("/trackers")}
-            primaryLabel="Create Watch"
+            primaryLabel="Create Brief"
             primaryType="submit"
             primaryFormId="watch-create-form"
             primaryDisabled={isSubmitting}
