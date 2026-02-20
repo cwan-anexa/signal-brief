@@ -21,6 +21,9 @@ export interface TrackerStatus {
   unread_development_count: number;
   last_digest_source_count: number;
 
+  // Today's digest generation status (null = no digest row exists for today)
+  digestStatus: "pending" | "processing" | "completed" | "failed" | null;
+
   // User tracker fields (null for curated trackers)
   owner_user_id: string | null;
 

@@ -12,9 +12,26 @@ import type { TrackerStatus } from "@/app/(app)/trackers/types";
 
 // Mock dependencies
 jest.mock("../GenerateNowButton", () => ({
-  GenerateNowButton: ({ trackerId }: { trackerId: string }) => (
-    <button data-testid="generate-button">Generate {trackerId}</button>
+  GenerateNowButton: ({
+    trackerId,
+    digestStatus,
+  }: {
+    trackerId: string;
+    digestStatus?: string | null;
+  }) => (
+    <button
+      data-testid="generate-button"
+      data-digest-status={digestStatus ?? "null"}
+    >
+      {digestStatus === "processing" || digestStatus === "pending"
+        ? "Generating..."
+        : `Generate ${trackerId}`}
+    </button>
   ),
+}));
+
+jest.mock("@/app/actions/digest-actions", () => ({
+  generateDigestAction: jest.fn(),
 }));
 
 describe("StatusTrackerCard", () => {
@@ -30,6 +47,7 @@ describe("StatusTrackerCard", () => {
     unread_development_count: 5,
     last_digest_source_count: 12,
     owner_user_id: "user-1",
+    digestStatus: null,
   };
 
   const baseCuratedTracker: TrackerStatus = {
@@ -46,6 +64,7 @@ describe("StatusTrackerCard", () => {
     owner_user_id: null,
     follower_count: 1234,
     is_followed: true,
+    digestStatus: null,
   };
 
   it("renders tracker title and description", () => {
@@ -224,5 +243,120 @@ describe("StatusTrackerCard", () => {
     const button = screen.getByText("View New Updates").closest("button");
     expect(button).toHaveClass("border-primary");
     expect(button).toHaveClass("text-primary");
+  });
+
+  // --- T3: Regenerate icon button visibility ---
+
+  it("shows regen button for manual custom watch with existing digest", () => {
+    const manualTrackerWithDigest: TrackerStatus = {
+      ...baseUserTracker,
+      cadence: "manual",
+      next_scheduled_at: null,
+      last_digest_id: "digest-1",
+      digestStatus: null,
+    };
+
+    render(
+      <StatusTrackerCard
+        tracker={manualTrackerWithDigest}
+        variant="user"
+      />
+    );
+
+    expect(screen.getByTestId("regenerate-brief-button")).toBeInTheDocument();
+  });
+
+  it("does not show regen button for manual custom watch without digest", () => {
+    const manualTrackerNoDigest: TrackerStatus = {
+      ...baseUserTracker,
+      cadence: "manual",
+      next_scheduled_at: null,
+      last_digest_id: null,
+      last_digest_generated_at: null,
+      unread_development_count: 0,
+      digestStatus: null,
+    };
+
+    render(
+      <StatusTrackerCard
+        tracker={manualTrackerNoDigest}
+        variant="user"
+        availableCredits={50}
+      />
+    );
+
+    expect(screen.queryByTestId("regenerate-brief-button")).not.toBeInTheDocument();
+  });
+
+  it("does not show regen button for daily automated watch with digest", () => {
+    const dailyTrackerWithDigest: TrackerStatus = {
+      ...baseUserTracker,
+      cadence: "daily",
+      last_digest_id: "digest-1",
+      digestStatus: null,
+    };
+
+    render(
+      <StatusTrackerCard tracker={dailyTrackerWithDigest} variant="user" />
+    );
+
+    expect(screen.queryByTestId("regenerate-brief-button")).not.toBeInTheDocument();
+  });
+
+  it("does not show regen button for weekly automated watch with digest", () => {
+    const weeklyTrackerWithDigest: TrackerStatus = {
+      ...baseUserTracker,
+      cadence: "weekly",
+      last_digest_id: "digest-1",
+      digestStatus: null,
+    };
+
+    render(
+      <StatusTrackerCard tracker={weeklyTrackerWithDigest} variant="user" />
+    );
+
+    expect(screen.queryByTestId("regenerate-brief-button")).not.toBeInTheDocument();
+  });
+
+  it("does not show regen button for curated watch with digest", () => {
+    render(
+      <StatusTrackerCard tracker={baseCuratedTracker} variant="curated" />
+    );
+
+    expect(screen.queryByTestId("regenerate-brief-button")).not.toBeInTheDocument();
+  });
+
+  it("regen button is disabled when digestStatus is processing", () => {
+    const manualTrackerProcessing: TrackerStatus = {
+      ...baseUserTracker,
+      cadence: "manual",
+      next_scheduled_at: null,
+      last_digest_id: "digest-1",
+      digestStatus: "processing",
+    };
+
+    render(
+      <StatusTrackerCard tracker={manualTrackerProcessing} variant="user" />
+    );
+
+    const regenButton = screen.getByTestId("regenerate-brief-button");
+    expect(regenButton).toBeDisabled();
+  });
+
+  it("regen button is disabled when digestStatus is pending", () => {
+    const manualTrackerPending: TrackerStatus = {
+      ...baseUserTracker,
+      cadence: "manual",
+      next_scheduled_at: null,
+      last_digest_id: "digest-1",
+      digestStatus: "pending",
+    };
+
+    render(
+      <StatusTrackerCard tracker={manualTrackerPending} variant="user" />
+    );
+
+    const regenButton = screen.getByTestId("regenerate-brief-button");
+    expect(regenButton).toBeDisabled();
   });
 });

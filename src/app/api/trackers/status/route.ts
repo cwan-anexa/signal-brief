@@ -108,6 +108,33 @@ export async function GET() {
       followedTrackers = data ?? [];
     }
 
+    // Batch-query today's digest statuses for all trackers (single IN query, no N+1)
+    const today = new Date().toISOString().split("T")[0]; // YYYY-MM-DD
+    const allTrackerIds = [
+      ...userTrackers.map((t) => t.id),
+      ...followedTrackers.map((t) => t.id),
+    ];
+
+    const digestStatusMap = new Map<string, "pending" | "processing" | "completed" | "failed">();
+    if (allTrackerIds.length > 0) {
+      const { data: todayDigests, error: digestStatusError } = await supabase
+        .from("digests")
+        .select("tracker_id, status")
+        .in("tracker_id", allTrackerIds)
+        .eq("run_date", today);
+
+      if (digestStatusError) {
+        throw new Error(`Failed to fetch digest statuses: ${digestStatusError.message}`);
+      }
+
+      (todayDigests ?? []).forEach((d) => {
+        digestStatusMap.set(
+          d.tracker_id,
+          d.status as "pending" | "processing" | "completed" | "failed"
+        );
+      });
+    }
+
     // Get automation slots for user trackers
     const { data: slots, error: slotsError } = await supabase
       .from("automation_slots")
@@ -150,6 +177,7 @@ export async function GET() {
         unread_development_count: tracker.unread_development_count ?? 0,
         last_digest_source_count: tracker.last_digest_source_count ?? 0,
         owner_user_id: tracker.owner_user_id,
+        digestStatus: digestStatusMap.get(tracker.id) ?? null,
       };
     });
 
@@ -169,6 +197,7 @@ export async function GET() {
       follower_count: null, // TODO: Add follower count in future iteration
       is_followed: true,
       template_category: tracker.template_category,
+      digestStatus: digestStatusMap.get(tracker.id) ?? null,
     }));
 
     // Build response

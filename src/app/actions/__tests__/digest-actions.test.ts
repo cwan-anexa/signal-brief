@@ -31,6 +31,7 @@ jest.mock("@/lib/services/digest-generation-service", () => {
 });
 jest.mock("@/lib/db/repositories/tracker-repository");
 jest.mock("@/lib/db/repositories/credit-repository");
+jest.mock("@/lib/db/repositories/digest-repository");
 jest.mock("@/lib/auth/get-user");
 jest.mock("@/lib/rate-limit", () => ({
   checkRateLimit: jest.fn(),
@@ -61,6 +62,10 @@ describe("generateDigestAction", () => {
     (rateLimit.checkRateLimit as jest.Mock).mockResolvedValue(
       createMockRateLimitResult({ limit: 50, remaining: 50 })
     );
+
+    // Default: no in-flight digest (findByTrackerAndDate returns null)
+    const digestRepo = await import("@/lib/db/repositories/digest-repository");
+    (digestRepo.findByTrackerAndDate as jest.Mock).mockResolvedValue(null);
   });
 
   const mockDevelopmentResponse = {
@@ -377,6 +382,105 @@ describe("generateDigestAction", () => {
     expect(result.code).toBe("INSUFFICIENT_CREDITS");
     expect(result.credits_required).toBe(8);
     expect(result.credits_available).toBe(5);
+  });
+
+  // --- T1: GENERATION_IN_PROGRESS guard ---
+
+  it("returns GENERATION_IN_PROGRESS when existing digest has status processing", async () => {
+    const { getActor } = await import("@/lib/auth/get-user");
+    (getActor as jest.Mock).mockResolvedValue({
+      actorType: "user",
+      userId: "user_123",
+    });
+
+    // Cache miss
+    const { getCachedDigest } = await import("@/lib/services/digest-service");
+    (getCachedDigest as jest.Mock).mockResolvedValue(null);
+
+    // In-flight digest with status "processing"
+    const digestRepo = await import("@/lib/db/repositories/digest-repository");
+    (digestRepo.findByTrackerAndDate as jest.Mock).mockResolvedValue({
+      id: "digest_inflight",
+      tracker_id: "550e8400-e29b-41d4-a716-446655440000",
+      status: "processing",
+    });
+
+    const result = await generateDigestAction("550e8400-e29b-41d4-a716-446655440000");
+
+    expect(result.success).toBe(false);
+    expect(result.code).toBe("GENERATION_IN_PROGRESS");
+  });
+
+  it("returns GENERATION_IN_PROGRESS when existing digest has status pending", async () => {
+    const { getActor } = await import("@/lib/auth/get-user");
+    (getActor as jest.Mock).mockResolvedValue({
+      actorType: "user",
+      userId: "user_123",
+    });
+
+    // Cache miss
+    const { getCachedDigest } = await import("@/lib/services/digest-service");
+    (getCachedDigest as jest.Mock).mockResolvedValue(null);
+
+    // In-flight digest with status "pending"
+    const digestRepo = await import("@/lib/db/repositories/digest-repository");
+    (digestRepo.findByTrackerAndDate as jest.Mock).mockResolvedValue({
+      id: "digest_pending",
+      tracker_id: "550e8400-e29b-41d4-a716-446655440000",
+      status: "pending",
+    });
+
+    const result = await generateDigestAction("550e8400-e29b-41d4-a716-446655440000");
+
+    expect(result.success).toBe(false);
+    expect(result.code).toBe("GENERATION_IN_PROGRESS");
+  });
+
+  it("does not return GENERATION_IN_PROGRESS for completed digest (proceeds to cache/generation)", async () => {
+    const { getActor } = await import("@/lib/auth/get-user");
+    (getActor as jest.Mock).mockResolvedValue({
+      actorType: "user",
+      userId: "user_123",
+    });
+
+    const { getCachedDigest } = await import("@/lib/services/digest-service");
+    (getCachedDigest as jest.Mock).mockResolvedValue(
+      makeDigest({
+        id: "digest_cached",
+        content: {
+          developments: mockDevelopmentResponse.developments,
+          generatedAt: "2026-02-09T10:00:00.000Z",
+        },
+        created_at: "2026-02-09T10:00:00Z",
+      })
+    );
+
+    const trackerRepo = await import("@/lib/db/repositories/tracker-repository");
+    (trackerRepo.findById as jest.Mock).mockResolvedValue(
+      makeTracker({
+        id: "550e8400-e29b-41d4-a716-446655440000",
+        title: "AI Tracker",
+        owner_user_id: "user_123",
+        settings: {
+          watchFor: "Track AI developments",
+          geographicFocus: "US",
+          timeframe: "7d",
+        },
+      })
+    );
+
+    const creditRepo = await import("@/lib/db/repositories/credit-repository");
+    (creditRepo.getCreditBalance as jest.Mock).mockResolvedValue({
+      remaining: 42,
+    });
+
+    const result = await generateDigestAction("550e8400-e29b-41d4-a716-446655440000");
+
+    // Cache hit returns success — not GENERATION_IN_PROGRESS
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.cache_hit).toBe(true);
+    }
   });
 
   it("validates response against DigestResponseSchema", async () => {

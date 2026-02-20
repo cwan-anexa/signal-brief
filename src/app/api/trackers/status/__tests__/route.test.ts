@@ -28,8 +28,16 @@ function createMockSupabase(options: {
   subscriptions?: any[];
   followedTrackers?: any[];
   slots?: any[];
+  todayDigests?: any[];
 }) {
-  const { profile, userTrackers = [], subscriptions = [], followedTrackers = [], slots = [] } = options;
+  const {
+    profile,
+    userTrackers = [],
+    subscriptions = [],
+    followedTrackers = [],
+    slots = [],
+    todayDigests = [],
+  } = options;
 
   let trackersCallCount = 0;
 
@@ -90,6 +98,20 @@ function createMockSupabase(options: {
             eq: jest.fn().mockResolvedValue({
               data: subscriptions,
               error: null,
+            }),
+          }),
+        };
+      }
+
+      if (table === "digests") {
+        // Batch digest status query: .select().in().eq()
+        return {
+          select: jest.fn().mockReturnValue({
+            in: jest.fn().mockReturnValue({
+              eq: jest.fn().mockResolvedValue({
+                data: todayDigests,
+                error: null,
+              }),
             }),
           }),
         };
@@ -352,6 +374,283 @@ describe("GET /api/trackers/status", () => {
       id: "tracker-3",
       cadence: "manual",
       next_scheduled_at: null,
+    });
+  });
+
+  // --- T1: digestStatus batch query ---
+
+  it("should return digestStatus processing for tracker with in-flight digest", async () => {
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
+
+    // Build a mock supabase that handles the new digests table query
+    const mockSupabase = {
+      from: jest.fn().mockImplementation((table: string) => {
+        if (table === "profiles") {
+          return {
+            select: jest.fn().mockReturnValue({
+              eq: jest.fn().mockReturnValue({
+                single: jest.fn().mockResolvedValue({
+                  data: { subscription_tier: "pro", flex_credits_remaining: 100, flex_credits_monthly_allowance: 1500 },
+                  error: null,
+                }),
+              }),
+            }),
+          };
+        }
+        if (table === "trackers") {
+          return {
+            select: jest.fn().mockReturnValue({
+              eq: jest.fn().mockReturnValue({
+                eq: jest.fn().mockReturnValue({
+                  order: jest.fn().mockResolvedValue({
+                    data: [
+                      {
+                        id: "tracker-inf",
+                        owner_user_id: "user-123",
+                        title: "Inflight Tracker",
+                        description: null,
+                        settings: {},
+                        template_type: "daily_digest",
+                        is_active: true,
+                        is_curated: false,
+                        last_digest_id: null,
+                        last_digest_generated_at: null,
+                        unread_development_count: 0,
+                        last_digest_source_count: 0,
+                        created_at: "2026-02-01T00:00:00Z",
+                        updated_at: "2026-02-01T00:00:00Z",
+                      },
+                    ],
+                    error: null,
+                  }),
+                }),
+              }),
+            }),
+          };
+        }
+        if (table === "user_tracker_subscriptions") {
+          return {
+            select: jest.fn().mockReturnValue({
+              eq: jest.fn().mockResolvedValue({ data: [], error: null }),
+            }),
+          };
+        }
+        if (table === "digests") {
+          return {
+            select: jest.fn().mockReturnValue({
+              in: jest.fn().mockReturnValue({
+                eq: jest.fn().mockResolvedValue({
+                  data: [{ tracker_id: "tracker-inf", status: "processing" }],
+                  error: null,
+                }),
+              }),
+            }),
+          };
+        }
+        if (table === "automation_slots") {
+          return {
+            select: jest.fn().mockReturnValue({
+              eq: jest.fn().mockReturnValue({
+                eq: jest.fn().mockResolvedValue({ data: [], error: null }),
+              }),
+            }),
+          };
+        }
+        return {};
+      }),
+    } as any;
+    mockCreateServerClient.mockResolvedValue(mockSupabase);
+
+    const response = await GET();
+    const data = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(data.data.user_trackers[0]).toMatchObject({
+      id: "tracker-inf",
+      digestStatus: "processing",
+    });
+  });
+
+  it("should return digestStatus completed for tracker with completed digest", async () => {
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
+
+    const mockSupabase = {
+      from: jest.fn().mockImplementation((table: string) => {
+        if (table === "profiles") {
+          return {
+            select: jest.fn().mockReturnValue({
+              eq: jest.fn().mockReturnValue({
+                single: jest.fn().mockResolvedValue({
+                  data: { subscription_tier: "pro", flex_credits_remaining: 100, flex_credits_monthly_allowance: 1500 },
+                  error: null,
+                }),
+              }),
+            }),
+          };
+        }
+        if (table === "trackers") {
+          return {
+            select: jest.fn().mockReturnValue({
+              eq: jest.fn().mockReturnValue({
+                eq: jest.fn().mockReturnValue({
+                  order: jest.fn().mockResolvedValue({
+                    data: [
+                      {
+                        id: "tracker-done",
+                        owner_user_id: "user-123",
+                        title: "Done Tracker",
+                        description: null,
+                        settings: {},
+                        template_type: "daily_digest",
+                        is_active: true,
+                        is_curated: false,
+                        last_digest_id: "digest-done",
+                        last_digest_generated_at: "2026-02-19T07:00:00Z",
+                        unread_development_count: 3,
+                        last_digest_source_count: 8,
+                        created_at: "2026-02-01T00:00:00Z",
+                        updated_at: "2026-02-19T07:00:00Z",
+                      },
+                    ],
+                    error: null,
+                  }),
+                }),
+              }),
+            }),
+          };
+        }
+        if (table === "user_tracker_subscriptions") {
+          return {
+            select: jest.fn().mockReturnValue({
+              eq: jest.fn().mockResolvedValue({ data: [], error: null }),
+            }),
+          };
+        }
+        if (table === "digests") {
+          return {
+            select: jest.fn().mockReturnValue({
+              in: jest.fn().mockReturnValue({
+                eq: jest.fn().mockResolvedValue({
+                  data: [{ tracker_id: "tracker-done", status: "completed" }],
+                  error: null,
+                }),
+              }),
+            }),
+          };
+        }
+        if (table === "automation_slots") {
+          return {
+            select: jest.fn().mockReturnValue({
+              eq: jest.fn().mockReturnValue({
+                eq: jest.fn().mockResolvedValue({ data: [], error: null }),
+              }),
+            }),
+          };
+        }
+        return {};
+      }),
+    } as any;
+    mockCreateServerClient.mockResolvedValue(mockSupabase);
+
+    const response = await GET();
+    const data = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(data.data.user_trackers[0]).toMatchObject({
+      id: "tracker-done",
+      digestStatus: "completed",
+    });
+  });
+
+  it("should return digestStatus null for tracker with no digest row today", async () => {
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
+
+    const mockSupabase = {
+      from: jest.fn().mockImplementation((table: string) => {
+        if (table === "profiles") {
+          return {
+            select: jest.fn().mockReturnValue({
+              eq: jest.fn().mockReturnValue({
+                single: jest.fn().mockResolvedValue({
+                  data: { subscription_tier: "free", flex_credits_remaining: 40, flex_credits_monthly_allowance: 0 },
+                  error: null,
+                }),
+              }),
+            }),
+          };
+        }
+        if (table === "trackers") {
+          return {
+            select: jest.fn().mockReturnValue({
+              eq: jest.fn().mockReturnValue({
+                eq: jest.fn().mockReturnValue({
+                  order: jest.fn().mockResolvedValue({
+                    data: [
+                      {
+                        id: "tracker-fresh",
+                        owner_user_id: "user-123",
+                        title: "Fresh Tracker",
+                        description: null,
+                        settings: {},
+                        template_type: "daily_digest",
+                        is_active: true,
+                        is_curated: false,
+                        last_digest_id: null,
+                        last_digest_generated_at: null,
+                        unread_development_count: 0,
+                        last_digest_source_count: 0,
+                        created_at: "2026-02-01T00:00:00Z",
+                        updated_at: "2026-02-01T00:00:00Z",
+                      },
+                    ],
+                    error: null,
+                  }),
+                }),
+              }),
+            }),
+          };
+        }
+        if (table === "user_tracker_subscriptions") {
+          return {
+            select: jest.fn().mockReturnValue({
+              eq: jest.fn().mockResolvedValue({ data: [], error: null }),
+            }),
+          };
+        }
+        if (table === "digests") {
+          // No digest row for this tracker today
+          return {
+            select: jest.fn().mockReturnValue({
+              in: jest.fn().mockReturnValue({
+                eq: jest.fn().mockResolvedValue({
+                  data: [],
+                  error: null,
+                }),
+              }),
+            }),
+          };
+        }
+        if (table === "automation_slots") {
+          return {
+            select: jest.fn().mockReturnValue({
+              eq: jest.fn().mockReturnValue({
+                eq: jest.fn().mockResolvedValue({ data: [], error: null }),
+              }),
+            }),
+          };
+        }
+        return {};
+      }),
+    } as any;
+    mockCreateServerClient.mockResolvedValue(mockSupabase);
+
+    const response = await GET();
+    const data = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(data.data.user_trackers[0]).toMatchObject({
+      id: "tracker-fresh",
+      digestStatus: null,
     });
   });
 

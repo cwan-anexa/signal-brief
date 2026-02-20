@@ -28,6 +28,7 @@ import {
   releaseReservation,
   getCreditBalance,
 } from "@/lib/db/repositories/credit-repository";
+import { findByTrackerAndDate } from "@/lib/db/repositories/digest-repository";
 import { CREDIT_COSTS } from "@/lib/tier/limits";
 import * as rateLimit from "@/lib/rate-limit";
 import { DIGEST_GENERATION_RATE_LIMITS } from "@/lib/rate-limit";
@@ -57,7 +58,8 @@ export type GenerateDigestResult =
         | "INSUFFICIENT_CREDITS"
         | "SCHEMA_MISMATCH"
         | "INTERNAL_ERROR"
-        | "UPSTREAM_ERROR";
+        | "UPSTREAM_ERROR"
+        | "GENERATION_IN_PROGRESS";
       requestId: string;
       credits_required?: number;
       credits_available?: number;
@@ -255,6 +257,21 @@ export async function generateDigestAction(
           requestId,
         };
       }
+    }
+
+    // In-flight guard: check for pending/processing digest to prevent duplicate generation
+    const inflight = await findByTrackerAndDate(trackerId, runDate);
+    if (inflight?.status === "processing" || inflight?.status === "pending") {
+      log.info(
+        { tracker_id: trackerId, digest_id: inflight.id, digest_status: inflight.status },
+        "generation_already_in_progress"
+      );
+      return {
+        success: false,
+        error: "A brief is already being generated for this watch",
+        code: "GENERATION_IN_PROGRESS",
+        requestId,
+      };
     }
 
     // Cache miss - need to generate

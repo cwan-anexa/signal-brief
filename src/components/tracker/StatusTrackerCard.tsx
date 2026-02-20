@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import {
   Card,
@@ -30,8 +31,10 @@ import {
   CalendarClock,
   ExternalLink,
   MoreHorizontal,
+  RefreshCw,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { generateDigestAction } from "@/app/actions/digest-actions";
 
 interface StatusTrackerCardProps {
   tracker: TrackerStatus;
@@ -57,7 +60,37 @@ export function StatusTrackerCard({
   const hasDigest = !!tracker.last_digest_id;
   const hasUnread = tracker.unread_development_count > 0;
   const isManual = tracker.cadence === "manual";
+  const isUserOwned = variant === "user";
+  const isManualCustomWatch = isManual && isUserOwned;
   const health = getTrackerHealth(tracker);
+
+  const [isRegenerating, setIsRegenerating] = useState(false);
+  const [regenError, setRegenError] = useState<string | null>(null);
+
+  const isRegenDisabled =
+    isRegenerating ||
+    tracker.digestStatus === "processing" ||
+    tracker.digestStatus === "pending";
+
+  async function handleRegenerate() {
+    setIsRegenerating(true);
+    setRegenError(null);
+    try {
+      const result = await generateDigestAction(tracker.id);
+      if (!result.success) {
+        if (result.code === "GENERATION_IN_PROGRESS") {
+          // Already in progress — benign, leave spinner on
+          return;
+        }
+        throw new Error(result.error ?? "Failed to regenerate brief. Please try again.");
+      }
+      onGenerateComplete?.();
+    } catch (err) {
+      setRegenError(err instanceof Error ? err.message : "An error occurred");
+    } finally {
+      setIsRegenerating(false);
+    }
+  }
 
   // Health status dot color
   const statusColor = {
@@ -186,7 +219,22 @@ export function StatusTrackerCard({
         )}
       </CardContent>
 
-      <CardFooter>
+      <CardFooter className="flex gap-2">
+        {/* Regenerate icon button — manual custom watches with an existing brief */}
+        {hasDigest && isManualCustomWatch && (
+          <Button
+            variant="ghost"
+            size="icon"
+            title="Regenerate brief"
+            aria-label="Regenerate brief"
+            disabled={isRegenDisabled}
+            onClick={handleRegenerate}
+            data-testid="regenerate-brief-button"
+          >
+            <RefreshCw className={cn("h-4 w-4", isRegenerating && "animate-spin")} />
+          </Button>
+        )}
+
         {/* View Brief / Generate Now button */}
         {hasDigest ? (
           <Link
@@ -209,10 +257,18 @@ export function StatusTrackerCard({
           <GenerateNowButton
             trackerId={tracker.id}
             availableCredits={availableCredits}
+            digestStatus={tracker.digestStatus}
             className="flex-1"
             onGenerateComplete={onGenerateComplete}
           />
         ) : null}
+
+        {/* Regen error display */}
+        {regenError && (
+          <p className="text-sm text-destructive" role="alert">
+            {regenError}
+          </p>
+        )}
       </CardFooter>
     </Card>
   );

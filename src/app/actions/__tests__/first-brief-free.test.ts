@@ -23,6 +23,7 @@ jest.mock("@/lib/services/digest-service");
 jest.mock("@/lib/services/digest-generation-service");
 jest.mock("@/lib/db/repositories/tracker-repository");
 jest.mock("@/lib/db/repositories/credit-repository");
+jest.mock("@/lib/db/repositories/digest-repository");
 jest.mock("@/lib/auth/get-user");
 jest.mock("@/lib/rate-limit");
 jest.mock("@/lib/supabase/server");
@@ -107,6 +108,10 @@ describe("First Brief Free Logic", () => {
 
     // Default: no cached digest
     getCachedDigest.mockResolvedValue(null);
+
+    // Default: no in-flight digest (so GENERATION_IN_PROGRESS guard doesn't trigger)
+    const digestRepoModule = await import("@/lib/db/repositories/digest-repository");
+    (digestRepoModule.findByTrackerAndDate as jest.Mock).mockResolvedValue(null);
 
     // Default credit balance
     getCreditBalance.mockResolvedValue({

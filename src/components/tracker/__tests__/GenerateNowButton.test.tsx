@@ -239,6 +239,79 @@ describe("GenerateNowButton", () => {
     expect(button).toHaveClass("custom-class");
   });
 
+  // --- T2: digestStatus prop initialises isGenerating state ---
+
+  it("shows Generating... on mount when digestStatus is processing", () => {
+    render(
+      <GenerateNowButton
+        trackerId="test-123"
+        availableCredits={50}
+        digestStatus="processing"
+      />
+    );
+
+    expect(screen.getByText("Generating...")).toBeInTheDocument();
+  });
+
+  it("shows Generating... on mount when digestStatus is pending", () => {
+    render(
+      <GenerateNowButton
+        trackerId="test-123"
+        availableCredits={50}
+        digestStatus="pending"
+      />
+    );
+
+    expect(screen.getByText("Generating...")).toBeInTheDocument();
+  });
+
+  it("shows normal generate state when digestStatus is null", () => {
+    render(
+      <GenerateNowButton
+        trackerId="test-123"
+        availableCredits={50}
+        digestStatus={null}
+      />
+    );
+
+    expect(screen.getByRole("button", { name: /generate now/i })).toBeInTheDocument();
+    expect(screen.queryByText("Generating...")).not.toBeInTheDocument();
+  });
+
+  it("shows normal generate state when digestStatus is completed", () => {
+    render(
+      <GenerateNowButton
+        trackerId="test-123"
+        availableCredits={50}
+        digestStatus="completed"
+      />
+    );
+
+    expect(screen.getByRole("button", { name: /generate now/i })).toBeInTheDocument();
+    expect(screen.queryByText("Generating...")).not.toBeInTheDocument();
+  });
+
+  it("keeps spinner and does not show error when action returns GENERATION_IN_PROGRESS", async () => {
+    mockGenerateDigestAction.mockResolvedValueOnce({
+      success: false,
+      error: "A brief is already being generated for this watch",
+      code: "GENERATION_IN_PROGRESS",
+      requestId: "req_123",
+    });
+
+    render(<GenerateNowButton trackerId="test-123" availableCredits={50} />);
+
+    const button = screen.getByRole("button", { name: /generate now/i });
+    fireEvent.click(button);
+
+    await waitFor(() => {
+      expect(screen.getByText("Generating...")).toBeInTheDocument();
+    });
+
+    // No error should be displayed
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("clears error when attempting new generation", async () => {
     // First attempt fails
     mockGenerateDigestAction.mockResolvedValueOnce({

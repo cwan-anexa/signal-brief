@@ -19,6 +19,7 @@ import { generateDigestAction } from "@/app/actions/digest-actions";
 interface GenerateNowButtonProps {
   trackerId: string;
   availableCredits: number;
+  digestStatus?: "pending" | "processing" | "completed" | "failed" | null;
   className?: string;
   onGenerateComplete?: () => void;
 }
@@ -28,11 +29,14 @@ const CREDITS_REQUIRED = 8;
 export function GenerateNowButton({
   trackerId,
   availableCredits,
+  digestStatus,
   className,
   onGenerateComplete,
 }: GenerateNowButtonProps) {
   const router = useRouter();
-  const [isGenerating, setIsGenerating] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(
+    digestStatus === "processing" || digestStatus === "pending"
+  );
   const [showUpgradeDialog, setShowUpgradeDialog] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,10 +52,16 @@ export function GenerateNowButton({
     setIsGenerating(true);
     setError(null);
 
+    let keepSpinner = false;
     try {
       const result = await generateDigestAction(trackerId);
 
       if (!result.success) {
+        if (result.code === "GENERATION_IN_PROGRESS") {
+          // Already generating — keep spinner on, treat as benign
+          keepSpinner = true;
+          return;
+        }
         throw new Error(result.error || "Failed to generate digest. Please try again.");
       }
 
@@ -64,7 +74,9 @@ export function GenerateNowButton({
     } catch (err) {
       setError(err instanceof Error ? err.message : "An error occurred");
     } finally {
-      setIsGenerating(false);
+      if (!keepSpinner) {
+        setIsGenerating(false);
+      }
     }
   }
 
@@ -76,6 +88,7 @@ export function GenerateNowButton({
         size="sm"
         variant="default"
         className={className}
+        data-testid="generate-now-button"
       >
         {isGenerating ? (
           <>
