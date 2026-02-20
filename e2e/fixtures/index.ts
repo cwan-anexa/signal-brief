@@ -1,15 +1,12 @@
 /**
  * Playwright Test Fixtures
- *
- * Reusable fixtures for E2E tests including authenticated users,
- * database helpers, and Stripe utilities.
  */
 
 import { test as base } from "@playwright/test";
 import {
   createTestUser,
   deleteTestUser,
-  loginViaUI,
+  loginViaClerk,
   type TestUser,
 } from "../helpers/auth";
 import * as database from "../helpers/database";
@@ -17,69 +14,71 @@ import * as stripe from "../helpers/stripe";
 import { PostHogFixture, setupPostHogMock } from "./posthog";
 
 interface TestFixtures {
-  // Authenticated user (auto-login before each test)
   authenticatedUser: TestUser;
-
-  // Database helpers
   db: typeof database;
-
-  // Stripe helpers
   stripeHelpers: typeof stripe;
-
-  // Base URL for API calls
   baseURL: string;
-
-  // PostHog analytics mock
   posthog: PostHogFixture;
 }
 
-/**
- * Extended test with custom fixtures
- */
 export const test = base.extend<TestFixtures>({
-  // Authenticated user fixture
-  // Creates a new test user and logs them in before each test
-  // Cleanup deletes all user data (trackers, subscriptions, slots, auth user)
   authenticatedUser: async ({ page }, use) => {
     const user = await createTestUser();
 
     try {
-      // Login via UI for realistic E2E flow
-      await loginViaUI(page, user.email, user.password);
+      // Navigate to "/" first so window.Clerk is initialized in the browser.
+      await page.goto("/");
 
-      // Make user available to test
+      // Login via Clerk programmatic sign-in (emailAddress strategy).
+      // Internally: creates a backend sign-in token, calls setActive() with ticket strategy,
+      // then waits for window.Clerk?.user !== null. After that resolves, Clerk's SDK
+      // calls router.push(afterSignInUrl) which navigates the page — so we must NOT
+      // call page.goto("/") again or it will conflict (ERR_ABORTED).
+      await loginViaClerk(page, user.email, user.password);
+
+      // Wait for Clerk's internal navigation to complete (to /trackers or /onboarding).
+      await page.waitForURL(/\/(trackers|feed|settings|onboarding)/, {
+        timeout: 30000,
+      });
+
+      // eslint-disable-next-line react-hooks/rules-of-hooks
       await use(user);
     } finally {
-      // Clear browser session to prevent stale auth state
-      await page.evaluate(() => {
-        try { localStorage.clear(); } catch {}
-        try { sessionStorage.clear(); } catch {}
-      }).catch(() => {});
+      // Clear browser session
+      await page
+        .evaluate(() => {
+          try {
+            localStorage.clear();
+          } catch {}
+          try {
+            sessionStorage.clear();
+          } catch {}
+        })
+        .catch(() => {});
 
       // Cleanup: delete test user and all associated data
       await deleteTestUser(user.id);
     }
   },
 
-  // Database helpers
   db: async ({}, use) => {
+    // eslint-disable-next-line react-hooks/rules-of-hooks
     await use(database);
   },
 
-  // Stripe helpers
   stripeHelpers: async ({}, use) => {
+    // eslint-disable-next-line react-hooks/rules-of-hooks
     await use(stripe);
   },
 
-  // Base URL from config
   baseURL: async ({ baseURL }, use) => {
+    // eslint-disable-next-line react-hooks/rules-of-hooks
     await use(baseURL || "http://localhost:3000");
   },
 
-  // PostHog analytics mock
-  // Automatically injects mock before page loads
   posthog: async ({ page }, use) => {
     const fixture = await setupPostHogMock(page);
+    // eslint-disable-next-line react-hooks/rules-of-hooks
     await use(fixture);
   },
 });

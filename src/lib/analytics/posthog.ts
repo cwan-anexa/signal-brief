@@ -42,6 +42,12 @@ export function initPostHog(): void {
     return;
   }
 
+  // NEXT_PUBLIC_IS_E2E is baked into the production build when set in .env.local.
+  // This allows E2E tests (which run against `pnpm start`) to bypass bot detection
+  // and request batching — both of which are silently active in production builds.
+  const isE2E = process.env.NEXT_PUBLIC_IS_E2E === "true";
+  const isDev = process.env.NODE_ENV === "development";
+
   posthog.init(apiKey, {
     api_host: apiHost,
     // GDPR: Don't capture until user explicitly consents
@@ -59,9 +65,20 @@ export function initPostHog(): void {
     // Mask all text and inputs by default (privacy-first)
     mask_all_text: true,
     mask_all_element_attributes: true,
+    // E2E / dev: bypass headless-browser bot detection and flush events immediately
+    ...((isE2E || isDev) && {
+      opt_out_useragent_filter: true,
+      request_batching: false,
+    }),
   });
 
-  if (process.env.NODE_ENV === "development") {
+  // Expose the posthog singleton for E2E test fixtures.
+  // posthog-js ESM never sets window.posthog, so fixtures must use this handle.
+  if (isE2E) {
+    (window as any).__posthog = posthog;
+  }
+
+  if (isDev) {
     console.log("[PostHog] Initialized successfully");
   }
 }

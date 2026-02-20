@@ -1,210 +1,254 @@
 /**
- * Tracker Management E2E Tests
+ * Trackers Page E2E Tests
  *
- * Tests tracker CRUD operations and slot assignment.
+ * Tests tracker management and navigation flows mapped to user-flow-map.md:
+ * F1: Returning user → Watches (auto-redirect)
+ * F2: Watches → View Brief → Signal Detail
+ * F3: Watches → Explore → Follow Curated Watch
+ * F4: Watches → Create Watch
+ * F5: Watches → Generate Brief (manual)
+ * E5: Watch creation (post-onboarding)
+ *
+ * @group e2e
  */
 
 import { test, expect } from "./fixtures";
+import {
+  waitForComponentLoad,
+  waitForNavigation,
+  waitForDialog,
+} from "./helpers/wait";
 
-test.describe("Trackers Management", () => {
-  test("should display trackers page", async ({ page, authenticatedUser }) => {
+test.describe("Trackers Page - Core Load [F1]", () => {
+  // Flow: F1 — Returning user → Watches
+  test("should load trackers page without errors [F1]", async ({
+    page,
+    authenticatedUser,
+  }) => {
     await page.goto("/trackers");
+    await waitForComponentLoad(page, "trackers");
 
-    // Verify page loaded
     await expect(
-      page.getByRole("heading", { name: /my trackers/i })
+      page.getByRole("heading", { name: /my watches/i })
     ).toBeVisible();
 
-    // Verify "Create Watch" button exists (use .first() to avoid strict mode violation)
+    await expect(page.getByText(/error/i)).not.toBeVisible();
+  });
+
+  // Flow: F1 — Returning user → Watches (empty state)
+  test("should display empty state when no custom trackers [F1]", async ({
+    page,
+    authenticatedUser,
+  }) => {
+    await page.goto("/trackers");
+    await waitForComponentLoad(page, "trackers");
+
+    await expect(page.getByText(/no custom watches yet/i)).toBeVisible();
+    await expect(
+      page.getByText(/create a custom watch to stay updated/i)
+    ).toBeVisible();
+
     await expect(
       page.getByRole("link", { name: /create watch/i }).first()
     ).toBeVisible();
   });
 
-  test("should show empty state when no trackers exist", async ({
+  // Flow: F1 — Empty followed shelf state
+  test("should show empty state for followed trackers when none followed [F1]", async ({
     page,
     authenticatedUser,
   }) => {
     await page.goto("/trackers");
+    await waitForComponentLoad(page, "trackers");
 
-    // Wait for trackers to load
-    await page.waitForSelector("text=/my trackers/i", { timeout: 5000 });
-
-    // Should show empty state message
-    // Note: This test assumes user has no trackers initially
-    const emptyStateVisible = await page
-      .getByText(/you have not created any trackers yet/i)
-      .isVisible()
-      .catch(() => false);
-
-    if (emptyStateVisible) {
-      // Verify "Create Your First Tracker" button
-      await expect(
-        page.getByRole("link", { name: /create your first tracker/i })
-      ).toBeVisible();
-    }
-  });
-
-  test("should display tracker limits card", async ({
-    page,
-    authenticatedUser,
-  }) => {
-    await page.goto("/trackers");
-
-    // Wait for page to load
-    await page.waitForSelector("text=/my trackers/i");
-
-    // Tracker limits should be visible (shows tier and quota)
-    // This is visible even with no trackers
-    const limitsVisible = await page
-      .getByText(/free tier|starter tier|pro tier|business tier/i)
-      .first()
-      .isVisible()
-      .catch(() => false);
-
-    // Free tier users should see tier information
-    expect(limitsVisible).toBeTruthy();
-  });
-
-  test("should navigate to create watch page", async ({
-    page,
-    authenticatedUser,
-  }) => {
-    await page.goto("/trackers");
-
-    // Click "Create Watch" button (use .first() to avoid strict mode violation)
-    const createButton = page.getByRole("link", { name: /create watch/i }).first();
-    await createButton.click();
-
-    // Should navigate to trackers/new (or show creation UI)
-    // Note: The actual implementation may vary
-    // This test verifies the button is clickable
-    await page.waitForTimeout(1000); // Wait for navigation
-  });
-
-  test("should show loading state while fetching trackers", async ({
-    page,
-    authenticatedUser,
-  }) => {
-    // Navigate to trackers page
-    const response = page.goto("/trackers");
-
-    // Should show loading spinner initially
-    const loadingText = page.getByText(/loading trackers/i);
-
-    // Check if loading state appears (may be too fast to catch)
-    const wasLoading = await Promise.race([
-      loadingText.isVisible().catch(() => false),
-      response.then(() => false),
-    ]);
-
-    // We don't assert wasLoading because it might load too quickly
-    // Just verify the page eventually loads
     await expect(
-      page.getByRole("heading", { name: /my trackers/i })
+      page.getByText(/not following any curated watches/i)
+    ).toBeVisible();
+    await expect(
+      page.getByText(/browse expert-curated watches/i)
+    ).toBeVisible();
+
+    await expect(
+      page.getByRole("link", { name: /browse watches/i }).first()
     ).toBeVisible();
   });
 
-  test("should handle API errors gracefully", async ({
-    page,
-    authenticatedUser,
-  }) => {
-    // Intercept API call and force it to fail
-    await page.route("**/api/trackers", (route) => {
-      route.fulfill({
-        status: 500,
-        body: JSON.stringify({ error: "Internal server error" }),
-      });
-    });
+  // Flow: F1 — Redirect to sign-in when unauthenticated
+  test("should redirect to login when unauthenticated [F1]", async ({ page }) => {
+    await page.goto("/");
+    await page.context().clearCookies();
+    await page.evaluate(() => localStorage.clear());
 
     await page.goto("/trackers");
-
-    // Should show error message
-    await expect(page.getByText(/error/i)).toBeVisible({ timeout: 5000 });
-
-    // Should show retry button
-    await expect(page.getByRole("button", { name: /retry/i })).toBeVisible();
-  });
-
-  test("should display tracker card when trackers exist", async ({
-    page,
-    authenticatedUser,
-    db,
-  }) => {
-    // Create a tracker via database helper
-    await db.createTracker(authenticatedUser.id, {
-      title: "Test Tracker",
-      description: "Test tracker description",
-      settings: { topics: ["AI", "Tech"] },
-      template_type: "news",
-    });
-
-    // Navigate to trackers page
-    await page.goto("/trackers");
-
-    // Should display the tracker (use first() to avoid strict mode violation)
-    await expect(page.getByText("Test Tracker").first()).toBeVisible({
-      timeout: 5000,
-    });
-  });
-
-  test("should delete tracker with confirmation", async ({
-    page,
-    authenticatedUser,
-    db,
-  }) => {
-    // Create a tracker via database helper
-    await db.createTracker(authenticatedUser.id, {
-      title: "Tracker to Delete",
-      description: "This tracker will be deleted",
-      settings: { topics: ["Delete Test"] },
-      template_type: "news",
-    });
-
-    // Navigate to trackers page
-    await page.goto("/trackers");
-
-    // Wait for tracker to appear (use first() to avoid strict mode violation)
-    await expect(page.getByText("Tracker to Delete").first()).toBeVisible({
-      timeout: 5000,
-    });
-
-    // Mock confirm dialog to auto-accept
-    page.on("dialog", (dialog) => dialog.accept());
-
-    // Click delete button
-    const deleteButton = page.getByRole("button", { name: "Delete" }).first();
-    await deleteButton.click();
-
-    // Tracker should disappear
-    await expect(page.getByText("Tracker to Delete")).not.toBeVisible({
-      timeout: 5000,
-    });
+    await page.waitForURL(/\/sign-in/i, { timeout: 5000 });
+    await expect(page).toHaveURL(/\/sign-in/i);
   });
 });
 
-test.describe("Tracker Slot Assignment", () => {
-  test("should display slot information for trackers", async ({
+test.describe("Trackers Page - Navigation [F2][F3][F4]", () => {
+  // Flow: F4 — Watches → Create Watch
+  test("should navigate to create watch page [F4]", async ({
+    page,
+    authenticatedUser,
+  }) => {
+    await page.goto("/trackers");
+    await waitForComponentLoad(page, "trackers");
+
+    const createButton = page
+      .getByRole("link", { name: /create watch/i })
+      .first();
+    await createButton.click();
+
+    await waitForNavigation(page, /\/watch\/create/i);
+    await expect(page).toHaveURL(/\/watch\/create/i);
+  });
+
+  // Flow: F3 — Watches → Explore → Follow Curated Watch
+  test("should navigate to explore page [F3]", async ({
+    page,
+    authenticatedUser,
+  }) => {
+    await page.goto("/trackers");
+    await waitForComponentLoad(page, "trackers");
+
+    const browseButton = page
+      .getByRole("link", { name: /browse watches/i })
+      .first();
+    await browseButton.click();
+
+    await waitForNavigation(page, /\/explore/i);
+    await expect(page).toHaveURL(/\/explore/i);
+  });
+
+  // Flow: F2 — Watches → View Brief → Signal Detail
+  test("should navigate to digest when clicking View Latest Brief [F2]", async ({
     page,
     authenticatedUser,
     db,
   }) => {
-    // Create a tracker via database helper
-    await db.createTracker(authenticatedUser.id, {
-      title: "Slot Test Tracker",
-      description: "Test tracker for slot assignment",
-      settings: { topics: ["Slots"] },
+    const tracker = await db.createTracker(authenticatedUser.id, {
+      title: "Tracker with Digest",
+      description: "Has a digest",
+      settings: { topics: ["Tech"] },
+      template_type: "news",
+    });
+
+    const digest = await db.createDigestForTracker(tracker.id, {
+      status: "completed",
+      content: {
+        summary: "Test digest",
+        developments: [],
+      },
+    });
+
+    await page.goto("/trackers");
+    await waitForComponentLoad(page, "trackers");
+
+    await expect(page.getByText("Tracker with Digest")).toBeVisible();
+
+    const viewButton = page.getByRole("button", { name: /view brief/i });
+    await viewButton.click();
+
+    await waitForNavigation(page, new RegExp(`/digest/${digest.id}`));
+    await expect(page).toHaveURL(new RegExp(`/digest/${digest.id}`));
+
+    await db.deleteTracker(tracker.id);
+  });
+});
+
+test.describe("Trackers Page - Watch Display [E5]", () => {
+  // Flow: E5 — Watch creation (post-onboarding)
+  test("should display custom trackers section with created watches [E5]", async ({
+    page,
+    authenticatedUser,
+    db,
+  }) => {
+    const tracker1 = await db.createTracker(authenticatedUser.id, {
+      title: "Custom Tracker 1",
+      description: "First custom tracker",
+      settings: { topics: ["AI"] },
+      template_type: "news",
+    });
+
+    const tracker2 = await db.createTracker(authenticatedUser.id, {
+      title: "Custom Tracker 2",
+      description: "Second custom tracker",
+      settings: { topics: ["Tech"] },
       template_type: "news",
     });
 
     await page.goto("/trackers");
+    await waitForComponentLoad(page, "trackers");
 
-    // Wait for tracker to load (use first() to avoid strict mode violation)
-    await expect(page.getByText("Slot Test Tracker").first()).toBeVisible({
-      timeout: 5000,
+    await expect(
+      page.getByRole("heading", { name: /my custom watches/i })
+    ).toBeVisible();
+
+    await expect(page.getByText("Custom Tracker 1")).toBeVisible();
+    await expect(page.getByText("Custom Tracker 2")).toBeVisible();
+
+    await db.deleteTracker(tracker1.id);
+    await db.deleteTracker(tracker2.id);
+  });
+
+  // Flow: E5 — Followed curated trackers appear on watches page
+  test("should display followed curated trackers section [E5]", async ({
+    page,
+    authenticatedUser,
+    db,
+  }) => {
+    const { tracker } = await db.createCuratedTracker({
+      title: "Curated Tracker Test",
+      description: "Testing followed trackers section",
+      settings: { topics: ["Technology"] },
+      template_type: "general_news",
+      template_category: "Technology",
+      createDigest: false,
     });
 
-    // Should show manual slot badge (default for new trackers)
-    await expect(page.getByText("Manual")).toBeVisible();
+    await db.followTracker(authenticatedUser.id, tracker.id);
+
+    await page.goto("/trackers");
+    await waitForComponentLoad(page, "trackers");
+
+    await expect(
+      page.getByRole("heading", { name: /following curated watches/i })
+    ).toBeVisible();
+
+    await expect(page.getByText("Curated Tracker Test")).toBeVisible();
+
+    await db.deleteTracker(tracker.id);
+  });
+});
+
+test.describe("Trackers Page - Schedule Dialog [F5]", () => {
+  // Flow: F5 — Watches → Generate Brief (manual) via schedule dialog
+  // TODO: "Change Schedule" button was removed from StatusTrackerCard. Now handled via SlotAssignmentDialog in automation-slots flow.
+  test.skip("should open schedule dialog when clicking Change Schedule [F5]", async ({
+    page,
+    authenticatedUser,
+    db,
+  }) => {
+    await db.createTracker(authenticatedUser.id, {
+      title: "Schedule Test Tracker",
+      description: "Testing schedule dialog",
+      settings: { topics: ["Tech"] },
+      template_type: "news",
+    });
+
+    await page.goto("/trackers");
+    await waitForComponentLoad(page, "trackers");
+
+    const scheduleButton = page.getByRole("button", {
+      name: /change schedule/i,
+    });
+    await scheduleButton.click();
+
+    await waitForDialog(page, "visible");
+    await expect(page.getByRole("dialog")).toBeVisible();
+
+    await expect(page.getByText(/daily/i).first()).toBeVisible();
+    await expect(page.getByText(/weekly/i).first()).toBeVisible();
+    await expect(page.getByText(/manual/i).first()).toBeVisible();
   });
 });

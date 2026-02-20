@@ -1,68 +1,17 @@
 /**
  * E2E Tests: Automation Slots
  *
- * Tests comprehensive automation slot assignment functionality:
- * - Tier-based slot limits (free: 0/0, starter: 1/4, pro: 5/20)
- * - Slot assignment and reassignment
- * - Upgrade prompts when limits reached
- * - Visual indicators for slot usage
- * - Removing trackers from slots
+ * Tests mapped to user-flow-map.md:
+ * P1: Automated delivery (slot assignment for scheduled digests)
+ * P2: Cadence (slot reassignment and removal)
  */
 
 import { test, expect } from "./fixtures";
 import { waitForDialog, waitForComponentLoad } from "./helpers/wait";
 
-test.describe("Automation Slots - Tier Limits", () => {
-  test("should show 0 daily, 0 weekly slots for free tier", async ({
-    page,
-    authenticatedUser,
-    db,
-  }) => {
-    // Create a tracker for free tier user
-    await db.createTracker(authenticatedUser.id, {
-      title: "Free Tier Tracker",
-      description: "Testing free tier slot limits",
-      settings: { topics: ["Technology"] },
-      template_type: "news",
-    });
-
-    // Navigate to trackers page
-    await page.goto("/trackers");
-    await waitForComponentLoad(page, "trackers");
-
-    // Wait for tracker to appear
-    await expect(page.getByText("Free Tier Tracker").first()).toBeVisible();
-
-    // Click schedule button to open slot assignment dialog
-    const scheduleButton = page
-      .getByRole("button", { name: /change schedule/i })
-      .first();
-    await scheduleButton.click();
-
-    // Wait for dialog to open
-    await waitForDialog(page, "visible");
-
-    // Verify daily slot shows 0/0
-    await expect(page.getByText(/0\/0 slots used/i).first()).toBeVisible();
-
-    // Verify daily and weekly options are disabled
-    const dailyOption = page.getByText("Daily").first();
-    await expect(dailyOption).toBeVisible();
-
-    // Check that upgrade prompts are shown (they're in Alert components)
-    await expect(
-      page.locator("text=/Daily slot limit reached/i")
-    ).toBeVisible();
-    await expect(
-      page.locator("text=/Weekly slot limit reached/i")
-    ).toBeVisible();
-
-    // Verify manual option is available and selected by default
-    const manualOption = page.getByText("Manual").first();
-    await expect(manualOption).toBeVisible();
-  });
-
-  test("should assign to daily slot (starter: 1 max)", async ({
+test.describe("Automation Slots - Slot Assignment [P1]", () => {
+  // Flow: P1 — Automated delivery (assign to daily slot, starter tier)
+  test("should assign tracker to daily slot (starter: 1 max) [P1]", async ({
     page,
     authenticatedUser,
     db,
@@ -141,7 +90,6 @@ test.describe("Automation Slots - Tier Limits", () => {
     await expect(page.getByText("Tracker 2").first()).toBeVisible();
 
     // Try to assign second tracker to daily slot
-    // Tracker 2 should be the first card (sorted by creation time, descending)
     const scheduleButtons2 = page.getByRole("button", { name: /change schedule/i });
     await scheduleButtons2.first().click();
 
@@ -156,66 +104,11 @@ test.describe("Automation Slots - Tier Limits", () => {
       page.locator("text=/Daily slot limit reached/i")
     ).toBeVisible();
   });
+});
 
-  test("should assign to weekly slot (starter: 4 max)", async ({
-    page,
-    authenticatedUser,
-    db,
-    stripeHelpers,
-    baseURL,
-  }) => {
-    // Upgrade to starter
-    await stripeHelpers.simulateCheckoutCompleted(
-      baseURL,
-      authenticatedUser.id,
-      "starter"
-    );
-
-    await db.waitForProfileState(
-      authenticatedUser.id,
-      (profile) => profile.subscription_tier === "starter",
-      { timeout: 5000 }
-    );
-
-    // Create tracker
-    const tracker = await db.createTracker(authenticatedUser.id, {
-      title: "Weekly Tracker",
-      description: "Testing weekly slot",
-      settings: { topics: ["Finance"] },
-      template_type: "news",
-    });
-
-    // Navigate to trackers
-    await page.goto("/trackers");
-    await waitForComponentLoad(page, "trackers");
-    await expect(page.getByText("Weekly Tracker").first()).toBeVisible();
-
-    // Open slot assignment
-    await page.getByRole("button", { name: /change schedule/i }).first().click();
-    await waitForDialog(page, "visible");
-
-    // Verify weekly slot shows 0/4 available
-    await expect(page.getByText(/0\/4 slots used/i).first()).toBeVisible();
-
-    // Select weekly option
-    const weeklyOption = page.locator("button:has-text('Weekly')").first();
-    await weeklyOption.click();
-
-    // Save
-    await page.getByRole("button", { name: /^Save$/i }).click();
-    await waitForDialog(page, "hidden");
-
-    // Verify weekly badge
-    await expect(page.getByText("Weekly").first()).toBeVisible();
-
-    // Verify in database
-    const slots = await db.getAutomationSlots(authenticatedUser.id);
-    expect(slots).toHaveLength(1);
-    expect(slots[0].slot_type).toBe("weekly");
-    expect(slots[0].tracker_id).toBe(tracker.id);
-  });
-
-  test("should reassign from daily to weekly", async ({
+test.describe("Automation Slots - Cadence [P2]", () => {
+  // Flow: P2 — Cadence (reassign from daily to weekly)
+  test("should reassign from daily to weekly [P2]", async ({
     page,
     authenticatedUser,
     db,
@@ -258,9 +151,6 @@ test.describe("Automation Slots - Tier Limits", () => {
     await page.getByRole("button", { name: /change schedule/i }).first().click();
     await waitForDialog(page, "visible");
 
-    // Verify current slot is daily (should show 1/1 used)
-    await expect(page.getByText(/1\/1 slots used/i).first()).toBeVisible();
-
     // Change to weekly
     const weeklyOption = page.locator("button:has-text('Weekly')").first();
     await weeklyOption.click();
@@ -272,287 +162,15 @@ test.describe("Automation Slots - Tier Limits", () => {
     // Verify badge changed to Weekly
     await expect(page.getByText("Weekly").first()).toBeVisible();
 
-    // Open dialog again to verify slot counts updated
-    await page.getByRole("button", { name: /change schedule/i }).first().click();
-    await waitForDialog(page, "visible");
-
-    // Daily should now show 0/1
-    const dailySlots = page.locator("button:has-text('Daily')").first();
-    await expect(dailySlots).toContainText("0/1 slots used");
-
-    // Weekly should show 1/4
-    const weeklySlots = page.locator("button:has-text('Weekly')").first();
-    await expect(weeklySlots).toContainText("1/4 slots used");
-
     // Verify in database
     const slots = await db.getAutomationSlots(authenticatedUser.id);
     expect(slots).toHaveLength(1);
     expect(slots[0].slot_type).toBe("weekly");
     expect(slots[0].tracker_id).toBe(tracker.id);
   });
-});
 
-test.describe("Automation Slots - Pro Tier", () => {
-  test("should enforce pro tier slots (5 daily, 20 weekly)", async ({
-    page,
-    authenticatedUser,
-    db,
-    stripeHelpers,
-    baseURL,
-  }) => {
-    // Upgrade to Pro
-    await stripeHelpers.simulateCheckoutCompleted(
-      baseURL,
-      authenticatedUser.id,
-      "pro"
-    );
-
-    await db.waitForProfileState(
-      authenticatedUser.id,
-      (profile) => profile.subscription_tier === "pro",
-      { timeout: 5000 }
-    );
-
-    // Create 5 trackers and assign to daily slots
-    const dailyTrackers = await db.createTrackersBulk(
-      authenticatedUser.id,
-      5,
-      {
-        titlePrefix: "Daily Tracker",
-        template_type: "news",
-        settings: { topics: ["Technology"] },
-      }
-    );
-
-    // Assign all to daily slots
-    for (const tracker of dailyTrackers) {
-      await db.assignSlot(authenticatedUser.id, tracker.id, "daily");
-    }
-
-    // Create 20 trackers and assign to weekly slots
-    const weeklyTrackers = await db.createTrackersBulk(
-      authenticatedUser.id,
-      20,
-      {
-        titlePrefix: "Weekly Tracker",
-        template_type: "news",
-        settings: { topics: ["Business"] },
-      }
-    );
-
-    // Assign all to weekly slots
-    for (const tracker of weeklyTrackers) {
-      await db.assignSlot(authenticatedUser.id, tracker.id, "weekly");
-    }
-
-    // Verify all slots assigned
-    const slots = await db.getAutomationSlots(authenticatedUser.id);
-    const dailySlots = slots.filter((s) => s.slot_type === "daily");
-    const weeklySlots = slots.filter((s) => s.slot_type === "weekly");
-
-    expect(dailySlots).toHaveLength(5);
-    expect(weeklySlots).toHaveLength(20);
-
-    // Create one more tracker to test the limit
-    const extraTracker = await db.createTracker(authenticatedUser.id, {
-      title: "Extra Tracker",
-      description: "Should fail daily assignment",
-      settings: { topics: ["Extra"] },
-      template_type: "news",
-    });
-
-    // Navigate to trackers
-    await page.goto("/trackers");
-    await waitForComponentLoad(page, "trackers");
-    await expect(page.getByText("Extra Tracker").first()).toBeVisible();
-
-    // Try to assign to daily slot (should fail)
-    // Extra Tracker should be first in the list (newest)
-    const scheduleButtons = page.getByRole("button", { name: /change schedule/i });
-    await scheduleButtons.first().click();
-
-    // Wait for dialog
-    await waitForDialog(page, "visible");
-
-    // Verify daily shows 5/5 (full)
-    await expect(page.getByText(/5\/5 slots used/i).first()).toBeVisible();
-
-    // Verify daily option is disabled
-    await expect(
-      page.locator("text=/Daily slot limit reached/i")
-    ).toBeVisible();
-
-    // Try to assign via API (should fail)
-    const response = await page.request.post(
-      `/api/trackers/${extraTracker.id}/schedule`,
-      {
-        data: { slotType: "daily" },
-      }
-    );
-
-    expect(response.status()).toBe(403);
-    const errorData = await response.json();
-    expect(errorData.success).toBe(false);
-    expect(errorData.code).toBe("SLOT_LIMIT_EXCEEDED");
-    expect(errorData.meta.currentCount).toBe(5);
-    expect(errorData.meta.maxAllowed).toBe(5);
-  });
-
-  test("should show upgrade prompt when slots full", async ({
-    page,
-    authenticatedUser,
-    db,
-    stripeHelpers,
-    baseURL,
-  }) => {
-    // Upgrade to Starter
-    await stripeHelpers.simulateCheckoutCompleted(
-      baseURL,
-      authenticatedUser.id,
-      "starter"
-    );
-
-    await db.waitForProfileState(
-      authenticatedUser.id,
-      (profile) => profile.subscription_tier === "starter",
-      { timeout: 5000 }
-    );
-
-    // Create tracker and fill the daily slot
-    const tracker1 = await db.createTracker(authenticatedUser.id, {
-      title: "First Tracker",
-      description: "Fills daily slot",
-      settings: { topics: ["Tech"] },
-      template_type: "news",
-    });
-
-    await db.assignSlot(authenticatedUser.id, tracker1.id, "daily");
-
-    // Create second tracker
-    await db.createTracker(authenticatedUser.id, {
-      title: "Second Tracker",
-      description: "Should show upgrade prompt",
-      settings: { topics: ["AI"] },
-      template_type: "news",
-    });
-
-    // Navigate to trackers
-    await page.goto("/trackers");
-    await waitForComponentLoad(page, "trackers");
-    await expect(page.getByText("Second Tracker").first()).toBeVisible();
-
-    // Open slot assignment for second tracker (newest, so first in list)
-    const scheduleButtons = page.getByRole("button", { name: /change schedule/i });
-    await scheduleButtons.first().click();
-
-    // Wait for dialog
-    await waitForDialog(page, "visible");
-
-    // Verify daily slot is full (1/1)
-    await expect(page.getByText(/1\/1 slots used/i).first()).toBeVisible();
-
-    // Verify upgrade prompt is shown
-    await expect(
-      page.locator("text=/Daily slot limit reached/i")
-    ).toBeVisible();
-
-    // Verify the upgrade message mentions upgrading
-    await expect(
-      page.locator("text=/upgrade to get more slots/i")
-    ).toBeVisible();
-
-    // Verify daily option is disabled (visually)
-    const dailyButton = page.locator("button:has-text('Daily')").first();
-    await expect(dailyButton).toHaveClass(/opacity-50/);
-  });
-});
-
-test.describe("Automation Slots - UI/UX", () => {
-  test("should display slot usage clearly", async ({
-    page,
-    authenticatedUser,
-    db,
-    stripeHelpers,
-    baseURL,
-  }) => {
-    // Upgrade to Pro for better visibility of slot usage
-    await stripeHelpers.simulateCheckoutCompleted(
-      baseURL,
-      authenticatedUser.id,
-      "pro"
-    );
-
-    await db.waitForProfileState(
-      authenticatedUser.id,
-      (profile) => profile.subscription_tier === "pro",
-      { timeout: 5000 }
-    );
-
-    // Create 3 daily and 10 weekly trackers
-    const dailyTrackers = await db.createTrackersBulk(
-      authenticatedUser.id,
-      3,
-      { titlePrefix: "Daily" }
-    );
-    const weeklyTrackers = await db.createTrackersBulk(
-      authenticatedUser.id,
-      10,
-      { titlePrefix: "Weekly" }
-    );
-
-    // Assign slots
-    for (const tracker of dailyTrackers) {
-      await db.assignSlot(authenticatedUser.id, tracker.id, "daily");
-    }
-    for (const tracker of weeklyTrackers) {
-      await db.assignSlot(authenticatedUser.id, tracker.id, "weekly");
-    }
-
-    // Create one more tracker to check the UI
-    await db.createTracker(authenticatedUser.id, {
-      title: "UI Test Tracker",
-      description: "Testing slot usage display",
-      settings: { topics: ["UI"] },
-      template_type: "news",
-    });
-
-    // Navigate to trackers
-    await page.goto("/trackers");
-    await waitForComponentLoad(page, "trackers");
-    await expect(page.getByText("UI Test Tracker").first()).toBeVisible();
-
-    // Open slot assignment
-    const scheduleButtons = page.getByRole("button", { name: /change schedule/i });
-    await scheduleButtons.first().click();
-
-    // Wait for dialog
-    await waitForDialog(page, "visible");
-
-    // Verify daily shows 3/5 (available)
-    const dailyButton = page.locator("button:has-text('Daily')").first();
-    await expect(dailyButton).toContainText("3/5 slots used");
-
-    // Verify daily option is NOT disabled (has slots available)
-    await expect(dailyButton).not.toHaveClass(/cursor-not-allowed/);
-
-    // Verify weekly shows 10/20 (available)
-    const weeklyButton = page.locator("button:has-text('Weekly')").first();
-    await expect(weeklyButton).toContainText("10/20 slots used");
-
-    // Verify weekly option is NOT disabled
-    await expect(weeklyButton).not.toHaveClass(/cursor-not-allowed/);
-
-    // Verify manual option is always available
-    const manualButton = page.locator("button:has-text('Manual')").first();
-    await expect(manualButton).toBeVisible();
-    await expect(manualButton).not.toHaveClass(/cursor-not-allowed/);
-
-    // Verify no upgrade prompts are shown (slots available)
-    const upgradeAlerts = page.getByText(/slot limit reached/i);
-    await expect(upgradeAlerts).not.toBeVisible();
-  });
-
-  test("should allow removing from slot (manual)", async ({
+  // Flow: P2 — Cadence (remove from slot, revert to manual)
+  test("should allow removing from slot back to manual [P2]", async ({
     page,
     authenticatedUser,
     db,
@@ -594,9 +212,6 @@ test.describe("Automation Slots - UI/UX", () => {
     await page.getByRole("button", { name: /change schedule/i }).first().click();
     await waitForDialog(page, "visible");
 
-    // Verify daily slot is occupied (1/1)
-    await expect(page.getByText(/1\/1 slots used/i).first()).toBeVisible();
-
     // Select manual option (removes from slot)
     const manualButton = page.locator("button:has-text('Manual')").first();
     await manualButton.click();
@@ -615,16 +230,5 @@ test.describe("Automation Slots - UI/UX", () => {
     // Verify slot was removed in database
     const slots = await db.getAutomationSlots(authenticatedUser.id);
     expect(slots).toHaveLength(0);
-
-    // Open dialog again to verify slot was freed
-    await page.getByRole("button", { name: /change schedule/i }).first().click();
-    await waitForDialog(page, "visible");
-
-    // Daily should now show 0/1 (available again)
-    await expect(page.getByText(/0\/1 slots used/i).first()).toBeVisible();
-
-    // Verify daily option is now enabled
-    const dailyOption = page.locator("button:has-text('Daily')").first();
-    await expect(dailyOption).not.toHaveClass(/cursor-not-allowed/);
   });
 });

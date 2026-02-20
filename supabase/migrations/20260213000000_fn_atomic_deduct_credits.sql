@@ -1,7 +1,7 @@
 -- Legacy: Atomic credit deduction function (direct deduction, no reservation).
 -- New code should use the reservation pattern (reserve → confirm/release).
 CREATE OR REPLACE FUNCTION atomic_deduct_credits_for_digest(
-  p_user_id UUID,
+  p_user_id TEXT,
   p_credits_required INTEGER,
   p_action_type TEXT,
   p_tracker_id UUID,

@@ -124,6 +124,7 @@ export function ResponseBlock({
           <button
             type="button"
             onClick={onDeepen}
+            data-testid="deepen-research-button"
             className="text-sm font-medium text-primary hover:text-primary/80 transition-colors flex items-center gap-1.5"
           >
             <Search className="size-3.5" />

@@ -19,6 +19,9 @@ export default defineConfig({
   // Test directory
   testDir: "./e2e",
 
+  // Global setup: initialize Clerk testing token
+  globalSetup: "./e2e/global-setup.ts",
+
   // Global teardown: clean up orphaned test users after all tests
   globalTeardown: "./e2e/global-teardown.ts",
 
