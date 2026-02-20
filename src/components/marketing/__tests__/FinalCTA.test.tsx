@@ -23,7 +23,7 @@ describe("FinalCTA", () => {
     render(<FinalCTA />);
     expect(
       screen.getByText(
-        /One watch\. Daily signals\. A structured brief before your first meeting\./
+        /Describe what matters to your business\. Get a structured brief/
       )
     ).toBeInTheDocument();
   });
@@ -47,7 +47,7 @@ describe("FinalCTA", () => {
     render(<FinalCTA />);
     const secondaryCTA = screen.getByTestId("final-cta-secondary");
     expect(secondaryCTA).toBeInTheDocument();
-    expect(secondaryCTA).toHaveTextContent("Explore Curated Briefs");
+    expect(secondaryCTA).toHaveTextContent("Explore Briefs");
     expect(secondaryCTA).toHaveAttribute("href", "/explore");
   });
 
