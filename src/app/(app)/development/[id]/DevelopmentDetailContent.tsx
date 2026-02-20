@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import { createBrowserClient } from "@/lib/supabase/browser";
+import { useAuth } from "@clerk/nextjs";
 import { type KeyDevelopment, type DigestResponse } from "@/contracts/digest";
 import { BackNavigation } from "@/components/development/BackNavigation";
 import { TitleMetadata } from "@/components/development/TitleMetadata";
@@ -26,9 +26,10 @@ export function DevelopmentDetailContent({
   >(undefined);
   const [trackerId, setTrackerId] = useState<string | undefined>(undefined);
   const [isCuratedTracker, setIsCuratedTracker] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { userId } = useAuth();
+  const isAuthenticated = !!userId;
   const isRequestInFlightRef = useRef(false);
 
   useEffect(() => {
@@ -40,13 +41,6 @@ export function DevelopmentDetailContent({
       isRequestInFlightRef.current = true;
 
       try {
-        // Check authentication
-        const supabase = createBrowserClient();
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-        setIsAuthenticated(!!session);
-
         if (!digestId) {
           // No digestId provided - cannot load development without digest context
           setError("This development must be accessed from a digest page.");

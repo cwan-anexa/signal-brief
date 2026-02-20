@@ -10,7 +10,7 @@ import * as digestRepo from "@/lib/db/repositories/digest-repository";
 import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import { DatabaseError } from "@/lib/db/repositories/tracker-repository";
 import { getActor } from "@/lib/auth/get-user";
-import { createServerClient } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/supabase/server";
 import { buildDigestResponse } from "@/lib/services/digest-response-factory";
 
 export const dynamic = "force-dynamic";
@@ -36,8 +36,8 @@ export async function GET(
   log.info({}, "request_received");
 
   try {
-    // Create Supabase client
-    const supabase = await createServerClient();
+    // Create Supabase client (service role — digest/tracker reads are public)
+    const supabase = createServiceRoleClient();
 
     // Get actor (authenticated user or anonymous)
     const actor = await getActor();
@@ -88,6 +88,24 @@ export async function GET(
         ),
         { status: 500 }
       );
+    }
+
+    // Access control: curated tracker digests are public; private digests require ownership
+    if (!tracker.is_curated) {
+      if (actor.actorType !== "user") {
+        log.warn({ digestId: id }, "anon_access_denied_private_digest");
+        return NextResponse.json(
+          createErrorResponse("UNAUTHORIZED", "Authentication required", requestId),
+          { status: 401 }
+        );
+      }
+      if (tracker.owner_user_id !== actor.userId) {
+        log.warn({ digestId: id, actorId: actor.userId }, "forbidden_access_private_digest");
+        return NextResponse.json(
+          createErrorResponse("FORBIDDEN", "Access denied", requestId),
+          { status: 403 }
+        );
+      }
     }
 
     // Transform database digest to API response format

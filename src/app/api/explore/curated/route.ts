@@ -8,7 +8,7 @@
  */
 
 import { NextResponse } from "next/server";
-import { createServerClient } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/supabase/server";
 import {
   getCuratedTrackers,
   getTemplateCategories,
@@ -17,7 +17,7 @@ import {
 
 export async function GET() {
   try {
-    const supabase = await createServerClient();
+    const supabase = createServiceRoleClient();
 
     // Fetch trackers and categories in parallel
     const [trackers, categories] = await Promise.all([

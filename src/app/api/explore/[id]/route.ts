@@ -7,7 +7,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { createServerClient } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/supabase/server";
 import { getCuratedTrackerWithDigest } from "@/lib/db/repositories/curated-tracker-repository";
 import type { DigestResponse } from "@/contracts/digest";
 import * as digestRepo from "@/lib/db/repositories/digest-repository";
@@ -43,7 +43,7 @@ export async function GET(
   context: RouteContext
 ) {
   try {
-    const supabase = await createServerClient();
+    const supabase = createServiceRoleClient();
     const { id } = await context.params;
 
     // Get curated tracker with latest digest

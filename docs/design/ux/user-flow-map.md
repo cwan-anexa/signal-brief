@@ -20,7 +20,10 @@ Map all user flows for 3 user types (anonymous, free-tier, paid) to generate aut
 - Unauthenticated users on protected routes → redirected to `/sign-in?redirect_url={path}`
 
 **Protected routes** (Source: [proxy.ts:52-62](../../src/proxy.ts)):
-`/feed`, `/trackers`, `/settings`, `/onboarding`, `/development`, `/watch`, `/digest`, `/tracker/create`, `/explore`
+`/feed`, `/trackers`, `/settings`, `/onboarding`, `/watch`, `/tracker/create`
+
+**Public routes (anon-accessible with sign-up CTAs):**
+`/explore`, `/explore/[id]`, `/digest/[id]`, `/development/[id]`
 
 ---
 

@@ -54,11 +54,10 @@ const isProtectedRoute = createRouteMatcher([
   "/trackers(.*)",
   "/settings(.*)",
   "/onboarding(.*)",
-  "/development(.*)",
   "/watch(.*)",
-  "/digest(.*)",
   "/tracker/create(.*)",
-  "/explore(.*)",
+  // /explore, /digest, /development are intentionally public — anon users can
+  // read briefs and signals; each page surfaces a CTA to sign up
 ]);
 
 /**

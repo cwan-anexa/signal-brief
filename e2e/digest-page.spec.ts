@@ -15,7 +15,73 @@
  */
 
 import { test, expect } from "./fixtures";
+import { test as baseTest, expect as baseExpect } from "@playwright/test";
 import { waitForComponentLoad, waitForDialog } from "./helpers/wait";
+import * as database from "./helpers/database";
+
+// ============================================================================
+// ANONYMOUS USER FLOWS
+// ============================================================================
+
+baseTest.describe("Digest Page - Anonymous Users", () => {
+  baseTest("should display full brief content with sign-up CTAs [A9]", async ({
+    page,
+  }) => {
+    // Flow: A9 — Shared Link → Brief Page (Anonymous)
+    // Anonymous: ✅ tested here | Free tier: N/A (covered in authenticated section) | Paid tier: N/A
+    const { tracker, digest } = await database.createCuratedTracker({
+      title: "E2E Anon Brief Test Tracker",
+      description: "Tracker for anonymous brief access test",
+      settings: { topics: ["AI", "Technology"] },
+      template_type: "general_news",
+      template_category: "Technology",
+      is_featured: false,
+      createDigest: true,
+    });
+
+    try {
+      // Navigate directly as anonymous user — no auth fixture
+      await page.goto(`/digest/${digest!.id}`);
+
+      // Assert no redirect to sign-in
+      expect(page.url()).not.toContain("/sign-in");
+      expect(page.url()).toContain(`/digest/${digest!.id}`);
+
+      // Wait for full content load
+      await waitForComponentLoad(page, "digest-content");
+      await baseExpect(
+        page.locator("[data-testid='digest-content-loaded']")
+      ).toBeVisible();
+
+      // Verify tracker title is visible (100% content)
+      await baseExpect(
+        page.locator("[data-testid='digest-header-title']")
+      ).toContainText("E2E Anon Brief Test Tracker");
+
+      // Verify development cards are visible (not gated)
+      const cards = page.locator("[data-testid='digest-development-card']");
+      await baseExpect(cards.first()).toBeVisible();
+
+      // Verify NO back-to-trackers link (anonymous has no trackers)
+      await baseExpect(
+        page.locator("[data-testid='digest-header-back-link']")
+      ).not.toBeVisible();
+
+      // Verify anon CTAs are present (inline or bottom)
+      const inlineCta = page.locator("[data-testid='digest-inline-cta']");
+      const bottomCta = page.locator("[data-testid='digest-bottom-cta']");
+      const hasInline = await inlineCta.isVisible().catch(() => false);
+      const hasBottom = await bottomCta.isVisible().catch(() => false);
+      expect(hasInline || hasBottom).toBe(true);
+    } finally {
+      await database.deleteTracker(tracker.id);
+    }
+  });
+});
+
+// ============================================================================
+// AUTHENTICATED USER FLOWS
+// ============================================================================
 
 test.describe("Digest Page - Authenticated Flow", () => {
   test("should load digest page with all UI elements", async ({

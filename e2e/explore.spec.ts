@@ -20,6 +20,62 @@ import * as database from "./helpers/database";
 import { waitForComponentLoad, waitForApiResponse } from "./helpers/wait";
 
 baseTest.describe("Explore Page - Anonymous Users", () => {
+  baseTest("should reach /explore without redirect to sign-in [A1]", async ({ page }) => {
+    // Flow: A1 — Landing → Explore (Browse Only)
+    // Anonymous: ✅ tested here | Free tier: N/A (auth redirects away from landing) | Paid tier: N/A
+    await page.goto("/explore");
+    await waitForComponentLoad(page, "explore");
+
+    // Assert URL stays at /explore — not redirected to /sign-in
+    expect(page.url()).toContain("/explore");
+    expect(page.url()).not.toContain("/sign-in");
+
+    // Assert page loaded (not an auth wall)
+    await baseExpect(page.locator("[data-testid='explore-loaded']")).toBeVisible();
+  });
+
+  baseTest("should navigate from card CTA to tracker detail page [A5]", async ({ page }) => {
+    // Flow: A5 — Explore → click "View Latest Brief" → /explore/[id] (full content, no auth wall)
+    // Anonymous: ✅ tested here | Free tier: N/A (covered in curated-tracker-detail.spec.ts) | Paid tier: N/A
+    const tracker = await database.createCuratedTracker({
+      title: "E2E Card CTA Navigation Tracker",
+      description: "Tracker for testing card CTA navigation",
+      settings: { topics: ["AI", "Technology"] },
+      template_type: "general_news",
+      template_category: "Technology",
+      is_featured: false,
+      createDigest: true,
+    });
+
+    try {
+      await page.goto("/explore");
+      await waitForComponentLoad(page, "explore");
+
+      // Find the card and click "View Latest Brief"
+      const card = page.locator("[data-testid='explore-tracker-card']", {
+        has: page.getByText("E2E Card CTA Navigation Tracker"),
+      });
+      await baseExpect(card).toBeVisible();
+
+      const ctaButton = card.locator("[data-testid='explore-tracker-card-cta']");
+      await baseExpect(ctaButton).toHaveText("View Latest Brief");
+      await ctaButton.click();
+
+      // Verify navigation to /explore/[id] — no sign-in redirect
+      await page.waitForURL(new RegExp(`/explore/${tracker.tracker.id}`));
+      expect(page.url()).toContain(`/explore/${tracker.tracker.id}`);
+      expect(page.url()).not.toContain("/sign-in");
+
+      // Verify detail page loads with full content
+      await waitForComponentLoad(page, "curated-tracker-detail");
+      await baseExpect(
+        page.locator("[data-testid='curated-tracker-detail-loaded']")
+      ).toBeVisible();
+    } finally {
+      await database.deleteTracker(tracker.tracker.id);
+    }
+  });
+
   baseTest("should load page with core UI elements", async ({ page }) => {
     await page.goto("/explore");
     await waitForComponentLoad(page, "explore");

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { useAuth } from "@clerk/nextjs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { type DigestResponse } from "@/contracts/digest";
@@ -37,6 +38,7 @@ function LoadingSkeleton() {
 export default function DigestPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
+  const { userId } = useAuth();
   const [state, setState] = useState<PageState>({ status: "loading" });
 
   useEffect(() => {
@@ -125,10 +127,11 @@ export default function DigestPage() {
 
   return (
     <DigestContent
-      viewContext={{
-        mode: "authenticated",
-        onBack: () => router.push(routes.trackers()),
-      }}
+      viewContext={
+        userId
+          ? { mode: "authenticated", onBack: () => router.push(routes.trackers()) }
+          : { mode: "anonymous" }
+      }
       data={data}
     />
   );
