@@ -52,14 +52,18 @@ export function GenerateNowButton({
     setIsGenerating(true);
     setError(null);
 
-    let keepSpinner = false;
     try {
       const result = await generateDigestAction(trackerId);
 
       if (!result.success) {
         if (result.code === "GENERATION_IN_PROGRESS") {
-          // Already generating — keep spinner on, treat as benign
-          keepSpinner = true;
+          // Already generating — trigger re-fetch so the component re-mounts
+          // with isGenerating initialized from digestStatus:"processing".
+          if (onGenerateComplete) {
+            onGenerateComplete();
+          } else {
+            router.refresh();
+          }
           return;
         }
         throw new Error(result.error || "Failed to generate digest. Please try again.");
@@ -74,9 +78,7 @@ export function GenerateNowButton({
     } catch (err) {
       setError(err instanceof Error ? err.message : "An error occurred");
     } finally {
-      if (!keepSpinner) {
-        setIsGenerating(false);
-      }
+      setIsGenerating(false);
     }
   }
 

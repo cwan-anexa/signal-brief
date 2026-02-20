@@ -11,6 +11,10 @@ import { StatusTrackerCard } from "../StatusTrackerCard";
 import type { TrackerStatus } from "@/app/(app)/trackers/types";
 
 // Mock dependencies
+jest.mock("next/navigation", () => ({
+  useRouter: jest.fn(() => ({ refresh: jest.fn() })),
+}));
+
 jest.mock("../GenerateNowButton", () => ({
   GenerateNowButton: ({
     trackerId,

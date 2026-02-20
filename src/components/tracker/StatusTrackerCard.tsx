@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   Card,
@@ -64,6 +65,7 @@ export function StatusTrackerCard({
   const isManualCustomWatch = isManual && isUserOwned;
   const health = getTrackerHealth(tracker);
 
+  const router = useRouter();
   const [isRegenerating, setIsRegenerating] = useState(false);
   const [regenError, setRegenError] = useState<string | null>(null);
 
@@ -75,20 +77,34 @@ export function StatusTrackerCard({
   async function handleRegenerate() {
     setIsRegenerating(true);
     setRegenError(null);
+    let skipSpinnerReset = false;
     try {
       const result = await generateDigestAction(tracker.id);
       if (!result.success) {
         if (result.code === "GENERATION_IN_PROGRESS") {
-          // Already in progress — benign, leave spinner on
+          // Already in progress — trigger re-fetch so digestStatus:"processing"
+          // re-mounts the component with the spinner initialized from server state.
+          skipSpinnerReset = true;
+          if (onGenerateComplete) {
+            onGenerateComplete();
+          } else {
+            router.refresh();
+          }
           return;
         }
         throw new Error(result.error ?? "Failed to regenerate brief. Please try again.");
       }
-      onGenerateComplete?.();
+      if (onGenerateComplete) {
+        onGenerateComplete();
+      } else {
+        router.refresh();
+      }
     } catch (err) {
       setRegenError(err instanceof Error ? err.message : "An error occurred");
     } finally {
-      setIsRegenerating(false);
+      if (!skipSpinnerReset) {
+        setIsRegenerating(false);
+      }
     }
   }
 
