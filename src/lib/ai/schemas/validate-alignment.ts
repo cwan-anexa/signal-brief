@@ -19,7 +19,7 @@ import { DIGEST_STRUCTURED_OUTPUT_SCHEMA } from "./digest";
  */
 const sampleModelOutput = {
   id: "digest_123abc",
-  developments: [
+  signals: [
     {
       id: "dev_1",
       title: "Major Tech Breakthrough Announced",
@@ -109,7 +109,7 @@ function validateAlignment() {
     console.log("✅ VALIDATION PASSED\n");
     console.log("Sample output structure:");
     console.log(`  - Digest ID: ${validated.id}`);
-    console.log(`  - Developments: ${validated.developments.length}`);
+    console.log(`  - Signals: ${validated.signals.length}`);
     console.log(`  - Topics: ${validated.topics.join(", ")}`);
     console.log(`  - Geographic Focus: ${validated.geographicFocus}`);
     console.log(`  - Timeframe: ${validated.timeframe}`);
@@ -117,8 +117,8 @@ function validateAlignment() {
     console.log(`  - Has summary: ${!!validated.summary}`);
     console.log(`  - Has cache key: ${!!validated.cacheKey}\n`);
 
-    console.log("Development details:");
-    validated.developments.forEach((development, idx) => {
+    console.log("Signal details:");
+    validated.signals.forEach((development, idx) => {
       console.log(`  Development ${idx + 1}:`);
       console.log(`    - Title: ${development.title}`);
       console.log(`    - Preview bullets: ${development.bullets.length}`);

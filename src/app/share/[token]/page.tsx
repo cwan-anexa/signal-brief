@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
-import { DigestContent } from "@/components/digest";
+import { DigestContent } from "@/components/brief-delivery";
 import * as shareRepo from "@/lib/db/repositories/share-repository";
 import { KeyDevelopmentSchema, DigestResponse, ExecutiveSummarySchema } from "@/contracts/digest";
 import { z } from "zod";
@@ -24,7 +24,7 @@ interface SharePageProps {
  * Digest content schema for parsing stored digest data
  */
 const DigestContentSchema = z.object({
-  developments: z.array(KeyDevelopmentSchema),
+  signals: z.array(KeyDevelopmentSchema),
   generatedAt: z.string().optional(),
   trackerTitle: z.string().optional(),
   trackerDescription: z.string().optional(),
@@ -55,14 +55,14 @@ export async function generateMetadata(
   // Parse digest content
   const parsed = DigestContentSchema.safeParse(share.digest.content);
 
-  if (!parsed.success || parsed.data.developments.length === 0) {
+  if (!parsed.success || parsed.data.signals.length === 0) {
     return {
       title: "Shared Brief",
       description: "View shared news digest",
     };
   }
 
-  const firstDevelopment = parsed.data.developments[0];
+  const firstDevelopment = parsed.data.signals[0];
   const trackerTitle = parsed.data.trackerTitle ?? "Shared Brief";
 
   return {
@@ -160,10 +160,10 @@ export default async function SharePage(props: SharePageProps) {
   const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const { userId } = await auth();
   if (userId) {
-    if (share.development_id && UUID_REGEX.test(share.development_id) && UUID_REGEX.test(share.digest.id)) {
-      redirect(`/development/${share.development_id}?digestId=${share.digest.id}`);
-    } else if (UUID_REGEX.test(share.digest.tracker_id)) {
-      redirect(`/digest/${share.digest.tracker_id}`);
+    if (share.signal_id && UUID_REGEX.test(share.signal_id) && UUID_REGEX.test(share.digest.id)) {
+      redirect(`/development/${share.signal_id}?digestId=${share.digest.id}`);
+    } else if (UUID_REGEX.test(share.digest.brief_id)) {
+      redirect(`/digest/${share.digest.brief_id}`);
     }
     // If IDs don't validate, fall through to anonymous view
   }
@@ -198,10 +198,10 @@ export default async function SharePage(props: SharePageProps) {
   // Construct DigestResponse from stored content
   const digestResponse: DigestResponse = {
     id: share.digest.id,
-    trackerId: share.digest.tracker_id,
+    trackerId: share.digest.brief_id,
     trackerTitle: digestContent.trackerTitle,
     trackerDescription: digestContent.trackerDescription,
-    developments: digestContent.developments,
+    signals: digestContent.signals,
     generatedAt: digestContent.generatedAt ?? generatedDate.toISOString(),
     topics: [], // Topics not stored in share content
     locale: { country: "US" }, // Locale not stored in share content (default to US)
@@ -216,7 +216,7 @@ export default async function SharePage(props: SharePageProps) {
     trackerTitle: digestContent.trackerTitle ?? "News Digest",
     trackerDescription: digestContent.trackerDescription,
     cadence: "Manual" as const,
-    totalSources: digestContent.developments.reduce(
+    totalSources: digestContent.signals.reduce(
       (acc, dev) => acc + dev.sources.length,
       0
     ),

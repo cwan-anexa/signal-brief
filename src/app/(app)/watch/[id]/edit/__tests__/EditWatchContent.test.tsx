@@ -182,7 +182,7 @@ describe("EditWatchContent", () => {
 
     await waitFor(() => {
       expect(mockFetch).toHaveBeenCalledWith(
-        "/api/trackers/tracker-123/regenerate-title",
+        "/api/briefs/tracker-123/regenerate-title",
         { method: "POST" }
       );
     });
@@ -274,7 +274,7 @@ describe("EditWatchContent", () => {
     });
   });
 
-  it("save calls PATCH /api/trackers/tracker-123 with correct payload", async () => {
+  it("save calls PATCH /api/briefs/tracker-123 with correct payload", async () => {
     const mockFetch = jest.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ success: true }),
@@ -295,7 +295,7 @@ describe("EditWatchContent", () => {
     fireEvent.click(submitButton);
 
     await waitFor(() => {
-      expect(mockFetch).toHaveBeenCalledWith("/api/trackers/tracker-123", {
+      expect(mockFetch).toHaveBeenCalledWith("/api/briefs/tracker-123", {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",

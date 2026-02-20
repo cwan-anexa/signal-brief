@@ -2,10 +2,10 @@ import { z } from "zod";
 import { INDUSTRY_OPTIONS } from "./user-profile";
 
 /**
- * Watch Settings Contract
+ * Brief Settings Contract
  *
- * Defines schemas for creating and configuring trackers (watches).
- * Includes validation for watch cadence, settings, and metadata.
+ * Defines schemas for creating and configuring briefs (formerly watches/trackers).
+ * Includes validation for brief cadence, settings, and metadata.
  */
 
 // ============================================================================
@@ -19,9 +19,9 @@ export const CADENCE_OPTIONS = ["daily", "weekly", "manual"] as const;
 // ============================================================================
 
 /**
- * Watch settings - core configuration for what to track and why
+ * Brief settings - core configuration for what to track and why
  */
-export const WatchSettingsSchema = z.object({
+export const BriefSettingsSchema = z.object({
   watchFor: z
     .string()
     .min(10, "Watch description must be at least 10 characters")
@@ -46,10 +46,10 @@ export const WatchSettingsSchema = z.object({
 });
 
 /**
- * Request schema for creating a new watch/tracker
+ * Request schema for creating a new brief
  */
-export const CreateWatchRequestSchema = z.object({
-  settings: WatchSettingsSchema,
+export const CreateBriefRequestSchema = z.object({
+  settings: BriefSettingsSchema,
 
   cadence: z.enum(CADENCE_OPTIONS).default("manual"),
 
@@ -61,5 +61,21 @@ export const CreateWatchRequestSchema = z.object({
 // ============================================================================
 
 export type CadenceType = (typeof CADENCE_OPTIONS)[number];
-export type WatchSettings = z.infer<typeof WatchSettingsSchema>;
-export type CreateWatchRequest = z.infer<typeof CreateWatchRequestSchema>;
+export type BriefSettings = z.infer<typeof BriefSettingsSchema>;
+export type CreateBriefRequest = z.infer<typeof CreateBriefRequestSchema>;
+
+// ============================================================================
+// BACKWARD COMPATIBILITY ALIASES
+// ============================================================================
+
+/** @deprecated Use BriefSettings instead */
+export type WatchSettings = BriefSettings;
+
+/** @deprecated Use CreateBriefRequest instead */
+export type CreateWatchRequest = CreateBriefRequest;
+
+/** @deprecated Use BriefSettingsSchema instead */
+export { BriefSettingsSchema as WatchSettingsSchema };
+
+/** @deprecated Use CreateBriefRequestSchema instead */
+export { CreateBriefRequestSchema as CreateWatchRequestSchema };

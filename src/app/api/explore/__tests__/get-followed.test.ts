@@ -47,65 +47,7 @@ describe("GET /api/explore/followed", () => {
 
     const { client, mockFrom } = createMockSupabaseClient();
 
-    const digestsChain = {
-      select: jest.fn().mockReturnThis(),
-      in: jest.fn().mockReturnThis(),
-      eq: jest.fn().mockReturnThis(),
-      order: jest.fn().mockResolvedValue({
-        data: [
-          {
-            id: "digest-1",
-            tracker_id: "tracker-1",
-            run_date: "2026-02-11",
-            status: "completed",
-            created_at: "2026-02-11T00:00:00Z",
-            updated_at: "2026-02-11T00:00:00Z",
-            email_sent_at: null,
-            sources: null,
-            token_usage: 100,
-            content: {
-              summary: "Test summary 1",
-              developments: [
-                {
-                  id: "dev-1",
-                  title: "Development 1",
-                  bullets: ["Point 1", "Point 2"],
-                  fullSummary: ["Summary 1", "Summary 2", "Summary 3"],
-                  whyItMatters: ["Why 1", "Why 2", "Why 3"],
-                  sources: [
-                    {
-                      url: "https://example.com/1",
-                      title: "Source 1",
-                      publisher: "Publisher 1",
-                    },
-                  ],
-                  sourceCount: 1,
-                },
-                {
-                  id: "dev-2",
-                  title: "Development 2",
-                  bullets: ["Point A", "Point B"],
-                  fullSummary: ["Summary A", "Summary B", "Summary C"],
-                  whyItMatters: ["Why A", "Why B", "Why C"],
-                  sources: [
-                    {
-                      url: "https://example.com/2",
-                      title: "Source 2",
-                      publisher: "Publisher 2",
-                    },
-                  ],
-                  sourceCount: 1,
-                },
-              ],
-              generatedAt: "2026-02-11T00:00:00Z",
-            },
-          },
-        ],
-        error: null,
-      }),
-    };
-
-    const trackersChain = {
+    const briefsChain = {
       select: jest.fn().mockReturnThis(),
       in: jest.fn().mockReturnThis(),
       eq: jest.fn().mockReturnThis(),
@@ -119,9 +61,9 @@ describe("GET /api/explore/followed", () => {
             template_category: "Technology",
             template_outcome: "Track tech news",
             is_featured: false,
-            last_digest_generated_at: "2026-02-11T00:00:00Z",
-            last_digest_id: "digest-1",
-            unread_development_count: 2,
+            last_brief_delivery_generated_at: "2026-02-11T00:00:00Z",
+            last_brief_delivery_id: "digest-1",
+            unread_signal_count: 2,
             settings: {
               watchFor: "Track AI and ML developments",
               whyItMatters: "AI is transforming our industry",
@@ -137,9 +79,8 @@ describe("GET /api/explore/followed", () => {
       }),
     };
 
-    mockFrom.mockImplementation((table: string) => {
-      if (table === "digests") return digestsChain;
-      return trackersChain;
+    mockFrom.mockImplementation((_table: string) => {
+      return briefsChain;
     });
 
     mockCreateServerClient.mockResolvedValue(client);
@@ -200,17 +141,7 @@ describe("GET /api/explore/followed", () => {
 
     const { client, mockFrom } = createMockSupabaseClient();
 
-    const digestsChain = {
-      select: jest.fn().mockReturnThis(),
-      in: jest.fn().mockReturnThis(),
-      eq: jest.fn().mockReturnThis(),
-      order: jest.fn().mockResolvedValue({
-        data: [],
-        error: null,
-      }),
-    };
-
-    const trackersChain = {
+    const briefsChain = {
       select: jest.fn().mockReturnThis(),
       in: jest.fn().mockReturnThis(),
       eq: jest.fn().mockReturnThis(),
@@ -224,9 +155,9 @@ describe("GET /api/explore/followed", () => {
             template_category: "Technology",
             template_outcome: "Track tech news",
             is_featured: false,
-            last_digest_generated_at: null,
-            last_digest_id: null,
-            unread_development_count: 0,
+            last_brief_delivery_generated_at: null,
+            last_brief_delivery_id: null,
+            unread_signal_count: 0,
             settings: {
               watchFor: "Track AI developments",
               whyItMatters: "AI is transforming our industry",
@@ -242,9 +173,8 @@ describe("GET /api/explore/followed", () => {
       }),
     };
 
-    mockFrom.mockImplementation((table: string) => {
-      if (table === "digests") return digestsChain;
-      return trackersChain;
+    mockFrom.mockImplementation((_table: string) => {
+      return briefsChain;
     });
 
     mockCreateServerClient.mockResolvedValue(client);

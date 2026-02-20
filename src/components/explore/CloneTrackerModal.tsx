@@ -27,7 +27,7 @@ import type { Database } from "@/lib/db/types";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-type Tracker = Database["public"]["Tables"]["trackers"]["Row"];
+type Tracker = Database["public"]["Tables"]["briefs"]["Row"];
 
 interface CloneTrackerModalProps {
   tracker: Tracker;

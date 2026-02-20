@@ -115,7 +115,7 @@ export function FirstWatchStep({
     setError(null);
     try {
       // Create watch with enriched settings and manual cadence
-      const res = await fetch("/api/trackers", {
+      const res = await fetch("/api/briefs", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -166,7 +166,7 @@ export function FirstWatchStep({
     if (!successData) return;
 
     try {
-      const res = await fetch(`/api/trackers/${successData.watchId}`, {
+      const res = await fetch(`/api/briefs/${successData.watchId}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",

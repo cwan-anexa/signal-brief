@@ -17,7 +17,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { CloneTrackerModal } from "@/components/explore/CloneTrackerModal";
 import { FollowButton } from "@/components/FollowButton";
 import { ShareButton } from "@/components/ShareButton";
-import { DigestContentBody } from "@/components/digest";
+import { DigestContentBody } from "@/components/brief-delivery";
 import { trackCuratedTrackerViewed, trackTrackerCloned } from "@/lib/analytics";
 import type { Database } from "@/lib/db/types";
 import type { SubscriptionTier } from "@/lib/tier/limits";
@@ -25,8 +25,8 @@ import type { DigestResponse } from "@/contracts/digest";
 import { createBrowserClient } from "@/lib/supabase/browser";
 import { routes } from "@/lib/routing";
 
-type Tracker = Database["public"]["Tables"]["trackers"]["Row"];
-type Digest = Database["public"]["Tables"]["digests"]["Row"];
+type Tracker = Database["public"]["Tables"]["briefs"]["Row"];
+type Digest = Database["public"]["Tables"]["brief_deliveries"]["Row"];
 
 interface CuratedTrackerDetailProps {
   trackerId: string;
@@ -75,8 +75,8 @@ export function CuratedTrackerDetail({
         let userIsFollowing = false;
 
         if (userId) {
-          // Get user's trackers and tier
-          const trackersRes = await fetch("/api/trackers");
+          // Get user's briefs and tier
+          const trackersRes = await fetch("/api/briefs");
           if (trackersRes.ok) {
             const trackersData = await trackersRes.json();
             setUserTier(trackersData.data.limits.tier);
@@ -87,10 +87,10 @@ export function CuratedTrackerDetail({
           // Check if user is following this tracker
           const supabase = createBrowserClient();
           const { data: subscription } = await supabase
-            .from("user_tracker_subscriptions")
+            .from("user_brief_subscriptions")
             .select("id")
             .eq("user_id", userId)
-            .eq("tracker_id", trackerId)
+            .eq("brief_id", trackerId)
             .single();
 
           userIsFollowing = !!subscription;
@@ -160,7 +160,7 @@ export function CuratedTrackerDetail({
 
   if (loading) {
     return (
-      <div className="flex min-h-[400px] items-center justify-center" data-testid="curated-tracker-detail-loading">
+      <div className="flex min-h-[400px] items-center justify-center" data-testid="curated-brief-detail-loading">
         <p className="text-muted-foreground">Loading tracker...</p>
       </div>
     );
@@ -168,7 +168,7 @@ export function CuratedTrackerDetail({
 
   if (error || !tracker) {
     return (
-      <div className="space-y-4" data-testid="curated-tracker-detail-error">
+      <div className="space-y-4" data-testid="curated-brief-detail-error">
         <div className="flex items-center gap-2">
           <Link href="/explore">
             <Button variant="ghost" size="sm">
@@ -186,11 +186,11 @@ export function CuratedTrackerDetail({
 
   // Calculate total sources for digest body
   const totalSources = digestResponse
-    ? digestResponse.developments.reduce((acc, dev) => acc + dev.sources.length, 0)
+    ? digestResponse.signals.reduce((acc, dev) => acc + dev.sources.length, 0)
     : 0;
 
   return (
-    <div className="space-y-8" data-testid="curated-tracker-detail-loaded">
+    <div className="space-y-8" data-testid="curated-brief-detail-loaded">
       {/* Header */}
       <div className="space-y-4">
         <div className="flex items-center gap-2">
@@ -219,7 +219,7 @@ export function CuratedTrackerDetail({
             {latestDigest && (
               <ShareButton
                 digestId={latestDigest.id}
-                storyCount={digestResponse?.developments.length ?? 0}
+                storyCount={digestResponse?.signals.length ?? 0}
               />
             )}
             {isAuthenticated ? (
@@ -262,7 +262,7 @@ export function CuratedTrackerDetail({
           totalSources={totalSources}
         />
       ) : (
-        <Alert data-testid="digest-content-error">
+        <Alert data-testid="brief-delivery-content-error">
           <AlertTitle>No brief available</AlertTitle>
           <AlertDescription>
             This brief hasn't been generated yet. Check back soon!

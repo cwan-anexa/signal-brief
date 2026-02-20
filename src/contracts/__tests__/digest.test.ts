@@ -442,7 +442,7 @@ describe("Digest Contracts", () => {
 
     const validDigest: DigestResponse = {
       id: "digest_123",
-      developments: [validDevelopment],
+      signals: [validDevelopment],
       generatedAt: "2026-02-09T10:00:00Z",
       topics: ["AI", "Tech"],
       locale: { country: "US" },
@@ -455,10 +455,10 @@ describe("Digest Contracts", () => {
       const result = DigestResponseSchema.safeParse(validDigest);
       expect(result.success).toBe(true);
       if (result.success) {
-        // importance defaults to "medium" when not provided in developments
+        // importance defaults to "medium" when not provided in signals
         const expectedDigest = {
           ...validDigest,
-          developments: validDigest.developments.map(dev => ({
+          signals: validDigest.signals.map(dev => ({
             ...dev,
             importance: "medium",
           })),
@@ -467,25 +467,25 @@ describe("Digest Contracts", () => {
       }
     });
 
-    it("requires at least one development", () => {
-      const noDevelopments = {
+    it("requires at least one signal", () => {
+      const noSignals = {
         ...validDigest,
-        developments: [],
+        signals: [],
       };
-      expect(DigestResponseSchema.safeParse(noDevelopments).success).toBe(
+      expect(DigestResponseSchema.safeParse(noSignals).success).toBe(
         false
       );
     });
 
-    it("validates multiple developments", () => {
-      const multipleDevelopments = {
+    it("validates multiple signals", () => {
+      const multipleSignals = {
         ...validDigest,
-        developments: [
+        signals: [
           validDevelopment,
           { ...validDevelopment, id: "dev_xyz789", title: "Second Development" },
         ],
       };
-      expect(DigestResponseSchema.safeParse(multipleDevelopments).success).toBe(
+      expect(DigestResponseSchema.safeParse(multipleSignals).success).toBe(
         true
       );
     });

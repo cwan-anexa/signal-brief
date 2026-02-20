@@ -1,11 +1,11 @@
 "use client";
 
 import { DigestResponse } from "@/contracts/digest";
-import { DigestViewContext } from "@/components/digest/types";
-import { ExecutiveSummary } from "@/components/digest/ExecutiveSummary";
+import { DigestViewContext } from "@/components/brief-delivery/types";
+import { ExecutiveSummary } from "@/components/brief-delivery/ExecutiveSummary";
 import { DigestDevelopmentListV2 } from "./DigestDevelopmentListV2";
-import { DigestBottomCTA } from "@/components/digest/DigestBottomCTA";
-import { DigestEmptyState } from "@/components/digest/DigestEmptyState";
+import { DigestBottomCTA } from "@/components/brief-delivery/DigestBottomCTA";
+import { DigestEmptyState } from "@/components/brief-delivery/DigestEmptyState";
 
 interface DigestContentBodyV2Props {
   digest: DigestResponse;
@@ -20,7 +20,7 @@ export function DigestContentBodyV2({
   trackerDescription,
   totalSources,
 }: DigestContentBodyV2Props) {
-  const hasDevelopments = digest.developments.length > 0;
+  const hasDevelopments = digest.signals.length > 0;
 
   if (!hasDevelopments) {
     return <DigestEmptyState viewContext={viewContext} />;
@@ -31,7 +31,7 @@ export function DigestContentBodyV2({
       {digest.summary && <ExecutiveSummary summary={digest.summary} />}
 
       <DigestDevelopmentListV2
-        developments={digest.developments}
+        developments={digest.signals}
         digestId={digest.id}
         viewContext={viewContext}
         totalSources={totalSources}

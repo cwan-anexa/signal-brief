@@ -1,21 +1,21 @@
 /**
- * Digest Generation Service - Actor-Based Core Service
+ * Brief Delivery Generation Service - Actor-Based Core Service
  *
- * Provides a unified interface for digest generation that can be called from
+ * Provides a unified interface for brief delivery generation that can be called from
  * multiple entry points (server actions, Inngest functions) while maintaining
  * separation of concerns.
  *
  * Key Concepts:
  * - **Actor-based context**: Handles both user-initiated and system-initiated requests
- * - **Ownership validation**: For user actors, validates access to private trackers
- * - **Cache-first logic**: Checks for existing digests before generating
+ * - **Ownership validation**: For user actors, validates access to private briefs
+ * - **Cache-first logic**: Checks for existing deliveries before generating
  * - **Structured errors**: Returns typed error codes for proper handling by callers
  *
  * Responsibilities:
- * - Load tracker from database
- * - Validate tracker state (active, has topics)
+ * - Load brief from database
+ * - Validate brief state (active, has topics)
  * - Validate ownership (if actor is user)
- * - Check cache for existing digest
+ * - Check cache for existing brief delivery
  * - Delegate to existing generation pipeline
  *
  * Non-responsibilities (handled by callers):
@@ -34,16 +34,16 @@ import type { Actor } from "@/lib/auth/get-user";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/db/types";
 import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
-import type { Tracker } from "@/lib/db/repositories/tracker-repository";
+import type { Brief } from "@/lib/db/repositories/tracker-repository";
 import * as digestRepo from "@/lib/db/repositories/digest-repository";
-import type { Digest } from "@/lib/db/repositories/digest-repository";
+import type { BriefDelivery } from "@/lib/db/repositories/digest-repository";
 import { getOrGenerateDigest } from "@/lib/services/digest-service";
 import { createLogger } from "@/lib/logging/logger";
 import { captureException } from "@/lib/monitoring/sentry";
 import { extractDigestSettings } from "@/lib/services/settings-extractor";
 
 /**
- * Context for digest generation
+ * Context for brief delivery generation
  *
  * Provides all necessary context for the generation service to operate.
  * The actor field determines whether ownership validation is required.
@@ -51,8 +51,8 @@ import { extractDigestSettings } from "@/lib/services/settings-extractor";
 export interface GenerationContext {
   /**
    * Actor initiating the generation
-   * - User actor: Requires ownership validation for private trackers
-   * - null (system): No ownership validation, can access all trackers
+   * - User actor: Requires ownership validation for private briefs
+   * - null (system): No ownership validation, can access all briefs
    */
   actor: Actor | null;
 
@@ -70,42 +70,42 @@ export interface GenerationContext {
 }
 
 /**
- * Result of successful digest generation
+ * Result of successful brief delivery generation
  */
 export interface GenerationResult {
-  /** Generated or cached digest */
-  digest: Digest;
+  /** Generated or cached brief delivery */
+  digest: BriefDelivery;
 
-  /** Whether the digest was from cache (true) or freshly generated (false) */
+  /** Whether the delivery was from cache (true) or freshly generated (false) */
   cacheHit: boolean;
 
-  /** Tracker metadata */
-  tracker: Tracker;
+  /** Brief metadata */
+  tracker: Brief;
 }
 
 /**
- * Error codes for digest generation failures
+ * Error codes for brief delivery generation failures
  *
  * These codes allow callers to handle different failure scenarios appropriately:
- * - Configuration errors (TRACKER_NOT_FOUND, TRACKER_INACTIVE, TRACKER_MISSING_TOPICS)
+ * - Configuration errors (BRIEF_NOT_FOUND, BRIEF_INACTIVE, TRACKER_MISSING_TOPICS)
  *   should be non-retriable
- * - Access errors (TRACKER_FORBIDDEN) should return 403
+ * - Access errors (BRIEF_FORBIDDEN) should return 403
  * - Transient errors (AI_ERROR, DATABASE_ERROR) may be retriable
  */
 export enum GenerationErrorCode {
-  /** Tracker not found in database */
-  TRACKER_NOT_FOUND = "TRACKER_NOT_FOUND",
+  /** Brief not found in database */
+  BRIEF_NOT_FOUND = "BRIEF_NOT_FOUND",
 
-  /** Tracker exists but is inactive */
-  TRACKER_INACTIVE = "TRACKER_INACTIVE",
+  /** Brief exists but is inactive */
+  BRIEF_INACTIVE = "BRIEF_INACTIVE",
 
-  /** User doesn't own private tracker (access denied) */
-  TRACKER_FORBIDDEN = "TRACKER_FORBIDDEN",
+  /** User doesn't own private brief (access denied) */
+  BRIEF_FORBIDDEN = "BRIEF_FORBIDDEN",
 
-  /** Tracker has no watch description configured */
-  TRACKER_MISSING_DESCRIPTION = "TRACKER_MISSING_DESCRIPTION",
+  /** Brief has no watch description configured */
+  BRIEF_MISSING_DESCRIPTION = "BRIEF_MISSING_DESCRIPTION",
 
-  /** Enriched tracker is missing required watchFor topic configuration */
+  /** Enriched brief is missing required watchFor topic configuration */
   TRACKER_MISSING_TOPICS = "TRACKER_MISSING_TOPICS",
 
   /** AI generation failed */
@@ -113,10 +113,26 @@ export enum GenerationErrorCode {
 
   /** Database operation failed */
   DATABASE_ERROR = "DATABASE_ERROR",
+
+  // ---------------------------------------------------------------------------
+  // Backward-compat aliases (kept so existing switch/case callers don't break)
+  // ---------------------------------------------------------------------------
+
+  /** @deprecated Use BRIEF_NOT_FOUND instead */
+  TRACKER_NOT_FOUND = "BRIEF_NOT_FOUND",
+
+  /** @deprecated Use BRIEF_INACTIVE instead */
+  TRACKER_INACTIVE = "BRIEF_INACTIVE",
+
+  /** @deprecated Use BRIEF_FORBIDDEN instead */
+  TRACKER_FORBIDDEN = "BRIEF_FORBIDDEN",
+
+  /** @deprecated Use BRIEF_MISSING_DESCRIPTION instead */
+  TRACKER_MISSING_DESCRIPTION = "BRIEF_MISSING_DESCRIPTION",
 }
 
 /**
- * Custom error for digest generation failures
+ * Custom error for brief delivery generation failures
  *
  * Provides structured error information that callers can use to:
  * - Map to appropriate HTTP status codes
@@ -125,7 +141,7 @@ export enum GenerationErrorCode {
  */
 export class DigestGenerationError extends Error {
   /**
-   * Create a digest generation error
+   * Create a brief delivery generation error
    *
    * @param code - Error code for categorization
    * @param message - Human-readable error message
@@ -142,19 +158,19 @@ export class DigestGenerationError extends Error {
 }
 
 /**
- * Generate digest with actor-based context
+ * Generate brief delivery with actor-based context
  *
  * This is the core orchestration function that:
- * 1. Loads tracker from database
- * 2. Validates tracker is active and configured
+ * 1. Loads brief from database
+ * 2. Validates brief is active and configured
  * 3. Validates ownership (if actor is user)
- * 4. Checks cache for existing digest
+ * 4. Checks cache for existing brief delivery
  * 5. Delegates to generation pipeline if cache miss
  *
- * @param trackerId - UUID of the tracker
- * @param runDate - Date for the digest (will be normalized to YYYY-MM-DD)
+ * @param trackerId - UUID of the brief (kept as trackerId for backward compat)
+ * @param runDate - Date for the delivery (will be normalized to YYYY-MM-DD)
  * @param context - Generation context (actor, supabase, requestId)
- * @returns Generation result with digest and cache hit status
+ * @returns Generation result with delivery and cache hit status
  * @throws {DigestGenerationError} If generation fails with structured error code
  *
  * @example User-initiated generation (server action)
@@ -167,20 +183,20 @@ export class DigestGenerationError extends Error {
  * }
  *
  * try {
- *   const result = await generateDigestWithContext(trackerId, runDate, {
+ *   const result = await generateBriefDeliveryWithContext(briefId, runDate, {
  *     actor,
  *     supabase,
  *     requestId: generateRequestId(),
  *   });
  *
- *   console.log("Digest generated:", result.digest.id);
+ *   console.log("Brief delivery generated:", result.digest.id);
  *   console.log("Cache hit:", result.cacheHit);
  * } catch (error) {
  *   if (error instanceof DigestGenerationError) {
  *     switch (error.code) {
- *       case GenerationErrorCode.TRACKER_NOT_FOUND:
+ *       case GenerationErrorCode.BRIEF_NOT_FOUND:
  *         return { success: false, code: "NOT_FOUND" };
- *       case GenerationErrorCode.TRACKER_FORBIDDEN:
+ *       case GenerationErrorCode.BRIEF_FORBIDDEN:
  *         return { success: false, code: "FORBIDDEN" };
  *       // ... handle other codes
  *     }
@@ -191,23 +207,23 @@ export class DigestGenerationError extends Error {
  *
  * @example System-initiated generation (Inngest)
  * ```ts
- * const result = await step.run("generate-digest", async () => {
+ * const result = await step.run("generate-brief-delivery", async () => {
  *   const supabase = getSupabaseServerClient();
  *
  *   try {
- *     const genResult = await generateDigestWithContext(trackerId, runDate, {
+ *     const genResult = await generateBriefDeliveryWithContext(briefId, runDate, {
  *       actor: null, // System-initiated, no ownership check
  *       supabase,
  *       requestId: event.id,
  *     });
  *
- *     return { success: true, digestId: genResult.digest.id };
+ *     return { success: true, deliveryId: genResult.digest.id };
  *   } catch (error) {
  *     if (error instanceof DigestGenerationError) {
  *       // Non-retriable errors (configuration issues)
  *       if ([
- *         GenerationErrorCode.TRACKER_NOT_FOUND,
- *         GenerationErrorCode.TRACKER_INACTIVE,
+ *         GenerationErrorCode.BRIEF_NOT_FOUND,
+ *         GenerationErrorCode.BRIEF_INACTIVE,
  *         GenerationErrorCode.TRACKER_MISSING_TOPICS,
  *       ].includes(error.code)) {
  *         throw new NonRetriableError(error.message);
@@ -218,7 +234,7 @@ export class DigestGenerationError extends Error {
  * });
  * ```
  */
-export async function generateDigestWithContext(
+export async function generateBriefDeliveryWithContext(
   trackerId: string,
   runDate: Date | string,
   context: GenerationContext
@@ -228,102 +244,102 @@ export async function generateDigestWithContext(
   const log = createLogger({
     requestId,
     method: actor === null ? "SYSTEM" : "USER",
-    path: "generateDigestWithContext",
+    path: "generateBriefDeliveryWithContext",
   });
 
   log.info(
     {
-      trackerId,
+      briefId: trackerId,
       runDate,
       actorType: actor === null ? "system" : actor.actorType,
       actorId: actor === null ? "system" : (actor.actorType === "user" ? actor.userId : actor.anonId),
     },
-    "digest_generation_started"
+    "brief_delivery_generation_started"
   );
 
-  // Step 1: Load tracker from database
-  let tracker: Tracker;
+  // Step 1: Load brief from database
+  let brief: Brief;
   try {
-    const trackerData = await trackerRepo.findById(supabase, trackerId);
+    const briefData = await trackerRepo.findById(supabase, trackerId);
 
-    if (!trackerData) {
-      log.warn({ trackerId }, "tracker_not_found");
+    if (!briefData) {
+      log.warn({ briefId: trackerId }, "brief_not_found");
       throw new DigestGenerationError(
-        GenerationErrorCode.TRACKER_NOT_FOUND,
-        `Tracker with ID "${trackerId}" not found`
+        GenerationErrorCode.BRIEF_NOT_FOUND,
+        `Brief with ID "${trackerId}" not found`
       );
     }
 
-    tracker = trackerData;
+    brief = briefData;
 
     log.info(
       {
-        trackerId: tracker.id,
-        trackerTitle: tracker.title,
-        isActive: tracker.is_active,
-        ownerUserId: tracker.owner_user_id,
+        briefId: brief.id,
+        briefTitle: brief.title,
+        isActive: brief.is_active,
+        ownerUserId: brief.owner_user_id,
       },
-      "tracker_loaded"
+      "brief_loaded"
     );
   } catch (error) {
     if (error instanceof DigestGenerationError) {
       throw error;
     }
 
-    log.error(error, { trackerId }, "tracker_load_failed");
+    log.error(error, { briefId: trackerId }, "brief_load_failed");
     captureException(error, {
-      feature: "digest_generation",
-      action: "generateDigestWithContext",
-      trackerId,
+      feature: "brief_delivery_generation",
+      action: "generateBriefDeliveryWithContext",
+      briefId: trackerId,
     });
 
     throw new DigestGenerationError(
       GenerationErrorCode.DATABASE_ERROR,
-      "Failed to load tracker from database",
+      "Failed to load brief from database",
       error instanceof Error ? error : undefined
     );
   }
 
-  // Step 2: Validate tracker is active
-  if (!tracker.is_active) {
+  // Step 2: Validate brief is active
+  if (!brief.is_active) {
     log.warn(
       {
-        trackerId: tracker.id,
-        trackerTitle: tracker.title,
+        briefId: brief.id,
+        briefTitle: brief.title,
       },
-      "tracker_inactive"
+      "brief_inactive"
     );
 
     throw new DigestGenerationError(
-      GenerationErrorCode.TRACKER_INACTIVE,
-      `Tracker is inactive: ${tracker.title}`
+      GenerationErrorCode.BRIEF_INACTIVE,
+      `Brief is inactive: ${brief.title}`
     );
   }
 
   // Step 3: Validate ownership (if actor is user)
   if (actor !== null && actor.actorType === "user") {
-    // User-initiated: check ownership for user-owned trackers
-    if (tracker.owner_user_id && tracker.owner_user_id !== actor.userId) {
+    // User-initiated: check ownership for user-owned briefs
+    if (brief.owner_user_id && brief.owner_user_id !== actor.userId) {
       log.warn(
         {
-          trackerId: tracker.id,
-          trackerOwner: tracker.owner_user_id,
+          briefId: brief.id,
+          briefOwner: brief.owner_user_id,
           requestingUser: actor.userId,
         },
         "ownership_validation_failed"
       );
 
       throw new DigestGenerationError(
-        GenerationErrorCode.TRACKER_FORBIDDEN,
-        "You don't have permission to generate this tracker"
+        GenerationErrorCode.BRIEF_FORBIDDEN,
+        "You don't have permission to generate this brief"
       );
     }
 
     log.info(
       {
-        trackerId: tracker.id,
+        briefId: brief.id,
         userId: actor.userId,
-        ownershipCheck: tracker.owner_user_id ? "owner_match" : "curated_tracker",
+        ownershipCheck: brief.owner_user_id ? "owner_match" : "curated_brief",
       },
       "ownership_validation_passed"
     );
@@ -331,29 +347,29 @@ export async function generateDigestWithContext(
     // System-initiated: no ownership check
     log.info(
       {
-        trackerId: tracker.id,
+        briefId: brief.id,
         actor: "system",
       },
       "ownership_validation_skipped_system_actor"
     );
   }
 
-  // Step 4: Validate tracker configuration
-  const settings = tracker.settings as Record<string, unknown> | null | undefined;
+  // Step 4: Validate brief configuration
+  const settings = brief.settings as Record<string, unknown> | null | undefined;
 
   // Check if watchFor key is entirely absent (enriched settings missing required field)
   if (!settings || !("watchFor" in settings)) {
     log.warn(
       {
-        trackerId: tracker.id,
-        trackerTitle: tracker.title,
+        briefId: brief.id,
+        briefTitle: brief.title,
       },
-      "tracker_missing_topics"
+      "brief_missing_topics"
     );
 
     throw new DigestGenerationError(
       GenerationErrorCode.TRACKER_MISSING_TOPICS,
-      `Tracker is missing required watchFor topic configuration: ${tracker.title}`
+      `Brief is missing required watchFor topic configuration: ${brief.title}`
     );
   }
 
@@ -361,79 +377,79 @@ export async function generateDigestWithContext(
   if (!settings.watchFor) {
     log.warn(
       {
-        trackerId: tracker.id,
-        trackerTitle: tracker.title,
+        briefId: brief.id,
+        briefTitle: brief.title,
       },
-      "tracker_missing_watch_description"
+      "brief_missing_watch_description"
     );
 
     throw new DigestGenerationError(
-      GenerationErrorCode.TRACKER_MISSING_DESCRIPTION,
-      `Tracker has no watch description configured: ${tracker.title}`
+      GenerationErrorCode.BRIEF_MISSING_DESCRIPTION,
+      `Brief has no watch description configured: ${brief.title}`
     );
   }
 
-  const normalized = extractDigestSettings(tracker.settings);
+  const normalized = extractDigestSettings(brief.settings);
 
   log.info(
     {
-      trackerId: tracker.id,
-      trackerDescription: normalized.trackerDescription,
+      briefId: brief.id,
+      briefDescription: normalized.trackerDescription,
       topicCount: normalized.topics.length,
       hasEnrichedContext: !!normalized.enrichedContext.whyItMatters,
     },
-    "tracker_configuration_validated"
+    "brief_configuration_validated"
   );
 
-  // Step 5: Check cache for existing digest
+  // Step 5: Check cache for existing brief delivery
   const normalizedDate = digestRepo.normalizeDateToYYYYMMDD(runDate);
-  let existingDigest: Digest | null = null;
+  let existingDelivery: BriefDelivery | null = null;
 
   try {
-    existingDigest = await digestRepo.findByTrackerAndDate(trackerId, normalizedDate);
+    existingDelivery = await digestRepo.findByBriefAndDate(trackerId, normalizedDate);
   } catch (error) {
-    log.error(error, { trackerId, runDate: normalizedDate }, "cache_check_failed");
+    log.error(error, { briefId: trackerId, runDate: normalizedDate }, "cache_check_failed");
     captureException(error, {
-      feature: "digest_generation",
-      action: "generateDigestWithContext",
+      feature: "brief_delivery_generation",
+      action: "generateBriefDeliveryWithContext",
       step: "cache_check",
-      trackerId,
+      briefId: trackerId,
     });
 
     throw new DigestGenerationError(
       GenerationErrorCode.DATABASE_ERROR,
-      "Failed to check cache for existing digest",
+      "Failed to check cache for existing brief delivery",
       error instanceof Error ? error : undefined
     );
   }
 
-  if (existingDigest?.status === "completed") {
+  if (existingDelivery?.status === "completed") {
     log.info(
       {
-        digestId: existingDigest.id,
-        trackerId,
+        deliveryId: existingDelivery.id,
+        briefId: trackerId,
         runDate: normalizedDate,
       },
-      "cache_hit_returning_existing_digest"
+      "cache_hit_returning_existing_delivery"
     );
 
     return {
-      digest: existingDigest,
+      digest: existingDelivery,
       cacheHit: true,
-      tracker,
+      tracker: brief,
     };
   }
 
   log.info(
     {
-      existingStatus: existingDigest?.status ?? "not_found",
-      trackerId,
+      existingStatus: existingDelivery?.status ?? "not_found",
+      briefId: trackerId,
       runDate: normalizedDate,
     },
     "cache_miss_proceeding_to_generation"
   );
 
-  // Step 6: Generate digest (cache miss)
+  // Step 6: Generate brief delivery (cache miss)
   try {
     const result = await getOrGenerateDigest({
       trackerId,
@@ -443,35 +459,35 @@ export async function generateDigestWithContext(
 
     log.info(
       {
-        digestId: result.digest.id,
-        trackerId,
+        deliveryId: result.digest.id,
+        briefId: trackerId,
         runDate: normalizedDate,
         cacheHit: result.cacheHit,
       },
-      "digest_generation_completed"
+      "brief_delivery_generation_completed"
     );
 
     return {
       digest: result.digest,
       cacheHit: result.cacheHit,
-      tracker,
+      tracker: brief,
     };
   } catch (error) {
     log.error(
       error,
       {
-        trackerId,
+        briefId: trackerId,
         runDate: normalizedDate,
         errorType: error instanceof Error ? error.constructor.name : "unknown",
       },
-      "digest_generation_failed"
+      "brief_delivery_generation_failed"
     );
 
     captureException(error, {
-      feature: "digest_generation",
-      action: "generateDigestWithContext",
+      feature: "brief_delivery_generation",
+      action: "generateBriefDeliveryWithContext",
       step: "generation",
-      trackerId,
+      briefId: trackerId,
       runDate: normalizedDate,
     });
 
@@ -482,3 +498,10 @@ export async function generateDigestWithContext(
     );
   }
 }
+
+// ---------------------------------------------------------------------------
+// Backward-compatibility alias
+// ---------------------------------------------------------------------------
+
+/** @deprecated Use generateBriefDeliveryWithContext instead */
+export { generateBriefDeliveryWithContext as generateDigestWithContext };

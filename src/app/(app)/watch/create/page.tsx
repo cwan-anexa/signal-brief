@@ -40,7 +40,7 @@ export default async function CreateWatchPage() {
       countSlotsByType(supabase, userId, "daily"),
       countSlotsByType(supabase, userId, "weekly"),
       supabase
-        .from("trackers")
+        .from("briefs")
         .select("id", { count: "exact", head: true })
         .eq("owner_user_id", userId),
     ]);

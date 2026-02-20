@@ -19,7 +19,7 @@ import type { Database } from "@/lib/db/types";
 // Mock tracker-repository with default mock implementation
 jest.mock("../tracker-repository", () => ({
   ...jest.requireActual("../tracker-repository"),
-  canCreateTrackerCheck: jest.fn(),
+  canCreateBriefCheck: jest.fn(),
 }));
 
 // Mock Supabase client
@@ -56,18 +56,18 @@ describe("getFeaturedTrackers", () => {
     const mockDigests = [
       {
         id: "digest-1",
-        tracker_id: "tracker-1",
+        brief_id: "tracker-1",
         status: "completed",
         content: {
           summary: "Test summary",
-          developments: [{ id: "dev-1" }],
+          signals: [{ id: "dev-1" }],
         },
         created_at: "2026-02-11T00:00:00Z",
       },
     ];
 
     (mockSupabase.from as jest.Mock).mockImplementation((table: string) => {
-      if (table === "trackers") {
+      if (table === "briefs") {
         return {
           select: jest.fn().mockReturnValue({
             eq: jest.fn().mockReturnThis(),
@@ -79,7 +79,7 @@ describe("getFeaturedTrackers", () => {
         };
       }
 
-      // digests table
+      // brief_deliveries table
       return {
         select: jest.fn().mockReturnValue({
           in: jest.fn().mockReturnValue({
@@ -115,7 +115,7 @@ describe("getFeaturedTrackers", () => {
     ];
 
     (mockSupabase.from as jest.Mock).mockImplementation((table: string) => {
-      if (table === "trackers") {
+      if (table === "briefs") {
         return {
           select: jest.fn().mockReturnValue({
             eq: jest.fn().mockReturnThis(),
@@ -265,7 +265,7 @@ describe("getCuratedTrackerWithDigest", () => {
     };
 
     (mockSupabase.from as jest.Mock).mockImplementation((table: string) => {
-      if (table === "trackers") {
+      if (table === "briefs") {
         return {
           select: jest.fn().mockReturnValue({
             eq: jest.fn().mockReturnThis(),
@@ -354,7 +354,7 @@ describe("getTemplateCategories", () => {
 describe("getFollowerCounts", () => {
   // Helper to create mock Supabase client for follower counts
   const createFollowerCountMockSupabase = (
-    data: { tracker_id: string }[] | null,
+    data: { brief_id: string }[] | null,
     error: unknown = null
   ) => {
     return {
@@ -376,11 +376,11 @@ describe("getFollowerCounts", () => {
 
   it("should return correct counts for multiple trackers", async () => {
     const supabase = createFollowerCountMockSupabase([
-      { tracker_id: "tracker-1" },
-      { tracker_id: "tracker-1" },
-      { tracker_id: "tracker-1" },
-      { tracker_id: "tracker-2" },
-      { tracker_id: "tracker-2" },
+      { brief_id: "tracker-1" },
+      { brief_id: "tracker-1" },
+      { brief_id: "tracker-1" },
+      { brief_id: "tracker-2" },
+      { brief_id: "tracker-2" },
     ]);
 
     const result = await getFollowerCounts(supabase, [
@@ -447,7 +447,7 @@ describe("cloneCuratedTracker", () => {
       is_curated: false,
     };
 
-    (trackerRepo.canCreateTrackerCheck as jest.Mock).mockResolvedValue({
+    (trackerRepo.canCreateBriefCheck as jest.Mock).mockResolvedValue({
       allowed: true,
       currentCount: 1,
       maxAllowed: 5,
@@ -455,7 +455,7 @@ describe("cloneCuratedTracker", () => {
     });
 
     (mockSupabase.from as jest.Mock).mockImplementation((table: string) => {
-      if (table === "trackers") {
+      if (table === "briefs") {
         return {
           select: jest.fn().mockReturnValue({
             eq: jest.fn().mockReturnThis(),
@@ -521,7 +521,7 @@ describe("cloneCuratedTracker", () => {
       },
     };
 
-    (trackerRepo.canCreateTrackerCheck as jest.Mock).mockResolvedValue({
+    (trackerRepo.canCreateBriefCheck as jest.Mock).mockResolvedValue({
       allowed: true,
       currentCount: 1,
       maxAllowed: 5,
@@ -529,7 +529,7 @@ describe("cloneCuratedTracker", () => {
     });
 
     (mockSupabase.from as jest.Mock).mockImplementation((table: string) => {
-      if (table === "trackers") {
+      if (table === "briefs") {
         return {
           select: jest.fn().mockReturnValue({
             eq: jest.fn().mockReturnThis(),
@@ -578,7 +578,7 @@ describe("cloneCuratedTracker", () => {
     };
 
     // Mock canCreateTrackerCheck to return limit reached regardless of parameters
-    (trackerRepo.canCreateTrackerCheck as jest.Mock).mockImplementation(
+    (trackerRepo.canCreateBriefCheck as jest.Mock).mockImplementation(
       async () => ({
         allowed: false,
         reason: "Tracker limit reached",
@@ -590,7 +590,7 @@ describe("cloneCuratedTracker", () => {
 
     // Mock the Supabase query to fetch the curated tracker
     (mockSupabase.from as jest.Mock).mockImplementation((table: string) => {
-      if (table === "trackers") {
+      if (table === "briefs") {
         return {
           select: jest.fn().mockReturnValue({
             eq: jest.fn().mockReturnThis(),
@@ -636,7 +636,7 @@ describe("cloneCuratedTracker", () => {
       owner_user_id: "user-123",
     };
 
-    (trackerRepo.canCreateTrackerCheck as jest.Mock).mockResolvedValue({
+    (trackerRepo.canCreateBriefCheck as jest.Mock).mockResolvedValue({
       allowed: false,
       reason: "Tracker limit reached",
       currentCount: 1,
@@ -646,7 +646,7 @@ describe("cloneCuratedTracker", () => {
 
     let callCount = 0;
     (mockSupabase.from as jest.Mock).mockImplementation((table: string) => {
-      if (table === "trackers") {
+      if (table === "briefs") {
         callCount++;
         // First call is select (get curated tracker)
         if (callCount === 1) {
@@ -723,7 +723,7 @@ describe("cloneCuratedTracker", () => {
       owner_user_id: "user-123",
     };
 
-    (trackerRepo.canCreateTrackerCheck as jest.Mock).mockResolvedValue({
+    (trackerRepo.canCreateBriefCheck as jest.Mock).mockResolvedValue({
       allowed: true,
       currentCount: 0,
       maxAllowed: 5,
@@ -733,7 +733,7 @@ describe("cloneCuratedTracker", () => {
     const insertMock = jest.fn().mockResolvedValue({ error: null });
 
     (mockSupabase.from as jest.Mock).mockImplementation((table: string) => {
-      if (table === "trackers") {
+      if (table === "briefs") {
         return {
           select: jest.fn().mockReturnValue({
             eq: jest.fn().mockReturnThis(),
@@ -763,8 +763,8 @@ describe("cloneCuratedTracker", () => {
 
     expect(insertMock).toHaveBeenCalledWith({
       user_id: "user-123",
-      user_tracker_id: "new-tracker-1",
-      cloned_from_curated_tracker_id: "curated-1",
+      user_brief_id: "new-tracker-1",
+      cloned_from_curated_brief_id: "curated-1",
     });
   });
 });

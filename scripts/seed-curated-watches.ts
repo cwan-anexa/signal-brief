@@ -65,7 +65,7 @@ async function seedCuratedWatches() {
   // 3. Delete all existing curated trackers
   console.log("🗑️  Deleting existing curated trackers...");
   const { count: deletedCount, error: deleteError } = await supabase
-    .from("trackers")
+    .from("briefs")
     .delete({ count: "exact" })
     .eq("is_curated", true);
 
@@ -88,7 +88,7 @@ async function seedCuratedWatches() {
     const progress = `[${i + 1}/${rows.length}]`;
 
     const { data, error } = await supabase
-      .from("trackers")
+      .from("briefs")
       .insert({
         owner_user_id: null, // System-owned
         title: row.title,
@@ -138,7 +138,7 @@ async function seedCuratedWatches() {
   }
 
   console.log("\n✨ Verify Results:");
-  console.log(`   SELECT COUNT(*) FROM trackers WHERE is_curated = true;`);
+  console.log(`   SELECT COUNT(*) FROM briefs WHERE is_curated = true;`);
   console.log(`   -- Expected: ${rows.length}\n`);
 
   if (failedCount > 0) {

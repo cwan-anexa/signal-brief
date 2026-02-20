@@ -74,7 +74,7 @@ describe("POST /api/share", () => {
     id: VALID_SHARE_ID,
     share_token: "V1StGXR8_Z5jdHi6B-myT",
     digest_id: VALID_DIGEST_ID,
-    development_id: null,
+    signal_id: null,
     created_by: null,
     expires_at: "2026-02-06T00:00:00Z",
     revoked_at: null,
@@ -155,9 +155,9 @@ describe("POST /api/share", () => {
       expect(data.data.rateLimit.remaining).toBe(4);
 
       expect(mockShareCreate).toHaveBeenCalledWith({
-        digestId: VALID_DIGEST_ID,
+        briefDeliveryId: VALID_DIGEST_ID,
         createdBy: null,
-        developmentId: null,
+        signalId: null,
       });
     });
 
@@ -199,9 +199,9 @@ describe("POST /api/share", () => {
       expect(data.success).toBe(true);
 
       expect(mockShareCreate).toHaveBeenCalledWith({
-        digestId: VALID_DIGEST_ID,
+        briefDeliveryId: VALID_DIGEST_ID,
         createdBy: "user-123",
-        developmentId: null,
+        signalId: null,
       });
     });
 
@@ -223,7 +223,7 @@ describe("POST /api/share", () => {
       mockTrackerFindById.mockResolvedValueOnce(mockAnonymousTracker);
       mockShareCreate.mockResolvedValueOnce({
         ...mockShare,
-        development_id: "story-456",
+        signal_id: "story-456",
       });
       mockRecordAttempt.mockResolvedValueOnce(undefined);
 
@@ -243,9 +243,9 @@ describe("POST /api/share", () => {
       expect(data.success).toBe(true);
 
       expect(mockShareCreate).toHaveBeenCalledWith({
-        digestId: VALID_DIGEST_ID,
+        briefDeliveryId: VALID_DIGEST_ID,
         createdBy: null,
-        developmentId: "story-456",
+        signalId: "story-456",
       });
     });
   });

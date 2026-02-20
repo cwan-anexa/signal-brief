@@ -2,7 +2,7 @@
  * Type-Safe Route Builders
  *
  * Use these instead of hardcoded route strings.
- * Example: routes.login() instead of "/login"
+ * Example: routes.signIn() instead of "/sign-in"
  */
 import { ROUTES } from "./constants";
 
@@ -73,6 +73,31 @@ export function signupWithDescription(description: string): string {
 
 // ── Protected App Routes ──
 
+export function briefs(): string {
+  return ROUTES.BRIEFS;
+}
+
+export function briefCreate(): string {
+  return ROUTES.BRIEF_CREATE;
+}
+
+export function brief(id: string): string {
+  return `${ROUTES.BRIEF}/${id}`;
+}
+
+export function briefEdit(id: string): string {
+  return `${ROUTES.BRIEF}/${id}/edit`;
+}
+
+export function signal(id: string): string {
+  return `${ROUTES.SIGNAL}/${id}`;
+}
+
+export function signalChat(id: string): string {
+  return `${ROUTES.SIGNAL}/${id}/chat`;
+}
+
+/** @deprecated Use briefs() instead */
 export function trackers(): string {
   return ROUTES.TRACKERS;
 }
@@ -81,6 +106,7 @@ export function trackerDetail(id: string): string {
   return `${ROUTES.TRACKERS}/${id}`;
 }
 
+/** @deprecated Use briefCreate() instead */
 export function trackerCreate(): string {
   return ROUTES.TRACKER_CREATE;
 }
@@ -107,14 +133,17 @@ export function feed(): string {
 
 // ── Dynamic Routes ──
 
+/** @deprecated Use signal() instead */
 export function development(id: string): string {
   return `${ROUTES.DEVELOPMENT}/${id}`;
 }
 
+/** @deprecated Use signal() instead */
 export function developmentWithDigest(id: string, digestId: string): string {
   return `${ROUTES.DEVELOPMENT}/${id}?digestId=${encodeURIComponent(digestId)}`;
 }
 
+/** @deprecated Use signalChat() instead */
 export function developmentChat(id: string): string {
   return `${ROUTES.DEVELOPMENT}/${id}/chat`;
 }
@@ -127,17 +156,19 @@ export function watchEdit(id: string): string {
   return `${ROUTES.WATCH}/${id}/edit`;
 }
 
+/** @deprecated Use briefCreate() instead */
 export function watchCreate(): string {
   return ROUTES.WATCH_CREATE;
 }
 
+/** @deprecated Use brief() instead */
 export function digest(id: string): string {
   return `${ROUTES.DIGEST}/${id}`;
 }
 
 /**
  * Namespace object for convenient dot-notation access.
- * Usage: routes.signIn(), routes.development(id)
+ * Usage: routes.signIn(), routes.brief(id)
  */
 export const routes = {
   home,
@@ -155,7 +186,13 @@ export const routes = {
   signup, // backwards compatibility
   signupWithNext, // backwards compatibility
   signupWithDescription, // backwards compatibility
-  trackers,
+  briefs,
+  briefCreate,
+  brief,
+  briefEdit,
+  signal,
+  signalChat,
+  trackers, // backwards compatibility
   trackerDetail,
   trackerCreate,
   onboarding,
@@ -163,11 +200,11 @@ export const routes = {
   explore,
   exploreDetail,
   feed,
-  development,
-  developmentWithDigest,
-  developmentChat,
+  development, // backwards compatibility
+  developmentWithDigest, // backwards compatibility
+  developmentChat, // backwards compatibility
   watch,
   watchEdit,
-  watchCreate,
-  digest,
+  watchCreate, // backwards compatibility
+  digest, // backwards compatibility
 } as const;

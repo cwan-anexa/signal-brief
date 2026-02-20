@@ -56,7 +56,7 @@ async function main() {
     const runDate = new Date("2026-01-30");
 
     const digest1: DigestInsert = {
-      tracker_id: tracker.id,
+      brief_id: tracker.id,
       run_date: runDate.toISOString().split("T")[0], // "2026-01-30"
       status: "processing",
       content: null,
@@ -104,7 +104,7 @@ async function main() {
     ];
 
     const digest2: DigestInsert = {
-      tracker_id: tracker.id,
+      brief_id: tracker.id,
       run_date: runDate.toISOString().split("T")[0],
       status: "completed",
       content: contentData,
@@ -228,7 +228,7 @@ async function main() {
 
     const totalCount = await digestRepo.count();
     const trackerCount = await digestRepo.count({
-      trackerId: tracker.id,
+      briefId: tracker.id,
     });
     const failedCount = await digestRepo.count({ status: "failed" });
 
@@ -240,7 +240,7 @@ async function main() {
     console.log("✓ Test 11: Idempotency - Third upsert on same tracker+date");
 
     const digest3: DigestInsert = {
-      tracker_id: tracker.id,
+      brief_id: tracker.id,
       run_date: "2026-01-30",
       status: "completed",
       content: { message: "Third upsert" },

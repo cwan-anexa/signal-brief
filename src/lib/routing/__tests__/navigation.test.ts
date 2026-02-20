@@ -28,12 +28,12 @@ describe("isProtectedPath", () => {
       expect(isProtectedPath("/settings")).toBe(true);
     });
 
-    it("should return true for /trackers", () => {
-      expect(isProtectedPath("/trackers")).toBe(true);
+    it("should return true for /briefs", () => {
+      expect(isProtectedPath("/briefs")).toBe(true);
     });
 
-    it("should return true for /development/123", () => {
-      expect(isProtectedPath("/development/123")).toBe(true);
+    it("should return true for /signal/123", () => {
+      expect(isProtectedPath("/signal/123")).toBe(true);
     });
 
     it("should return true for /onboarding", () => {
@@ -52,12 +52,12 @@ describe("isProtectedPath", () => {
       expect(isProtectedPath("/watch/abc/edit")).toBe(true);
     });
 
-    it("should return true for /digest/123", () => {
-      expect(isProtectedPath("/digest/123")).toBe(true);
+    it("should return true for /brief/123", () => {
+      expect(isProtectedPath("/brief/123")).toBe(true);
     });
 
-    it("should return true for /development/abc/chat", () => {
-      expect(isProtectedPath("/development/abc/chat")).toBe(true);
+    it("should return true for /signal/abc/chat", () => {
+      expect(isProtectedPath("/signal/abc/chat")).toBe(true);
     });
   });
 

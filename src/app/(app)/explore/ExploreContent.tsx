@@ -65,7 +65,7 @@ export function ExploreContent() {
         if (userId) {
           const supabase = createBrowserClient();
           const { count } = await supabase
-            .from("user_tracker_subscriptions")
+            .from("user_brief_subscriptions")
             .select("*", { count: "exact", head: true })
             .eq("user_id", userId);
           followedCount = count ?? 0;
@@ -149,7 +149,7 @@ export function ExploreContent() {
         <FollowingShelf trackers={followedTrackers} />
       )}
 
-      <section data-testid="explore-tracker-grid">
+      <section data-testid="explore-brief-grid">
         {filteredTrackers.length === 0 ? (
           <p
             data-testid="explore-grid-empty"

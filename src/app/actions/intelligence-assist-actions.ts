@@ -263,7 +263,7 @@ export async function generateIntelligentResponse(params: {
 
     // Extract development from digest content (JSONB)
     const digestContent = digest.content as {
-      developments?: Array<{
+      signals?: Array<{
         id: string;
         title: string;
         fullSummary?: string[];
@@ -279,7 +279,7 @@ export async function generateIntelligentResponse(params: {
       }>;
     };
 
-    const development = digestContent.developments?.find(
+    const development = digestContent.signals?.find(
       (dev) => dev.id === developmentId
     );
 
@@ -295,13 +295,13 @@ export async function generateIntelligentResponse(params: {
 
     // 5. Load tracker context
     const { data: tracker, error: trackerError } = await supabase
-      .from("trackers")
+      .from("briefs")
       .select("description")
-      .eq("id", digest.tracker_id)
+      .eq("id", digest.brief_id)
       .single();
 
     if (trackerError || !tracker) {
-      log.error(trackerError, { trackerId: digest.tracker_id }, "tracker_not_found");
+      log.error(trackerError, { trackerId: digest.brief_id }, "tracker_not_found");
       return {
         success: false,
         error: "Failed to load tracker context",

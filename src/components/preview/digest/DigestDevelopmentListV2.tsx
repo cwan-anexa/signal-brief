@@ -1,7 +1,7 @@
 import { KeyDevelopment } from "@/contracts/digest";
 import { DigestDevelopmentCardV2 } from "./DigestDevelopmentCardV2";
 import { DigestMobileListItem } from "./DigestMobileListItem";
-import { InlineCTA } from "@/components/digest/InlineCTA";
+import { InlineCTA } from "@/components/brief-delivery/InlineCTA";
 
 interface DigestDevelopmentListV2Props {
   developments: (KeyDevelopment & { importance?: "high" | "medium" | "low" })[];

@@ -147,7 +147,7 @@ describe("First Brief Free Logic", () => {
           id: "digest-1",
           content: {
             trackerTitle: "Test Tracker",
-            developments: [
+            signals: [
               {
                 id: "dev-1",
                 title: "Development 1",
@@ -224,7 +224,7 @@ describe("First Brief Free Logic", () => {
           id: "digest-1",
           content: {
             trackerTitle: "Test Tracker",
-            developments: [
+            signals: [
               {
                 id: "dev-1",
                 title: "Development 1",
@@ -297,7 +297,7 @@ describe("First Brief Free Logic", () => {
           id: "digest-1",
           content: {
             trackerTitle: "Test Tracker",
-            developments: [
+            signals: [
               {
                 id: "dev-1",
                 title: "Development 1",
@@ -368,7 +368,7 @@ describe("First Brief Free Logic", () => {
           id: "digest-1",
           content: {
             trackerTitle: "Test Tracker",
-            developments: [
+            signals: [
               {
                 id: "dev-1",
                 title: "Development 1",
@@ -560,7 +560,7 @@ describe("First Brief Free Logic", () => {
           id: "digest-1",
           content: {
             trackerTitle: "Curated Tracker",
-            developments: [
+            signals: [
               {
                 id: "dev-1",
                 title: "Development 1",

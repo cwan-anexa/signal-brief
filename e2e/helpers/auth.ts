@@ -77,20 +77,20 @@ export async function createTestUser(
  * Cleans up both Clerk user and Supabase database records
  */
 export async function deleteTestUser(userId: string): Promise<void> {
-  // 1. Delete Supabase data first (trackers cascade to digests → shares)
+  // 1. Delete Supabase data first (briefs cascade to brief_deliveries → shares)
   const { error: trackersError } = await supabaseAdmin
-    .from("trackers")
+    .from("briefs")
     .delete()
     .eq("owner_user_id", userId);
   if (trackersError) {
     console.warn(
-      `Failed to delete trackers for ${userId}:`,
+      `Failed to delete briefs for ${userId}:`,
       trackersError.message
     );
   }
 
   const { error: subsError } = await supabaseAdmin
-    .from("user_tracker_subscriptions")
+    .from("user_brief_subscriptions")
     .delete()
     .eq("user_id", userId);
   if (subsError) {

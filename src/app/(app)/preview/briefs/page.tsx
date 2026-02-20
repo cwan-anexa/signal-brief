@@ -1,0 +1,19 @@
+/**
+ * Preview: Briefs Page v3
+ *
+ * Toggle with preview toolbar to compare:
+ * - Production (main): Original v2 design
+ * - Preview: v3 design with dynamic status line, unread sorting, compact metrics
+ */
+
+import { Metadata } from "next";
+import { TrackersContentV3 } from "@/components/preview/tracker/TrackersContentV3";
+
+export const metadata: Metadata = {
+  title: "My Briefs — v3 Preview",
+  description: "Preview of the v3 briefs dashboard redesign",
+};
+
+export default function BriefsPreviewPage() {
+  return <TrackersContentV3 />;
+}

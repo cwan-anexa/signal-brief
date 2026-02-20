@@ -30,7 +30,7 @@ async function checkCuratedTrackers() {
   console.log("🔍 Checking curated trackers in database...\n");
 
   const { data, error } = await supabase
-    .from("trackers")
+    .from("briefs")
     .select("id, title, is_curated, is_featured, created_at")
     .eq("is_curated", true)
     .order("created_at", { ascending: true });

@@ -296,8 +296,8 @@ describe("Curated Cron Inngest Function", () => {
       // Act
       await curatedCronHandler({ step: mockStep } as any);
 
-      // Assert – curated-cron queries trackers directly (not automation_slots)
-      expect(mockSupabase.from).toHaveBeenCalledWith("trackers");
+      // Assert – curated-cron queries briefs directly (not automation_slots)
+      expect(mockSupabase.from).toHaveBeenCalledWith("briefs");
 
       const selectMock = mockSupabase.from.mock.results[0].value.select;
       expect(selectMock).toHaveBeenCalledWith("*");

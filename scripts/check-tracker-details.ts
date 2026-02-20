@@ -31,7 +31,7 @@ async function checkTrackerDetails() {
 
   // Get a few sample trackers (featured and non-featured)
   const { data, error } = await supabase
-    .from("trackers")
+    .from("briefs")
     .select("*")
     .eq("is_curated", true)
     .limit(3);
@@ -63,7 +63,7 @@ async function checkTrackerDetails() {
 
   // Check for any trackers with missing required fields
   const { data: invalidTrackers, error: validationError } = await supabase
-    .from("trackers")
+    .from("briefs")
     .select("id, title")
     .eq("is_curated", true)
     .or("settings.is.null,template_category.is.null,generation_cadence.is.null");

@@ -18,12 +18,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { CadenceBadge } from "../../../components/tracker/CadenceBadge";
-import { GenerateNowButton } from "../../../components/tracker/GenerateNowButton";
+import { CadenceBadge } from "@/components/brief/CadenceBadge";
+import { GenerateNowButton } from "@/components/brief/GenerateNowButton";
 import { formatScheduledTime } from "@/lib/utils/formatters";
 import { formatRelativeTime } from "@/lib/hooks/use-relative-time";
 import { getTrackerHealth } from "@/lib/utils/tracker-health";
-import type { TrackerStatus } from "@/app/(app)/trackers/types";
+import type { TrackerStatus } from "@/app/(app)/briefs/types";
 import {
   Clock,
   FileText,

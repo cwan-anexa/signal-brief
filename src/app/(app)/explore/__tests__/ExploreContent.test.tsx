@@ -235,7 +235,7 @@ describe("ExploreContent", () => {
       });
 
       // Grid renders even when followed endpoint fails
-      expect(screen.getByTestId("explore-tracker-grid")).toBeInTheDocument();
+      expect(screen.getByTestId("explore-brief-grid")).toBeInTheDocument();
 
       consoleErrorSpy.mockRestore();
     });

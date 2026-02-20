@@ -36,38 +36,159 @@ export type Database = {
     Tables: {
       automation_slots: {
         Row: {
+          brief_id: string
           created_at: string | null
           id: string
           is_active: boolean | null
           slot_type: string
-          tracker_id: string
           updated_at: string | null
           user_id: string
         }
         Insert: {
+          brief_id: string
           created_at?: string | null
           id?: string
           is_active?: boolean | null
           slot_type: string
-          tracker_id: string
           updated_at?: string | null
           user_id: string
         }
         Update: {
+          brief_id?: string
           created_at?: string | null
           id?: string
           is_active?: boolean | null
           slot_type?: string
-          tracker_id?: string
           updated_at?: string | null
           user_id?: string
         }
         Relationships: [
           {
             foreignKeyName: "automation_slots_tracker_id_fkey"
-            columns: ["tracker_id"]
+            columns: ["brief_id"]
             isOneToOne: false
-            referencedRelation: "trackers"
+            referencedRelation: "briefs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      brief_deliveries: {
+        Row: {
+          brief_id: string
+          content: Json | null
+          created_at: string
+          email_sent_at: string | null
+          id: string
+          run_date: string
+          sources: Json | null
+          status: string
+          token_usage: number | null
+          updated_at: string
+        }
+        Insert: {
+          brief_id: string
+          content?: Json | null
+          created_at?: string
+          email_sent_at?: string | null
+          id?: string
+          run_date: string
+          sources?: Json | null
+          status?: string
+          token_usage?: number | null
+          updated_at?: string
+        }
+        Update: {
+          brief_id?: string
+          content?: Json | null
+          created_at?: string
+          email_sent_at?: string | null
+          id?: string
+          run_date?: string
+          sources?: Json | null
+          status?: string
+          token_usage?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "digests_tracker_id_fkey"
+            columns: ["brief_id"]
+            isOneToOne: false
+            referencedRelation: "briefs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      briefs: {
+        Row: {
+          created_at: string
+          description: string | null
+          generation_cadence: string | null
+          id: string
+          is_active: boolean
+          is_curated: boolean | null
+          is_featured: boolean | null
+          last_brief_delivery_generated_at: string | null
+          last_brief_delivery_id: string | null
+          last_digest_source_count: number | null
+          owner_user_id: string | null
+          settings: Json
+          template_category: string | null
+          template_outcome: string | null
+          template_type: string
+          title: string
+          title_source: string | null
+          unread_signal_count: number | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          generation_cadence?: string | null
+          id?: string
+          is_active?: boolean
+          is_curated?: boolean | null
+          is_featured?: boolean | null
+          last_brief_delivery_generated_at?: string | null
+          last_brief_delivery_id?: string | null
+          last_digest_source_count?: number | null
+          owner_user_id?: string | null
+          settings?: Json
+          template_category?: string | null
+          template_outcome?: string | null
+          template_type?: string
+          title: string
+          title_source?: string | null
+          unread_signal_count?: number | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          generation_cadence?: string | null
+          id?: string
+          is_active?: boolean
+          is_curated?: boolean | null
+          is_featured?: boolean | null
+          last_brief_delivery_generated_at?: string | null
+          last_brief_delivery_id?: string | null
+          last_digest_source_count?: number | null
+          owner_user_id?: string | null
+          settings?: Json
+          template_category?: string | null
+          template_outcome?: string | null
+          template_type?: string
+          title?: string
+          title_source?: string | null
+          unread_signal_count?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trackers_last_digest_id_fkey"
+            columns: ["last_brief_delivery_id"]
+            isOneToOne: false
+            referencedRelation: "brief_deliveries"
             referencedColumns: ["id"]
           },
         ]
@@ -143,53 +264,6 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
-      }
-      digests: {
-        Row: {
-          content: Json | null
-          created_at: string
-          email_sent_at: string | null
-          id: string
-          run_date: string
-          sources: Json | null
-          status: string
-          token_usage: number | null
-          tracker_id: string
-          updated_at: string
-        }
-        Insert: {
-          content?: Json | null
-          created_at?: string
-          email_sent_at?: string | null
-          id?: string
-          run_date: string
-          sources?: Json | null
-          status?: string
-          token_usage?: number | null
-          tracker_id: string
-          updated_at?: string
-        }
-        Update: {
-          content?: Json | null
-          created_at?: string
-          email_sent_at?: string | null
-          id?: string
-          run_date?: string
-          sources?: Json | null
-          status?: string
-          token_usage?: number | null
-          tracker_id?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "digests_tracker_id_fkey"
-            columns: ["tracker_id"]
-            isOneToOne: false
-            referencedRelation: "trackers"
-            referencedColumns: ["id"]
-          },
-        ]
       }
       profiles: {
         Row: {
@@ -271,183 +345,109 @@ export type Database = {
       }
       shares: {
         Row: {
+          brief_delivery_id: string
           created_at: string
           created_by: string | null
-          development_id: string | null
-          digest_id: string
           expires_at: string | null
           id: string
           revoked_at: string | null
           share_token: string
+          signal_id: string | null
         }
         Insert: {
+          brief_delivery_id: string
           created_at?: string
           created_by?: string | null
-          development_id?: string | null
-          digest_id: string
           expires_at?: string | null
           id?: string
           revoked_at?: string | null
           share_token: string
+          signal_id?: string | null
         }
         Update: {
+          brief_delivery_id?: string
           created_at?: string
           created_by?: string | null
-          development_id?: string | null
-          digest_id?: string
           expires_at?: string | null
           id?: string
           revoked_at?: string | null
           share_token?: string
+          signal_id?: string | null
         }
         Relationships: [
           {
             foreignKeyName: "shares_digest_id_fkey"
-            columns: ["digest_id"]
+            columns: ["brief_delivery_id"]
             isOneToOne: false
-            referencedRelation: "digests"
+            referencedRelation: "brief_deliveries"
             referencedColumns: ["id"]
           },
         ]
       }
-      trackers: {
+      user_brief_clones: {
         Row: {
-          created_at: string
-          description: string | null
-          generation_cadence: string | null
-          id: string
-          is_active: boolean
-          is_curated: boolean | null
-          is_featured: boolean | null
-          last_digest_generated_at: string | null
-          last_digest_id: string | null
-          last_digest_source_count: number | null
-          owner_user_id: string | null
-          settings: Json
-          template_category: string | null
-          template_outcome: string | null
-          template_type: string
-          title: string
-          title_source: string | null
-          unread_development_count: number | null
-          updated_at: string
-        }
-        Insert: {
-          created_at?: string
-          description?: string | null
-          generation_cadence?: string | null
-          id?: string
-          is_active?: boolean
-          is_curated?: boolean | null
-          is_featured?: boolean | null
-          last_digest_generated_at?: string | null
-          last_digest_id?: string | null
-          last_digest_source_count?: number | null
-          owner_user_id?: string | null
-          settings?: Json
-          template_category?: string | null
-          template_outcome?: string | null
-          template_type?: string
-          title: string
-          title_source?: string | null
-          unread_development_count?: number | null
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          description?: string | null
-          generation_cadence?: string | null
-          id?: string
-          is_active?: boolean
-          is_curated?: boolean | null
-          is_featured?: boolean | null
-          last_digest_generated_at?: string | null
-          last_digest_id?: string | null
-          last_digest_source_count?: number | null
-          owner_user_id?: string | null
-          settings?: Json
-          template_category?: string | null
-          template_outcome?: string | null
-          template_type?: string
-          title?: string
-          title_source?: string | null
-          unread_development_count?: number | null
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "trackers_last_digest_id_fkey"
-            columns: ["last_digest_id"]
-            isOneToOne: false
-            referencedRelation: "digests"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      user_tracker_clones: {
-        Row: {
-          cloned_from_curated_tracker_id: string
+          cloned_from_curated_brief_id: string
           created_at: string | null
           id: string
+          user_brief_id: string
           user_id: string
-          user_tracker_id: string
         }
         Insert: {
-          cloned_from_curated_tracker_id: string
+          cloned_from_curated_brief_id: string
           created_at?: string | null
           id?: string
+          user_brief_id: string
           user_id: string
-          user_tracker_id: string
         }
         Update: {
-          cloned_from_curated_tracker_id?: string
+          cloned_from_curated_brief_id?: string
           created_at?: string | null
           id?: string
+          user_brief_id?: string
           user_id?: string
-          user_tracker_id?: string
         }
         Relationships: [
           {
             foreignKeyName: "user_tracker_clones_cloned_from_curated_tracker_id_fkey"
-            columns: ["cloned_from_curated_tracker_id"]
+            columns: ["cloned_from_curated_brief_id"]
             isOneToOne: false
-            referencedRelation: "trackers"
+            referencedRelation: "briefs"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "user_tracker_clones_user_tracker_id_fkey"
-            columns: ["user_tracker_id"]
+            columns: ["user_brief_id"]
             isOneToOne: false
-            referencedRelation: "trackers"
+            referencedRelation: "briefs"
             referencedColumns: ["id"]
           },
         ]
       }
-      user_tracker_subscriptions: {
+      user_brief_subscriptions: {
         Row: {
+          brief_id: string
           created_at: string
           id: string
-          tracker_id: string
           user_id: string
         }
         Insert: {
+          brief_id: string
           created_at?: string
           id?: string
-          tracker_id: string
           user_id: string
         }
         Update: {
+          brief_id?: string
           created_at?: string
           id?: string
-          tracker_id?: string
           user_id?: string
         }
         Relationships: [
           {
             foreignKeyName: "user_tracker_subscriptions_tracker_id_fkey"
-            columns: ["tracker_id"]
+            columns: ["brief_id"]
             isOneToOne: false
-            referencedRelation: "trackers"
+            referencedRelation: "briefs"
             referencedColumns: ["id"]
           },
         ]

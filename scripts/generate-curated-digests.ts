@@ -93,7 +93,7 @@ async function generateDigestForTracker(
       return { success: false, error: "INTERNAL_API_SECRET not configured" };
     }
 
-    const response = await fetch(`${appUrl}/api/internal/digest/generate`, {
+    const response = await fetch(`${appUrl}/api/internal/brief/generate`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -148,7 +148,7 @@ async function generateCuratedDigests() {
 
   // Fetch all active curated trackers
   const { data: trackers, error } = await supabase
-    .from("trackers")
+    .from("briefs")
     .select("id, title, is_featured, template_category")
     .eq("is_curated", true)
     .eq("is_active", true)
@@ -235,12 +235,12 @@ async function generateCuratedDigests() {
     });
 
   console.log("\n✨ Verify Results:");
-  console.log(`   SELECT COUNT(*) FROM digests`);
+  console.log(`   SELECT COUNT(*) FROM brief_deliveries`);
   console.log(`   WHERE run_date = '${runDate}' AND status = 'completed';`);
 
   if (results.failed > 0) {
     console.log("\n⚠️  Check Failed Digests:");
-    console.log(`   SELECT tracker_id, error_message FROM digests`);
+    console.log(`   SELECT brief_id, error_message FROM brief_deliveries`);
     console.log(`   WHERE run_date = '${runDate}' AND status = 'failed';\n`);
   }
 }

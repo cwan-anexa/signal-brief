@@ -13,11 +13,11 @@
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
 import type { Digest } from "@/lib/db/repositories/digest-repository";
 import type { Tracker } from "@/lib/db/repositories/tracker-repository";
-import type { DigestContent } from "@/lib/db/types/digest-types";
+import type { BriefDeliveryContent as DigestContent } from "@/lib/db/types/brief-types";
 
 // Mock dependencies
 jest.mock("@/lib/services/settings-extractor");
-jest.mock("@/lib/db/types/digest-types");
+jest.mock("@/lib/db/types/brief-types");
 
 describe("DigestResponse Factory", () => {
   let buildDigestResponse: (digest: Digest, tracker: Tracker) => unknown;
@@ -31,8 +31,8 @@ describe("DigestResponse Factory", () => {
     const settingsExtractorModule = await import("@/lib/services/settings-extractor");
     extractDigestSettings = settingsExtractorModule.extractDigestSettings;
 
-    const digestTypesModule = await import("@/lib/db/types/digest-types");
-    isValidDigestContent = digestTypesModule.isValidDigestContent;
+    const digestTypesModule = await import("@/lib/db/types/brief-types");
+    isValidDigestContent = digestTypesModule.isValidBriefDeliveryContent;
 
     // Import service
     const factoryModule = await import("../digest-response-factory");
@@ -45,7 +45,7 @@ describe("DigestResponse Factory", () => {
     content: {
       trackerTitle: "AI Regulation Tracker",
       trackerDescription: "Tracking AI regulation developments",
-      developments: [
+      signals: [
         {
           id: "dev-1",
           title: "New EU AI Act regulations",
@@ -121,7 +121,7 @@ describe("DigestResponse Factory", () => {
         trackerTitle: "AI Regulation Tracker",
         trackerDescription: "Tracking AI regulation developments",
         isCuratedTracker: false,
-        developments: mockDigest.content.developments,
+        signals: mockDigest.content.signals,
         generatedAt: "2024-02-15T10:00:00.000Z",
         topics: ["AI regulation developments"],
         geographicFocus: "United States",
@@ -135,7 +135,7 @@ describe("DigestResponse Factory", () => {
 
       // Act & Assert
       expect(() => buildDigestResponse(mockDigest, mockTracker)).toThrow(
-        "Invalid digest content structure for digest digest-123"
+        "Invalid brief delivery content structure for delivery digest-123"
       );
       expect(extractDigestSettings).not.toHaveBeenCalled();
     });
@@ -264,9 +264,9 @@ describe("DigestResponse Factory", () => {
         ...mockDigest,
         content: {
           ...mockDigest.content,
-          developments: [
+          signals: [
             {
-              ...mockDigest.content.developments[0],
+              ...mockDigest.content.signals![0],
               id: "", // violates z.string().min(1)
             },
           ],

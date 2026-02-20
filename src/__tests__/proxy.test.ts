@@ -177,7 +177,7 @@ describe("Auth Proxy", () => {
   // Authenticated User Redirects
   // ============================================================================
   describe("Authenticated User Redirects", () => {
-    it("should redirect authenticated user from / to /trackers (with onboarding complete)", async () => {
+    it("should redirect authenticated user from / to /briefs (with onboarding complete)", async () => {
       setupClerkMocks("user-123");
 
       const { proxy } = await import("../proxy");
@@ -188,7 +188,7 @@ describe("Auth Proxy", () => {
       const response = await proxy(request);
 
       expect(response.status).toBe(307);
-      expect(response.headers.get("location")).toContain("/trackers");
+      expect(response.headers.get("location")).toContain("/briefs");
     });
 
     it("should redirect authenticated user from / to /onboarding (without onboarding complete)", async () => {
@@ -204,7 +204,7 @@ describe("Auth Proxy", () => {
       expect(response.headers.get("location")).toContain("/onboarding");
     });
 
-    it("should redirect authenticated user from /sign-in to /trackers", async () => {
+    it("should redirect authenticated user from /sign-in to /briefs", async () => {
       setupClerkMocks("user-123");
 
       const { proxy } = await import("../proxy");
@@ -216,10 +216,10 @@ describe("Auth Proxy", () => {
       const response = await proxy(request);
 
       expect(response.status).toBe(307);
-      expect(response.headers.get("location")).toContain("/trackers");
+      expect(response.headers.get("location")).toContain("/briefs");
     });
 
-    it("should redirect authenticated user from /sign-up to /trackers", async () => {
+    it("should redirect authenticated user from /sign-up to /briefs", async () => {
       setupClerkMocks("user-123");
 
       const { proxy } = await import("../proxy");
@@ -231,7 +231,7 @@ describe("Auth Proxy", () => {
       const response = await proxy(request);
 
       expect(response.status).toBe(307);
-      expect(response.headers.get("location")).toContain("/trackers");
+      expect(response.headers.get("location")).toContain("/briefs");
     });
   });
 
@@ -320,7 +320,7 @@ describe("Auth Proxy", () => {
   // Legacy Route Redirects
   // ============================================================================
   describe("Legacy Route Redirects", () => {
-    it("should redirect /story to /development with 308", async () => {
+    it("should redirect /story to /signal with 308", async () => {
       setupClerkMocks("user-123");
 
       const { proxy } = await import("../proxy");
@@ -328,10 +328,10 @@ describe("Auth Proxy", () => {
       const response = await proxy(request);
 
       expect(response.status).toBe(308);
-      expect(response.headers.get("location")).toContain("/development");
+      expect(response.headers.get("location")).toContain("/signal");
     });
 
-    it("should redirect /story/123 to /development/123 with 308", async () => {
+    it("should redirect /story/123 to /signal/123 with 308", async () => {
       setupClerkMocks("user-123");
 
       const { proxy } = await import("../proxy");
@@ -341,7 +341,7 @@ describe("Auth Proxy", () => {
       const response = await proxy(request);
 
       expect(response.status).toBe(308);
-      expect(response.headers.get("location")).toContain("/development/123");
+      expect(response.headers.get("location")).toContain("/signal/123");
     });
   });
 
@@ -487,15 +487,15 @@ describe("Auth Proxy", () => {
       process.env.NEXT_PUBLIC_ENABLE_PREVIEW = "true";
 
       const { proxy } = await import("../proxy");
-      // /development is a protected route but NOT in PREVIEW_ROUTES
+      // /signal is a protected route but NOT in PREVIEW_ROUTES
       const request = new NextRequest(
-        new URL("http://localhost:3000/development")
+        new URL("http://localhost:3000/signal")
       );
       request.cookies.set("preview-mode", "true");
 
       const response = await proxy(request);
 
-      // /development is not in PREVIEW_ROUTES, so no rewrite should occur.
+      // /signal is not in PREVIEW_ROUTES, so no rewrite should occur.
       // Authenticated user gets NextResponse.next() (not a redirect).
       expect(response.status).not.toBe(307);
       expect(response.status).not.toBe(308);

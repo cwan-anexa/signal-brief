@@ -55,9 +55,9 @@ export async function POST(
     const supabase = await createServerClient();
     const { id } = await context.params;
 
-    // Verify tracker exists and is curated
+    // Verify brief exists and is curated
     const { data: tracker, error: trackerError } = await supabase
-      .from("trackers")
+      .from("briefs")
       .select("id, is_curated")
       .eq("id", id)
       .single();
@@ -65,7 +65,7 @@ export async function POST(
     // PGRST116 = no rows match .single()
     if (trackerError?.code === "PGRST116" || !tracker) {
       return NextResponse.json(
-        { success: false, error: "Curated tracker not found" },
+        { success: false, error: "Curated brief not found" },
         { status: 404 }
       );
     }
@@ -78,7 +78,7 @@ export async function POST(
       return NextResponse.json(
         {
           success: false,
-          error: "Tracker is not a curated tracker",
+          error: "Brief is not a curated brief",
         },
         { status: 404 }
       );

@@ -1,4 +1,4 @@
-import type { TrackerStatus } from "@/app/(app)/trackers/types";
+import type { TrackerStatus } from "@/app/(app)/briefs/types";
 
 export type TrackerHealth = "healthy" | "stale" | "pending";
 

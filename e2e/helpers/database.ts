@@ -142,7 +142,7 @@ export async function createTracker(
   };
 
   const { data: tracker, error } = await supabase
-    .from("trackers")
+    .from("briefs")
     .insert({
       owner_user_id: userId,
       title: data.title,
@@ -170,7 +170,7 @@ export async function deleteTracker(trackerId: string): Promise<void> {
   const supabase = getSupabaseAdmin();
 
   const { error } = await supabase
-    .from("trackers")
+    .from("briefs")
     .delete()
     .eq("id", trackerId);
 
@@ -186,7 +186,7 @@ export async function getTrackers(userId: string) {
   const supabase = getSupabaseAdmin();
 
   const { data, error } = await supabase
-    .from("trackers")
+    .from("briefs")
     .select("*")
     .eq("owner_user_id", userId);
 
@@ -204,7 +204,7 @@ export async function deleteAllTrackers(userId: string): Promise<void> {
   const supabase = getSupabaseAdmin();
 
   const { error } = await supabase
-    .from("trackers")
+    .from("briefs")
     .delete()
     .eq("owner_user_id", userId);
 
@@ -239,7 +239,7 @@ export async function createCuratedTracker(data: {
 
   // Create curated tracker (no owner)
   const { data: tracker, error } = await supabase
-    .from("trackers")
+    .from("briefs")
     .insert({
       title: data.title,
       description: data.description ?? null,
@@ -347,9 +347,9 @@ export async function createDigestForTracker(
   } = options;
 
   const { data: digest, error } = await supabase
-    .from("digests")
+    .from("brief_deliveries")
     .insert({
-      tracker_id: trackerId,
+      brief_id: trackerId,
       status,
       run_date,
       content,
@@ -363,14 +363,14 @@ export async function createDigestForTracker(
     throw new Error(`Failed to create digest: ${error.message}`);
   }
 
-  // Update tracker's last_digest_id so the tracker card shows "View Brief"
+  // Update brief's last_brief_delivery_id so the tracker card shows "View Brief"
   const { error: updateError } = await supabase
-    .from("trackers")
-    .update({ last_digest_id: digest.id })
+    .from("briefs")
+    .update({ last_brief_delivery_id: digest.id })
     .eq("id", trackerId);
 
   if (updateError) {
-    console.warn(`Failed to update tracker last_digest_id: ${updateError.message}`);
+    console.warn(`Failed to update brief last_brief_delivery_id: ${updateError.message}`);
   }
 
   return digest;
@@ -387,10 +387,10 @@ export async function followTracker(
 
   // Check if already following
   const { data: existing } = await supabase
-    .from("user_tracker_subscriptions")
+    .from("user_brief_subscriptions")
     .select("id")
     .eq("user_id", userId)
-    .eq("tracker_id", trackerId)
+    .eq("brief_id", trackerId)
     .maybeSingle();
 
   if (existing) {
@@ -398,10 +398,10 @@ export async function followTracker(
   }
 
   const { error } = await supabase
-    .from("user_tracker_subscriptions")
+    .from("user_brief_subscriptions")
     .insert({
       user_id: userId,
-      tracker_id: trackerId,
+      brief_id: trackerId,
     });
 
   if (error) {
@@ -419,10 +419,10 @@ export async function unfollowTracker(
   const supabase = getSupabaseAdmin();
 
   const { error } = await supabase
-    .from("user_tracker_subscriptions")
+    .from("user_brief_subscriptions")
     .delete()
     .eq("user_id", userId)
-    .eq("tracker_id", trackerId);
+    .eq("brief_id", trackerId);
 
   if (error) {
     throw new Error(`Failed to unfollow tracker: ${error.message}`);
@@ -435,14 +435,14 @@ export async function unfollowTracker(
 export async function getSubscription(
   userId: string,
   trackerId: string
-): Promise<Database["public"]["Tables"]["user_tracker_subscriptions"]["Row"] | null> {
+): Promise<Database["public"]["Tables"]["user_brief_subscriptions"]["Row"] | null> {
   const supabase = getSupabaseAdmin();
 
   const { data, error } = await supabase
-    .from("user_tracker_subscriptions")
+    .from("user_brief_subscriptions")
     .select("*")
     .eq("user_id", userId)
-    .eq("tracker_id", trackerId)
+    .eq("brief_id", trackerId)
     .maybeSingle();
 
   if (error) {
@@ -503,7 +503,7 @@ export async function assignSlot(
 
   const { error } = await supabase.from("automation_slots").insert({
     user_id: userId,
-    tracker_id: trackerId,
+    brief_id: trackerId,
     slot_type: slotType,
     is_active: true,
   });
@@ -551,7 +551,7 @@ export async function createTrackersBulk(
 export async function createShare(
   digestId: string,
   createdBy: string | null = null,
-  developmentId: string | null = null
+  signalId: string | null = null
 ) {
   const supabase = getSupabaseAdmin();
 
@@ -569,9 +569,9 @@ export async function createShare(
     .from("shares")
     .insert({
       share_token: token,
-      digest_id: digestId,
+      brief_delivery_id: digestId,
       created_by: createdBy,
-      development_id: developmentId,
+      signal_id: signalId,
       expires_at: expiresAt.toISOString(),
     })
     .select()

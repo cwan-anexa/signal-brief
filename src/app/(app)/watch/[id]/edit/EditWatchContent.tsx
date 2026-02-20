@@ -77,7 +77,7 @@ export function EditWatchContent({
     setError(null);
     try {
       const response = await fetch(
-        `/api/trackers/${tracker.id}/regenerate-title`,
+        `/api/briefs/${tracker.id}/regenerate-title`,
         {
           method: "POST",
         }
@@ -107,7 +107,7 @@ export function EditWatchContent({
   const handleSave = async (formData: WatchFormData) => {
     setError(null);
     try {
-      const response = await fetch(`/api/trackers/${tracker.id}`, {
+      const response = await fetch(`/api/briefs/${tracker.id}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",

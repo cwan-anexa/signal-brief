@@ -28,11 +28,11 @@ export function makeDevelopment(overrides: Record<string, unknown> = {}) {
 export function makeDigest(overrides: Record<string, unknown> = {}) {
   return {
     id: "digest-001",
-    tracker_id: "tracker-1",
+    brief_id: "tracker-1",
     run_date: "2026-01-15",
     status: "completed",
     content: {
-      developments: [makeDevelopment()],
+      signals: [makeDevelopment()],
       summary: "Today's key developments in technology",
       generatedAt: "2026-01-15T10:00:00Z",
     },

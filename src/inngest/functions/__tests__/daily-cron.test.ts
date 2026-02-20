@@ -39,8 +39,8 @@ function buildSupabaseMock(result: { data: unknown[] | null; error: unknown }) {
 /** Minimal slot object shape returned by the automation_slots join query. */
 function makeSlot(trackerId: string, isActive: boolean) {
   return {
-    tracker_id: trackerId,
-    trackers: {
+    brief_id: trackerId,
+    briefs: {
       id: trackerId,
       title: `Tracker ${trackerId}`,
       description: "desc",
@@ -159,7 +159,7 @@ describe("Daily Cron Inngest Function", () => {
 
     it("filters out null tracker entries (orphaned slots)", async () => {
       buildSupabaseMock({
-        data: [{ tracker_id: "orphan", trackers: null }],
+        data: [{ brief_id: "orphan", briefs: null }],
         error: null,
       });
 

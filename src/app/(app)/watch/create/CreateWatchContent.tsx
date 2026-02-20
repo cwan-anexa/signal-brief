@@ -69,7 +69,7 @@ export function CreateWatchContent({
     setIsSubmitting(true);
     setError(null);
     try {
-      const res = await fetch("/api/trackers", {
+      const res = await fetch("/api/briefs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -116,7 +116,7 @@ export function CreateWatchContent({
   const handleRename = async (newTitle: string) => {
     if (!successData) return;
 
-    const res = await fetch(`/api/trackers/${successData.watchId}`, {
+    const res = await fetch(`/api/briefs/${successData.watchId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

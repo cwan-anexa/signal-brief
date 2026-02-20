@@ -20,17 +20,17 @@ import {
   StatusTrackerCard,
   TrackerSection,
   TrackerGrid,
-} from "@/components/tracker";
+} from "@/components/brief";
 import { WatchesHeaderV3 } from "./WatchesHeaderV3";
 import { StatusTrackerCardV3 } from "./StatusTrackerCardV3";
-import { ConfirmDialog } from "@/components/tracker/ConfirmDialog";
+import { ConfirmDialog } from "@/components/brief/ConfirmDialog";
 import {
   trackTrackersPageViewed,
   trackDigestOpenedFromTrackers,
   trackTrackerDeleted,
   trackTrackerUnfollowedFromTrackers,
 } from "@/lib/analytics";
-import type { TrackersPageData, TrackerStatus } from "@/app/(app)/trackers/types";
+import type { TrackersPageData, TrackerStatus } from "@/app/(app)/briefs/types";
 import { routes } from "@/lib/routing";
 
 /**
@@ -69,7 +69,7 @@ export function TrackersContentV3() {
   const fetchTrackers = React.useCallback(async (silent = false) => {
     try {
       if (!silent) setLoading(true);
-      const response = await fetch("/api/trackers/status");
+      const response = await fetch("/api/briefs/status");
 
       if (!response.ok) {
         if (response.status === 401) {
@@ -149,12 +149,12 @@ export function TrackersContentV3() {
 
     try {
       if (confirmDialog.type === "delete") {
-        const response = await fetch(`/api/trackers/${confirmDialog.tracker.id}`, {
+        const response = await fetch(`/api/briefs/${confirmDialog.tracker.id}`, {
           method: "DELETE",
         });
 
         if (!response.ok) {
-          throw new Error("Failed to delete tracker");
+          throw new Error("Failed to delete brief");
         }
 
         // Track deletion

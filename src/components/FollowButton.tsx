@@ -50,10 +50,10 @@ export function FollowButton({
 
         // Check if user is following this tracker
         const { data: subscription } = await supabase
-          .from("user_tracker_subscriptions")
+          .from("user_brief_subscriptions")
           .select("id")
           .eq("user_id", userId)
-          .eq("tracker_id", trackerId)
+          .eq("brief_id", trackerId)
           .maybeSingle();
 
         setFollowState(subscription ? "following" : "not-following");

@@ -112,7 +112,7 @@ describe("GET /api/explore/[id]", () => {
         run_date: "2026-02-13",
         status: "completed",
         content: {
-          developments: [
+          signals: [
             {
               id: "dev-1",
               title: "Quantum Computing Advance",

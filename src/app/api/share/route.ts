@@ -168,12 +168,12 @@ export async function POST(request: NextRequest) {
 
     // Validate ownership: users can only share digests from their own trackers
     const supabase = await createServerClient();
-    const tracker = await trackerRepo.findById(supabase, digest.tracker_id);
+    const tracker = await trackerRepo.findById(supabase, digest.brief_id);
 
     if (!tracker) {
       log.error(
         new Error("Tracker not found for digest"),
-        { digestId, trackerId: digest.tracker_id },
+        { digestId, trackerId: digest.brief_id },
         "tracker_not_found_for_digest"
       );
       return NextResponse.json(
@@ -251,9 +251,9 @@ export async function POST(request: NextRequest) {
     const createdBy = actor.actorType === "user" ? actor.userId : null;
 
     const share = await shareRepo.create({
-      digestId,
+      briefDeliveryId: digestId,
       createdBy,
-      developmentId: storyId ?? null,
+      signalId: storyId ?? null,
     });
 
     log.info(

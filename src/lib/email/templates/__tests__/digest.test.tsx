@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { DigestEmail } from "../digest";
 
 const mockDigest = {
-  developments: [
+  signals: [
     {
       id: "dev-1",
       title: "Tech News Story",
@@ -92,8 +92,8 @@ describe("DigestEmail", () => {
   it("should show remaining developments count", () => {
     const manyDevDigest = {
       ...mockDigest,
-      developments: [
-        ...mockDigest.developments,
+      signals: [
+        ...mockDigest.signals,
         {
           id: "dev-3",
           title: "Third Story",

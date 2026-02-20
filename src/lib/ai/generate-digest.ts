@@ -178,7 +178,7 @@ export async function generateDigest(
   const log = createLogger({
     requestId,
     method: "POST",
-    path: "/api/digest/generate",
+    path: "/api/internal/brief/generate",
   });
 
   log.info(
@@ -583,7 +583,7 @@ export async function generateDigestWithOptions(
   const log = createLogger({
     requestId,
     method: "POST",
-    path: "/api/digest/generate-with-options",
+    path: "/api/internal/brief/generate-with-options",
   });
 
   log.info(

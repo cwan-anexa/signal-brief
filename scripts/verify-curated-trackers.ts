@@ -11,7 +11,7 @@ const supabase = createClient(
 
 async function verifyTrackers() {
   const { data, error } = await supabase
-    .from("trackers")
+    .from("briefs")
     .select("id, title, is_featured, template_category")
     .eq("is_curated", true)
     .order("template_category", { ascending: true })

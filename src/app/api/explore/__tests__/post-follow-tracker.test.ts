@@ -103,7 +103,7 @@ describe("POST /api/explore/[id]/follow", () => {
 
     expect(response.status).toBe(404);
     expect(data.success).toBe(false);
-    expect(data.error).toBe("Curated tracker not found");
+    expect(data.error).toBe("Curated brief not found");
   });
 
   it("should return 404 when tracker is not curated", async () => {
@@ -123,7 +123,7 @@ describe("POST /api/explore/[id]/follow", () => {
 
     expect(response.status).toBe(404);
     expect(data.success).toBe(false);
-    expect(data.error).toBe("Tracker is not a curated tracker");
+    expect(data.error).toBe("Brief is not a curated brief");
   });
 
   it("should return 500 when tracker query fails with unexpected error", async () => {
