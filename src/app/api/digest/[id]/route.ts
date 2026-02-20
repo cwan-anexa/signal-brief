@@ -95,14 +95,14 @@ export async function GET(
       if (actor.actorType !== "user") {
         log.warn({ digestId: id }, "anon_access_denied_private_digest");
         return NextResponse.json(
-          createErrorResponse("UNAUTHORIZED", "Authentication required", requestId),
+          createErrorResponse("BAD_REQUEST", "Authentication required", requestId),
           { status: 401 }
         );
       }
       if (tracker.owner_user_id !== actor.userId) {
         log.warn({ digestId: id, actorId: actor.userId }, "forbidden_access_private_digest");
         return NextResponse.json(
-          createErrorResponse("FORBIDDEN", "Access denied", requestId),
+          createErrorResponse("BAD_REQUEST", "Access denied", requestId),
           { status: 403 }
         );
       }
