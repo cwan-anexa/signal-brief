@@ -29,7 +29,7 @@ export function DigestDevelopmentCard({
   return (
     <Link href={`/signal/${id}?digestId=${digestId}`} className="block">
       <Card
-        data-testid="digest-development-card"
+        data-testid="brief-signal-card"
         className={cn(
           "p-4 sm:p-5 transition-shadow hover:shadow-md cursor-pointer",
           isHighImpact && "border-l-4 border-highlight"
@@ -38,11 +38,11 @@ export function DigestDevelopmentCard({
         <div className="flex items-start justify-between gap-3 mb-2.5">
           <h3
             className="text-base font-semibold text-foreground leading-snug line-clamp-2 flex-1"
-            data-testid="digest-development-card-title"
+            data-testid="brief-signal-card-title"
           >
             {title}
           </h3>
-          <Badge variant="secondary" className="text-xs font-medium shrink-0" data-testid="digest-development-card-sources">
+          <Badge variant="secondary" className="text-xs font-medium shrink-0" data-testid="brief-signal-card-sources">
             {sourceCount} {sourceCount === 1 ? "source" : "sources"}
           </Badge>
         </div>

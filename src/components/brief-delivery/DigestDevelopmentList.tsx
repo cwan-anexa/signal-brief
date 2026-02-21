@@ -27,7 +27,7 @@ export function DigestDevelopmentList({
   const inlineCTAPosition = developments.length >= 3 ? 2 : developments.length;
 
   return (
-    <div data-testid="digest-development-list" className="space-y-3">
+    <div data-testid="brief-signal-list" className="space-y-3">
       {allSameTier ? (
         // Flat list - no section headers
         <>

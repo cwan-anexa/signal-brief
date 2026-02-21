@@ -21,7 +21,7 @@ async function navigateToTrackerDetail(
   trackerId: string
 ): Promise<void> {
   await page.goto(`/explore/${trackerId}`);
-  await waitForComponentLoad(page, "curated-tracker-detail");
+  await waitForComponentLoad(page, "curated-brief-detail");
 }
 
 test.describe("Follow Operations [E4]", () => {

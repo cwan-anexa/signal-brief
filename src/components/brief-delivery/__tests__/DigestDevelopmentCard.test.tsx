@@ -22,24 +22,24 @@ describe("DigestDevelopmentCard", () => {
   describe("Title and source count", () => {
     it("renders title", () => {
       render(<DigestDevelopmentCard {...baseProps} />);
-      expect(screen.getByTestId("digest-development-card-title")).toHaveTextContent(
+      expect(screen.getByTestId("brief-signal-card-title")).toHaveTextContent(
         "SEC Finalizes AI Disclosure Requirements"
       );
     });
 
     it("shows source count with plural form", () => {
       render(<DigestDevelopmentCard {...baseProps} />);
-      expect(screen.getByTestId("digest-development-card-sources")).toHaveTextContent("5 sources");
+      expect(screen.getByTestId("brief-signal-card-sources")).toHaveTextContent("5 sources");
     });
 
     it("shows source count with singular form", () => {
       render(<DigestDevelopmentCard {...baseProps} sourceCount={1} />);
-      expect(screen.getByTestId("digest-development-card-sources")).toHaveTextContent("1 source");
+      expect(screen.getByTestId("brief-signal-card-sources")).toHaveTextContent("1 source");
     });
 
     it("links to correct signal detail URL", () => {
       render(<DigestDevelopmentCard {...baseProps} />);
-      const card = screen.getByTestId("digest-development-card");
+      const card = screen.getByTestId("brief-signal-card");
       const link = card.closest("a");
       expect(link).toHaveAttribute("href", "/signal/dev-1?digestId=digest-123");
     });
@@ -75,7 +75,7 @@ describe("DigestDevelopmentCard", () => {
     it("ACTION label has highlight color class", () => {
       const actionHint = "Review immediately.";
       render(<DigestDevelopmentCard {...baseProps} actionHint={actionHint} />);
-      const card = screen.getByTestId("digest-development-card");
+      const card = screen.getByTestId("brief-signal-card");
       const actionLabel = card.querySelector(".text-highlight");
       expect(actionLabel).toBeInTheDocument();
       expect(actionLabel).toHaveTextContent("ACTION");
@@ -85,7 +85,7 @@ describe("DigestDevelopmentCard", () => {
   describe("Read More removal", () => {
     it("does not render Read More link", () => {
       render(<DigestDevelopmentCard {...baseProps} />);
-      expect(screen.queryByTestId("digest-development-card-readmore")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("brief-signal-card-readmore")).not.toBeInTheDocument();
       expect(screen.queryByText("Read More →")).not.toBeInTheDocument();
     });
   });
@@ -93,21 +93,21 @@ describe("DigestDevelopmentCard", () => {
   describe("Importance accent", () => {
     it("does not apply highlight border when importance is medium", () => {
       render(<DigestDevelopmentCard {...baseProps} importance="medium" />);
-      const card = screen.getByTestId("digest-development-card");
+      const card = screen.getByTestId("brief-signal-card");
       expect(card).not.toHaveClass("border-l-4");
       expect(card).not.toHaveClass("border-highlight");
     });
 
     it("does not apply highlight border when importance is low", () => {
       render(<DigestDevelopmentCard {...baseProps} importance="low" />);
-      const card = screen.getByTestId("digest-development-card");
+      const card = screen.getByTestId("brief-signal-card");
       expect(card).not.toHaveClass("border-l-4");
       expect(card).not.toHaveClass("border-highlight");
     });
 
     it("defaults to medium importance when not specified", () => {
       render(<DigestDevelopmentCard {...baseProps} />);
-      const card = screen.getByTestId("digest-development-card");
+      const card = screen.getByTestId("brief-signal-card");
       expect(card).not.toHaveClass("border-l-4");
     });
   });

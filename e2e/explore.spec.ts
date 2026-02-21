@@ -30,7 +30,7 @@ baseTest.describe("Explore Page - Anonymous [A6]", () => {
     const categoryPills = page.locator("[data-testid='category-pills']");
     await baseExpect(categoryPills).toBeVisible();
 
-    const trackerGrid = page.locator("[data-testid='explore-tracker-grid']");
+    const trackerGrid = page.locator("[data-testid='explore-brief-grid']");
     await baseExpect(trackerGrid).toBeVisible();
   });
 
@@ -107,7 +107,7 @@ test.describe("Explore Page - Authenticated [E4][F3]", () => {
         "[data-testid='following-shelf-view-all']"
       );
       await expect(viewAllLink).toBeVisible();
-      await expect(viewAllLink).toHaveAttribute("href", "/trackers");
+      await expect(viewAllLink).toHaveAttribute("href", "/briefs");
 
       await expect(
         followingShelf.getByText("E2E Followed Tracker 1")
@@ -139,6 +139,6 @@ test.describe("Explore Page - Authenticated [E4][F3]", () => {
     );
     await expect(ctaButton).toBeVisible();
     await expect(ctaButton).toContainText("Create Your Tracker");
-    await expect(ctaButton).toHaveAttribute("href", "/trackers");
+    await expect(ctaButton).toHaveAttribute("href", "/briefs");
   });
 });

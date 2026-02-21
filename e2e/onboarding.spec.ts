@@ -48,15 +48,15 @@ test.describe("Onboarding Flow", () => {
       "Advisory revenue represents 40% of our business"
     );
 
-    const createButton = page.getByRole("button", { name: /create watch/i });
+    const createButton = page.getByRole("button", { name: /create brief/i });
     await createButton.click();
 
     // After creating, a success state appears — click "Go to My Watches" to navigate
     await expect(page.getByTestId("success-state")).toBeVisible({ timeout: 15000 });
     await page.getByTestId("go-to-watches-button").click();
 
-    await waitForNavigation(page, /\/trackers/i);
-    await expect(page).toHaveURL(/\/trackers/);
+    await waitForNavigation(page, /\/briefs/i);
+    await expect(page).toHaveURL(/\/briefs/);
   });
 
   // Flow: E1 — Mark onboarding as completed in database
@@ -77,14 +77,14 @@ test.describe("Onboarding Flow", () => {
     const whyItMattersInput = page.getByTestId("why-it-matters-textarea");
     await whyItMattersInput.fill("Testing onboarding completion");
 
-    const createButton = page.getByRole("button", { name: /create watch/i });
+    const createButton = page.getByRole("button", { name: /create brief/i });
     await createButton.click();
 
     // After creating, success state appears — click "Go to My Watches"
     await expect(page.getByTestId("success-state")).toBeVisible({ timeout: 15000 });
     await page.getByTestId("go-to-watches-button").click();
 
-    await waitForNavigation(page, /\/trackers/i);
+    await waitForNavigation(page, /\/briefs/i);
 
     const profile = await db.getProfile(authenticatedUser.id);
     expect(profile?.has_completed_onboarding).toBe(true);

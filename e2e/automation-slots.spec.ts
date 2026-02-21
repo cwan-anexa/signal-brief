@@ -41,8 +41,8 @@ test.describe("Automation Slots - Slot Assignment [P1]", () => {
     });
 
     // Navigate to trackers
-    await page.goto("/trackers");
-    await waitForComponentLoad(page, "trackers");
+    await page.goto("/briefs");
+    await waitForComponentLoad(page, "briefs");
     await expect(page.getByText("Tracker 1").first()).toBeVisible();
 
     // Open slot assignment dialog
@@ -86,7 +86,7 @@ test.describe("Automation Slots - Slot Assignment [P1]", () => {
 
     // Refresh page to see both trackers
     await page.reload();
-    await waitForComponentLoad(page, "trackers");
+    await waitForComponentLoad(page, "briefs");
     await expect(page.getByText("Tracker 2").first()).toBeVisible();
 
     // Try to assign second tracker to daily slot
@@ -140,8 +140,8 @@ test.describe("Automation Slots - Cadence [P2]", () => {
     await db.assignSlot(authenticatedUser.id, tracker.id, "daily");
 
     // Navigate to trackers
-    await page.goto("/trackers");
-    await waitForComponentLoad(page, "trackers");
+    await page.goto("/briefs");
+    await waitForComponentLoad(page, "briefs");
     await expect(page.getByText("Reassignment Tracker").first()).toBeVisible();
 
     // Verify daily badge is shown
@@ -201,8 +201,8 @@ test.describe("Automation Slots - Cadence [P2]", () => {
     await db.assignSlot(authenticatedUser.id, tracker.id, "daily");
 
     // Navigate to trackers
-    await page.goto("/trackers");
-    await waitForComponentLoad(page, "trackers");
+    await page.goto("/briefs");
+    await waitForComponentLoad(page, "briefs");
     await expect(page.getByText("Manual Test Tracker").first()).toBeVisible();
 
     // Verify Daily badge is shown

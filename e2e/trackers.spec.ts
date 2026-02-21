@@ -25,11 +25,11 @@ test.describe("Trackers Page - Core Load [F1]", () => {
     page,
     authenticatedUser,
   }) => {
-    await page.goto("/trackers");
-    await waitForComponentLoad(page, "trackers");
+    await page.goto("/briefs");
+    await waitForComponentLoad(page, "briefs");
 
     await expect(
-      page.getByRole("heading", { name: /my watches/i })
+      page.getByRole("heading", { name: /my briefs/i })
     ).toBeVisible();
 
     await expect(page.getByText(/error/i)).not.toBeVisible();
@@ -40,8 +40,8 @@ test.describe("Trackers Page - Core Load [F1]", () => {
     page,
     authenticatedUser,
   }) => {
-    await page.goto("/trackers");
-    await waitForComponentLoad(page, "trackers");
+    await page.goto("/briefs");
+    await waitForComponentLoad(page, "briefs");
 
     await expect(page.getByText(/no custom watches yet/i)).toBeVisible();
     await expect(
@@ -49,7 +49,7 @@ test.describe("Trackers Page - Core Load [F1]", () => {
     ).toBeVisible();
 
     await expect(
-      page.getByRole("link", { name: /create watch/i }).first()
+      page.getByRole("link", { name: /create brief/i }).first()
     ).toBeVisible();
   });
 
@@ -58,8 +58,8 @@ test.describe("Trackers Page - Core Load [F1]", () => {
     page,
     authenticatedUser,
   }) => {
-    await page.goto("/trackers");
-    await waitForComponentLoad(page, "trackers");
+    await page.goto("/briefs");
+    await waitForComponentLoad(page, "briefs");
 
     await expect(
       page.getByText(/not following any curated watches/i)
@@ -69,7 +69,7 @@ test.describe("Trackers Page - Core Load [F1]", () => {
     ).toBeVisible();
 
     await expect(
-      page.getByRole("link", { name: /browse watches/i }).first()
+      page.getByRole("link", { name: /browse briefs/i }).first()
     ).toBeVisible();
   });
 
@@ -79,7 +79,7 @@ test.describe("Trackers Page - Core Load [F1]", () => {
     await page.context().clearCookies();
     await page.evaluate(() => localStorage.clear());
 
-    await page.goto("/trackers");
+    await page.goto("/briefs");
     await page.waitForURL(/\/sign-in/i, { timeout: 5000 });
     await expect(page).toHaveURL(/\/sign-in/i);
   });
@@ -91,11 +91,11 @@ test.describe("Trackers Page - Navigation [F2][F3][F4]", () => {
     page,
     authenticatedUser,
   }) => {
-    await page.goto("/trackers");
-    await waitForComponentLoad(page, "trackers");
+    await page.goto("/briefs");
+    await waitForComponentLoad(page, "briefs");
 
     const createButton = page
-      .getByRole("link", { name: /create watch/i })
+      .getByRole("link", { name: /create brief/i })
       .first();
     await createButton.click();
 
@@ -108,11 +108,11 @@ test.describe("Trackers Page - Navigation [F2][F3][F4]", () => {
     page,
     authenticatedUser,
   }) => {
-    await page.goto("/trackers");
-    await waitForComponentLoad(page, "trackers");
+    await page.goto("/briefs");
+    await waitForComponentLoad(page, "briefs");
 
     const browseButton = page
-      .getByRole("link", { name: /browse watches/i })
+      .getByRole("link", { name: /browse briefs/i })
       .first();
     await browseButton.click();
 
@@ -141,16 +141,16 @@ test.describe("Trackers Page - Navigation [F2][F3][F4]", () => {
       },
     });
 
-    await page.goto("/trackers");
-    await waitForComponentLoad(page, "trackers");
+    await page.goto("/briefs");
+    await waitForComponentLoad(page, "briefs");
 
     await expect(page.getByText("Tracker with Digest")).toBeVisible();
 
     const viewButton = page.getByRole("button", { name: /view brief/i });
     await viewButton.click();
 
-    await waitForNavigation(page, new RegExp(`/digest/${digest.id}`));
-    await expect(page).toHaveURL(new RegExp(`/digest/${digest.id}`));
+    await waitForNavigation(page, new RegExp(`/brief/${digest.id}`));
+    await expect(page).toHaveURL(new RegExp(`/brief/${digest.id}`));
 
     await db.deleteTracker(tracker.id);
   });
@@ -177,8 +177,8 @@ test.describe("Trackers Page - Watch Display [E5]", () => {
       template_type: "news",
     });
 
-    await page.goto("/trackers");
-    await waitForComponentLoad(page, "trackers");
+    await page.goto("/briefs");
+    await waitForComponentLoad(page, "briefs");
 
     await expect(
       page.getByRole("heading", { name: /my custom watches/i })
@@ -208,8 +208,8 @@ test.describe("Trackers Page - Watch Display [E5]", () => {
 
     await db.followTracker(authenticatedUser.id, tracker.id);
 
-    await page.goto("/trackers");
-    await waitForComponentLoad(page, "trackers");
+    await page.goto("/briefs");
+    await waitForComponentLoad(page, "briefs");
 
     await expect(
       page.getByRole("heading", { name: /following curated watches/i })
@@ -236,8 +236,8 @@ test.describe("Trackers Page - Schedule Dialog [F5]", () => {
       template_type: "news",
     });
 
-    await page.goto("/trackers");
-    await waitForComponentLoad(page, "trackers");
+    await page.goto("/briefs");
+    await waitForComponentLoad(page, "briefs");
 
     const scheduleButton = page.getByRole("button", {
       name: /change schedule/i,

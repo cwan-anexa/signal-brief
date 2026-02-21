@@ -17,10 +17,10 @@ test.describe("Tracker Creation", () => {
     page,
     authenticatedUser,
   }) => {
-    await page.goto("/watch/create");
-    await waitForComponentLoad(page, "tracker-create");
+    await page.goto("/brief/create");
+    await waitForComponentLoad(page, "createwatch");
 
-    await expect(page.getByTestId("tracker-create-loaded")).toBeVisible();
+    await expect(page.getByTestId("createwatch-loaded")).toBeVisible();
 
     await page.getByLabel("Topic").fill("Artificial Intelligence");
 
@@ -28,11 +28,11 @@ test.describe("Tracker Creation", () => {
 
     await page.getByRole("button", { name: /^continue$/i }).click();
 
-    await waitForNavigation(page, /\/trackers/);
-    await expect(page).toHaveURL("/trackers");
+    await waitForNavigation(page, /\/briefs/);
+    await expect(page).toHaveURL("/briefs");
 
     await expect(
-      page.getByRole("heading", { name: /my trackers/i })
+      page.getByRole("heading", { name: /my briefs/i })
     ).toBeVisible();
 
     await expect(page.getByText("Artificial Intelligence").first()).toBeVisible();
@@ -40,14 +40,14 @@ test.describe("Tracker Creation", () => {
 
   // Flow: F4 — Create Watch form validation
   test("should require topic [F4]", async ({ page, authenticatedUser }) => {
-    await page.goto("/watch/create");
-    await waitForComponentLoad(page, "tracker-create");
+    await page.goto("/brief/create");
+    await waitForComponentLoad(page, "createwatch");
 
     await page.getByRole("button", { name: /^continue$/i }).click();
 
     await expect(page.getByText(/topic is required/i)).toBeVisible();
 
-    await expect(page).toHaveURL("/watch/create");
+    await expect(page).toHaveURL("/brief/create");
   });
 
   // Flow: F5 — Watches → Generate Brief (manual) - create with locale/timeframe
@@ -55,8 +55,8 @@ test.describe("Tracker Creation", () => {
     page,
     authenticatedUser,
   }) => {
-    await page.goto("/watch/create");
-    await waitForComponentLoad(page, "tracker-create");
+    await page.goto("/brief/create");
+    await waitForComponentLoad(page, "createwatch");
 
     await page.getByLabel("Topic").fill("Tech News");
 
@@ -65,8 +65,8 @@ test.describe("Tracker Creation", () => {
 
     await page.getByRole("button", { name: /^continue$/i }).click();
 
-    await waitForNavigation(page, /\/trackers/);
-    await expect(page).toHaveURL("/trackers");
+    await waitForNavigation(page, /\/briefs/);
+    await expect(page).toHaveURL("/briefs");
 
     await expect(page.getByText("Tech News").first()).toBeVisible();
   });

@@ -20,7 +20,7 @@ test.describe("Tracker Limits - Free/Paid Gating [P2]", () => {
     const profile = await db.getProfile(authenticatedUser.id);
     expect(profile?.subscription_tier).toBe("free");
 
-    const createResponse = await page.request.post("/api/trackers", {
+    const createResponse = await page.request.post("/api/briefs", {
       data: {
         title: "Free Tier Tracker 1",
         description: "First tracker for free user",
@@ -33,7 +33,7 @@ test.describe("Tracker Limits - Free/Paid Gating [P2]", () => {
     const createResult = await createResponse.json();
     expect(createResult.success).toBe(true);
 
-    const secondResponse = await page.request.post("/api/trackers", {
+    const secondResponse = await page.request.post("/api/briefs", {
       data: {
         title: "Free Tier Tracker 2",
         description: "Second tracker should fail",
@@ -63,8 +63,8 @@ test.describe("Tracker Limits - Free/Paid Gating [P2]", () => {
       template_type: "general_news",
     });
 
-    await page.goto("/trackers");
-    await waitForComponentLoad(page, "trackers");
+    await page.goto("/briefs");
+    await waitForComponentLoad(page, "briefs");
 
     await expect(page.getByText("1 / 1")).toBeVisible();
     await expect(page.getByText("free tier").first()).toBeVisible();
@@ -91,8 +91,8 @@ test.describe("Tracker Limits - Free/Paid Gating [P2]", () => {
       template_type: "general_news",
     });
 
-    await page.goto("/trackers");
-    await waitForComponentLoad(page, "trackers");
+    await page.goto("/briefs");
+    await waitForComponentLoad(page, "briefs");
 
     await expect(page.getByText("1 / 1")).toBeVisible();
     await expect(page.getByText("Limit Reached")).toBeVisible();
@@ -110,7 +110,7 @@ test.describe("Tracker Limits - Free/Paid Gating [P2]", () => {
     );
 
     await page.reload();
-    await waitForComponentLoad(page, "trackers");
+    await waitForComponentLoad(page, "briefs");
 
     await expect(page.getByText("1 / 5")).toBeVisible();
     await expect(page.getByText("starter tier").first()).toBeVisible();

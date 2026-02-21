@@ -86,7 +86,7 @@ test.describe("A2: Landing → Sign Up → Onboarding → Watches", () => {
 
       // After loginViaClerk the fixture waits for /(trackers|feed|settings|onboarding)/
       // A brand-new test user lands on /onboarding (no onboarding-complete cookie).
-      await page.waitForURL(/\/(onboarding|trackers)/);
+      await page.waitForURL(/\/(onboarding|briefs)/);
 
       const currentUrl = page.url();
 
@@ -110,9 +110,9 @@ test.describe("A2: Landing → Sign Up → Onboarding → Watches", () => {
         ).toBeVisible();
       } else {
         // Already on /trackers — onboarding was completed or skipped
-        await waitForComponentLoad(page, "trackers");
+        await waitForComponentLoad(page, "briefs");
         await baseExpect(
-          page.locator("[data-testid='trackers-loaded']")
+          page.locator("[data-testid='briefs-loaded']")
         ).toBeVisible();
       }
     }
@@ -177,14 +177,14 @@ test.describe("A4: Landing → Sign In → Watches", () => {
 
       // Navigate to landing while authenticated — proxy redirects to /trackers
       await page.goto("/");
-      await page.waitForURL(/\/(trackers|onboarding)/);
+      await page.waitForURL(/\/(briefs|onboarding)/);
 
       const currentUrl = page.url();
 
-      if (currentUrl.includes("/trackers")) {
-        await waitForComponentLoad(page, "trackers");
+      if (currentUrl.includes("/briefs")) {
+        await waitForComponentLoad(page, "briefs");
         await baseExpect(
-          page.locator("[data-testid='trackers-loaded']")
+          page.locator("[data-testid='briefs-loaded']")
         ).toBeVisible();
       } else {
         // New user without onboarding-complete → /onboarding is also valid
@@ -224,7 +224,7 @@ baseTest.describe("A5: Landing → Explore → View Brief", () => {
 
         // Find the first available "View Latest Brief" CTA on any card
         const viewBriefCTA = page
-          .locator("[data-testid='explore-tracker-card-cta']", {
+          .locator("[data-testid='explore-brief-card-cta']", {
             hasText: "View Latest Brief",
           })
           .first();
@@ -234,11 +234,11 @@ baseTest.describe("A5: Landing → Explore → View Brief", () => {
 
         // Should navigate to /explore/[id]
         await waitForNavigation(page, /\/explore\/.+/);
-        await waitForComponentLoad(page, "curated-tracker-detail");
+        await waitForComponentLoad(page, "curated-brief-detail");
 
         baseExpect(page.url()).toMatch(/\/explore\/.+/);
         await baseExpect(
-          page.locator("[data-testid='curated-tracker-detail-loaded']")
+          page.locator("[data-testid='curated-brief-detail-loaded']")
         ).toBeVisible();
       } finally {
         await database.deleteTracker(tracker.id);
@@ -286,21 +286,21 @@ baseTest.describe("A6: Explore → Brief → Signal → IA gate", () => {
         await waitForComponentLoad(incognitoPage, "curated-tracker-detail");
 
         await baseExpect(
-          incognitoPage.locator("[data-testid='curated-tracker-detail-loaded']")
+          incognitoPage.locator("[data-testid='curated-brief-detail-loaded']")
         ).toBeVisible();
 
         // Step 3: Click the first development card to navigate to signal detail
         const devCard = incognitoPage
-          .locator("[data-testid='digest-development-card']")
+          .locator("[data-testid='brief-signal-card']")
           .first();
         await baseExpect(devCard).toBeVisible();
         await devCard.click();
 
-        await incognitoPage.waitForURL(/\/development\/.+/);
-        await waitForComponentLoad(incognitoPage, "development-detail");
+        await incognitoPage.waitForURL(/\/signal\/.+/);
+        await waitForComponentLoad(incognitoPage, "signal-detail");
 
         await baseExpect(
-          incognitoPage.locator("[data-testid='development-detail-loaded']")
+          incognitoPage.locator("[data-testid='signal-detail-loaded']")
         ).toBeVisible();
 
         // Step 4: Intelligence Assist section is visible (100% content for anon)
@@ -366,13 +366,13 @@ baseTest.describe("A7: Explore → Follow → Sign-In Redirect", () => {
 
         // Wait for explore cards to be rendered
         await baseExpect(
-          incognitoPage.locator("[data-testid='explore-tracker-card']").first()
+          incognitoPage.locator("[data-testid='explore-brief-card']").first()
         ).toBeVisible();
 
         // Click the Follow button on the first tracker card
         // FollowButton for anonymous users calls router.push(routes.loginWithNext("/explore"))
         const followButton = incognitoPage
-          .locator("[data-testid='explore-tracker-card']")
+          .locator("[data-testid='explore-brief-card']")
           .first()
           .getByRole("button", { name: /follow/i });
 
@@ -446,11 +446,11 @@ baseTest.describe("A8: Shared Link → Signal Detail", () => {
         // Share URL resolves to either development detail or digest page
         // depending on whether developmentId is set
         if (developmentId) {
-          await waitForComponentLoad(incognitoPage, "development-detail");
+          await waitForComponentLoad(incognitoPage, "signal-detail");
 
           await baseExpect(
             incognitoPage.locator(
-              "[data-testid='development-detail-loaded']"
+              "[data-testid='signal-detail-loaded']"
             )
           ).toBeVisible();
 
@@ -462,10 +462,10 @@ baseTest.describe("A8: Shared Link → Signal Detail", () => {
           ).toBeVisible();
         } else {
           // Falls back to digest view
-          await waitForComponentLoad(incognitoPage, "digest-content");
+          await waitForComponentLoad(incognitoPage, "brief-delivery-content");
 
           await baseExpect(
-            incognitoPage.locator("[data-testid='digest-content-loaded']")
+            incognitoPage.locator("[data-testid='brief-delivery-content-loaded']")
           ).toBeVisible();
         }
       } finally {
@@ -515,39 +515,39 @@ baseTest.describe("A9: Shared Link → Brief Page", () => {
       try {
         const shareUrl = `/share/${share.share_token}`;
         await incognitoPage.goto(shareUrl);
-        await waitForComponentLoad(incognitoPage, "digest-content");
+        await waitForComponentLoad(incognitoPage, "brief-delivery-content");
 
         await baseExpect(
-          incognitoPage.locator("[data-testid='digest-content-loaded']")
+          incognitoPage.locator("[data-testid='brief-delivery-content-loaded']")
         ).toBeVisible();
 
         // Verify "Shared Brief" badge is shown (anonymous context)
         const sharedBadge = incognitoPage.locator(
-          "[data-testid='digest-header-shared-badge']"
+          "[data-testid='brief-header-shared-badge']"
         );
         await baseExpect(sharedBadge).toBeVisible();
         await baseExpect(sharedBadge).toHaveText(/shared brief/i);
 
         // Verify NO back link (no source context for anonymous share)
         await baseExpect(
-          incognitoPage.locator("[data-testid='digest-header-back-link']")
+          incognitoPage.locator("[data-testid='brief-header-back-link']")
         ).not.toBeVisible();
 
         // Verify Sign Up button is present in header (anonymous header variant)
         const signupButton = incognitoPage.locator(
-          "[data-testid='digest-header-auth-signup']"
+          "[data-testid='brief-header-auth-signup']"
         );
         await baseExpect(signupButton).toBeVisible();
 
         // Verify inline CTA appears (anonymous only, after 2nd card)
         const inlineCTA = incognitoPage.locator(
-          "[data-testid='digest-inline-cta']"
+          "[data-testid='brief-inline-cta']"
         );
         await baseExpect(inlineCTA).toBeVisible();
 
         // Verify bottom CTA with watch recipe link
         const bottomCTA = incognitoPage.locator(
-          "[data-testid='digest-bottom-cta']"
+          "[data-testid='brief-bottom-cta']"
         );
         await baseExpect(bottomCTA).toBeVisible();
         await baseExpect(bottomCTA).toContainText(/build your own tracker/i);

@@ -55,36 +55,36 @@ baseTest.describe("Share Page - Anonymous Flow [E9][E10]", () => {
       const incognitoPage = await incognitoContext.newPage();
 
       await incognitoPage.goto(shareUrl);
-      await waitForComponentLoad(incognitoPage, "digest-content");
+      await waitForComponentLoad(incognitoPage, "brief-delivery-content");
 
       await baseExpect(
-        incognitoPage.locator("[data-testid='digest-content-loaded']")
+        incognitoPage.locator("[data-testid='brief-delivery-content-loaded']")
       ).toBeVisible();
 
       // Verify "Shared Brief" badge (anonymous mode)
       const sharedBadge = incognitoPage.locator(
-        "[data-testid='digest-header-shared-badge']"
+        "[data-testid='brief-header-shared-badge']"
       );
       await baseExpect(sharedBadge).toBeVisible();
       await baseExpect(sharedBadge).toHaveText(/shared brief/i);
 
       // Verify NO back link (anonymous mode)
       await baseExpect(
-        incognitoPage.locator("[data-testid='digest-header-back-link']")
+        incognitoPage.locator("[data-testid='brief-header-back-link']")
       ).not.toBeVisible();
 
       // Verify Sign Up / Sign In buttons in header
       const signupButton = incognitoPage.locator(
-        "[data-testid='digest-header-auth-signup']"
+        "[data-testid='brief-header-auth-signup']"
       );
       await baseExpect(signupButton).toBeVisible();
 
       // Verify inline CTA (anonymous mode)
-      const inlineCTA = incognitoPage.locator("[data-testid='digest-inline-cta']");
+      const inlineCTA = incognitoPage.locator("[data-testid='brief-inline-cta']");
       await baseExpect(inlineCTA).toBeVisible();
 
       // Verify bottom CTA (anonymous mode)
-      const bottomCTA = incognitoPage.locator("[data-testid='digest-bottom-cta']");
+      const bottomCTA = incognitoPage.locator("[data-testid='brief-bottom-cta']");
       await baseExpect(bottomCTA).toBeVisible();
       await baseExpect(bottomCTA).toContainText(/build your own tracker/i);
 
@@ -127,16 +127,16 @@ baseTest.describe("Share Page - Anonymous Flow [E9][E10]", () => {
       const incognitoPage = await incognitoContext.newPage();
 
       await incognitoPage.goto(shareUrl);
-      await waitForComponentLoad(incognitoPage, "digest-content");
+      await waitForComponentLoad(incognitoPage, "brief-delivery-content");
 
       const firstCard = incognitoPage
-        .locator("[data-testid='digest-development-card']")
+        .locator("[data-testid='brief-signal-card']")
         .first();
       await baseExpect(firstCard).toBeVisible();
       await firstCard.click();
 
-      await incognitoPage.waitForURL(/\/development\//);
-      baseExpect(incognitoPage.url()).toContain("/development/");
+      await incognitoPage.waitForURL(/\/signal\//);
+      baseExpect(incognitoPage.url()).toContain("/signal/");
       baseExpect(incognitoPage.url()).toContain(`digestId=${digest.id}`);
 
       await incognitoPage.close();
@@ -195,7 +195,7 @@ baseTest.describe("Share Page - Share Flow Edge Cases [E16][E17]", () => {
       ).toBeVisible();
 
       await baseExpect(
-        page.locator("[data-testid='digest-content-loaded']")
+        page.locator("[data-testid='brief-delivery-content-loaded']")
       ).not.toBeVisible();
     } finally {
       await database.deleteTracker(tracker.id);
@@ -215,7 +215,7 @@ baseTest.describe("Share Page - Share Flow Edge Cases [E16][E17]", () => {
     ).toBeVisible();
 
     await baseExpect(
-      page.locator("[data-testid='digest-content-loaded']")
+      page.locator("[data-testid='brief-delivery-content-loaded']")
     ).not.toBeVisible();
   });
 });

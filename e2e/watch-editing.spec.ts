@@ -27,8 +27,8 @@ test.describe("Watch Editing [E15]", () => {
       template_type: "news",
     });
 
-    await page.goto("/trackers");
-    await waitForComponentLoad(page, "trackers");
+    await page.goto("/briefs");
+    await waitForComponentLoad(page, "briefs");
 
     await expect(page.getByText("Test Watch")).toBeVisible();
 

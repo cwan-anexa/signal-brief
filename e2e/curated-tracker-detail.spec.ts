@@ -31,7 +31,7 @@ test.describe("Curated Tracker Detail - Full Flow [F10]", () => {
 
     try {
       await page.goto(`/explore/${tracker.id}`);
-      await waitForComponentLoad(page, "curated-tracker-detail");
+      await waitForComponentLoad(page, "curated-brief-detail");
 
       await expect(
         page.getByRole("heading", { name: tracker.title })
@@ -96,7 +96,7 @@ test.describe("Curated Tracker Detail - Full Flow [F10]", () => {
 
     try {
       await page.goto(`/explore/${tracker.id}`);
-      await waitForComponentLoad(page, "curated-tracker-detail");
+      await waitForComponentLoad(page, "curated-brief-detail");
 
       await expect(page.getByRole("heading", { name: /latest brief/i })).toBeVisible();
       await expect(
@@ -126,7 +126,7 @@ test.describe("Curated Tracker Detail - Full Flow [F10]", () => {
 
     try {
       await page.goto(`/explore/${trackerWithDigest.id}`);
-      await waitForComponentLoad(page, "curated-tracker-detail");
+      await waitForComponentLoad(page, "curated-brief-detail");
 
       await expect(page.getByRole("button", { name: /share/i })).toBeVisible();
     } finally {

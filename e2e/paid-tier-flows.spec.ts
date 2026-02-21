@@ -111,16 +111,16 @@ test.describe("Paid Tier - Automated Brief Delivery [P1]", () => {
       });
 
       // Navigate to trackers dashboard
-      await page.goto("/trackers");
-      await waitForComponentLoad(page, "trackers");
+      await page.goto("/briefs");
+      await waitForComponentLoad(page, "briefs");
 
       // The tracker card must show the "X new" badge (data-testid added to StatusTrackerCard)
       await expect(
-        page.locator("[data-testid='tracker-card-new-signals-badge']").first()
+        page.locator("[data-testid='brief-card-new-signals-badge']").first()
       ).toBeVisible();
 
       await expect(
-        page.locator("[data-testid='tracker-card-new-signals-badge']").first()
+        page.locator("[data-testid='brief-card-new-signals-badge']").first()
       ).toContainText("new");
 
       // The CTA button must read "View New Updates" (not "View Brief")
@@ -136,7 +136,7 @@ test.describe("Paid Tier - Automated Brief Delivery [P1]", () => {
       await page.locator("[data-testid='view-new-updates-button']").first().click();
 
       // Verify navigation to digest page
-      await expect(page).toHaveURL(/\/digest\//);
+      await expect(page).toHaveURL(/\/brief\//);
     } finally {
       await db.deleteTracker(tracker.id);
     }
@@ -147,7 +147,7 @@ test.describe("Paid Tier - Automated Brief Delivery [P1]", () => {
 // P2: Create Watch with Cadence
 // ---------------------------------------------------------------------------
 test.describe("Paid Tier - Create Watch with Cadence [P2]", () => {
-  // Anonymous: N/A — /watch/create is a protected route; redirect tested in auth.spec.ts
+  // Anonymous: N/A — /brief/create is a protected route; redirect tested in auth.spec.ts
   // Free tier: N/A — cadence options are locked (grayed out) for free users;
   //            the upgrade banner is shown instead of enabled Daily/Weekly buttons
   // Paid tier: ✅ Daily and Weekly cadence options are enabled (not disabled),
@@ -174,7 +174,7 @@ test.describe("Paid Tier - Create Watch with Cadence [P2]", () => {
     );
 
     // Navigate to the watch creation page
-    await page.goto("/watch/create");
+    await page.goto("/brief/create");
     await page.waitForSelector('[data-testid="createwatch-loaded"]', { state: "visible" });
 
     // The CadencePicker renders for paid users. Verify Daily option is NOT disabled.
@@ -212,7 +212,7 @@ test.describe("Paid Tier - Create Watch with Cadence [P2]", () => {
       { timeout: 5000 }
     );
 
-    await page.goto("/watch/create");
+    await page.goto("/brief/create");
     await page.waitForSelector('[data-testid="createwatch-loaded"]', { state: "visible" });
 
     // Fill in the required watchFor field (≥10 chars) using the known data-testid
@@ -236,7 +236,7 @@ test.describe("Paid Tier - Create Watch with Cadence [P2]", () => {
     await page.locator("[data-testid='submit-button']").click();
 
     // Wait for the API call to complete
-    await waitForApiResponse(page, "/api/trackers", { method: "POST" });
+    await waitForApiResponse(page, "/api/briefs", { method: "POST" });
 
     // Verify success state is shown (data-testid="createwatch-success")
     await expect(page.locator("[data-testid='createwatch-success']")).toBeVisible();
@@ -301,8 +301,8 @@ test.describe("Paid Tier - Deep Research in Intelligence Assist [P3]", () => {
       const developmentId = digestData!.content.developments[0].id;
 
       // Navigate to the development detail page
-      await page.goto(`/development/${developmentId}?digestId=${digest!.id}`);
-      await waitForComponentLoad(page, "development-detail");
+      await page.goto(`/signal/${developmentId}?digestId=${digest!.id}`);
+      await waitForComponentLoad(page, "signal-detail");
 
       // Verify Intelligence Assist section is present
       await expect(

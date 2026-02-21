@@ -31,7 +31,7 @@ test.describe("Tracker Cloning - Clone from Explore [F3]", () => {
     });
 
     await page.goto(`/explore/${tracker.id}`);
-    await waitForComponentLoad(page, "curated-tracker-detail");
+    await waitForComponentLoad(page, "curated-brief-detail");
 
     await expect(page.getByText("AI Industry Tracker")).toBeVisible();
 
@@ -81,7 +81,7 @@ test.describe("Tracker Cloning - Clone from Explore [F3]", () => {
     });
 
     await page.goto(`/explore/${tracker.id}`);
-    await waitForComponentLoad(page, "curated-tracker-detail");
+    await waitForComponentLoad(page, "curated-brief-detail");
     await expect(page.getByText("New Tech Tracker")).toBeVisible();
 
     await page.getByRole("button", { name: "Clone Tracker" }).click();

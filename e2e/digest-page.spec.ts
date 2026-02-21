@@ -39,35 +39,35 @@ baseTest.describe("Digest Page - Anonymous Users", () => {
 
     try {
       // Navigate directly as anonymous user — no auth fixture
-      await page.goto(`/digest/${digest!.id}`);
+      await page.goto(`/brief/${digest!.id}`);
 
       // Assert no redirect to sign-in
       expect(page.url()).not.toContain("/sign-in");
-      expect(page.url()).toContain(`/digest/${digest!.id}`);
+      expect(page.url()).toContain(`/brief/${digest!.id}`);
 
       // Wait for full content load
-      await waitForComponentLoad(page, "digest-content");
+      await waitForComponentLoad(page, "brief-delivery-content");
       await baseExpect(
-        page.locator("[data-testid='digest-content-loaded']")
+        page.locator("[data-testid='brief-delivery-content-loaded']")
       ).toBeVisible();
 
       // Verify tracker title is visible (100% content)
       await baseExpect(
-        page.locator("[data-testid='digest-header-title']")
+        page.locator("[data-testid='brief-header-title']")
       ).toContainText("E2E Anon Brief Test Tracker");
 
       // Verify development cards are visible (not gated)
-      const cards = page.locator("[data-testid='digest-development-card']");
+      const cards = page.locator("[data-testid='brief-signal-card']");
       await baseExpect(cards.first()).toBeVisible();
 
       // Verify NO back-to-trackers link (anonymous has no trackers)
       await baseExpect(
-        page.locator("[data-testid='digest-header-back-link']")
+        page.locator("[data-testid='brief-header-back-link']")
       ).not.toBeVisible();
 
       // Verify anon CTAs are present (inline or bottom)
-      const inlineCta = page.locator("[data-testid='digest-inline-cta']");
-      const bottomCta = page.locator("[data-testid='digest-bottom-cta']");
+      const inlineCta = page.locator("[data-testid='brief-inline-cta']");
+      const bottomCta = page.locator("[data-testid='brief-bottom-cta']");
       const hasInline = await inlineCta.isVisible().catch(() => false);
       const hasBottom = await bottomCta.isVisible().catch(() => false);
       expect(hasInline || hasBottom).toBe(true);
@@ -98,32 +98,32 @@ test.describe("Digest Page - Watch → Brief Drill-Down [E3]", () => {
     });
 
     try {
-      await page.goto(`/digest/${digest!.id}`);
-      await waitForComponentLoad(page, "digest-content");
+      await page.goto(`/brief/${digest!.id}`);
+      await waitForComponentLoad(page, "brief-delivery-content");
 
-      await expect(page.locator("[data-testid='digest-content-loaded']")).toBeVisible();
+      await expect(page.locator("[data-testid='brief-delivery-content-loaded']")).toBeVisible();
 
-      const header = page.locator("[data-testid='digest-header']");
+      const header = page.locator("[data-testid='brief-header']");
       await expect(header).toBeVisible();
 
-      const backLink = page.locator("[data-testid='digest-header-back-link']");
+      const backLink = page.locator("[data-testid='brief-header-back-link']");
       await expect(backLink).toBeVisible();
-      await expect(backLink).toHaveText(/back to trackers/i);
+      await expect(backLink).toHaveText(/back to my briefs/i);
 
-      await expect(page.locator("[data-testid='digest-header-shared-badge']")).not.toBeVisible();
+      await expect(page.locator("[data-testid='brief-header-shared-badge']")).not.toBeVisible();
 
-      const title = page.locator("[data-testid='digest-header-title']");
+      const title = page.locator("[data-testid='brief-header-title']");
       await expect(title).toBeVisible();
       await expect(title).toHaveText("E2E Digest Test Tracker");
 
-      const developmentList = page.locator("[data-testid='digest-development-list']");
+      const developmentList = page.locator("[data-testid='brief-signal-list']");
       await expect(developmentList).toBeVisible();
 
-      const developmentCards = page.locator("[data-testid='digest-development-card']");
+      const developmentCards = page.locator("[data-testid='brief-signal-card']");
       await expect(developmentCards.first()).toBeVisible();
 
-      await expect(page.locator("[data-testid='digest-inline-cta']")).not.toBeVisible();
-      await expect(page.locator("[data-testid='digest-bottom-cta']")).not.toBeVisible();
+      await expect(page.locator("[data-testid='brief-inline-cta']")).not.toBeVisible();
+      await expect(page.locator("[data-testid='brief-bottom-cta']")).not.toBeVisible();
     } finally {
       await db.deleteTracker(tracker.id);
     }
@@ -144,15 +144,15 @@ test.describe("Digest Page - Watch → Brief Drill-Down [E3]", () => {
     });
 
     try {
-      await page.goto(`/digest/${digest!.id}`);
-      await waitForComponentLoad(page, "digest-content");
+      await page.goto(`/brief/${digest!.id}`);
+      await waitForComponentLoad(page, "brief-delivery-content");
 
-      const backLink = page.locator("[data-testid='digest-header-back-link']");
+      const backLink = page.locator("[data-testid='brief-header-back-link']");
       await expect(backLink).toBeVisible();
       await backLink.click();
 
-      await page.waitForURL(/\/trackers/);
-      expect(page.url()).toContain("/trackers");
+      await page.waitForURL(/\/briefs/);
+      expect(page.url()).toContain("/briefs");
     } finally {
       await db.deleteTracker(tracker.id);
     }
@@ -175,15 +175,15 @@ test.describe("Digest Page - Brief → Signal Navigation [F2]", () => {
     });
 
     try {
-      await page.goto(`/digest/${digest!.id}`);
-      await waitForComponentLoad(page, "digest-content");
+      await page.goto(`/brief/${digest!.id}`);
+      await waitForComponentLoad(page, "brief-delivery-content");
 
-      const firstCard = page.locator("[data-testid='digest-development-card']").first();
+      const firstCard = page.locator("[data-testid='brief-signal-card']").first();
       await expect(firstCard).toBeVisible();
       await firstCard.click();
 
-      await page.waitForURL(/\/development\/.*\?digestId=/);
-      expect(page.url()).toContain(`/development/`);
+      await page.waitForURL(/\/signal\/.*\?digestId=/);
+      expect(page.url()).toContain(`/signal/`);
       expect(page.url()).toContain(`digestId=${digest!.id}`);
     } finally {
       await db.deleteTracker(tracker.id);
@@ -207,8 +207,8 @@ test.describe("Digest Page - Share Brief [F8]", () => {
     });
 
     try {
-      await page.goto(`/digest/${digest!.id}`);
-      await waitForComponentLoad(page, "digest-content");
+      await page.goto(`/brief/${digest!.id}`);
+      await waitForComponentLoad(page, "brief-delivery-content");
 
       const shareButton = page.getByRole("button", { name: /share/i });
       await expect(shareButton).toBeVisible();

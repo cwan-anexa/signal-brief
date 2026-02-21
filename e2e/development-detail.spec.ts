@@ -86,18 +86,18 @@ test.describe("Development Detail - Signal Drill-Down [E3]", () => {
     }
 
     try {
-      await page.goto(`/development/dev-1?digestId=${digest.id}`);
-      await waitForComponentLoad(page, "development-detail");
+      await page.goto(`/signal/dev-1?digestId=${digest.id}`);
+      await waitForComponentLoad(page, "signal-detail");
 
-      await expect(page.locator("[data-testid='development-detail-loaded']")).toBeVisible();
+      await expect(page.locator("[data-testid='signal-detail-loaded']")).toBeVisible();
 
-      await expect(page.locator("[data-testid='development-title-metadata']")).toBeVisible();
-      await expect(page.locator("[data-testid='development-title-metadata']")).toContainText(
+      await expect(page.locator("[data-testid='signal-title-metadata']")).toBeVisible();
+      await expect(page.locator("[data-testid='signal-title-metadata']")).toContainText(
         "Complete Development with All Sections"
       );
 
-      await expect(page.locator("[data-testid='development-significance']")).toBeVisible();
-      await expect(page.locator("[data-testid='development-significance']")).toContainText(
+      await expect(page.locator("[data-testid='signal-significance']")).toBeVisible();
+      await expect(page.locator("[data-testid='signal-significance']")).toContainText(
         "This is a significant development that impacts the industry."
       );
 
@@ -141,17 +141,17 @@ test.describe("Development Detail - Signal Drill-Down [E3]", () => {
 
       const developmentId = digestData!.content.developments[0].id;
 
-      await page.goto(`/development/${developmentId}?digestId=${digest!.id}`);
-      await waitForComponentLoad(page, "development-detail");
+      await page.goto(`/signal/${developmentId}?digestId=${digest!.id}`);
+      await waitForComponentLoad(page, "signal-detail");
 
-      const backLink = page.locator("[data-testid='development-back-nav']");
+      const backLink = page.locator("[data-testid='signal-back-nav']");
       await expect(backLink).toBeVisible();
       await expect(backLink).toHaveText("← Back to Brief");
 
       await backLink.click();
 
-      await waitForNavigation(page, new RegExp(`/digest/${digest!.id}`));
-      expect(page.url()).toContain(`/digest/${digest!.id}`);
+      await waitForNavigation(page, new RegExp(`/brief/${digest!.id}`));
+      expect(page.url()).toContain(`/brief/${digest!.id}`);
     } finally {
       await db.deleteTracker(tracker.id);
     }
@@ -184,7 +184,7 @@ test.describe("Development Detail - Intelligence Assist [E12]", () => {
 
       const developmentId = digestData!.content.developments[0].id;
 
-      await page.route(`**/api/development/${developmentId}/analyze`, async (route) => {
+      await page.route(`**/api/signal/${developmentId}/analyze`, async (route) => {
         await route.fulfill({
           status: 200,
           contentType: "application/json",
@@ -202,8 +202,8 @@ test.describe("Development Detail - Intelligence Assist [E12]", () => {
         });
       });
 
-      await page.goto(`/development/${developmentId}?digestId=${digest!.id}`);
-      await waitForComponentLoad(page, "development-detail");
+      await page.goto(`/signal/${developmentId}?digestId=${digest!.id}`);
+      await waitForComponentLoad(page, "signal-detail");
 
       await expect(page.locator("[data-testid='intelligence-assist-section']")).toBeVisible();
 
@@ -213,7 +213,7 @@ test.describe("Development Detail - Intelligence Assist [E12]", () => {
       const firstButton = promptButtons.locator("button").first();
       await firstButton.click();
 
-      await waitForApiResponse(page, `/api/development/${developmentId}/analyze`, {
+      await waitForApiResponse(page, `/api/signal/${developmentId}/analyze`, {
         method: "POST",
       });
 
@@ -322,8 +322,8 @@ test.describe("Development Detail - Share Signal [E16]", () => {
 
       const developmentId = digestData!.content.developments[0].id;
 
-      await page.goto(`/development/${developmentId}?digestId=${digest!.id}`);
-      await waitForComponentLoad(page, "development-detail");
+      await page.goto(`/signal/${developmentId}?digestId=${digest!.id}`);
+      await waitForComponentLoad(page, "signal-detail");
 
       const promptButtons = page.locator("[data-testid='intelligence-prompt-buttons']");
       const firstButton = promptButtons.locator("button").first();

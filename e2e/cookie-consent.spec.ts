@@ -179,7 +179,7 @@ test.describe("Cookie consent banner — authenticated free-tier user [E21, E22]
   }) => {
     // Flow: E21 — authenticated free-tier user, no prior consent → banner visible
 
-    await page.goto("/trackers");
+    await page.goto("/briefs");
     // Clear consent after landing (authenticatedUser fixture may set localStorage)
     await clearConsent(page);
     await page.reload();
@@ -199,7 +199,7 @@ test.describe("Cookie consent banner — authenticated free-tier user [E21, E22]
   }) => {
     // Flow: E21 — authenticated free-tier user clicks Accept All
 
-    await page.goto("/trackers");
+    await page.goto("/briefs");
     await clearConsent(page);
     await page.reload();
 
@@ -222,7 +222,7 @@ test.describe("Cookie consent banner — authenticated free-tier user [E21, E22]
   }) => {
     // Flow: E21 — authenticated free-tier user clicks Decline
 
-    await page.goto("/trackers");
+    await page.goto("/briefs");
     await clearConsent(page);
     await page.reload();
 
@@ -245,7 +245,7 @@ test.describe("Cookie consent banner — authenticated free-tier user [E21, E22]
   }) => {
     // Flow: E22 — authenticated free-tier user already consented → banner absent
 
-    await page.goto("/trackers");
+    await page.goto("/briefs");
     await page.evaluate(
       ([key, value]) => localStorage.setItem(key, value),
       [CONSENT_KEY, "accepted"] as [string, string]
