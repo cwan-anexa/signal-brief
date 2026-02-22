@@ -42,9 +42,8 @@ test.describe("Curated Tracker Detail - Full Flow [F10]", () => {
 
       await expect(page.getByText(tracker.template_category!).first()).toBeVisible();
 
-      await expect(page.getByRole("heading", { name: /latest brief/i })).toBeVisible();
-      await expect(page.getByRole("heading", { name: /summary/i })).toBeVisible();
-      await expect(page.getByRole("heading", { name: /key developments/i })).toBeVisible();
+      await expect(page.getByText(/executive summary/i)).toBeVisible();
+      await expect(page.locator("[data-testid='brief-signal-list']")).toBeVisible();
 
       await expect(
         page.getByRole("button", { name: /follow/i })
@@ -80,7 +79,7 @@ test.describe("Curated Tracker Detail - Full Flow [F10]", () => {
       content: {
         title: "ML Research Digest",
         summary: "This week's top machine learning research advances",
-        developments: [
+        signals: [
           {
             id: "dev-1",
             title: "New Transformer Architecture",

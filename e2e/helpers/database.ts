@@ -275,7 +275,7 @@ export async function createCuratedTracker(data: {
         trackerTitle: tracker.title,
         trackerDescription: tracker.description ?? undefined,
         generatedAt: new Date().toISOString(),
-        developments: [
+        signals: [
           {
             id: "dev-1",
             title: "Test Development",
@@ -326,7 +326,7 @@ export async function createDigestForTracker(
       trackerTitle: "Test Tracker",
       trackerDescription: "Test tracker description",
       generatedAt: new Date().toISOString(),
-      developments: [
+      signals: [
         {
           id: "dev-1",
           title: "Test Development",

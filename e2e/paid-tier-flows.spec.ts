@@ -75,7 +75,7 @@ test.describe("Paid Tier - Automated Brief Delivery [P1]", () => {
           trackerTitle: "AI Disruption Watch",
           trackerDescription: "Monitoring AI disruption signals",
           generatedAt: new Date().toISOString(),
-          developments: [
+          signals: [
             {
               id: "ai-dev-1",
               title: "OpenAI Launches GPT-5 with Agentic Capabilities",
@@ -298,7 +298,7 @@ test.describe("Paid Tier - Deep Research in Intelligence Assist [P3]", () => {
         .eq("id", digest!.id)
         .single();
 
-      const developmentId = digestData!.content.developments[0].id;
+      const developmentId = digestData!.content.signals[0].id;
 
       // Navigate to the development detail page
       await page.goto(`/signal/${developmentId}?digestId=${digest!.id}`);

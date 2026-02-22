@@ -283,7 +283,7 @@ baseTest.describe("A6: Explore → Brief → Signal → IA gate", () => {
 
         // Step 2: Navigate directly to the brief detail page (curated tracker detail)
         await incognitoPage.goto(`/explore/${tracker.id}`);
-        await waitForComponentLoad(incognitoPage, "curated-tracker-detail");
+        await waitForComponentLoad(incognitoPage, "curated-brief-detail");
 
         await baseExpect(
           incognitoPage.locator("[data-testid='curated-brief-detail-loaded']")
@@ -428,7 +428,7 @@ baseTest.describe("A8: Shared Link → Signal Detail", () => {
 
       // Create a share for a specific development
       const developmentId =
-        digestData?.content?.developments?.[0]?.id ?? null;
+        digestData?.content?.signals?.[0]?.id ?? null;
 
       const share = await database.createShare(
         digest.id,

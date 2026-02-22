@@ -482,7 +482,7 @@ test.describe("F6: Signal Detail → Intelligence Assist → Profile Collection"
         .eq("id", digest!.id)
         .single();
 
-      const developmentId = (digestData!.content as any).developments[0].id;
+      const developmentId = (digestData!.content as any).signals[0].id;
 
       await page.goto(`/signal/${developmentId}?digestId=${digest!.id}`);
       await waitForComponentLoad(page, "signal-detail");
@@ -560,7 +560,7 @@ test.describe("F7: Signal Detail → Share", () => {
         .eq("id", digest!.id)
         .single();
 
-      const developmentId = (digestData!.content as any).developments[0].id;
+      const developmentId = (digestData!.content as any).signals[0].id;
 
       await page.goto(`/signal/${developmentId}?digestId=${digest!.id}`);
       await waitForComponentLoad(page, "signal-detail");

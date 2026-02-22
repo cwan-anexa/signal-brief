@@ -137,7 +137,7 @@ test.describe("Trackers Page - Navigation [F2][F3][F4]", () => {
       status: "completed",
       content: {
         summary: "Test digest",
-        developments: [],
+        signals: [],
       },
     });
 

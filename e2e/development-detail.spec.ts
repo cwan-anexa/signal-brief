@@ -51,7 +51,7 @@ test.describe("Development Detail - Signal Drill-Down [E3]", () => {
           trackerTitle: "Development Structure Test",
           trackerDescription: "Test all sections present",
           generatedAt: new Date().toISOString(),
-          developments: [
+          signals: [
             {
               id: "dev-1",
               title: "Complete Development with All Sections",
@@ -107,7 +107,7 @@ test.describe("Development Detail - Signal Drill-Down [E3]", () => {
       const impactSection = page.locator("section").filter({ hasText: "IMPACT" }).first();
       await expect(impactSection).toBeVisible();
 
-      const sourcesSection = page.locator("[data-testid='development-sources-section']");
+      const sourcesSection = page.locator("[data-testid='signal-sources-section']");
       await expect(sourcesSection).toBeVisible();
 
       await expect(page.locator("[data-testid='intelligence-assist-section']")).toBeVisible();
@@ -139,7 +139,7 @@ test.describe("Development Detail - Signal Drill-Down [E3]", () => {
         .eq("id", digest!.id)
         .single();
 
-      const developmentId = digestData!.content.developments[0].id;
+      const developmentId = digestData!.content.signals[0].id;
 
       await page.goto(`/signal/${developmentId}?digestId=${digest!.id}`);
       await waitForComponentLoad(page, "signal-detail");
@@ -182,7 +182,7 @@ test.describe("Development Detail - Intelligence Assist [E12]", () => {
         .eq("id", digest!.id)
         .single();
 
-      const developmentId = digestData!.content.developments[0].id;
+      const developmentId = digestData!.content.signals[0].id;
 
       await page.route(`**/api/signal/${developmentId}/analyze`, async (route) => {
         await route.fulfill({
@@ -320,7 +320,7 @@ test.describe("Development Detail - Share Signal [E16]", () => {
         .eq("id", digest!.id)
         .single();
 
-      const developmentId = digestData!.content.developments[0].id;
+      const developmentId = digestData!.content.signals[0].id;
 
       await page.goto(`/signal/${developmentId}?digestId=${digest!.id}`);
       await waitForComponentLoad(page, "signal-detail");
