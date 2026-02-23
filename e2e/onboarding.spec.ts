@@ -14,7 +14,7 @@ test.describe("Onboarding Flow", () => {
   // Flow: E1 — New user signup + onboarding (redirect to onboarding)
   test("should redirect new user to onboarding [E1]", async ({
     page,
-    authenticatedUser,
+    newUser,
   }) => {
     // New user without completed onboarding: middleware redirects from "/" to "/onboarding"
     // (onboarding-complete cookie not set)
@@ -29,7 +29,7 @@ test.describe("Onboarding Flow", () => {
   // Flow: E1 — Complete watch creation and redirect to trackers
   test("should complete watch creation and redirect to trackers [E1]", async ({
     page,
-    authenticatedUser,
+    newUser,
   }) => {
     await page.goto("/onboarding");
     await waitForComponentLoad(page, "onboarding");
@@ -62,7 +62,7 @@ test.describe("Onboarding Flow", () => {
   // Flow: E1 — Mark onboarding as completed in database
   test("should mark onboarding as completed in database [E1]", async ({
     page,
-    authenticatedUser,
+    newUser,
     db,
   }) => {
     await page.goto("/onboarding");
@@ -86,7 +86,7 @@ test.describe("Onboarding Flow", () => {
 
     await waitForNavigation(page, /\/briefs/i);
 
-    const profile = await db.getProfile(authenticatedUser.id);
+    const profile = await db.getProfile(newUser.id);
     expect(profile?.has_completed_onboarding).toBe(true);
   });
 });

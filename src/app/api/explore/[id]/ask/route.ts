@@ -122,7 +122,7 @@ export async function POST(
 
     // Extract evidence/sources from digest
     const digestContent = result.latestDigest.content as {
-      developments?: Array<{
+      signals?: Array<{
         title?: string;
         summary?: string[];
         whyItMatters?: string[];
@@ -142,7 +142,7 @@ export async function POST(
     }> | null;
 
     // Build context from cached evidence
-    const developments = digestContent.developments ?? [];
+    const developments = digestContent.signals ?? [];
     const developmentSummaries = developments
       .map((dev, idx) => {
         const title = dev.title ?? "Development";

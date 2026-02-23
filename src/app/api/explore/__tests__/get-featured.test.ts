@@ -52,7 +52,7 @@ describe("GET /api/explore/featured", () => {
           created_at: "2026-02-11T00:00:00Z",
           content: {
             summary: "Test summary",
-            developments: [{ id: "dev-1" }],
+            signals: [{ id: "dev-1" }],
           },
         },
       },

@@ -15,6 +15,7 @@ import { PostHogFixture, setupPostHogMock } from "./posthog";
 
 interface TestFixtures {
   authenticatedUser: TestUser;
+  newUser: TestUser;
   db: typeof database;
   stripeHelpers: typeof stripe;
   baseURL: string;
@@ -30,14 +31,18 @@ export const test = base.extend<TestFixtures>({
       await page.goto("/");
 
       // Login via Clerk programmatic sign-in (emailAddress strategy).
-      // Internally: creates a backend sign-in token, calls setActive() with ticket strategy,
-      // then waits for window.Clerk?.user !== null. After that resolves, Clerk's SDK
-      // calls router.push(afterSignInUrl) which navigates the page — so we must NOT
-      // call page.goto("/") again or it will conflict (ERR_ABORTED).
       await loginViaClerk(page, user.email, user.password);
 
-      // Wait for Clerk's internal navigation to complete (to /trackers or /onboarding).
-      await page.waitForURL(/\/(trackers|feed|settings|onboarding)/, {
+      // Set onboarding cookie so middleware allows access to protected routes
+      await page.context().addCookies([{
+        name: "onboarding-complete",
+        value: "true",
+        domain: "localhost",
+        path: "/",
+      }]);
+
+      // Wait for Clerk's internal navigation to complete.
+      await page.waitForURL(/\/(briefs|feed|settings|onboarding)/, {
         timeout: 30000,
       });
 
@@ -57,6 +62,34 @@ export const test = base.extend<TestFixtures>({
         .catch(() => {});
 
       // Cleanup: delete test user and all associated data
+      await deleteTestUser(user.id);
+    }
+  },
+
+  newUser: async ({ page }, use) => {
+    const user = await createTestUser({ skipOnboarding: true });
+
+    try {
+      await page.goto("/");
+      await loginViaClerk(page, user.email, user.password);
+
+      // Do NOT set onboarding cookie — user should be redirected to /onboarding
+      await page.waitForURL(/\/(onboarding)/, { timeout: 30000 });
+
+      // eslint-disable-next-line react-hooks/rules-of-hooks
+      await use(user);
+    } finally {
+      await page
+        .evaluate(() => {
+          try {
+            localStorage.clear();
+          } catch {}
+          try {
+            sessionStorage.clear();
+          } catch {}
+        })
+        .catch(() => {});
+
       await deleteTestUser(user.id);
     }
   },

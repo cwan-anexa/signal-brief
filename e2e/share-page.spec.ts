@@ -86,7 +86,7 @@ baseTest.describe("Share Page - Anonymous Flow [E9][E10]", () => {
       // Verify bottom CTA (anonymous mode)
       const bottomCTA = incognitoPage.locator("[data-testid='brief-bottom-cta']");
       await baseExpect(bottomCTA).toBeVisible();
-      await baseExpect(bottomCTA).toContainText(/build your own tracker/i);
+      await baseExpect(bottomCTA).toContainText(/create your own brief/i);
 
       await incognitoPage.close();
       await incognitoContext.close();
@@ -191,7 +191,7 @@ baseTest.describe("Share Page - Share Flow Edge Cases [E16][E17]", () => {
       await baseExpect(page.getByText(/this link has expired/i)).toBeVisible();
 
       await baseExpect(
-        page.getByRole("link", { name: /create your own tracker/i })
+        page.getByRole("link", { name: /create your own brief/i })
       ).toBeVisible();
 
       await baseExpect(
@@ -211,7 +211,7 @@ baseTest.describe("Share Page - Share Flow Edge Cases [E16][E17]", () => {
     ).toBeVisible();
 
     await baseExpect(
-      page.getByRole("link", { name: /create your own tracker/i })
+      page.getByRole("link", { name: /create your own brief/i })
     ).toBeVisible();
 
     await baseExpect(

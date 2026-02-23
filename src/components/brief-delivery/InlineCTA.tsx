@@ -7,7 +7,7 @@ interface InlineCTAProps {
 export function InlineCTA({ totalSources }: InlineCTAProps) {
   return (
     <div
-      data-testid="digest-inline-cta"
+      data-testid="brief-inline-cta"
       className="mt-3 py-3 px-4 border border-dashed border-border/60 rounded-lg flex items-center justify-between flex-col sm:flex-row gap-1.5 sm:gap-0"
     >
       <p className="text-sm text-muted-foreground">

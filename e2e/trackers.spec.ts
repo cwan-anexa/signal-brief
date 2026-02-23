@@ -43,9 +43,9 @@ test.describe("Trackers Page - Core Load [F1]", () => {
     await page.goto("/briefs");
     await waitForComponentLoad(page, "briefs");
 
-    await expect(page.getByText(/no custom watches yet/i)).toBeVisible();
+    await expect(page.getByText(/no custom briefs yet/i)).toBeVisible();
     await expect(
-      page.getByText(/create a custom watch to stay updated/i)
+      page.getByText(/create a custom brief to stay updated/i)
     ).toBeVisible();
 
     await expect(
@@ -62,10 +62,10 @@ test.describe("Trackers Page - Core Load [F1]", () => {
     await waitForComponentLoad(page, "briefs");
 
     await expect(
-      page.getByText(/not following any curated watches/i)
+      page.getByText(/not following any curated briefs/i)
     ).toBeVisible();
     await expect(
-      page.getByText(/browse expert-curated watches/i)
+      page.getByText(/browse expert-curated briefs/i)
     ).toBeVisible();
 
     await expect(
@@ -181,7 +181,7 @@ test.describe("Trackers Page - Watch Display [E5]", () => {
     await waitForComponentLoad(page, "briefs");
 
     await expect(
-      page.getByRole("heading", { name: /my custom watches/i })
+      page.getByRole("heading", { name: /my custom briefs/i })
     ).toBeVisible();
 
     await expect(page.getByText("Custom Tracker 1")).toBeVisible();
@@ -212,7 +212,7 @@ test.describe("Trackers Page - Watch Display [E5]", () => {
     await waitForComponentLoad(page, "briefs");
 
     await expect(
-      page.getByRole("heading", { name: /following curated watches/i })
+      page.getByRole("heading", { name: /following curated briefs/i })
     ).toBeVisible();
 
     await expect(page.getByText("Curated Tracker Test")).toBeVisible();

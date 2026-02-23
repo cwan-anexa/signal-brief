@@ -9,13 +9,13 @@ import { InlineCTA } from "../InlineCTA";
 describe("InlineCTA", () => {
   it("renders source count with plural form", () => {
     render(<InlineCTA totalSources={34} />);
-    const cta = screen.getByTestId("digest-inline-cta");
+    const cta = screen.getByTestId("brief-inline-cta");
     expect(cta).toHaveTextContent("34 sources distilled into what matters");
   });
 
   it("renders source count with singular form", () => {
     render(<InlineCTA totalSources={1} />);
-    const cta = screen.getByTestId("digest-inline-cta");
+    const cta = screen.getByTestId("brief-inline-cta");
     expect(cta).toHaveTextContent("1 source distilled into what matters");
   });
 

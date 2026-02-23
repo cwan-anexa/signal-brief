@@ -83,11 +83,26 @@ test.describe("Curated Tracker Detail - Full Flow [F10]", () => {
           {
             id: "dev-1",
             title: "New Transformer Architecture",
-            summary: ["Novel attention mechanism improves efficiency"],
             bullets: ["10x faster training", "Better generalization"],
-            whyItMatters: ["Could revolutionize NLP applications"],
-            relevance_score: 0.95,
-            sources: [],
+            fullSummary: [
+              "Novel attention mechanism improves efficiency",
+              "Reduces compute requirements by 10x",
+              "Applicable to both NLP and vision tasks",
+            ],
+            whyItMatters: [
+              "Could revolutionize NLP applications",
+              "Significantly reduces training costs",
+              "Opens new possibilities for smaller teams",
+            ],
+            sourceCount: 1,
+            sources: [
+              {
+                url: "https://example.com/paper",
+                title: "Transformer Research Paper",
+                publisher: "ArXiv",
+              },
+            ],
+            importance: "high",
           },
         ],
       },

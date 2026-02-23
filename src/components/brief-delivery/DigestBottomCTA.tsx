@@ -8,7 +8,7 @@ interface DigestBottomCTAProps {
 export function DigestBottomCTA({ trackerDescription }: DigestBottomCTAProps) {
   return (
     <div
-      data-testid="digest-bottom-cta"
+      data-testid="brief-bottom-cta"
       className="mt-12 bg-muted/50 border border-border rounded-lg p-6 sm:p-8 text-center"
     >
       <p className="text-sm text-muted-foreground mb-3">
@@ -28,12 +28,12 @@ export function DigestBottomCTA({ trackerDescription }: DigestBottomCTAProps) {
 
       <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
         <Link href="/auth/sign-up">
-          <Button variant="default" size="lg" data-testid="digest-bottom-cta-signup">
+          <Button variant="default" size="lg" data-testid="brief-bottom-cta-signup">
             Get Started Free
           </Button>
         </Link>
         <Link href="/explore">
-          <Button variant="outline" size="lg" data-testid="digest-bottom-cta-explore">
+          <Button variant="outline" size="lg" data-testid="brief-bottom-cta-explore">
             Explore More Briefs
           </Button>
         </Link>

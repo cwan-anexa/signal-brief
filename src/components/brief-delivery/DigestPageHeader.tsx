@@ -42,16 +42,16 @@ export function DigestPageHeader({
   const timestamp = `${formattedDate} · ${formattedTime}`;
 
   return (
-    <div data-testid="digest-header" className="pb-6 border-b border-border mb-6">
+    <div data-testid="brief-header" className="pb-6 border-b border-border mb-6">
       {viewContext.mode === "anonymous" ? (
         <div className="flex items-center justify-end gap-2 mb-4">
           <Link href="/auth/sign-up">
-            <Button variant="default" size="sm" data-testid="digest-header-auth-signup">
+            <Button variant="default" size="sm" data-testid="brief-header-auth-signup">
               Sign Up
             </Button>
           </Link>
           <Link href="/auth/sign-in">
-            <Button variant="ghost" size="sm" data-testid="digest-header-auth-signin">
+            <Button variant="ghost" size="sm" data-testid="brief-header-auth-signin">
               Sign In
             </Button>
           </Link>
@@ -64,7 +64,7 @@ export function DigestPageHeader({
             viewContext.onBack();
           }}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors mb-4"
-          data-testid="digest-header-back-link"
+          data-testid="brief-header-back-link"
         >
           <ArrowLeft className="size-4" />
           Back to My Briefs
@@ -75,7 +75,7 @@ export function DigestPageHeader({
         <Badge
           variant="secondary"
           className="bg-primary/10 text-primary mb-2"
-          data-testid="digest-header-shared-badge"
+          data-testid="brief-header-shared-badge"
         >
           Shared Brief
         </Badge>
@@ -83,17 +83,17 @@ export function DigestPageHeader({
 
       <h1
         className="text-2xl md:text-2xl font-bold tracking-tight text-foreground truncate mb-2"
-        data-testid="digest-header-title"
+        data-testid="brief-header-title"
       >
         {trackerTitle}
       </h1>
 
-      <p className="text-sm text-muted-foreground mb-3" data-testid="digest-header-timestamp">
+      <p className="text-sm text-muted-foreground mb-3" data-testid="brief-header-timestamp">
         {timestamp}
       </p>
 
       <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div className="flex items-center gap-1.5 text-sm text-muted-foreground" data-testid="digest-header-metrics">
+        <div className="flex items-center gap-1.5 text-sm text-muted-foreground" data-testid="brief-header-metrics">
           <span>
             {developmentCount} {developmentCount === 1 ? "signal" : "signals"}
           </span>
@@ -106,7 +106,7 @@ export function DigestPageHeader({
         </div>
 
         {viewContext.mode === "authenticated" && (
-          <div data-testid="digest-header-share">
+          <div data-testid="brief-header-share">
             <ShareButton digestId={digestId} storyCount={developmentCount} variant="outline" size="sm" />
           </div>
         )}

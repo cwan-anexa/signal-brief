@@ -52,7 +52,7 @@ describe("Generate Digest Inngest Function", () => {
         tracker_id: "tracker-456",
         run_date: "2026-01-30",
         status: "completed",
-        content: { developments: [] },
+        content: { signals: [] },
         sources: [],
         token_usage: 1000,
         created_at: "2026-01-30T10:00:00Z",
@@ -137,7 +137,7 @@ describe("Generate Digest Inngest Function", () => {
         run_date: "2026-01-30",
         status: "completed",
         content: {
-          developments: [
+          signals: [
             {
               id: "dev-1",
               title: "Test Development",
@@ -349,7 +349,7 @@ describe("Generate Digest Inngest Function", () => {
         run_date: "2026-01-30",
         status: "completed",
         content: {
-          developments: [
+          signals: [
             {
               id: "dev-1",
               title: "AI Breakthrough",

@@ -11,33 +11,33 @@ describe("DigestBottomCTA", () => {
     const description = "Track when major banks or fintechs announce AI products";
     render(<DigestBottomCTA trackerDescription={description} />);
 
-    const cta = screen.getByTestId("digest-bottom-cta");
+    const cta = screen.getByTestId("brief-bottom-cta");
     expect(cta).toHaveTextContent(description);
   });
 
   it("does not crash when tracker description is missing", () => {
     render(<DigestBottomCTA />);
-    const cta = screen.getByTestId("digest-bottom-cta");
+    const cta = screen.getByTestId("brief-bottom-cta");
     expect(cta).toBeInTheDocument();
   });
 
   it("renders Get Started Free button with correct link", () => {
     render(<DigestBottomCTA />);
-    const button = screen.getByTestId("digest-bottom-cta-signup");
+    const button = screen.getByTestId("brief-bottom-cta-signup");
     expect(button).toHaveTextContent("Get Started Free");
     expect(button.closest("a")).toHaveAttribute("href", "/auth/sign-up");
   });
 
   it("renders Explore More Briefs button with correct link", () => {
     render(<DigestBottomCTA />);
-    const button = screen.getByTestId("digest-bottom-cta-explore");
+    const button = screen.getByTestId("brief-bottom-cta-explore");
     expect(button).toHaveTextContent("Explore More Briefs");
     expect(button.closest("a")).toHaveAttribute("href", "/explore");
   });
 
   it("renders instructional text", () => {
     render(<DigestBottomCTA />);
-    const cta = screen.getByTestId("digest-bottom-cta");
+    const cta = screen.getByTestId("brief-bottom-cta");
     expect(cta).toHaveTextContent("This brief was created by SignalBrief monitoring:");
     expect(cta).toHaveTextContent(
       "Create your own brief — describe any topic in plain English and get intelligence delivered automatically."
@@ -48,7 +48,7 @@ describe("DigestBottomCTA", () => {
     const description = "Monitor regulatory changes in fintech";
     render(<DigestBottomCTA trackerDescription={description} />);
 
-    const cta = screen.getByTestId("digest-bottom-cta");
+    const cta = screen.getByTestId("brief-bottom-cta");
     expect(cta.textContent).toMatch(/"Monitor regulatory changes in fintech"/);
   });
 
