@@ -550,7 +550,7 @@ baseTest.describe("A9: Shared Link → Brief Page", () => {
           "[data-testid='brief-bottom-cta']"
         );
         await baseExpect(bottomCTA).toBeVisible();
-        await baseExpect(bottomCTA).toContainText(/build your own tracker/i);
+        await baseExpect(bottomCTA).toContainText(/create your own brief/i);
       } finally {
         await incognitoPage.close().catch(() => {});
         await incognitoContext.close().catch(() => {});

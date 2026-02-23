@@ -87,7 +87,7 @@ test.describe("Share Curated Tracker [F8]", () => {
       await incognitoPage.goto(shareUrl);
 
       await expect(incognitoPage.getByText("Shared Brief")).toBeVisible();
-      await expect(incognitoPage.getByRole("link", { name: /create your own tracker/i })).toBeVisible();
+      await expect(incognitoPage.getByRole("link", { name: /create your own brief/i })).toBeVisible();
     } finally {
       await incognitoPage.close();
       await incognitoContext.close();
