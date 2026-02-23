@@ -123,7 +123,7 @@ async function cleanupSupabaseTestUsers(cutoff: Date): Promise<void> {
     let cleaned = 0;
     for (const user of testUsers) {
       // Delete related rows first (no FK cascade to auth.users)
-      await supabase.from("trackers").delete().eq("owner_user_id", user.id);
+      await supabase.from("briefs").delete().eq("owner_user_id", user.id);
       await supabase
         .from("user_tracker_subscriptions")
         .delete()

@@ -10,6 +10,7 @@ import { SectionLabel } from "@/components/signal/SectionLabel";
 import { BulletList } from "@/components/signal/BulletList";
 import { SourcesSection } from "@/components/signal/SourcesSection";
 import { IntelligenceAssist } from "@/components/signal/intelligence/IntelligenceAssist";
+import { ShareButton } from "@/components/ShareButton";
 
 interface SignalDetailContentProps {
   signalId: string;
@@ -132,6 +133,18 @@ export function SignalDetailContent({
         sourceCount={development.sourceCount}
         publishedAt={publishedDate}
       />
+
+      {/* Share button (authenticated users only) */}
+      {isAuthenticated && digestId && (
+        <div className="flex justify-end">
+          <ShareButton
+            digestId={digestId}
+            storyCount={1}
+            variant="outline"
+            size="sm"
+          />
+        </div>
+      )}
 
       {/* Significance Block */}
       {development.significance && (

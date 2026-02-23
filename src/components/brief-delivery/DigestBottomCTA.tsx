@@ -27,7 +27,7 @@ export function DigestBottomCTA({ trackerDescription }: DigestBottomCTAProps) {
       </p>
 
       <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-        <Link href="/auth/sign-up">
+        <Link href="/sign-up">
           <Button variant="default" size="lg" data-testid="brief-bottom-cta-signup">
             Get Started Free
           </Button>

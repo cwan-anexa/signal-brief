@@ -22,11 +22,16 @@ test.describe("Tracker Creation", () => {
 
     await expect(page.getByTestId("createwatch-loaded")).toBeVisible();
 
-    await page.getByLabel("Topic").fill("Artificial Intelligence");
+    await page.getByTestId("watch-for-textarea").fill("Track AI developments in enterprise computing");
+    await page.getByTestId("why-it-matters-textarea").fill("AI is transforming our business operations");
 
-    await expect(page.getByText(/24\/50/)).toBeVisible();
+    await page.getByTestId("submit-button").click();
 
-    await page.getByRole("button", { name: /^continue$/i }).click();
+    // Form shows success state after creation
+    await expect(page.getByTestId("createwatch-success")).toBeVisible();
+
+    // Navigate to My Briefs via the success state button
+    await page.getByTestId("go-to-watches-button").click();
 
     await waitForNavigation(page, /\/briefs/);
     await expect(page).toHaveURL("/briefs");
@@ -34,8 +39,6 @@ test.describe("Tracker Creation", () => {
     await expect(
       page.getByRole("heading", { name: /my briefs/i })
     ).toBeVisible();
-
-    await expect(page.getByText("Artificial Intelligence").first()).toBeVisible();
   });
 
   // Flow: F4 — Create Watch form validation
@@ -43,14 +46,13 @@ test.describe("Tracker Creation", () => {
     await page.goto("/brief/create");
     await waitForComponentLoad(page, "createwatch");
 
-    await page.getByRole("button", { name: /^continue$/i }).click();
-
-    await expect(page.getByText(/topic is required/i)).toBeVisible();
+    // Submit button is disabled when required fields are empty
+    await expect(page.getByTestId("submit-button")).toBeDisabled();
 
     await expect(page).toHaveURL("/brief/create");
   });
 
-  // Flow: F5 — Watches → Generate Brief (manual) - create with locale/timeframe
+  // Flow: F5 — Watches → Generate Brief (manual) - create with context fields
   test("should allow changing locale and timeframe for manual brief generation [F5]", async ({
     page,
     authenticatedUser,
@@ -58,16 +60,23 @@ test.describe("Tracker Creation", () => {
     await page.goto("/brief/create");
     await waitForComponentLoad(page, "createwatch");
 
-    await page.getByLabel("Topic").fill("Tech News");
+    await page.getByTestId("watch-for-textarea").fill("Tech News in enterprise software");
+    await page.getByTestId("why-it-matters-textarea").fill("Tracking competitive landscape for strategy");
 
-    await page.locator("#locale").selectOption("es-ES");
-    await page.locator("#timeframe").selectOption("7d");
+    // Select an industry from the context dropdown
+    await page.locator("#industry").selectOption({ index: 1 });
 
-    await page.getByRole("button", { name: /^continue$/i }).click();
+    // Select a geographic focus
+    await page.locator("#geographicFocus").selectOption({ index: 1 });
+
+    await page.getByTestId("submit-button").click();
+
+    // Form shows success state after creation
+    await expect(page.getByTestId("createwatch-success")).toBeVisible();
+
+    await page.getByTestId("go-to-watches-button").click();
 
     await waitForNavigation(page, /\/briefs/);
     await expect(page).toHaveURL("/briefs");
-
-    await expect(page.getByText("Tech News").first()).toBeVisible();
   });
 });

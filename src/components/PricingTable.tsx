@@ -37,7 +37,7 @@ const tiers: Tier[] = [
       "Share links",
     ],
     cta: "Start Free",
-    ctaHref: "/signup",
+    ctaHref: "/sign-up",
     highlight: false,
     tierKey: "free",
   },

@@ -30,16 +30,16 @@ test.describe("Watch Editing [E15]", () => {
     await page.goto("/briefs");
     await waitForComponentLoad(page, "briefs");
 
-    await expect(page.getByText("Test Watch")).toBeVisible();
+    await expect(page.getByText("Test Watch", { exact: true }).first()).toBeVisible();
 
-    const dropdownTrigger = page.getByRole("button", { name: /more/i }).first();
+    const dropdownTrigger = page.getByRole("button", { name: /brief actions/i }).first();
     await dropdownTrigger.click();
 
-    const editWatchLink = page.getByText("Edit Watch");
+    const editWatchLink = page.getByText("Edit Brief");
     await editWatchLink.click();
 
-    await page.waitForURL(`**/watch/${tracker.id}/edit`);
-    await expect(page.getByTestId("edit-watch-loaded")).toBeVisible();
+    await page.waitForURL(`**/brief/${tracker.id}/edit`);
+    await expect(page.getByTestId("edit-watch-loaded").first()).toBeVisible();
 
     await db.deleteTracker(tracker.id);
   });
@@ -63,8 +63,8 @@ test.describe("Watch Editing [E15]", () => {
       template_type: "news",
     });
 
-    await page.goto(`/watch/${tracker.id}/edit`);
-    await expect(page.getByTestId("edit-watch-loaded")).toBeVisible();
+    await page.goto(`/brief/${tracker.id}/edit`);
+    await expect(page.getByTestId("edit-watch-loaded").first()).toBeVisible();
 
     const titleInput = page.getByTestId("edit-title-input");
     await expect(titleInput).toHaveValue("AI Banking Watch");
@@ -85,23 +85,21 @@ test.describe("Watch Editing [E15]", () => {
       title: "Watch to Edit",
       description: "Original description",
       settings: {
-        watchFor: "Original watchFor text",
-        whyItMatters: "Original whyItMatters text",
+        watchFor: "Original watchFor text here",
+        whyItMatters: "Original whyItMatters text here",
       },
       template_type: "news",
     });
 
-    await page.goto(`/watch/${tracker.id}/edit`);
-    await expect(page.getByTestId("edit-watch-loaded")).toBeVisible();
+    await page.goto(`/brief/${tracker.id}/edit`);
+    await expect(page.getByTestId("edit-watch-loaded").first()).toBeVisible();
 
     const titleInput = page.getByTestId("edit-title-input");
     await titleInput.fill("Updated Watch Title");
 
-    const watchForField = page.locator('textarea').filter({ hasText: /Original watchFor/i }).or(
-      page.locator('textarea[placeholder*="watch"]')
-    ).first();
+    const watchForField = page.getByTestId("watch-for-textarea");
     await watchForField.clear();
-    await watchForField.fill("Updated watchFor description");
+    await watchForField.fill("Updated watchFor description text");
 
     const saveButton = page.getByRole("button", { name: /save changes/i });
     await saveButton.click();

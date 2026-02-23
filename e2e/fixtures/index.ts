@@ -30,6 +30,9 @@ export const test = base.extend<TestFixtures>({
       // Navigate to "/" first so window.Clerk is initialized in the browser.
       await page.goto("/");
 
+      // Seed cookie consent to prevent banner from blocking test interactions
+      await page.evaluate(() => localStorage.setItem("cookie-consent", "accepted"));
+
       // Login via Clerk programmatic sign-in (emailAddress strategy).
       await loginViaClerk(page, user.email, user.password);
 
@@ -71,6 +74,10 @@ export const test = base.extend<TestFixtures>({
 
     try {
       await page.goto("/");
+
+      // Seed cookie consent to prevent banner from blocking test interactions
+      await page.evaluate(() => localStorage.setItem("cookie-consent", "accepted"));
+
       await loginViaClerk(page, user.email, user.password);
 
       // Do NOT set onboarding cookie — user should be redirected to /onboarding

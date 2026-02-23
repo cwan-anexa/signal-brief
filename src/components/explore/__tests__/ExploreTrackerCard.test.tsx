@@ -53,10 +53,10 @@ describe("ExploreTrackerCard", () => {
   it("renders title and description in recipe block", () => {
     render(<ExploreTrackerCard tracker={baseTracker} />);
 
-    expect(screen.getByTestId("explore-tracker-card-title")).toHaveTextContent(
+    expect(screen.getByTestId("explore-brief-card-title")).toHaveTextContent(
       "AI Industry Monitor"
     );
-    expect(screen.getByTestId("explore-tracker-card-recipe")).toHaveTextContent(
+    expect(screen.getByTestId("explore-brief-card-recipe")).toHaveTextContent(
       "Tracks signals in artificial intelligence"
     );
   });
@@ -64,7 +64,7 @@ describe("ExploreTrackerCard", () => {
   it("shows Featured badge when is_featured is true", () => {
     render(<ExploreTrackerCard tracker={baseTracker} />);
     expect(
-      screen.getByTestId("explore-tracker-card-featured-badge")
+      screen.getByTestId("explore-brief-card-featured-badge")
     ).toBeInTheDocument();
   });
 
@@ -73,14 +73,14 @@ describe("ExploreTrackerCard", () => {
       <ExploreTrackerCard tracker={{ ...baseTracker, is_featured: false }} />
     );
     expect(
-      screen.queryByTestId("explore-tracker-card-featured-badge")
+      screen.queryByTestId("explore-brief-card-featured-badge")
     ).not.toBeInTheDocument();
   });
 
   it("shows category badge", () => {
     render(<ExploreTrackerCard tracker={baseTracker} />);
     expect(
-      screen.getByTestId("explore-tracker-card-category-badge")
+      screen.getByTestId("explore-brief-card-category-badge")
     ).toHaveTextContent("Technology");
   });
 
@@ -91,13 +91,13 @@ describe("ExploreTrackerCard", () => {
       />
     );
     expect(
-      screen.queryByTestId("explore-tracker-card-category-badge")
+      screen.queryByTestId("explore-brief-card-category-badge")
     ).not.toBeInTheDocument();
   });
 
   it("shows metrics when digest exists", () => {
     render(<ExploreTrackerCard tracker={baseTracker} />);
-    const metrics = screen.getByTestId("explore-tracker-card-metrics");
+    const metrics = screen.getByTestId("explore-brief-card-metrics");
     expect(metrics).toHaveTextContent("12 signals");
     expect(metrics).toHaveTextContent("2h ago");
     expect(metrics).toHaveTextContent("1234 followers");
@@ -109,14 +109,14 @@ describe("ExploreTrackerCard", () => {
         tracker={{ ...baseTracker, last_digest_id: null }}
       />
     );
-    expect(screen.getByTestId("explore-tracker-card-metrics")).toHaveTextContent(
+    expect(screen.getByTestId("explore-brief-card-metrics")).toHaveTextContent(
       "Awaiting first brief"
     );
   });
 
   it("CTA links to /explore/[id] when digest exists", () => {
     render(<ExploreTrackerCard tracker={baseTracker} />);
-    const cta = screen.getByTestId("explore-tracker-card-cta");
+    const cta = screen.getByTestId("explore-brief-card-cta");
     expect(cta.closest("a")).toHaveAttribute("href", "/explore/tracker-1");
     expect(cta).toHaveTextContent("View Latest Brief");
   });
@@ -127,14 +127,14 @@ describe("ExploreTrackerCard", () => {
         tracker={{ ...baseTracker, last_digest_id: null }}
       />
     );
-    const cta = screen.getByTestId("explore-tracker-card-cta");
+    const cta = screen.getByTestId("explore-brief-card-cta");
     expect(cta).toHaveTextContent("Coming Soon");
     expect(cta).toBeDisabled();
   });
 
   it("renders description text directly in recipe block", () => {
     render(<ExploreTrackerCard tracker={baseTracker} />);
-    const recipe = screen.getByTestId("explore-tracker-card-recipe");
+    const recipe = screen.getByTestId("explore-brief-card-recipe");
     expect(recipe).toHaveTextContent("Tracks signals in artificial intelligence");
   });
 

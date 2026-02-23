@@ -34,8 +34,9 @@ export default defineConfig({
   // Retry on CI only
   retries: process.env.CI ? 2 : 0,
 
-  // Opt out of parallel tests on CI
-  workers: process.env.CI ? 1 : undefined,
+  // CI: sequential (1 worker) to avoid flakiness
+  // Local: cap at 2 workers to stay within Supabase local statement_timeout (8s)
+  workers: process.env.CI ? 1 : 2,
 
   // Test timeout (60 seconds per test, increased for Supabase operations)
   timeout: 60000,

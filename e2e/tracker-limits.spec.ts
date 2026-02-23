@@ -22,9 +22,14 @@ test.describe("Tracker Limits - Free/Paid Gating [P2]", () => {
 
     const createResponse = await page.request.post("/api/briefs", {
       data: {
-        title: "Free Tier Tracker 1",
-        description: "First tracker for free user",
-        settings: { topics: ["test"] },
+        settings: {
+          watchFor: "Track regulatory and market developments for free tier test",
+          whyItMatters: "First tracker for free user limit testing",
+          industry: null,
+          actionsFor: null,
+          geographicFocus: null,
+        },
+        cadence: "manual",
         template_type: "general_news",
       },
     });
@@ -35,9 +40,14 @@ test.describe("Tracker Limits - Free/Paid Gating [P2]", () => {
 
     const secondResponse = await page.request.post("/api/briefs", {
       data: {
-        title: "Free Tier Tracker 2",
-        description: "Second tracker should fail",
-        settings: { topics: ["test"] },
+        settings: {
+          watchFor: "Track regulatory and market developments for second tracker test",
+          whyItMatters: "Second tracker should be rejected by free tier limit",
+          industry: null,
+          actionsFor: null,
+          geographicFocus: null,
+        },
+        cadence: "manual",
         template_type: "general_news",
       },
     });

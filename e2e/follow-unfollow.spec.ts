@@ -43,16 +43,19 @@ test.describe("Follow Operations [E4]", () => {
 
     await navigateToTrackerDetail(page, tracker.id);
 
+    // Wait for FollowButton to finish its idle/loading initialisation before asserting
     const followButton = page.getByRole("button", { name: /^follow$/i });
+    await waitForButtonState(followButton, "enabled");
     await expect(followButton).toBeVisible();
 
     await followButton.click();
 
     await waitForApiResponse(page, `/api/explore/${tracker.id}/follow`);
 
+    // React state update after API response may take a render cycle; explicit timeout
     await expect(
       page.getByRole("button", { name: /following/i })
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 10000 });
 
     const subscription = await db.getSubscription(
       authenticatedUser.id,
@@ -60,7 +63,7 @@ test.describe("Follow Operations [E4]", () => {
     );
     expect(subscription).not.toBeNull();
     expect(subscription?.user_id).toBe(authenticatedUser.id);
-    expect(subscription?.tracker_id).toBe(tracker.id);
+    expect(subscription?.brief_id).toBe(tracker.id);
 
     // Flush PostHog (default 10s batch interval; flush immediately for test reliability)
     await page.evaluate(() => (window as any).posthog?.flush?.());
@@ -92,18 +95,23 @@ test.describe("Unfollow Operations [E20]", () => {
       createDigest: true,
     });
 
-    await db.followTracker(authenticatedUser.id, tracker.id);
-
+    // Navigate to tracker detail and follow via UI click (not db.followTracker).
+    // This avoids relying on the browser-side Supabase subscription check which
+    // requires the Clerk→Supabase JWT template to be configured correctly for
+    // test users. Using the UI follow path matches the actual user flow and
+    // ensures the component state reflects "following" via React state (not a DB re-query).
     await navigateToTrackerDetail(page, tracker.id);
 
-    await waitForButtonState(
-      page.getByRole("button", { name: /following/i }),
-      "enabled"
-    );
+    const followButton = page.getByRole("button", { name: /^follow$/i });
+    await waitForButtonState(followButton, "enabled");
+    await followButton.click();
 
+    // Wait for the follow API to complete and the button to update to "Following"
+    await waitForApiResponse(page, `/api/explore/${tracker.id}/follow`);
     const followingButton = page.getByRole("button", { name: /following/i });
-    await expect(followingButton).toBeVisible();
+    await expect(followingButton).toBeVisible({ timeout: 10000 });
 
+    // Now unfollow: hover to reveal "Unfollow" text, then click
     await followingButton.hover();
     await expect(
       page.getByRole("button", { name: /unfollow/i })
@@ -111,11 +119,11 @@ test.describe("Unfollow Operations [E20]", () => {
 
     await followingButton.click();
 
+    // Wait for API response, then verify "Follow" button is restored
+    await waitForApiResponse(page, `/api/explore/${tracker.id}/follow`);
     await expect(
       page.getByRole("button", { name: /^follow$/i })
-    ).toBeVisible();
-
-    await waitForApiResponse(page, `/api/explore/${tracker.id}/follow`);
+    ).toBeVisible({ timeout: 10000 });
 
     const subscription = await db.getSubscription(
       authenticatedUser.id,

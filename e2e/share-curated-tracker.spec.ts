@@ -6,6 +6,7 @@
  */
 
 import { test, expect } from "./fixtures";
+import { expect as baseExpect } from "@playwright/test";
 import * as database from "./helpers/database";
 import { waitForDialog, waitForComponentLoad } from "./helpers/wait";
 
@@ -85,9 +86,10 @@ test.describe("Share Curated Tracker [F8]", () => {
 
     try {
       await incognitoPage.goto(shareUrl);
+      await waitForComponentLoad(incognitoPage, "brief-delivery-content");
 
-      await expect(incognitoPage.getByText("Shared Brief")).toBeVisible();
-      await expect(incognitoPage.getByRole("link", { name: /create your own brief/i })).toBeVisible();
+      await baseExpect(incognitoPage.locator("[data-testid='brief-header-shared-badge']")).toBeVisible();
+      await baseExpect(incognitoPage.locator("[data-testid='brief-bottom-cta']")).toContainText(/create your own brief/i);
     } finally {
       await incognitoPage.close();
       await incognitoContext.close();

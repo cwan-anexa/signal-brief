@@ -152,6 +152,7 @@ export async function createTracker(
       is_active: true,
       is_curated: false,
       generation_cadence: null,
+      title_source: 'user_edited',
     })
     .select()
     .single();

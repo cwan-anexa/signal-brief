@@ -44,7 +44,7 @@ test.describe("Tracker Cloning - Clone from Explore [F3]", () => {
     const confirmButton = page.getByRole("button", { name: "Clone" });
     await confirmButton.click();
 
-    await waitForNavigation(page, /\/trackers\/.+/);
+    await waitForNavigation(page, /\/briefs$/);
 
     const userTrackers = await db.getTrackers(authenticatedUser.id);
     expect(userTrackers).toHaveLength(1);
@@ -94,7 +94,7 @@ test.describe("Tracker Cloning - Clone from Explore [F3]", () => {
     await expect(cloneButton).toBeEnabled();
     await cloneButton.click();
 
-    await waitForNavigation(page, /\/trackers\/.+/);
+    await waitForNavigation(page, /\/briefs$/);
 
     const userTrackers = await db.getTrackers(authenticatedUser.id);
     expect(userTrackers).toHaveLength(1);

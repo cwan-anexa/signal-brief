@@ -23,7 +23,7 @@ test.describe("Onboarding Flow", () => {
     await page.waitForURL("**/onboarding");
     await waitForComponentLoad(page, "onboarding");
 
-    await expect(page.getByTestId("onboarding-loaded")).toBeVisible();
+    await expect(page.getByTestId("onboarding-loaded").first()).toBeVisible();
   });
 
   // Flow: E1 — Complete watch creation and redirect to trackers
@@ -53,6 +53,17 @@ test.describe("Onboarding Flow", () => {
 
     // After creating, a success state appears — click "Go to My Watches" to navigate
     await expect(page.getByTestId("success-state")).toBeVisible({ timeout: 15000 });
+
+    // Explicitly set onboarding-complete cookie before navigating.
+    // The /api/profile PATCH response sets this via Set-Cookie, but setting it here
+    // ensures the middleware onboarding guard allows the next navigation to /briefs.
+    await page.context().addCookies([{
+      name: "onboarding-complete",
+      value: "true",
+      domain: "localhost",
+      path: "/",
+    }]);
+
     await page.getByTestId("go-to-watches-button").click();
 
     await waitForNavigation(page, /\/briefs/i);
@@ -82,6 +93,17 @@ test.describe("Onboarding Flow", () => {
 
     // After creating, success state appears — click "Go to My Watches"
     await expect(page.getByTestId("success-state")).toBeVisible({ timeout: 15000 });
+
+    // Explicitly set onboarding-complete cookie before navigating.
+    // The /api/profile PATCH response sets this via Set-Cookie, but setting it here
+    // ensures the middleware onboarding guard allows the next navigation to /briefs.
+    await page.context().addCookies([{
+      name: "onboarding-complete",
+      value: "true",
+      domain: "localhost",
+      path: "/",
+    }]);
+
     await page.getByTestId("go-to-watches-button").click();
 
     await waitForNavigation(page, /\/briefs/i);

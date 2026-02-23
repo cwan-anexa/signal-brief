@@ -293,7 +293,7 @@ test.describe("Paid Tier - Deep Research in Intelligence Assist [P3]", () => {
       const { getSupabaseAdmin } = await import("./helpers/auth");
       const supabase = getSupabaseAdmin();
       const { data: digestData } = await supabase
-        .from("digests")
+        .from("brief_deliveries")
         .select("content")
         .eq("id", digest!.id)
         .single();

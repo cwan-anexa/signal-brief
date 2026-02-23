@@ -232,13 +232,13 @@ export default async function SharePage(props: SharePageProps) {
           </Link>
           <div className="flex gap-3">
             <Link
-              href="/auth/sign-up"
+              href="/sign-up"
               className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
             >
               Sign Up
             </Link>
             <Link
-              href="/auth/sign-in"
+              href="/sign-in"
               className="inline-flex h-9 items-center justify-center rounded-md px-4 text-sm font-medium hover:bg-accent"
             >
               Sign In

@@ -37,12 +37,13 @@ test.describe("Curated Tracker Detail - Full Flow [F10]", () => {
         page.getByRole("heading", { name: tracker.title })
       ).toBeVisible();
       await expect(
-        page.getByText(tracker.template_outcome!)
+        page.getByText(tracker.template_outcome!).first()
       ).toBeVisible();
 
       await expect(page.getByText(tracker.template_category!).first()).toBeVisible();
 
-      await expect(page.getByText(/executive summary/i)).toBeVisible();
+      // ExecutiveSummary component renders data-testid="digest-executive-summary"
+      await expect(page.locator("[data-testid='digest-executive-summary']")).toBeVisible();
       await expect(page.locator("[data-testid='brief-signal-list']")).toBeVisible();
 
       await expect(
@@ -112,7 +113,8 @@ test.describe("Curated Tracker Detail - Full Flow [F10]", () => {
       await page.goto(`/explore/${tracker.id}`);
       await waitForComponentLoad(page, "curated-brief-detail");
 
-      await expect(page.getByRole("heading", { name: /latest brief/i })).toBeVisible();
+      // ExecutiveSummary component renders data-testid="digest-executive-summary"
+      await expect(page.locator("[data-testid='digest-executive-summary']")).toBeVisible();
       await expect(
         page.getByRole("heading", { name: /new transformer architecture/i })
       ).toBeVisible();

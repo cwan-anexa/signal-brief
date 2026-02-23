@@ -45,12 +45,12 @@ export function DigestPageHeader({
     <div data-testid="brief-header" className="pb-6 border-b border-border mb-6">
       {viewContext.mode === "anonymous" ? (
         <div className="flex items-center justify-end gap-2 mb-4">
-          <Link href="/auth/sign-up">
+          <Link href="/sign-up">
             <Button variant="default" size="sm" data-testid="brief-header-auth-signup">
               Sign Up
             </Button>
           </Link>
-          <Link href="/auth/sign-in">
+          <Link href="/sign-in">
             <Button variant="ghost" size="sm" data-testid="brief-header-auth-signin">
               Sign In
             </Button>

@@ -14,7 +14,7 @@ export function InlineCTA({ totalSources }: InlineCTAProps) {
         {totalSources} {totalSources === 1 ? "source" : "sources"} distilled into what matters
       </p>
       <Link
-        href="/auth/sign-up"
+        href="/sign-up"
         className="text-sm font-medium text-primary hover:text-primary/80 hover:underline"
       >
         Sign up free →

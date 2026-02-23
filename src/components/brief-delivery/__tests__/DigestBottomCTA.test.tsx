@@ -25,7 +25,7 @@ describe("DigestBottomCTA", () => {
     render(<DigestBottomCTA />);
     const button = screen.getByTestId("brief-bottom-cta-signup");
     expect(button).toHaveTextContent("Get Started Free");
-    expect(button.closest("a")).toHaveAttribute("href", "/auth/sign-up");
+    expect(button.closest("a")).toHaveAttribute("href", "/sign-up");
   });
 
   it("renders Explore More Briefs button with correct link", () => {

@@ -23,7 +23,7 @@ describe("InlineCTA", () => {
     render(<InlineCTA totalSources={10} />);
     const link = screen.getByText("Sign up free →");
     expect(link).toBeInTheDocument();
-    expect(link.closest("a")).toHaveAttribute("href", "/auth/sign-up");
+    expect(link.closest("a")).toHaveAttribute("href", "/sign-up");
   });
 
 });

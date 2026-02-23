@@ -150,8 +150,8 @@ export function CuratedTrackerDetail({
         is_replacement: !!data.replaceTrackerId,
       });
 
-      // Redirect to the new tracker
-      router.push(routes.trackerDetail(clonedTracker.id));
+      // Redirect to the briefs page after cloning
+      router.push(routes.briefs());
     } catch (err) {
       console.error("Error cloning tracker:", err);
       throw err;

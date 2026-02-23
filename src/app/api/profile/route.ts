@@ -145,7 +145,19 @@ export async function PATCH(request: Request) {
       firstBriefUsed: updatedProfile?.first_brief_used ?? false,
     };
 
-    return NextResponse.json(response);
+    const jsonResponse = NextResponse.json(response);
+
+    // Set onboarding-complete cookie when onboarding is marked complete
+    if (validated.data.hasCompletedOnboarding) {
+      jsonResponse.cookies.set("onboarding-complete", "true", {
+        path: "/",
+        httpOnly: false,
+        sameSite: "lax",
+        maxAge: 60 * 60 * 24 * 365, // 1 year
+      });
+    }
+
+    return jsonResponse;
   } catch (error) {
     console.error("PATCH /api/profile error:", error);
     return NextResponse.json(
