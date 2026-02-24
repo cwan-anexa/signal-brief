@@ -170,8 +170,8 @@ describe("shouldRedirectAuthenticated", () => {
 
 describe("getPostAuthDestination", () => {
   describe("User has completed onboarding", () => {
-    it("should return /trackers when onboarded with no next param", () => {
-      expect(getPostAuthDestination(true, null)).toBe("/trackers");
+    it("should return /briefs when onboarded with no next param", () => {
+      expect(getPostAuthDestination(true, null)).toBe("/briefs");
     });
 
     it("should return /explore when onboarded with next=/explore", () => {
@@ -182,8 +182,8 @@ describe("getPostAuthDestination", () => {
       expect(getPostAuthDestination(true, "/development/123")).toBe("/development/123");
     });
 
-    it("should return /trackers when onboarded with undefined next", () => {
-      expect(getPostAuthDestination(true, undefined)).toBe("/trackers");
+    it("should return /briefs when onboarded with undefined next", () => {
+      expect(getPostAuthDestination(true, undefined)).toBe("/briefs");
     });
 
     it("should return /settings when onboarded with next=/settings", () => {
@@ -218,7 +218,7 @@ describe("getPostAuthDestination", () => {
 
   describe("Edge cases", () => {
     it("should handle empty string next param (treated as falsy)", () => {
-      expect(getPostAuthDestination(true, "")).toBe("/trackers");
+      expect(getPostAuthDestination(true, "")).toBe("/briefs");
     });
 
     it("should encode special characters in next param", () => {
@@ -229,8 +229,8 @@ describe("getPostAuthDestination", () => {
 });
 
 describe("getPostOnboardingDestination", () => {
-  it("should return /trackers when no next param", () => {
-    expect(getPostOnboardingDestination(null)).toBe("/trackers");
+  it("should return /briefs when no next param", () => {
+    expect(getPostOnboardingDestination(null)).toBe("/briefs");
   });
 
   it("should return /explore when next=/explore", () => {
@@ -241,8 +241,8 @@ describe("getPostOnboardingDestination", () => {
     expect(getPostOnboardingDestination("/development/123")).toBe("/development/123");
   });
 
-  it("should return /trackers when next is undefined", () => {
-    expect(getPostOnboardingDestination(undefined)).toBe("/trackers");
+  it("should return /briefs when next is undefined", () => {
+    expect(getPostOnboardingDestination(undefined)).toBe("/briefs");
   });
 
   it("should return /settings when next=/settings", () => {
@@ -255,7 +255,7 @@ describe("getPostOnboardingDestination", () => {
 
   describe("Edge cases", () => {
     it("should handle empty string next param (treated as falsy)", () => {
-      expect(getPostOnboardingDestination("")).toBe("/trackers");
+      expect(getPostOnboardingDestination("")).toBe("/briefs");
     });
 
     it("should preserve query parameters in next", () => {

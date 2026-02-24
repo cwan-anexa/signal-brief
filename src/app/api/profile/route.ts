@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
+import { setOnboardingCookie } from "@/lib/routing";
 import {
   UserProfileSchema,
   UpdateUserProfileRequestSchema,
@@ -149,12 +150,7 @@ export async function PATCH(request: Request) {
 
     // Set onboarding-complete cookie when onboarding is marked complete
     if (validated.data.hasCompletedOnboarding) {
-      jsonResponse.cookies.set("onboarding-complete", "true", {
-        path: "/",
-        httpOnly: false,
-        sameSite: "lax",
-        maxAge: 60 * 60 * 24 * 365, // 1 year
-      });
+      setOnboardingCookie(jsonResponse);
     }
 
     return jsonResponse;

@@ -24,7 +24,9 @@ export default async function OnboardingPage() {
 
   // If already completed onboarding, redirect to briefs
   if (profile?.has_completed_onboarding === true) {
-    redirect(routes.briefs());
+    // Cookie recovery: redirect through API route that restores the
+    // onboarding-complete cookie before sending to /briefs
+    redirect("/api/auth/onboarding-recovery");
   }
 
   return (

@@ -5,7 +5,6 @@
  * - Uses Clerk for authentication
  * - Protects authenticated routes
  * - Redirects unauthenticated users to /sign-in
- * - Redirects authenticated users without onboarding cookie to /onboarding
  * - Handles legacy route redirects (/story -> /development)
  * - Routes preview pages when preview mode is enabled (development-only)
  *
@@ -32,6 +31,7 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { ensureAnonSessionCookie } from "@/lib/auth/anonymous";
+import { hasOnboardingCookie, ROUTES } from "@/lib/routing";
 
 /**
  * Routes that have full page preview versions (development-only)
@@ -143,35 +143,14 @@ export const proxy = clerkMiddleware(async (auth, request) => {
   const { userId } = await auth();
 
   // ============================================================================
-  // AUTHENTICATED USER ON AUTH PAGES → REDIRECT TO /TRACKERS
+  // AUTHENTICATED USER ON AUTH PAGES → REDIRECT TO /BRIEFS
   // ============================================================================
   // Authenticated users shouldn't see landing/login/signup pages.
   if (userId && isAuthRedirectRoute(request)) {
     const redirectUrl = request.nextUrl.clone();
-    // Check onboarding cookie to determine redirect destination
-    const hasOnboarded =
-      request.cookies.get("onboarding-complete")?.value === "true";
-    redirectUrl.pathname = hasOnboarded ? "/briefs" : "/onboarding";
+    const hasOnboarded = hasOnboardingCookie(request);
+    redirectUrl.pathname = hasOnboarded ? ROUTES.BRIEFS : ROUTES.ONBOARDING;
     return NextResponse.redirect(redirectUrl);
-  }
-
-  // ============================================================================
-  // ONBOARDING GUARD FOR PROTECTED ROUTES
-  // ============================================================================
-  // Authenticated users who haven't completed onboarding are redirected to
-  // /onboarding. The /onboarding route itself is excluded to prevent an
-  // infinite redirect loop.
-  if (userId && isProtectedRoute(request)) {
-    const isOnboarding = pathname.startsWith("/onboarding");
-    if (!isOnboarding) {
-      const hasOnboarded =
-        request.cookies.get("onboarding-complete")?.value === "true";
-      if (!hasOnboarded) {
-        const onboardingUrl = request.nextUrl.clone();
-        onboardingUrl.pathname = "/onboarding";
-        return NextResponse.redirect(onboardingUrl);
-      }
-    }
   }
 
   // ============================================================================
