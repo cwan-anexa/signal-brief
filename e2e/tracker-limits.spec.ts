@@ -76,12 +76,12 @@ test.describe("Tracker Limits - Free/Paid Gating [P2]", () => {
     await page.goto("/briefs");
     await waitForComponentLoad(page, "briefs");
 
-    await expect(page.getByText("1 / 1")).toBeVisible();
-    await expect(page.getByText("free tier").first()).toBeVisible();
-    await expect(page.getByText("Limit Reached")).toBeVisible();
+    // WatchesHeader renders "X of Y briefs" when at ≥80% limit
+    await expect(page.getByText("1 of 1 briefs").first()).toBeVisible();
 
+    // Upgrade button shown when at limit
     const upgradeLink = page.getByRole("link", {
-      name: /upgrade your plan/i,
+      name: /upgrade/i,
     });
     await expect(upgradeLink).toBeVisible();
   });
@@ -104,8 +104,7 @@ test.describe("Tracker Limits - Free/Paid Gating [P2]", () => {
     await page.goto("/briefs");
     await waitForComponentLoad(page, "briefs");
 
-    await expect(page.getByText("1 / 1")).toBeVisible();
-    await expect(page.getByText("Limit Reached")).toBeVisible();
+    await expect(page.getByText("1 of 1 briefs").first()).toBeVisible();
 
     await stripeHelpers.simulateCheckoutCompleted(
       baseURL,
@@ -122,8 +121,8 @@ test.describe("Tracker Limits - Free/Paid Gating [P2]", () => {
     await page.reload();
     await waitForComponentLoad(page, "briefs");
 
-    await expect(page.getByText("1 / 5")).toBeVisible();
-    await expect(page.getByText("starter tier").first()).toBeVisible();
-    await expect(page.getByText("Limit Reached")).not.toBeVisible();
+    // After upgrade to starter (5 tracker limit), 1/5 is only 20% — below 80% threshold
+    // so WatchesHeader shows "X active" instead of "X of Y briefs"
+    await expect(page.getByText("1 active").first()).toBeVisible();
   });
 });

@@ -94,7 +94,6 @@ export function CreateSuccessState({
   return (
     <div
       className="bg-card border border-border rounded-md p-6"
-      data-testid="createwatch-success"
     >
       <div className="text-status-healthy text-sm font-semibold uppercase tracking-wider mb-4">
         ✓ BRIEF CREATED

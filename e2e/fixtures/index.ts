@@ -2,6 +2,7 @@
  * Playwright Test Fixtures
  */
 
+import { setupClerkTestingToken } from "@clerk/testing/playwright";
 import { test as base } from "@playwright/test";
 import {
   createTestUser,
@@ -27,6 +28,9 @@ export const test = base.extend<TestFixtures>({
     const user = await createTestUser();
 
     try {
+      // Inject Clerk testing token to bypass bot detection (per Clerk docs)
+      await setupClerkTestingToken({ page });
+
       // Navigate to "/" first so window.Clerk is initialized in the browser.
       await page.goto("/");
 
@@ -73,6 +77,9 @@ export const test = base.extend<TestFixtures>({
     const user = await createTestUser({ skipOnboarding: true });
 
     try {
+      // Inject Clerk testing token to bypass bot detection (per Clerk docs)
+      await setupClerkTestingToken({ page });
+
       await page.goto("/");
 
       // Seed cookie consent to prevent banner from blocking test interactions

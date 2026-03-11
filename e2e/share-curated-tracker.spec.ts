@@ -28,17 +28,21 @@ test.describe("Share Curated Tracker [F8]", () => {
     });
 
     await page.goto(`/explore/${tracker.id}`);
+    await waitForComponentLoad(page, "curated-brief-detail");
 
     await expect(page.getByRole("heading", { name: tracker.title })).toBeVisible();
+
+    // Wait for FollowButton to finish initializing (idle → not-following) to prevent
+    // layout shift that causes the Share button click to miss
+    await expect(page.getByRole("button", { name: /^follow$/i })).toBeEnabled({ timeout: 10000 });
 
     const shareButton = page.getByRole("button", { name: /share/i });
     await expect(shareButton).toBeVisible();
     await shareButton.click();
 
-    await waitForDialog(page, "visible");
-
-    await expect(page.getByText("Creating Share Link...")).toBeVisible();
-    await expect(page.getByText("Share Link Created")).toBeVisible();
+    // Wait for share dialog to appear and complete
+    // Use text assertion instead of waitForDialog to avoid ambiguity with cookie consent banner role="dialog"
+    await expect(page.getByText("Share Link Created")).toBeVisible({ timeout: 30000 });
 
     const shareUrlElement = page.locator("code").filter({ hasText: /\/share\// });
     await expect(shareUrlElement).toBeVisible();

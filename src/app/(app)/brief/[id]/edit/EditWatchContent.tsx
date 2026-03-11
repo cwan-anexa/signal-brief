@@ -63,7 +63,7 @@ export function EditWatchContent({
 
   const [title, setTitle] = useState(tracker.title);
   const [titleSource, setTitleSource] = useState(
-    tracker.title_source ?? "user_provided"
+    tracker.title_source ?? "user_edited"
   );
   const [hasRegenerated, setHasRegenerated] = useState(false);
   const [isRegenerating, setIsRegenerating] = useState(false);
@@ -186,7 +186,7 @@ export function EditWatchContent({
             value={title}
             onChange={(e) => {
               setTitle(e.target.value);
-              setTitleSource("user_provided");
+              setTitleSource("user_edited");
             }}
             placeholder="Enter brief title"
             className="flex-1"

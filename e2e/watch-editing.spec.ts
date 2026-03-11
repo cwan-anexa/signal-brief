@@ -92,24 +92,25 @@ test.describe("Watch Editing [E15]", () => {
     });
 
     await page.goto(`/brief/${tracker.id}/edit`);
-    await expect(page.getByTestId("edit-watch-loaded").first()).toBeVisible();
+    const main = page.getByRole("main");
+    await expect(main.getByTestId("edit-watch-loaded")).toBeVisible();
 
-    const titleInput = page.getByTestId("edit-title-input");
+    const titleInput = main.getByTestId("edit-title-input");
     await titleInput.fill("Updated Watch Title");
 
-    const watchForField = page.getByTestId("watch-for-textarea");
+    const watchForField = main.getByTestId("watch-for-textarea");
     await watchForField.clear();
     await watchForField.fill("Updated watchFor description text");
 
-    const saveButton = page.getByRole("button", { name: /save changes/i });
+    const saveButton = main.getByRole("button", { name: /save changes/i });
     await saveButton.click();
 
-    await expect(page.getByTestId("save-success-banner")).toBeVisible({
+    await expect(main.getByTestId("save-success-banner")).toBeVisible({
       timeout: 5000,
     });
 
     await expect(
-      page.getByText(/changes saved successfully/i)
+      main.getByText(/changes saved successfully/i)
     ).toBeVisible();
 
     await db.deleteTracker(tracker.id);

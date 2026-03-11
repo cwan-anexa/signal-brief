@@ -16,6 +16,7 @@ interface FollowButtonProps {
   source?: "detail_page" | "followed_list" | "explore_card";
   trackerTitle?: string;
   trackerCategory?: string;
+  onFollowChange?: (following: boolean) => void;
 }
 
 type FollowState = "idle" | "loading" | "following" | "not-following";
@@ -27,6 +28,7 @@ export function FollowButton({
   source = "detail_page",
   trackerTitle,
   trackerCategory,
+  onFollowChange,
 }: FollowButtonProps) {
   const router = useRouter();
   const { userId, isLoaded } = useAuth();
@@ -101,7 +103,11 @@ export function FollowButton({
       }
 
       // Update state based on action
-      setFollowState(isCurrentlyFollowing ? "not-following" : "following");
+      const newFollowing = !isCurrentlyFollowing;
+      setFollowState(newFollowing ? "following" : "not-following");
+
+      // Notify parent of follow state change
+      onFollowChange?.(newFollowing);
 
       // Track follow/unfollow action
       if (trackerTitle && trackerCategory) {

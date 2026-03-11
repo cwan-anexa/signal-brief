@@ -210,7 +210,8 @@ test.describe("F3: Watches → Explore → Follow Curated Watch", () => {
       // Find the tracker card and click the Follow button
       const trackerCard = page
         .locator("[data-testid='explore-brief-card']")
-        .filter({ hasText: "F3 Curated Follow Test" });
+        .filter({ hasText: "F3 Curated Follow Test" })
+        .first();
       await expect(trackerCard).toBeVisible();
 
       // Wait for FollowButton to initialise (idle → not-following)
@@ -299,46 +300,30 @@ test.describe("F4: Watches → Create Watch", () => {
   }) => {
     // Flow: F4 — Fill enriched form → submit → success state with AI-generated title
     await page.goto("/brief/create");
+    const main = page.getByRole("main");
 
     // Wait for form to load
-    const formContainer = page.locator(
-      "[data-testid='createwatch-loaded'], [data-testid='createwatch-success']"
-    );
-    await expect(formContainer).toBeVisible();
+    await expect(main.getByTestId("createwatch-loaded")).toBeVisible();
 
     // Fill mandatory watch fields
-    const watchForTextarea = page.locator("[data-testid='watch-for-textarea']");
-    await expect(watchForTextarea).toBeVisible();
-    await watchForTextarea.fill(
+    await main.getByTestId("watch-for-textarea").fill(
       "Regulatory changes in fintech and open banking APIs"
     );
-
-    const whyItMattersTextarea = page.locator(
-      "[data-testid='why-it-matters-textarea']"
-    );
-    await expect(whyItMattersTextarea).toBeVisible();
-    await whyItMattersTextarea.fill(
+    await main.getByTestId("why-it-matters-textarea").fill(
       "Our compliance team needs early warning of rule changes affecting our API integrations"
     );
 
     // Submit the form
-    const submitButton = page.locator("[data-testid='submit-button']");
-    await expect(submitButton).toBeVisible();
-    await submitButton.click();
+    await main.getByTestId("submit-button").click();
 
     // Wait for success state
-    await expect(
-      page.locator("[data-testid='createwatch-success']").first()
-    ).toBeVisible();
+    await expect(main.getByTestId("createwatch-success")).toBeVisible();
 
     // Success state should have a title and "Go to My Watches" button
-    await expect(
-      page.locator("[data-testid='go-to-watches-button']")
-    ).toBeVisible();
+    await expect(main.getByTestId("go-to-watches-button")).toBeVisible();
 
     // Navigate back to /trackers
-    const goToWatches = page.locator("[data-testid='go-to-watches-button']");
-    await goToWatches.click();
+    await main.getByTestId("go-to-watches-button").click();
 
     await waitForNavigation(page, /\/briefs/);
     await expect(page).toHaveURL(/\/briefs/);
@@ -350,19 +335,17 @@ test.describe("F4: Watches → Create Watch", () => {
   }) => {
     // Flow: F4 — Free tier: cadence picker shows manual (daily/weekly grayed out)
     await page.goto("/brief/create");
+    const main = page.getByRole("main");
 
-    const formContainer = page.locator(
-      "[data-testid='createwatch-loaded'], [data-testid='createwatch-success']"
-    );
-    await expect(formContainer).toBeVisible();
+    await expect(main.getByTestId("createwatch-loaded")).toBeVisible();
 
     // Manual option should be available; daily/weekly should show upgrade banner
-    const manualOption = page.locator("[data-testid='cadence-manual']");
+    const manualOption = main.locator("[data-testid='cadence-manual']");
     if (await manualOption.isVisible()) {
       await expect(manualOption).toBeVisible();
     }
 
-    const upgradesBanner = page.locator("[data-testid='cadence-upgrade-banner']");
+    const upgradesBanner = main.locator("[data-testid='cadence-upgrade-banner']");
     if (await upgradesBanner.isVisible()) {
       await expect(upgradesBanner).toBeVisible();
     }
@@ -749,7 +732,8 @@ test.describe("F10: Explore → View Brief → Signal Detail (Curated Path)", ()
       // Find the tracker card for our test tracker
       const trackerCard = page
         .locator("[data-testid='explore-brief-card']")
-        .filter({ hasText: "F10 Curated Brief View Test" });
+        .filter({ hasText: "F10 Curated Brief View Test" })
+        .first();
       await expect(trackerCard).toBeVisible();
 
       // Click the "View Latest Brief" CTA on the card

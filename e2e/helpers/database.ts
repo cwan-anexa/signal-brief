@@ -4,6 +4,7 @@
  * Utilities for querying and verifying database state during tests.
  */
 
+import { randomUUID } from "crypto";
 import { getSupabaseAdmin } from "./auth";
 import type { Database } from "@/lib/db/types";
 
@@ -278,7 +279,7 @@ export async function createCuratedTracker(data: {
         generatedAt: new Date().toISOString(),
         signals: [
           {
-            id: "dev-1",
+            id: randomUUID(),
             title: "Test Development",
             bullets: ["Key point 1", "Key point 2"],
             fullSummary: ["Summary point 1", "Summary point 2", "Summary point 3"],
@@ -329,7 +330,7 @@ export async function createDigestForTracker(
       generatedAt: new Date().toISOString(),
       signals: [
         {
-          id: "dev-1",
+          id: randomUUID(),
           title: "Test Development",
           bullets: ["Key point 1", "Key point 2"],
           fullSummary: ["Summary point 1", "Summary point 2", "Summary point 3"],

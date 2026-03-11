@@ -20,18 +20,20 @@ test.describe("Tracker Creation", () => {
     await page.goto("/brief/create");
     await waitForComponentLoad(page, "createwatch");
 
-    await expect(page.getByTestId("createwatch-loaded")).toBeVisible();
+    // Scope to main to avoid duplicate RSC elements
+    const main = page.getByRole("main");
+    await expect(main.getByTestId("createwatch-loaded")).toBeVisible();
 
-    await page.getByTestId("watch-for-textarea").fill("Track AI developments in enterprise computing");
-    await page.getByTestId("why-it-matters-textarea").fill("AI is transforming our business operations");
+    await main.getByTestId("watch-for-textarea").fill("Track AI developments in enterprise computing");
+    await main.getByTestId("why-it-matters-textarea").fill("AI is transforming our business operations");
 
-    await page.getByTestId("submit-button").click();
+    await main.getByTestId("submit-button").click();
 
     // Form shows success state after creation
-    await expect(page.getByTestId("createwatch-success")).toBeVisible();
+    await expect(main.getByTestId("createwatch-success")).toBeVisible();
 
     // Navigate to My Briefs via the success state button
-    await page.getByTestId("go-to-watches-button").click();
+    await main.getByTestId("go-to-watches-button").click();
 
     await waitForNavigation(page, /\/briefs/);
     await expect(page).toHaveURL("/briefs");
@@ -46,8 +48,9 @@ test.describe("Tracker Creation", () => {
     await page.goto("/brief/create");
     await waitForComponentLoad(page, "createwatch");
 
+    const main = page.getByRole("main");
     // Submit button is disabled when required fields are empty
-    await expect(page.getByTestId("submit-button")).toBeDisabled();
+    await expect(main.getByTestId("submit-button")).toBeDisabled();
 
     await expect(page).toHaveURL("/brief/create");
   });
@@ -60,21 +63,22 @@ test.describe("Tracker Creation", () => {
     await page.goto("/brief/create");
     await waitForComponentLoad(page, "createwatch");
 
-    await page.getByTestId("watch-for-textarea").fill("Tech News in enterprise software");
-    await page.getByTestId("why-it-matters-textarea").fill("Tracking competitive landscape for strategy");
+    const main = page.getByRole("main");
+    await main.getByTestId("watch-for-textarea").fill("Tech News in enterprise software");
+    await main.getByTestId("why-it-matters-textarea").fill("Tracking competitive landscape for strategy");
 
     // Select an industry from the context dropdown
-    await page.locator("#industry").selectOption({ index: 1 });
+    await main.locator("#industry").selectOption({ index: 1 });
 
     // Select a geographic focus
-    await page.locator("#geographicFocus").selectOption({ index: 1 });
+    await main.locator("#geographicFocus").selectOption({ index: 1 });
 
-    await page.getByTestId("submit-button").click();
+    await main.getByTestId("submit-button").click();
 
     // Form shows success state after creation
-    await expect(page.getByTestId("createwatch-success")).toBeVisible();
+    await expect(main.getByTestId("createwatch-success")).toBeVisible();
 
-    await page.getByTestId("go-to-watches-button").click();
+    await main.getByTestId("go-to-watches-button").click();
 
     await waitForNavigation(page, /\/briefs/);
     await expect(page).toHaveURL("/briefs");

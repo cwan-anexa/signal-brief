@@ -20,6 +20,7 @@ export function OnboardingFlow({ initialProfile }: OnboardingFlowProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const validatedNext = getValidatedNext(searchParams);
+  const initialDescription = searchParams.get("description");
   const [step, setStep] = useState<1 | 2>(1);
   const [profileData, setProfileData] = useState(initialProfile);
 
@@ -77,6 +78,7 @@ export function OnboardingFlow({ initialProfile }: OnboardingFlowProps) {
               role: profileData.role,
               primaryMarket: profileData.primaryMarket,
             }}
+            initialDescription={initialDescription}
             onBack={() => setStep(1)}
             onComplete={handleComplete}
           />

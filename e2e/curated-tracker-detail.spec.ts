@@ -5,6 +5,7 @@
  * F10: Explore → Brief → Signal Detail
  */
 
+import { randomUUID } from "crypto";
 import { test, expect } from "./fixtures";
 import { waitForComponentLoad } from "./helpers/wait";
 
@@ -79,10 +80,18 @@ test.describe("Curated Tracker Detail - Full Flow [F10]", () => {
       status: "completed",
       content: {
         title: "ML Research Digest",
-        summary: "This week's top machine learning research advances",
+        trackerTitle: "Machine Learning Research",
+        trackerDescription: "Latest ML research papers and breakthroughs",
+        generatedAt: new Date().toISOString(),
+        summary: {
+          bottomLine: "This week's top machine learning research advances",
+          whyItMatters: "New transformer architecture could reduce training costs by 10x",
+          actionNeeded: "Evaluate new architecture for potential integration",
+          whatToWatch: "Follow-up papers on generalization benchmarks",
+        },
         signals: [
           {
-            id: "dev-1",
+            id: randomUUID(),
             title: "New Transformer Architecture",
             bullets: ["10x faster training", "Better generalization"],
             fullSummary: [
@@ -95,15 +104,16 @@ test.describe("Curated Tracker Detail - Full Flow [F10]", () => {
               "Significantly reduces training costs",
               "Opens new possibilities for smaller teams",
             ],
+            significance: "Novel attention mechanism that reduces compute requirements by 10x while maintaining accuracy.",
+            actionHint: "Engineering team should evaluate for integration.",
             sourceCount: 1,
             sources: [
               {
                 url: "https://example.com/paper",
                 title: "Transformer Research Paper",
-                publisher: "ArXiv",
               },
             ],
-            importance: "high",
+            publishedAt: new Date().toISOString(),
           },
         ],
       },

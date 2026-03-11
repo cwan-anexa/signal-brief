@@ -17,6 +17,7 @@ export interface FirstWatchStepProps {
     role: string | null;
     primaryMarket: string | null;
   };
+  initialDescription?: string | null;
   onBack: () => void;
   onComplete: (watchId: string) => void;
 }
@@ -37,6 +38,7 @@ interface SuccessData {
 
 export function FirstWatchStep({
   profileData,
+  initialDescription,
   onBack,
   onComplete,
 }: FirstWatchStepProps) {
@@ -46,7 +48,7 @@ export function FirstWatchStep({
 
   // Form state
   const [formData, setFormData] = useState<Partial<WatchFormData>>({
-    watchFor: "",
+    watchFor: initialDescription ?? "",
     whyItMatters: "",
   });
 

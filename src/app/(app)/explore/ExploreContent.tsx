@@ -11,7 +11,7 @@
  * - Bottom CTA with auth-aware messaging
  */
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useCallback } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { ExploreTrackerCard } from "@/components/explore/ExploreTrackerCard";
 import type { ExploreTrackerData } from "@/components/explore/ExploreTrackerCard";
@@ -109,6 +109,21 @@ export function ExploreContent() {
     return result;
   }, [trackers, activeCategory, searchQuery]);
 
+  const handleFollowChange = useCallback(async () => {
+    if (!userId) return;
+    try {
+      const followedRes = await fetch("/api/explore/followed");
+      if (followedRes.ok) {
+        const followedData = await followedRes.json();
+        if (followedData.success) {
+          setFollowedTrackers(followedData.data.trackers);
+        }
+      }
+    } catch (err) {
+      console.error("Error refetching followed trackers:", err);
+    }
+  }, [userId]);
+
   if (loading) {
     return (
       <div
@@ -162,7 +177,7 @@ export function ExploreContent() {
         ) : (
           <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
             {filteredTrackers.map((tracker) => (
-              <ExploreTrackerCard key={tracker.id} tracker={tracker} />
+              <ExploreTrackerCard key={tracker.id} tracker={tracker} onFollowChange={handleFollowChange} />
             ))}
           </div>
         )}

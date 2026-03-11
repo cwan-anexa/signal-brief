@@ -141,23 +141,24 @@ test.describe("A3: Landing → Sign Up with description", () => {
       await page.goto(`/onboarding?description=${encodeURIComponent(testDescription)}`);
       await page.waitForURL(/\/onboarding/);
 
-      // Skip to Step 2 if on Step 1
-      // ProfileStep renders data-testid="skip-button"
-      const skipButton = page.locator("[data-testid='skip-button']");
-      const isOnStep1 = await skipButton.isVisible().catch(() => false);
+      const main = page.getByRole("main");
 
-      if (isOnStep1) {
+      // Wait for onboarding to load — either Step 1 (profile-step) or Step 2 (first-watch-step)
+      await baseExpect(
+        main.locator("[data-testid='profile-step'], [data-testid='first-watch-step']")
+      ).toBeVisible({ timeout: 10000 });
+
+      // Skip to Step 2 if on Step 1
+      const skipButton = main.locator("[data-testid='skip-button']");
+      if (await skipButton.isVisible().catch(() => false)) {
         await skipButton.click();
       }
 
       // Verify watch creation form loaded (Step 2) — FirstWatchStep renders data-testid="first-watch-step"
-      await baseExpect(page.locator("[data-testid='first-watch-step']")).toBeVisible();
+      await baseExpect(main.locator("[data-testid='first-watch-step']")).toBeVisible({ timeout: 10000 });
 
       // Verify description appears in the watch-for field (Step 2)
-      // WatchForm renders data-testid="watch-for-textarea" for the watchFor input
-      const watchDescriptionField = page.locator(
-        "[data-testid='watch-for-textarea']"
-      );
+      const watchDescriptionField = main.locator("[data-testid='watch-for-textarea']");
       if (await watchDescriptionField.isVisible()) {
         const value = await watchDescriptionField.inputValue();
         expect(value).toBe(testDescription);

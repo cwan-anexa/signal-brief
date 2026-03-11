@@ -29,9 +29,10 @@ export interface ExploreTrackerData {
 
 interface ExploreTrackerCardProps {
   tracker: ExploreTrackerData;
+  onFollowChange?: (following: boolean) => void;
 }
 
-export function ExploreTrackerCard({ tracker }: ExploreTrackerCardProps) {
+export function ExploreTrackerCard({ tracker, onFollowChange }: ExploreTrackerCardProps) {
   const hasDigest = !!tracker.last_digest_id;
 
   return (
@@ -67,6 +68,7 @@ export function ExploreTrackerCard({ tracker }: ExploreTrackerCardProps) {
             source="explore_card"
             trackerTitle={tracker.title}
             trackerCategory={tracker.template_category ?? undefined}
+            onFollowChange={onFollowChange}
           />
         </div>
 

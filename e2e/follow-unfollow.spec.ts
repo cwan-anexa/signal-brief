@@ -52,6 +52,9 @@ test.describe("Follow Operations [E4]", () => {
 
     await waitForApiResponse(page, `/api/explore/${tracker.id}/follow`);
 
+    // Move cursor away from button so hover state doesn't show "Unfollow"
+    await page.mouse.move(0, 0);
+
     // React state update after API response may take a render cycle; explicit timeout
     await expect(
       page.getByRole("button", { name: /following/i })
@@ -108,16 +111,17 @@ test.describe("Unfollow Operations [E20]", () => {
 
     // Wait for the follow API to complete and the button to update to "Following"
     await waitForApiResponse(page, `/api/explore/${tracker.id}/follow`);
+    // Move cursor away so hover state doesn't show "Unfollow"
+    await page.mouse.move(0, 0);
     const followingButton = page.getByRole("button", { name: /following/i });
     await expect(followingButton).toBeVisible({ timeout: 10000 });
 
     // Now unfollow: hover to reveal "Unfollow" text, then click
     await followingButton.hover();
-    await expect(
-      page.getByRole("button", { name: /unfollow/i })
-    ).toBeVisible();
+    const unfollowButton = page.getByRole("button", { name: /unfollow/i });
+    await expect(unfollowButton).toBeVisible();
 
-    await followingButton.click();
+    await unfollowButton.click();
 
     // Wait for API response, then verify "Follow" button is restored
     await waitForApiResponse(page, `/api/explore/${tracker.id}/follow`);
