@@ -51,7 +51,7 @@ describe("POST /api/explore/[id]/ask", () => {
         id: "digest-1",
         content: {
           summary: "Test summary",
-          developments: [
+          signals: [
             {
               title: "Test Development",
               summary: ["Test"],

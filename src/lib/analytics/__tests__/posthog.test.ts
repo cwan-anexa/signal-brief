@@ -188,7 +188,7 @@ describe("PostHog analytics client", () => {
 
     it("should track event with properties", () => {
       const properties = {
-        tracker_id: "tracker-123",
+        brief_id: "tracker-123",
         story_count: 5,
       };
 

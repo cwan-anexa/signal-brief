@@ -1,26 +1,26 @@
 /**
- * User Tracker Subscription Repository
+ * User Brief Subscription Repository
  *
- * Implements the repository pattern for user's tracker subscriptions.
+ * Implements the repository pattern for user's brief subscriptions.
  *
  * Key Concepts:
- * - Subscriptions track which curated trackers a user follows
+ * - Subscriptions track which curated briefs a user follows
  * - UNIQUE constraint prevents duplicate subscriptions
- * - Efficient queries for bundled email job (find user's followed trackers)
+ * - Efficient queries for bundled email job (find user's followed briefs)
  */
 
 import { getSupabaseServerClient } from "@/lib/db/client";
 import type { Tables, TablesInsert } from "@/lib/db/client";
 
 /**
- * User tracker subscription row type from database
+ * User brief subscription row type from database
  */
-export type UserTrackerSubscription = Tables<"user_tracker_subscriptions">;
+export type UserBriefSubscription = Tables<"user_brief_subscriptions">;
 
 /**
  * Insert type for creating subscriptions
  */
-export type UserTrackerSubscriptionInsert = TablesInsert<"user_tracker_subscriptions">;
+export type UserBriefSubscriptionInsert = TablesInsert<"user_brief_subscriptions">;
 
 export class DatabaseError extends Error {
   constructor(
@@ -35,52 +35,52 @@ export class DatabaseError extends Error {
 }
 
 /**
- * Find all tracker IDs that a user has subscribed to
+ * Find all brief IDs that a user has subscribed to
  *
  * @param userId - Supabase auth user ID
- * @returns Array of tracker IDs (curated trackers the user is following)
+ * @returns Array of brief IDs (curated briefs the user is following)
  * @throws {DatabaseError} If query fails
  */
 export async function findSubscribedTrackerIds(userId: string): Promise<string[]> {
   const supabase = getSupabaseServerClient();
 
   const { data, error } = await supabase
-    .from("user_tracker_subscriptions")
-    .select("tracker_id")
+    .from("user_brief_subscriptions")
+    .select("brief_id")
     .eq("user_id", userId);
 
   if (error) {
     throw new DatabaseError(
-      `Failed to find subscribed trackers: ${error.message}`,
+      `Failed to find subscribed briefs: ${error.message}`,
       error.code,
       error.details,
       error.hint
     );
   }
 
-  return (data || []).map((row) => row.tracker_id);
+  return (data || []).map((row) => row.brief_id);
 }
 
 /**
- * Subscribe a user to a curated tracker
+ * Subscribe a user to a curated brief
  *
  * Idempotent: If subscription already exists, returns the existing subscription.
  * Uses Postgres UPSERT semantics (insert with on conflict do nothing).
  *
  * @param userId - Supabase auth user ID
- * @param trackerId - Curated tracker ID to follow
+ * @param trackerId - Curated brief ID to follow
  * @returns Created or existing subscription
  * @throws {DatabaseError} If creation fails
  */
-export async function subscribe(userId: string, trackerId: string): Promise<UserTrackerSubscription> {
+export async function subscribe(userId: string, trackerId: string): Promise<UserBriefSubscription> {
   const supabase = getSupabaseServerClient();
 
   const { data, error } = await supabase
-    .from("user_tracker_subscriptions")
+    .from("user_brief_subscriptions")
     .insert([
       {
         user_id: userId,
-        tracker_id: trackerId,
+        brief_id: trackerId,
       },
     ])
     .select()
@@ -88,7 +88,7 @@ export async function subscribe(userId: string, trackerId: string): Promise<User
 
   if (error && error.code !== "23505") { // 23505 = unique constraint violation
     throw new DatabaseError(
-      `Failed to subscribe to tracker: ${error.message}`,
+      `Failed to subscribe to brief: ${error.message}`,
       error.code,
       error.details,
       error.hint
@@ -98,10 +98,10 @@ export async function subscribe(userId: string, trackerId: string): Promise<User
   // If unique constraint violation, fetch the existing subscription
   if (error?.code === "23505") {
     const { data: existing, error: fetchError } = await supabase
-      .from("user_tracker_subscriptions")
+      .from("user_brief_subscriptions")
       .select("*")
       .eq("user_id", userId)
-      .eq("tracker_id", trackerId)
+      .eq("brief_id", trackerId)
       .single();
 
     if (fetchError) {
@@ -128,10 +128,10 @@ export async function subscribe(userId: string, trackerId: string): Promise<User
 }
 
 /**
- * Unsubscribe a user from a curated tracker
+ * Unsubscribe a user from a curated brief
  *
  * @param userId - Supabase auth user ID
- * @param trackerId - Curated tracker ID to unfollow
+ * @param trackerId - Curated brief ID to unfollow
  * @returns true if subscription was deleted, false if it didn't exist
  * @throws {DatabaseError} If deletion fails
  */
@@ -139,14 +139,14 @@ export async function unsubscribe(userId: string, trackerId: string): Promise<bo
   const supabase = getSupabaseServerClient();
 
   const { error, count } = await supabase
-    .from("user_tracker_subscriptions")
+    .from("user_brief_subscriptions")
     .delete()
     .eq("user_id", userId)
-    .eq("tracker_id", trackerId);
+    .eq("brief_id", trackerId);
 
   if (error) {
     throw new DatabaseError(
-      `Failed to unsubscribe from tracker: ${error.message}`,
+      `Failed to unsubscribe from brief: ${error.message}`,
       error.code,
       error.details,
       error.hint
@@ -157,10 +157,10 @@ export async function unsubscribe(userId: string, trackerId: string): Promise<bo
 }
 
 /**
- * Check if a user is subscribed to a specific tracker
+ * Check if a user is subscribed to a specific brief
  *
  * @param userId - Supabase auth user ID
- * @param trackerId - Curated tracker ID
+ * @param trackerId - Curated brief ID
  * @returns true if user is subscribed, false otherwise
  * @throws {DatabaseError} If query fails
  */
@@ -168,10 +168,10 @@ export async function isSubscribed(userId: string, trackerId: string): Promise<b
   const supabase = getSupabaseServerClient();
 
   const { data, error } = await supabase
-    .from("user_tracker_subscriptions")
+    .from("user_brief_subscriptions")
     .select("id")
     .eq("user_id", userId)
-    .eq("tracker_id", trackerId)
+    .eq("brief_id", trackerId)
     .single();
 
   // PGRST116 = no rows match .single()
@@ -190,3 +190,10 @@ export async function isSubscribed(userId: string, trackerId: string): Promise<b
 
   return !!data;
 }
+
+// ---------------------------------------------------------------------------
+// Backward-compatibility re-exports
+// ---------------------------------------------------------------------------
+
+/** @deprecated Use UserBriefSubscription instead */
+export type UserTrackerSubscription = UserBriefSubscription;

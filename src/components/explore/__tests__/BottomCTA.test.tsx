@@ -7,24 +7,24 @@ import { render, screen } from "@testing-library/react";
 import { BottomCTA } from "../BottomCTA";
 
 describe("BottomCTA", () => {
-  it("shows 'Create Your Brief' linking to /trackers when authenticated", () => {
+  it("shows 'Create Your Brief' linking to /briefs when authenticated", () => {
     render(<BottomCTA isAuthenticated={true} />);
 
     const button = screen.getByTestId("explore-bottom-cta-button");
     expect(button).toHaveTextContent("Create Your Brief");
 
     const link = button.closest("a");
-    expect(link).toHaveAttribute("href", "/trackers");
+    expect(link).toHaveAttribute("href", "/briefs");
   });
 
-  it("shows 'Get Started Free' linking to /signup?next=/explore when anonymous", () => {
+  it("shows 'Get Started Free' linking to /sign-up?redirect_url=%2Fexplore when anonymous", () => {
     render(<BottomCTA isAuthenticated={false} />);
 
     const button = screen.getByTestId("explore-bottom-cta-button");
     expect(button).toHaveTextContent("Get Started Free");
 
     const link = button.closest("a");
-    expect(link).toHaveAttribute("href", "/signup?next=/explore");
+    expect(link).toHaveAttribute("href", "/sign-up?redirect_url=%2Fexplore");
   });
 
   it("shows authenticated copy when authenticated", () => {

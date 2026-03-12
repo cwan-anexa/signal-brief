@@ -21,7 +21,7 @@ async function navigateToTrackerDetail(
   trackerId: string
 ): Promise<void> {
   await page.goto(`/explore/${trackerId}`);
-  await waitForComponentLoad(page, "curated-tracker-detail");
+  await waitForComponentLoad(page, "curated-brief-detail");
 }
 
 test.describe("Follow Operations [E4]", () => {
@@ -41,37 +41,45 @@ test.describe("Follow Operations [E4]", () => {
       createDigest: true,
     });
 
-    await navigateToTrackerDetail(page, tracker.id);
+    try {
+      await navigateToTrackerDetail(page, tracker.id);
 
-    const followButton = page.getByRole("button", { name: /^follow$/i });
-    await expect(followButton).toBeVisible();
+      // Wait for FollowButton to finish its idle/loading initialisation before asserting
+      const followButton = page.getByRole("button", { name: /^follow$/i });
+      await waitForButtonState(followButton, "enabled");
+      await expect(followButton).toBeVisible();
 
-    await followButton.click();
+      await followButton.click();
 
-    await waitForApiResponse(page, `/api/explore/${tracker.id}/follow`);
+      await waitForApiResponse(page, `/api/explore/${tracker.id}/follow`);
 
-    await expect(
-      page.getByRole("button", { name: /following/i })
-    ).toBeVisible();
+      // Move cursor away from button so hover state doesn't show "Unfollow"
+      await page.mouse.move(0, 0);
 
-    const subscription = await db.getSubscription(
-      authenticatedUser.id,
-      tracker.id
-    );
-    expect(subscription).not.toBeNull();
-    expect(subscription?.user_id).toBe(authenticatedUser.id);
-    expect(subscription?.tracker_id).toBe(tracker.id);
+      // React state update after API response may take a render cycle; explicit timeout
+      await expect(
+        page.getByRole("button", { name: /following/i })
+      ).toBeVisible({ timeout: 10000 });
 
-    // Flush PostHog (default 10s batch interval; flush immediately for test reliability)
-    await page.evaluate(() => (window as any).posthog?.flush?.());
-    await posthog.assertEvent("tracker_followed", {
-      tracker_id: tracker.id,
-      tracker_title: tracker.title,
-      category: tracker.template_category,
-      source: "detail_page",
-    });
+      const subscription = await db.getSubscription(
+        authenticatedUser.id,
+        tracker.id
+      );
+      expect(subscription).not.toBeNull();
+      expect(subscription?.user_id).toBe(authenticatedUser.id);
+      expect(subscription?.brief_id).toBe(tracker.id);
 
-    await db.deleteTracker(tracker.id);
+      // Flush PostHog (default 10s batch interval; flush immediately for test reliability)
+      await page.evaluate(() => (window as any).posthog?.flush?.());
+      await posthog.assertEvent("brief_followed", {
+        brief_id: tracker.id,
+        brief_title: tracker.title,
+        category: tracker.template_category,
+        source: "detail_page",
+      });
+    } finally {
+      await db.deleteTracker(tracker.id);
+    }
   });
 });
 
@@ -92,46 +100,54 @@ test.describe("Unfollow Operations [E20]", () => {
       createDigest: true,
     });
 
-    await db.followTracker(authenticatedUser.id, tracker.id);
+    try {
+      // Navigate to tracker detail and follow via UI click (not db.followTracker).
+      // This avoids relying on the browser-side Supabase subscription check which
+      // requires the Clerk→Supabase JWT template to be configured correctly for
+      // test users. Using the UI follow path matches the actual user flow and
+      // ensures the component state reflects "following" via React state (not a DB re-query).
+      await navigateToTrackerDetail(page, tracker.id);
 
-    await navigateToTrackerDetail(page, tracker.id);
+      const followButton = page.getByRole("button", { name: /^follow$/i });
+      await waitForButtonState(followButton, "enabled");
+      await followButton.click();
 
-    await waitForButtonState(
-      page.getByRole("button", { name: /following/i }),
-      "enabled"
-    );
+      // Wait for the follow API to complete and the button to update to "Following"
+      await waitForApiResponse(page, `/api/explore/${tracker.id}/follow`);
+      // Move cursor away so hover state doesn't show "Unfollow"
+      await page.mouse.move(0, 0);
+      const followingButton = page.getByRole("button", { name: /following/i });
+      await expect(followingButton).toBeVisible({ timeout: 10000 });
 
-    const followingButton = page.getByRole("button", { name: /following/i });
-    await expect(followingButton).toBeVisible();
+      // Now unfollow: hover to reveal "Unfollow" text, then click
+      await followingButton.hover();
+      const unfollowButton = page.getByRole("button", { name: /unfollow/i });
+      await expect(unfollowButton).toBeVisible();
 
-    await followingButton.hover();
-    await expect(
-      page.getByRole("button", { name: /unfollow/i })
-    ).toBeVisible();
+      await unfollowButton.click();
 
-    await followingButton.click();
+      // Wait for API response, then verify "Follow" button is restored
+      await waitForApiResponse(page, `/api/explore/${tracker.id}/follow`);
+      await expect(
+        page.getByRole("button", { name: /^follow$/i })
+      ).toBeVisible({ timeout: 10000 });
 
-    await expect(
-      page.getByRole("button", { name: /^follow$/i })
-    ).toBeVisible();
+      const subscription = await db.getSubscription(
+        authenticatedUser.id,
+        tracker.id
+      );
+      expect(subscription).toBeNull();
 
-    await waitForApiResponse(page, `/api/explore/${tracker.id}/follow`);
-
-    const subscription = await db.getSubscription(
-      authenticatedUser.id,
-      tracker.id
-    );
-    expect(subscription).toBeNull();
-
-    // Flush PostHog (default 10s batch interval; flush immediately for test reliability)
-    await page.evaluate(() => (window as any).posthog?.flush?.());
-    await posthog.assertEvent("tracker_unfollowed", {
-      tracker_id: tracker.id,
-      tracker_title: tracker.title,
-      category: tracker.template_category,
-      source: "detail_page",
-    });
-
-    await db.deleteTracker(tracker.id);
+      // Flush PostHog (default 10s batch interval; flush immediately for test reliability)
+      await page.evaluate(() => (window as any).posthog?.flush?.());
+      await posthog.assertEvent("brief_unfollowed", {
+        brief_id: tracker.id,
+        brief_title: tracker.title,
+        category: tracker.template_category,
+        source: "detail_page",
+      });
+    } finally {
+      await db.deleteTracker(tracker.id);
+    }
   });
 });

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { routes } from "@/lib/routing/routes";
 
 interface BottomCTAProps {
   isAuthenticated: boolean;
@@ -23,7 +24,7 @@ export function BottomCTA({ isAuthenticated }: BottomCTAProps) {
           what matters, automatically.
         </p>
         <Button asChild data-testid="explore-bottom-cta-button">
-          <Link href="/trackers">Create Your Brief</Link>
+          <Link href="/briefs">Create Your Brief</Link>
         </Button>
       </section>
     );
@@ -42,7 +43,7 @@ export function BottomCTA({ isAuthenticated }: BottomCTAProps) {
         brief — no keywords, no filters, just describe what matters.
       </p>
       <Button asChild data-testid="explore-bottom-cta-button">
-        <Link href="/signup?next=/explore">Get Started Free</Link>
+        <Link href={routes.signUpWithNext("/explore")}>Get Started Free</Link>
       </Button>
     </section>
   );

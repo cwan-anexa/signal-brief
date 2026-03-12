@@ -18,7 +18,7 @@ type PageState =
 
 function LoadingSkeleton() {
   return (
-    <div data-testid="digest-page-loading">
+    <div data-testid="brief-page-loading">
       <div className="mb-8">
         <div className="h-8 w-48 animate-pulse rounded bg-muted mb-2" />
         <div className="h-4 w-72 animate-pulse rounded bg-muted" />
@@ -44,7 +44,7 @@ export default function PreviewDigestPage() {
   useEffect(() => {
     async function fetchDigest() {
       try {
-        const response = await fetch(`/api/digest/${params.id}`);
+        const response = await fetch(`/api/brief/${params.id}`);
 
         if (response.status === 404) {
           setState({ status: "not_found" });
@@ -80,14 +80,14 @@ export default function PreviewDigestPage() {
 
   if (state.status === "not_found") {
     return (
-      <Card data-testid="digest-page-not-found">
+      <Card data-testid="brief-page-not-found">
         <CardContent className="flex flex-col items-center justify-center py-12 text-center">
           <p className="mb-2 text-lg font-semibold">Brief Not Found</p>
           <p className="mb-4 text-sm text-muted-foreground">
             This brief may have been removed or the link is invalid.
           </p>
           <Button variant="outline" asChild>
-            <a href="/trackers">Back to Briefs</a>
+            <a href="/briefs">Back to Briefs</a>
           </Button>
         </CardContent>
       </Card>
@@ -96,7 +96,7 @@ export default function PreviewDigestPage() {
 
   if (state.status === "error") {
     return (
-      <Card className="border-destructive/50" data-testid="digest-page-error">
+      <Card className="border-destructive/50" data-testid="brief-page-error">
         <CardContent className="flex flex-col items-center justify-center py-12 text-center">
           <p className="mb-4 text-sm text-destructive">{state.message}</p>
           <Button
@@ -118,7 +118,7 @@ export default function PreviewDigestPage() {
     trackerTitle: state.digest.trackerTitle ?? "Brief",
     trackerDescription: state.digest.trackerDescription,
     cadence: "Manual" as const,
-    totalSources: state.digest.developments.reduce(
+    totalSources: state.digest.signals.reduce(
       (acc, dev) => acc + dev.sources.length,
       0
     ),

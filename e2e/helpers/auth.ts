@@ -38,8 +38,9 @@ export interface TestUser {
  * Create a test user via Clerk Backend API
  */
 export async function createTestUser(
-  emailPrefix: string = "test"
+  options: { emailPrefix?: string; skipOnboarding?: boolean } = {}
 ): Promise<TestUser> {
+  const { emailPrefix = "test", skipOnboarding = false } = options;
   const email = `${emailPrefix}+${Date.now()}${Math.floor(Math.random() * 10000)}@test.com`;
   const password = "Sbr!3f_E2E_T3st_2026";
 
@@ -56,7 +57,7 @@ export async function createTestUser(
     subscription_tier: "free",
     flex_credits_remaining: 40,
     email_delivery_enabled: false,
-    has_completed_onboarding: false,
+    has_completed_onboarding: !skipOnboarding,
     first_brief_used: false,
   });
 
@@ -77,20 +78,20 @@ export async function createTestUser(
  * Cleans up both Clerk user and Supabase database records
  */
 export async function deleteTestUser(userId: string): Promise<void> {
-  // 1. Delete Supabase data first (trackers cascade to digests → shares)
+  // 1. Delete Supabase data first (briefs cascade to brief_deliveries → shares)
   const { error: trackersError } = await supabaseAdmin
-    .from("trackers")
+    .from("briefs")
     .delete()
     .eq("owner_user_id", userId);
   if (trackersError) {
     console.warn(
-      `Failed to delete trackers for ${userId}:`,
+      `Failed to delete briefs for ${userId}:`,
       trackersError.message
     );
   }
 
   const { error: subsError } = await supabaseAdmin
-    .from("user_tracker_subscriptions")
+    .from("user_brief_subscriptions")
     .delete()
     .eq("user_id", userId);
   if (subsError) {

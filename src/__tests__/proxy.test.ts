@@ -123,12 +123,24 @@ describe("Auth Proxy", () => {
       setupClerkMocks("user-123");
 
       const { proxy } = await import("../proxy");
-      const request = new NextRequest(new URL("http://localhost:3000/trackers"));
-      // Onboarding must be complete to reach protected routes
+      const request = new NextRequest(new URL("http://localhost:3000/briefs"));
       request.cookies.set("onboarding-complete", "true");
       const response = await proxy(request);
 
       // Should not redirect
+      expect(response.status).not.toBe(307);
+    });
+
+    it("should allow authenticated user without onboarding cookie on protected routes (no guard)", async () => {
+      setupClerkMocks("user-123");
+
+      const { proxy } = await import("../proxy");
+      const request = new NextRequest(new URL("http://localhost:3000/briefs"));
+      // No onboarding-complete cookie set
+
+      const response = await proxy(request);
+
+      // Should pass through — onboarding guard removed
       expect(response.status).not.toBe(307);
     });
 
@@ -177,7 +189,7 @@ describe("Auth Proxy", () => {
   // Authenticated User Redirects
   // ============================================================================
   describe("Authenticated User Redirects", () => {
-    it("should redirect authenticated user from / to /trackers (with onboarding complete)", async () => {
+    it("should redirect authenticated user from / to /briefs (with onboarding complete)", async () => {
       setupClerkMocks("user-123");
 
       const { proxy } = await import("../proxy");
@@ -188,7 +200,7 @@ describe("Auth Proxy", () => {
       const response = await proxy(request);
 
       expect(response.status).toBe(307);
-      expect(response.headers.get("location")).toContain("/trackers");
+      expect(response.headers.get("location")).toContain("/briefs");
     });
 
     it("should redirect authenticated user from / to /onboarding (without onboarding complete)", async () => {
@@ -204,7 +216,7 @@ describe("Auth Proxy", () => {
       expect(response.headers.get("location")).toContain("/onboarding");
     });
 
-    it("should redirect authenticated user from /sign-in to /trackers", async () => {
+    it("should redirect authenticated user from /sign-in to /briefs", async () => {
       setupClerkMocks("user-123");
 
       const { proxy } = await import("../proxy");
@@ -216,10 +228,10 @@ describe("Auth Proxy", () => {
       const response = await proxy(request);
 
       expect(response.status).toBe(307);
-      expect(response.headers.get("location")).toContain("/trackers");
+      expect(response.headers.get("location")).toContain("/briefs");
     });
 
-    it("should redirect authenticated user from /sign-up to /trackers", async () => {
+    it("should redirect authenticated user from /sign-up to /briefs", async () => {
       setupClerkMocks("user-123");
 
       const { proxy } = await import("../proxy");
@@ -231,88 +243,7 @@ describe("Auth Proxy", () => {
       const response = await proxy(request);
 
       expect(response.status).toBe(307);
-      expect(response.headers.get("location")).toContain("/trackers");
-    });
-  });
-
-  // ============================================================================
-  // Onboarding Guard
-  // ============================================================================
-  describe("Onboarding Guard", () => {
-    it("should redirect authenticated user without onboarding cookie from /trackers to /onboarding", async () => {
-      setupClerkMocks("user-123");
-
-      const { proxy } = await import("../proxy");
-      const request = new NextRequest(
-        new URL("http://localhost:3000/trackers")
-      );
-      // No onboarding-complete cookie
-
-      const response = await proxy(request);
-
-      expect(response.status).toBe(307);
-      expect(response.headers.get("location")).toContain("/onboarding");
-    });
-
-    it("should allow authenticated user with onboarding cookie to access /trackers", async () => {
-      setupClerkMocks("user-123");
-
-      const { proxy } = await import("../proxy");
-      const request = new NextRequest(
-        new URL("http://localhost:3000/trackers")
-      );
-      request.cookies.set("onboarding-complete", "true");
-
-      const response = await proxy(request);
-
-      // Should pass through to the route — no redirect at all
-      expect(response.status).not.toBe(307);
-    });
-
-    it("should NOT redirect authenticated user on /onboarding itself (avoid redirect loop)", async () => {
-      setupClerkMocks("user-123");
-
-      const { proxy } = await import("../proxy");
-      const request = new NextRequest(
-        new URL("http://localhost:3000/onboarding")
-      );
-      // No onboarding-complete cookie — but we are already on /onboarding
-
-      const response = await proxy(request);
-
-      // Must not be a redirect at all — the guard excludes /onboarding to
-      // prevent an infinite redirect loop.
-      expect(response.status).not.toBe(307);
-    });
-
-    it("should redirect authenticated user without onboarding cookie from /settings to /onboarding", async () => {
-      setupClerkMocks("user-123");
-
-      const { proxy } = await import("../proxy");
-      const request = new NextRequest(
-        new URL("http://localhost:3000/settings")
-      );
-      // No onboarding-complete cookie
-
-      const response = await proxy(request);
-
-      expect(response.status).toBe(307);
-      expect(response.headers.get("location")).toContain("/onboarding");
-    });
-
-    it("should redirect authenticated user without onboarding cookie from /watch/create to /onboarding", async () => {
-      setupClerkMocks("user-123");
-
-      const { proxy } = await import("../proxy");
-      const request = new NextRequest(
-        new URL("http://localhost:3000/watch/create")
-      );
-      // No onboarding-complete cookie
-
-      const response = await proxy(request);
-
-      expect(response.status).toBe(307);
-      expect(response.headers.get("location")).toContain("/onboarding");
+      expect(response.headers.get("location")).toContain("/briefs");
     });
   });
 
@@ -320,7 +251,7 @@ describe("Auth Proxy", () => {
   // Legacy Route Redirects
   // ============================================================================
   describe("Legacy Route Redirects", () => {
-    it("should redirect /story to /development with 308", async () => {
+    it("should redirect /story to /signal with 308", async () => {
       setupClerkMocks("user-123");
 
       const { proxy } = await import("../proxy");
@@ -328,10 +259,10 @@ describe("Auth Proxy", () => {
       const response = await proxy(request);
 
       expect(response.status).toBe(308);
-      expect(response.headers.get("location")).toContain("/development");
+      expect(response.headers.get("location")).toContain("/signal");
     });
 
-    it("should redirect /story/123 to /development/123 with 308", async () => {
+    it("should redirect /story/123 to /signal/123 with 308", async () => {
       setupClerkMocks("user-123");
 
       const { proxy } = await import("../proxy");
@@ -341,7 +272,7 @@ describe("Auth Proxy", () => {
       const response = await proxy(request);
 
       expect(response.status).toBe(308);
-      expect(response.headers.get("location")).toContain("/development/123");
+      expect(response.headers.get("location")).toContain("/signal/123");
     });
   });
 
@@ -487,15 +418,15 @@ describe("Auth Proxy", () => {
       process.env.NEXT_PUBLIC_ENABLE_PREVIEW = "true";
 
       const { proxy } = await import("../proxy");
-      // /development is a protected route but NOT in PREVIEW_ROUTES
+      // /signal is a protected route but NOT in PREVIEW_ROUTES
       const request = new NextRequest(
-        new URL("http://localhost:3000/development")
+        new URL("http://localhost:3000/signal")
       );
       request.cookies.set("preview-mode", "true");
 
       const response = await proxy(request);
 
-      // /development is not in PREVIEW_ROUTES, so no rewrite should occur.
+      // /signal is not in PREVIEW_ROUTES, so no rewrite should occur.
       // Authenticated user gets NextResponse.next() (not a redirect).
       expect(response.status).not.toBe(307);
       expect(response.status).not.toBe(308);

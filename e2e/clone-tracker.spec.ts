@@ -31,7 +31,7 @@ test.describe("Tracker Cloning - Clone from Explore [F3]", () => {
     });
 
     await page.goto(`/explore/${tracker.id}`);
-    await waitForComponentLoad(page, "curated-tracker-detail");
+    await waitForComponentLoad(page, "curated-brief-detail");
 
     await expect(page.getByText("AI Industry Tracker")).toBeVisible();
 
@@ -44,15 +44,15 @@ test.describe("Tracker Cloning - Clone from Explore [F3]", () => {
     const confirmButton = page.getByRole("button", { name: "Clone" });
     await confirmButton.click();
 
-    await waitForNavigation(page, /\/trackers\/.+/);
+    await waitForNavigation(page, /\/briefs$/);
 
     const userTrackers = await db.getTrackers(authenticatedUser.id);
     expect(userTrackers).toHaveLength(1);
     expect(userTrackers[0].title).toBe("AI Industry Tracker");
 
-    await posthog.assertEvent("tracker_cloned", {
-      tracker_id: tracker.id,
-      tracker_title: "AI Industry Tracker",
+    await posthog.assertEvent("brief_cloned", {
+      brief_id: tracker.id,
+      brief_title: "AI Industry Tracker",
       category: "Technology",
       customized_title: false,
       customized_topics: false,
@@ -81,7 +81,7 @@ test.describe("Tracker Cloning - Clone from Explore [F3]", () => {
     });
 
     await page.goto(`/explore/${tracker.id}`);
-    await waitForComponentLoad(page, "curated-tracker-detail");
+    await waitForComponentLoad(page, "curated-brief-detail");
     await expect(page.getByText("New Tech Tracker")).toBeVisible();
 
     await page.getByRole("button", { name: "Clone Tracker" }).click();
@@ -94,14 +94,14 @@ test.describe("Tracker Cloning - Clone from Explore [F3]", () => {
     await expect(cloneButton).toBeEnabled();
     await cloneButton.click();
 
-    await waitForNavigation(page, /\/trackers\/.+/);
+    await waitForNavigation(page, /\/briefs$/);
 
     const userTrackers = await db.getTrackers(authenticatedUser.id);
     expect(userTrackers).toHaveLength(1);
     expect(userTrackers[0].title).toBe("New Tech Tracker");
     expect(userTrackers[0].id).not.toBe(existingTracker.id);
 
-    await posthog.assertEvent("tracker_cloned", {
+    await posthog.assertEvent("brief_cloned", {
       is_replacement: true,
     });
   });

@@ -39,8 +39,8 @@ test.describe("Authentication - Sign Up [E1][A2]", () => {
     await page.getByRole("button", { name: /create account/i }).click();
 
     // Should redirect to tracker creation (onboarding entry)
-    await page.waitForURL(/\/tracker\/create/, { timeout: 30000 });
-    expect(page.url()).toContain("/tracker/create");
+    await page.waitForURL(/\/brief\/create/, { timeout: 30000 });
+    expect(page.url()).toContain("/brief/create");
   });
 });
 
@@ -60,7 +60,7 @@ test.describe("Authentication - Sign In [A4]", () => {
     await page.getByRole("button", { name: /sign in with email/i }).click();
 
     // Should redirect to authenticated page
-    await page.waitForURL(/\/(trackers|tracker\/create)/, { timeout: 15000 });
+    await page.waitForURL(/\/(briefs|brief\/create)/, { timeout: 15000 });
     await expect(page.url()).not.toContain("/sign-in");
   });
 
@@ -85,17 +85,17 @@ test.describe("Authentication - Returning User [E2]", () => {
   }) => {
     // This test requires Clerk auth fixture - uses authedTest
     // Documented here as a placeholder for Clerk setup
-    await page.goto("/trackers");
-    await waitForComponentLoad(page, "trackers");
+    await page.goto("/briefs");
+    await waitForComponentLoad(page, "briefs");
 
-    const createButton = page.getByRole("link", { name: /create watch/i });
+    const createButton = page.getByRole("link", { name: /create brief/i });
     await expect(createButton).toBeVisible();
     await createButton.click();
 
-    await waitForNavigation(page, /\/tracker\/create/);
-    await waitForComponentLoad(page, "tracker-create");
+    await waitForNavigation(page, /\/brief\/create/);
+    await waitForComponentLoad(page, "createwatch");
 
-    await expect(page.getByText("Create Watch")).toBeVisible();
+    await expect(page.getByText("Create Brief")).toBeVisible();
     await expect(page.getByLabel("Topic")).toBeVisible();
   });
 });

@@ -97,7 +97,7 @@ export async function getOrGenerateDigest(
   const log = createLogger({
     requestId,
     method: "POST",
-    path: "/api/digest/generate",
+    path: "/api/internal/brief/generate",
   });
 
   const normalizedDate = digestRepo.normalizeDateToYYYYMMDD(runDate);
@@ -244,7 +244,7 @@ export async function getOrGenerateDigest(
 
     // Optionally save failed state to database
     const failedDigest = await digestRepo.upsert({
-      tracker_id: trackerId,
+      brief_id: trackerId,
       run_date: normalizedDate,
       status: "failed",
       content: {
@@ -270,11 +270,11 @@ export async function getOrGenerateDigest(
 
   // Step 7 (success path): Save completed digest
   const savedDigest = await digestRepo.upsert({
-    tracker_id: trackerId,
+    brief_id: trackerId,
     run_date: normalizedDate,
     status: "completed",
     content: {
-      developments: aiContent.developments,
+      signals: aiContent.developments,
       summary: aiContent.summary,
       generatedAt: aiContent.generatedAt,
       trackerTitle: tracker.title,

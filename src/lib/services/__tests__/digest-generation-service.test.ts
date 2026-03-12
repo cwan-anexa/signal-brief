@@ -26,6 +26,7 @@ jest.mock("@/lib/env", () => ({
 jest.mock("@/lib/db/repositories/tracker-repository");
 jest.mock("@/lib/db/repositories/digest-repository", () => ({
   ...jest.requireActual("@/lib/db/repositories/digest-repository"),
+  findByBriefAndDate: jest.fn(),
   findByTrackerAndDate: jest.fn(),
 }));
 jest.mock("@/lib/services/digest-service");
@@ -79,7 +80,7 @@ describe("Digest Generation Service", () => {
     run_date: "2026-02-14",
     status: "completed",
     content: {
-      developments: [],
+      signals: [],
       summary: "Test digest",
       generatedAt: "2026-02-14T10:00:00Z",
     },
@@ -95,7 +96,7 @@ describe("Digest Generation Service", () => {
       const userActor = { actorType: "user" as const, userId: "user-456" };
 
       (trackerRepo.findById as jest.Mock).mockResolvedValue(mockTracker);
-      (digestRepo.findByTrackerAndDate as jest.Mock).mockResolvedValue(null);
+      (digestRepo.findByBriefAndDate as jest.Mock).mockResolvedValue(null);
       (digestService.getOrGenerateDigest as jest.Mock).mockResolvedValue({
         digest: mockDigest,
         cacheHit: false,
@@ -117,7 +118,7 @@ describe("Digest Generation Service", () => {
       const curatedTracker = { ...mockTracker, owner_user_id: null };
 
       (trackerRepo.findById as jest.Mock).mockResolvedValue(curatedTracker);
-      (digestRepo.findByTrackerAndDate as jest.Mock).mockResolvedValue(null);
+      (digestRepo.findByBriefAndDate as jest.Mock).mockResolvedValue(null);
       (digestService.getOrGenerateDigest as jest.Mock).mockResolvedValue({
         digest: mockDigest,
         cacheHit: false,
@@ -161,7 +162,7 @@ describe("Digest Generation Service", () => {
   describe("System Actor - No Ownership Validation", () => {
     it("should allow system to access any user-owned tracker", async () => {
       (trackerRepo.findById as jest.Mock).mockResolvedValue(mockTracker);
-      (digestRepo.findByTrackerAndDate as jest.Mock).mockResolvedValue(null);
+      (digestRepo.findByBriefAndDate as jest.Mock).mockResolvedValue(null);
       (digestService.getOrGenerateDigest as jest.Mock).mockResolvedValue({
         digest: mockDigest,
         cacheHit: false,
@@ -181,7 +182,7 @@ describe("Digest Generation Service", () => {
       const curatedTracker = { ...mockTracker, owner_user_id: null };
 
       (trackerRepo.findById as jest.Mock).mockResolvedValue(curatedTracker);
-      (digestRepo.findByTrackerAndDate as jest.Mock).mockResolvedValue(null);
+      (digestRepo.findByBriefAndDate as jest.Mock).mockResolvedValue(null);
       (digestService.getOrGenerateDigest as jest.Mock).mockResolvedValue({
         digest: mockDigest,
         cacheHit: false,
@@ -203,7 +204,7 @@ describe("Digest Generation Service", () => {
       const cachedDigest = { ...mockDigest, status: "completed" };
 
       (trackerRepo.findById as jest.Mock).mockResolvedValue(mockTracker);
-      (digestRepo.findByTrackerAndDate as jest.Mock).mockResolvedValue(cachedDigest);
+      (digestRepo.findByBriefAndDate as jest.Mock).mockResolvedValue(cachedDigest);
 
       const result = await generateDigestWithContext("tracker-123", "2026-02-14", {
         actor: userActor,
@@ -221,7 +222,7 @@ describe("Digest Generation Service", () => {
       const incompleteDigest = { ...mockDigest, status: "processing" };
 
       (trackerRepo.findById as jest.Mock).mockResolvedValue(mockTracker);
-      (digestRepo.findByTrackerAndDate as jest.Mock).mockResolvedValue(incompleteDigest);
+      (digestRepo.findByBriefAndDate as jest.Mock).mockResolvedValue(incompleteDigest);
       (digestService.getOrGenerateDigest as jest.Mock).mockResolvedValue({
         digest: mockDigest,
         cacheHit: false,
@@ -299,7 +300,7 @@ describe("Digest Generation Service", () => {
       };
 
       (trackerRepo.findById as jest.Mock).mockResolvedValue(trackerNoDescription);
-      (digestRepo.findByTrackerAndDate as jest.Mock).mockResolvedValue(null);
+      (digestRepo.findByBriefAndDate as jest.Mock).mockResolvedValue(null);
 
       await expect(
         generateDigestWithContext("tracker-123", "2026-02-14", {
@@ -353,7 +354,7 @@ describe("Digest Generation Service", () => {
       const aiError = new Error("OpenAI rate limit exceeded");
 
       (trackerRepo.findById as jest.Mock).mockResolvedValue(mockTracker);
-      (digestRepo.findByTrackerAndDate as jest.Mock).mockResolvedValue(null);
+      (digestRepo.findByBriefAndDate as jest.Mock).mockResolvedValue(null);
       (digestService.getOrGenerateDigest as jest.Mock).mockRejectedValue(aiError);
 
       await expect(
@@ -381,7 +382,7 @@ describe("Digest Generation Service", () => {
       const cacheError = new Error("Cache query failed");
 
       (trackerRepo.findById as jest.Mock).mockResolvedValue(mockTracker);
-      (digestRepo.findByTrackerAndDate as jest.Mock).mockRejectedValue(cacheError);
+      (digestRepo.findByBriefAndDate as jest.Mock).mockRejectedValue(cacheError);
 
       await expect(
         generateDigestWithContext("tracker-123", "2026-02-14", {
@@ -408,7 +409,7 @@ describe("Digest Generation Service", () => {
       const userActor = { actorType: "user" as const, userId: "user-456" };
 
       (trackerRepo.findById as jest.Mock).mockResolvedValue(mockTracker);
-      (digestRepo.findByTrackerAndDate as jest.Mock).mockResolvedValue(mockDigest);
+      (digestRepo.findByBriefAndDate as jest.Mock).mockResolvedValue(mockDigest);
 
       const result = await generateDigestWithContext(
         "tracker-123",
@@ -421,7 +422,7 @@ describe("Digest Generation Service", () => {
       );
 
       expect(result.digest.id).toBe("digest-789");
-      expect(digestRepo.findByTrackerAndDate).toHaveBeenCalledWith(
+      expect(digestRepo.findByBriefAndDate).toHaveBeenCalledWith(
         "tracker-123",
         expect.any(String)
       );
@@ -431,7 +432,7 @@ describe("Digest Generation Service", () => {
       const userActor = { actorType: "user" as const, userId: "user-456" };
 
       (trackerRepo.findById as jest.Mock).mockResolvedValue(mockTracker);
-      (digestRepo.findByTrackerAndDate as jest.Mock).mockResolvedValue(mockDigest);
+      (digestRepo.findByBriefAndDate as jest.Mock).mockResolvedValue(mockDigest);
 
       const result = await generateDigestWithContext("tracker-123", "2026-02-14", {
         actor: userActor,
@@ -485,7 +486,7 @@ describe("Digest Generation Service", () => {
       };
 
       (trackerRepo.findById as jest.Mock).mockResolvedValue(enrichedTracker);
-      (digestRepo.findByTrackerAndDate as jest.Mock).mockResolvedValue(null);
+      (digestRepo.findByBriefAndDate as jest.Mock).mockResolvedValue(null);
       (digestService.getOrGenerateDigest as jest.Mock).mockResolvedValue({
         digest: mockDigest,
         cacheHit: false,
@@ -513,7 +514,7 @@ describe("Digest Generation Service", () => {
       };
 
       (trackerRepo.findById as jest.Mock).mockResolvedValue(invalidTracker);
-      (digestRepo.findByTrackerAndDate as jest.Mock).mockResolvedValue(null);
+      (digestRepo.findByBriefAndDate as jest.Mock).mockResolvedValue(null);
 
       await expect(
         generateDigestWithContext("tracker-123", "2026-02-14", {
@@ -538,7 +539,7 @@ describe("Digest Generation Service", () => {
       const userActor = { actorType: "user" as const, userId: "user-456" };
 
       (trackerRepo.findById as jest.Mock).mockResolvedValue(mockTracker);
-      (digestRepo.findByTrackerAndDate as jest.Mock).mockResolvedValue(null);
+      (digestRepo.findByBriefAndDate as jest.Mock).mockResolvedValue(null);
       (digestService.getOrGenerateDigest as jest.Mock).mockResolvedValue({
         digest: mockDigest,
         cacheHit: false,

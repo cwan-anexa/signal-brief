@@ -95,7 +95,7 @@ export async function POST(request: NextRequest) {
       locale: { country: "US" },
       geographicFocus: "US",
       timeframe: "24h",
-      developments: [
+      signals: [
         {
           id: "dev-1",
           title: "AI Breakthroughs in Healthcare",

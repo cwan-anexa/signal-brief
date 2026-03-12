@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
+import { setOnboardingCookie } from "@/lib/routing";
 import {
   UserProfileSchema,
   UpdateUserProfileRequestSchema,
@@ -145,7 +146,14 @@ export async function PATCH(request: Request) {
       firstBriefUsed: updatedProfile?.first_brief_used ?? false,
     };
 
-    return NextResponse.json(response);
+    const jsonResponse = NextResponse.json(response);
+
+    // Set onboarding-complete cookie when onboarding is marked complete
+    if (validated.data.hasCompletedOnboarding) {
+      setOnboardingCookie(jsonResponse);
+    }
+
+    return jsonResponse;
   } catch (error) {
     console.error("PATCH /api/profile error:", error);
     return NextResponse.json(

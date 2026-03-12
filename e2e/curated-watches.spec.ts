@@ -74,7 +74,7 @@ test.describe("Curated Watches - Explore Follow Path [E4][F3]", () => {
         "[data-testid='following-shelf-view-all']"
       );
       await expect(viewAllLink).toBeVisible();
-      await expect(viewAllLink).toHaveAttribute("href", "/trackers");
+      await expect(viewAllLink).toHaveAttribute("href", "/briefs");
     } finally {
       await db.unfollowTracker(authenticatedUser.id, tracker1.tracker.id);
       await db.unfollowTracker(authenticatedUser.id, tracker2.tracker.id);

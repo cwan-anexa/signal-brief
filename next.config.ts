@@ -112,6 +112,16 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+
+  async redirects() {
+    return [
+      { source: "/trackers", destination: "/briefs", permanent: true },
+      { source: "/digest/:id", destination: "/brief/:id", permanent: true },
+      { source: "/development/:id", destination: "/signal/:id", permanent: true },
+      { source: "/watch/create", destination: "/brief/create", permanent: true },
+      { source: "/watch/:id/edit", destination: "/brief/:id/edit", permanent: true },
+    ];
+  },
 };
 
 // Injected content via Sentry wizard below

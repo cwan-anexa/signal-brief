@@ -49,8 +49,8 @@ export async function GET() {
               (latestDigest.content as { summary?: string })?.summary ??
               "No summary available",
             developmentCount:
-              (latestDigest.content as { developments?: unknown[] })
-                ?.developments?.length ?? 0,
+              (latestDigest.content as { signals?: unknown[] })
+                ?.signals?.length ?? 0,
           }
         : null,
     }));

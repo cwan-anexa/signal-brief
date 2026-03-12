@@ -6,6 +6,7 @@
  */
 
 import { test, expect } from "./fixtures";
+import { expect as baseExpect } from "@playwright/test";
 import * as database from "./helpers/database";
 import { waitForDialog, waitForComponentLoad } from "./helpers/wait";
 
@@ -26,30 +27,36 @@ test.describe("Share Curated Tracker [F8]", () => {
       createDigest: true,
     });
 
-    await page.goto(`/explore/${tracker.id}`);
+    try {
+      await page.goto(`/explore/${tracker.id}`);
+      await waitForComponentLoad(page, "curated-brief-detail");
 
-    await expect(page.getByRole("heading", { name: tracker.title })).toBeVisible();
+      await expect(page.getByRole("heading", { name: tracker.title })).toBeVisible();
 
-    const shareButton = page.getByRole("button", { name: /share/i });
-    await expect(shareButton).toBeVisible();
-    await shareButton.click();
+      // Wait for FollowButton to finish initializing (idle → not-following) to prevent
+      // layout shift that causes the Share button click to miss
+      await expect(page.getByRole("button", { name: /^follow$/i })).toBeEnabled({ timeout: 10000 });
 
-    await waitForDialog(page, "visible");
+      const shareButton = page.getByRole("button", { name: /share/i });
+      await expect(shareButton).toBeVisible();
+      await shareButton.click();
 
-    await expect(page.getByText("Creating Share Link...")).toBeVisible();
-    await expect(page.getByText("Share Link Created")).toBeVisible();
+      // Wait for share dialog to appear and complete
+      // Use text assertion instead of waitForDialog to avoid ambiguity with cookie consent banner role="dialog"
+      await expect(page.getByText("Share Link Created")).toBeVisible({ timeout: 30000 });
 
-    const shareUrlElement = page.locator("code").filter({ hasText: /\/share\// });
-    await expect(shareUrlElement).toBeVisible();
+      const shareUrlElement = page.locator("code").filter({ hasText: /\/share\// });
+      await expect(shareUrlElement).toBeVisible();
 
-    const shareUrl = await shareUrlElement.textContent();
-    expect(shareUrl).toMatch(/\/share\/[A-Za-z0-9_-]{21}/);
+      const shareUrl = await shareUrlElement.textContent();
+      expect(shareUrl).toMatch(/\/share\/[A-Za-z0-9_-]{21}/);
 
-    await expect(page.getByRole("button", { name: /copy link/i })).toBeVisible();
-    await expect(page.getByRole("button", { name: /open/i })).toBeVisible();
-    await expect(page.getByText(/expire in 30 days/i)).toBeVisible();
-
-    await db.deleteTracker(tracker.id);
+      await expect(page.getByRole("button", { name: /copy link/i })).toBeVisible();
+      await expect(page.getByRole("button", { name: /open/i })).toBeVisible();
+      await expect(page.getByText(/expire in 30 days/i)).toBeVisible();
+    } finally {
+      await db.deleteTracker(tracker.id);
+    }
   });
 
   // Flow: F8 — Brief sharing (anonymous access to shared brief)
@@ -85,9 +92,10 @@ test.describe("Share Curated Tracker [F8]", () => {
 
     try {
       await incognitoPage.goto(shareUrl);
+      await waitForComponentLoad(incognitoPage, "brief-delivery-content");
 
-      await expect(incognitoPage.getByText("Shared Brief")).toBeVisible();
-      await expect(incognitoPage.getByRole("link", { name: /create your own tracker/i })).toBeVisible();
+      await baseExpect(incognitoPage.locator("[data-testid='brief-header-shared-badge']")).toBeVisible();
+      await baseExpect(incognitoPage.locator("[data-testid='brief-bottom-cta']")).toContainText(/create your own brief/i);
     } finally {
       await incognitoPage.close();
       await incognitoContext.close();

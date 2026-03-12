@@ -17,57 +17,70 @@ test.describe("Tracker Creation", () => {
     page,
     authenticatedUser,
   }) => {
-    await page.goto("/watch/create");
-    await waitForComponentLoad(page, "tracker-create");
+    await page.goto("/brief/create");
+    await waitForComponentLoad(page, "createwatch");
 
-    await expect(page.getByTestId("tracker-create-loaded")).toBeVisible();
+    // Scope to main to avoid duplicate RSC elements
+    const main = page.getByRole("main");
+    await expect(main.getByTestId("createwatch-loaded")).toBeVisible();
 
-    await page.getByLabel("Topic").fill("Artificial Intelligence");
+    await main.getByTestId("watch-for-textarea").fill("Track AI developments in enterprise computing");
+    await main.getByTestId("why-it-matters-textarea").fill("AI is transforming our business operations");
 
-    await expect(page.getByText(/24\/50/)).toBeVisible();
+    await main.getByTestId("submit-button").click();
 
-    await page.getByRole("button", { name: /^continue$/i }).click();
+    // Form shows success state after creation
+    await expect(main.getByTestId("createwatch-success")).toBeVisible();
 
-    await waitForNavigation(page, /\/trackers/);
-    await expect(page).toHaveURL("/trackers");
+    // Navigate to My Briefs via the success state button
+    await main.getByTestId("go-to-watches-button").click();
+
+    await waitForNavigation(page, /\/briefs/);
+    await expect(page).toHaveURL("/briefs");
 
     await expect(
-      page.getByRole("heading", { name: /my trackers/i })
+      page.getByRole("heading", { name: /my briefs/i })
     ).toBeVisible();
-
-    await expect(page.getByText("Artificial Intelligence").first()).toBeVisible();
   });
 
   // Flow: F4 — Create Watch form validation
   test("should require topic [F4]", async ({ page, authenticatedUser }) => {
-    await page.goto("/watch/create");
-    await waitForComponentLoad(page, "tracker-create");
+    await page.goto("/brief/create");
+    await waitForComponentLoad(page, "createwatch");
 
-    await page.getByRole("button", { name: /^continue$/i }).click();
+    const main = page.getByRole("main");
+    // Submit button is disabled when required fields are empty
+    await expect(main.getByTestId("submit-button")).toBeDisabled();
 
-    await expect(page.getByText(/topic is required/i)).toBeVisible();
-
-    await expect(page).toHaveURL("/watch/create");
+    await expect(page).toHaveURL("/brief/create");
   });
 
-  // Flow: F5 — Watches → Generate Brief (manual) - create with locale/timeframe
+  // Flow: F5 — Watches → Generate Brief (manual) - create with context fields
   test("should allow changing locale and timeframe for manual brief generation [F5]", async ({
     page,
     authenticatedUser,
   }) => {
-    await page.goto("/watch/create");
-    await waitForComponentLoad(page, "tracker-create");
+    await page.goto("/brief/create");
+    await waitForComponentLoad(page, "createwatch");
 
-    await page.getByLabel("Topic").fill("Tech News");
+    const main = page.getByRole("main");
+    await main.getByTestId("watch-for-textarea").fill("Tech News in enterprise software");
+    await main.getByTestId("why-it-matters-textarea").fill("Tracking competitive landscape for strategy");
 
-    await page.locator("#locale").selectOption("es-ES");
-    await page.locator("#timeframe").selectOption("7d");
+    // Select an industry from the context dropdown
+    await main.locator("#industry").selectOption({ index: 1 });
 
-    await page.getByRole("button", { name: /^continue$/i }).click();
+    // Select a geographic focus
+    await main.locator("#geographicFocus").selectOption({ index: 1 });
 
-    await waitForNavigation(page, /\/trackers/);
-    await expect(page).toHaveURL("/trackers");
+    await main.getByTestId("submit-button").click();
 
-    await expect(page.getByText("Tech News").first()).toBeVisible();
+    // Form shows success state after creation
+    await expect(main.getByTestId("createwatch-success")).toBeVisible();
+
+    await main.getByTestId("go-to-watches-button").click();
+
+    await waitForNavigation(page, /\/briefs/);
+    await expect(page).toHaveURL("/briefs");
   });
 });

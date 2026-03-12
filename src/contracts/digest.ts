@@ -2,12 +2,12 @@ import { z } from "zod";
 
 /**
  * API Contract for Digest Generation API
- * 
+ *
  * This file defines strict, shared API contracts using Zod schemas for:
  * - Request validation (POST /api/digest)
  * - Response validation (success and error cases)
  * - Type inference for TypeScript
- * 
+ *
  * Design decisions:
  * - Use .strict() to reject unknown keys (contract-first approach)
  * - Future-proof with optional caching/observability fields
@@ -58,7 +58,7 @@ export const DigestRequestSchema = z
 export type DigestRequest = z.infer<typeof DigestRequestSchema>;
 
 // ============================================================================
-// KEY DEVELOPMENT SCHEMAS
+// SIGNAL SCHEMAS
 // ============================================================================
 
 /**
@@ -74,8 +74,8 @@ export const SourceSchema = z
   .strict();
 
 /**
- * KeyDevelopment schema representing a significant news development in the digest
- * A development may cluster multiple related sources covering the same event/trend.
+ * Signal schema representing a significant news development in the brief
+ * A signal may cluster multiple related sources covering the same event/trend.
  *
  * Aligned with feed UI that displays:
  * - Title (describes the development, not individual articles)
@@ -86,10 +86,10 @@ export const SourceSchema = z
  * - Source count badge for UI rendering
  * - Optional image and topics
  */
-export const KeyDevelopmentSchema = z
+export const SignalSchema = z
   .object({
-    id: z.string().min(1, "Development ID cannot be empty"),
-    title: z.string().min(1, "Development title cannot be empty"),
+    id: z.string().min(1, "Signal ID cannot be empty"),
+    title: z.string().min(1, "Signal title cannot be empty"),
 
     // Feed card preview (concise)
     bullets: z
@@ -123,7 +123,7 @@ export const KeyDevelopmentSchema = z
     significance: z.string().min(1).optional(),
     actionHint: z.string().min(1).optional(),
 
-    // Development detail page fields (Phase 2)
+    // Signal detail page fields (Phase 2)
     actionItems: z.array(z.string().min(1)).min(1).max(4).optional(),
     outlook: z.array(z.string().min(1)).min(1).max(3).optional(),
     suggestedFollowUps: z.array(z.object({
@@ -135,7 +135,7 @@ export const KeyDevelopmentSchema = z
   })
   .strict();
 
-export type KeyDevelopment = z.infer<typeof KeyDevelopmentSchema>;
+export type Signal = z.infer<typeof SignalSchema>;
 
 // ============================================================================
 // RESPONSE SCHEMAS
@@ -173,19 +173,19 @@ export const ExecutiveSummarySchema = z.object({
 export type ExecutiveSummary = z.infer<typeof ExecutiveSummarySchema>;
 
 /**
- * Digest response schema
- * Contains the generated key developments and metadata
+ * Brief delivery response schema
+ * Contains the generated signals and metadata
  */
-export const DigestResponseSchema = z
+export const BriefDeliveryResponseSchema = z
   .object({
-    id: z.string().min(1, "Digest ID cannot be empty"),
+    id: z.string().min(1, "Brief ID cannot be empty"),
     trackerId: z.string().min(1, "Tracker ID cannot be empty").optional(),
     trackerTitle: z.string().optional(),
     trackerDescription: z.string().optional(),
     isCuratedTracker: z.boolean().optional(),
-    developments: z
-      .array(KeyDevelopmentSchema)
-      .min(1, "At least one development is required"),
+    signals: z
+      .array(SignalSchema)
+      .min(1, "At least one signal is required"),
     generatedAt: z.string().datetime(),
     topics: z.array(TopicSchema).min(1, "At least one topic is required"),
     locale: LocaleSchema,
@@ -196,7 +196,7 @@ export const DigestResponseSchema = z
   })
   .strict();
 
-export type DigestResponse = z.infer<typeof DigestResponseSchema>;
+export type BriefDeliveryResponse = z.infer<typeof BriefDeliveryResponseSchema>;
 
 // ============================================================================
 // API ENVELOPE SCHEMAS
@@ -233,12 +233,12 @@ export type ApiError = z.infer<typeof ApiErrorSchema>;
 
 /**
  * API success schema
- * Wraps the digest response with success flag and request ID
+ * Wraps the brief delivery response with success flag and request ID
  */
 export const ApiSuccessSchema = z
   .object({
     success: z.literal(true),
-    data: DigestResponseSchema,
+    data: BriefDeliveryResponseSchema,
     requestId: z.string().min(1, "Request ID cannot be empty"),
   })
   .strict();
@@ -290,3 +290,19 @@ export function isApiError(value: unknown): value is ApiError {
     "requestId" in value
   );
 }
+
+// ============================================================================
+// BACKWARD COMPATIBILITY ALIASES
+// ============================================================================
+
+/** @deprecated Use Signal instead */
+export type KeyDevelopment = Signal;
+
+/** @deprecated Use SignalSchema instead */
+export { SignalSchema as KeyDevelopmentSchema };
+
+/** @deprecated Use BriefDeliveryResponseSchema instead */
+export { BriefDeliveryResponseSchema as DigestResponseSchema };
+
+/** @deprecated Use BriefDeliveryResponse instead */
+export type DigestResponse = BriefDeliveryResponse;

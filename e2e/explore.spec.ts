@@ -30,7 +30,7 @@ baseTest.describe("Explore Page - Anonymous [A6]", () => {
     const categoryPills = page.locator("[data-testid='category-pills']");
     await baseExpect(categoryPills).toBeVisible();
 
-    const trackerGrid = page.locator("[data-testid='explore-tracker-grid']");
+    const trackerGrid = page.locator("[data-testid='explore-brief-grid']");
     await baseExpect(trackerGrid).toBeVisible();
   });
 
@@ -43,7 +43,7 @@ baseTest.describe("Explore Page - Anonymous [A6]", () => {
     await baseExpect(anonBanner).toBeVisible();
 
     const ctaLink = anonBanner.locator("a");
-    await baseExpect(ctaLink).toHaveAttribute("href", "/sign-up?next=/explore");
+    await baseExpect(ctaLink).toHaveAttribute("href", "/sign-up?redirect_url=%2Fexplore");
   });
 
   // Flow: A7 — Follow → sign-in redirect (anonymous user tries to follow)
@@ -59,7 +59,7 @@ baseTest.describe("Explore Page - Anonymous [A6]", () => {
     );
     await baseExpect(ctaButton).toBeVisible();
     await baseExpect(ctaButton).toContainText("Get Started Free");
-    await baseExpect(ctaButton).toHaveAttribute("href", "/sign-up?next=/explore");
+    await baseExpect(ctaButton).toHaveAttribute("href", "/sign-up?redirect_url=%2Fexplore");
   });
 });
 
@@ -107,7 +107,7 @@ test.describe("Explore Page - Authenticated [E4][F3]", () => {
         "[data-testid='following-shelf-view-all']"
       );
       await expect(viewAllLink).toBeVisible();
-      await expect(viewAllLink).toHaveAttribute("href", "/trackers");
+      await expect(viewAllLink).toHaveAttribute("href", "/briefs");
 
       await expect(
         followingShelf.getByText("E2E Followed Tracker 1")
@@ -138,7 +138,7 @@ test.describe("Explore Page - Authenticated [E4][F3]", () => {
       "[data-testid='explore-bottom-cta-button']"
     );
     await expect(ctaButton).toBeVisible();
-    await expect(ctaButton).toContainText("Create Your Tracker");
-    await expect(ctaButton).toHaveAttribute("href", "/trackers");
+    await expect(ctaButton).toContainText("Create Your Brief");
+    await expect(ctaButton).toHaveAttribute("href", "/briefs");
   });
 });

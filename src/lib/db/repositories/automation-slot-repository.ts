@@ -35,18 +35,18 @@ export class SlotError extends Error {
 }
 
 /**
- * Assign tracker to automation slot
+ * Assign brief to automation slot
  *
  * @param supabase - Supabase client
  * @param userId - User UUID
- * @param trackerId - Tracker UUID
+ * @param trackerId - Brief UUID (kept as trackerId for backward compat)
  * @param slotType - Slot type ('daily' or 'weekly')
  * @returns Created automation slot
  * @throws {SlotError} If assignment fails or unique constraint violated
  *
  * @example
  * ```ts
- * const slot = await assignSlot(supabase, userId, trackerId, 'daily');
+ * const slot = await assignSlot(supabase, userId, briefId, 'daily');
  * console.log(slot.slot_type); // 'daily'
  * ```
  */
@@ -63,16 +63,16 @@ export async function assignSlot(
     );
   }
 
-  // Check if tracker already has a slot of this type
+  // Check if brief already has a slot of this type
   const existingSlot = await getTrackerSlot(supabase, trackerId);
   if (existingSlot && existingSlot.slot_type === slotType) {
     throw new SlotError(
-      `Tracker already assigned to ${slotType} slot`,
+      `Brief already assigned to ${slotType} slot`,
       "23505" // PostgreSQL unique violation code
     );
   }
 
-  // Remove existing slot if present (tracker can only have one slot)
+  // Remove existing slot if present (brief can only have one slot)
   if (existingSlot) {
     await removeSlot(supabase, existingSlot.id);
   }
@@ -80,7 +80,7 @@ export async function assignSlot(
   // Create new slot assignment
   const slotData: AutomationSlotInsert = {
     user_id: userId,
-    tracker_id: trackerId,
+    brief_id: trackerId,
     slot_type: slotType,
     is_active: true,
   };
@@ -197,20 +197,20 @@ export async function getUserSlots(
 }
 
 /**
- * Get automation slot for a specific tracker
+ * Get automation slot for a specific brief
  *
  * @param supabase - Supabase client
- * @param trackerId - Tracker UUID
+ * @param trackerId - Brief UUID (kept as trackerId for backward compat)
  * @returns Automation slot if found, null otherwise
  * @throws {SlotError} If query fails
  *
  * @example
  * ```ts
- * const slot = await getTrackerSlot(supabase, trackerId);
+ * const slot = await getTrackerSlot(supabase, briefId);
  * if (slot) {
- *   console.log(`Tracker is on ${slot.slot_type} schedule`);
+ *   console.log(`Brief is on ${slot.slot_type} schedule`);
  * } else {
- *   console.log("Tracker has no automation slot (manual only)");
+ *   console.log("Brief has no automation slot (manual only)");
  * }
  * ```
  */
@@ -221,7 +221,7 @@ export async function getTrackerSlot(
   const { data, error } = await supabase
     .from("automation_slots")
     .select("*")
-    .eq("tracker_id", trackerId)
+    .eq("brief_id", trackerId)
     .maybeSingle();
 
   if (error) {

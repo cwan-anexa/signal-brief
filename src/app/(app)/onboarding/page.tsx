@@ -22,9 +22,11 @@ export default async function OnboardingPage() {
     .eq("user_id", userId)
     .single();
 
-  // If already completed onboarding, redirect to trackers
+  // If already completed onboarding, redirect to briefs
   if (profile?.has_completed_onboarding === true) {
-    redirect(routes.trackers());
+    // Cookie recovery: redirect through API route that restores the
+    // onboarding-complete cookie before sending to /briefs
+    redirect("/api/auth/onboarding-recovery");
   }
 
   return (

@@ -44,9 +44,9 @@ export async function GET() {
       template_category: tracker.template_category,
       is_featured: tracker.is_featured,
       settings: tracker.settings,
-      last_digest_generated_at: tracker.last_digest_generated_at,
-      last_digest_id: tracker.last_digest_id,
-      unread_development_count: tracker.unread_development_count,
+      last_brief_delivery_generated_at: tracker.last_brief_delivery_generated_at,
+      last_brief_delivery_id: tracker.last_brief_delivery_id,
+      unread_signal_count: tracker.unread_signal_count,
       followerCount: followerCounts.get(tracker.id) ?? 0,
     }));
 

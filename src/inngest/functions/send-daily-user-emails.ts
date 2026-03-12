@@ -43,7 +43,7 @@ import { KeyDevelopmentSchema } from "@/contracts/digest";
 import type { KeyDevelopment } from "@/contracts/digest";
 
 const DigestContentSchema = z.object({
-  developments: z.array(KeyDevelopmentSchema).default([]),
+  signals: z.array(KeyDevelopmentSchema).default([]),
   generatedAt: z.string().optional(),
 });
 
@@ -289,7 +289,7 @@ async function sendEmailToUser(
 
     const perWatchData = validDigests.map(({ tracker, digest }) => {
       const parsed = DigestContentSchema.safeParse(digest.content);
-      const rawDevelopments = parsed.success ? parsed.data.developments : [];
+      const rawDevelopments = parsed.success ? parsed.data.signals : [];
 
       // Sort high → medium, exclude low
       const sorted = rawDevelopments
@@ -313,8 +313,8 @@ async function sendEmailToUser(
     const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
 
     const shareItems: Array<{
-      digestId: string;
-      developmentId: string | null;
+      briefDeliveryId: string;
+      signalId: string | null;
       createdBy: string;
       expiresAt: string;
     }> = [];
@@ -322,16 +322,16 @@ async function sendEmailToUser(
     for (const { digest, included } of perWatchData) {
       // One token per digest (for watch title link)
       shareItems.push({
-        digestId: digest.id,
-        developmentId: null,
+        briefDeliveryId: digest.id,
+        signalId: null,
         createdBy: userId,
         expiresAt,
       });
       // One token per included development
       for (const dev of included) {
         shareItems.push({
-          digestId: digest.id,
-          developmentId: dev.id,
+          briefDeliveryId: digest.id,
+          signalId: dev.id,
           createdBy: userId,
           expiresAt,
         });
@@ -343,7 +343,7 @@ async function sendEmailToUser(
       shares = await shareRepo.createBatch(shareItems);
     } catch (shareError) {
       log.error(shareError, { userId }, "share_batch_create_failed_falling_back");
-      // shares remains null; links will fall back to appUrl/trackers
+      // shares remains null; links will fall back to appUrl/briefs
     }
 
     // Step 6: Compute TOP LINE (highest-importance development across all watches)
@@ -392,24 +392,24 @@ async function sendEmailToUser(
     const digestsWithTrackers: TrackerDigest[] = perWatchData.map(
       ({ tracker, digest, included, overflowCount }) => {
         const digestShare = shares?.find(
-          (s) => s.digest_id === digest.id && !s.development_id
+          (s) => s.brief_delivery_id === digest.id && !s.signal_id
         );
         const trackerShareUrl = digestShare
           ? `${appUrl}/share/${digestShare.share_token}`
-          : `${appUrl}/trackers`;
+          : `${appUrl}/briefs`;
 
         return {
           trackerTitle: tracker.title,
           trackerShareUrl,
           developments: included.map((dev) => {
             const devShare = shares?.find(
-              (s) => s.digest_id === digest.id && s.development_id === dev.id
+              (s) => s.brief_delivery_id === digest.id && s.signal_id === dev.id
             );
             return {
               title: dev.title,
               shareUrl: devShare
                 ? `${appUrl}/share/${devShare.share_token}`
-                : `${appUrl}/trackers`,
+                : `${appUrl}/briefs`,
               significance: dev.significance || (dev.fullSummary?.[0] ?? undefined),
               actionHint: dev.actionHint,
               importance: (dev.importance ?? "medium") as "high" | "medium" | "low",

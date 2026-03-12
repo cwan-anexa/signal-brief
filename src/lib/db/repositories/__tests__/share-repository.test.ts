@@ -30,9 +30,9 @@ function buildShare(overrides: Record<string, unknown> = {}) {
   return {
     id: "share-1",
     share_token: "V1StGXR8_Z5jdHi6B-myT",
-    digest_id: "digest-1",
+    brief_delivery_id: "digest-1",
     created_by: "user-1",
-    development_id: null,
+    signal_id: null,
     expires_at: "2026-03-18T00:00:00Z",
     revoked_at: null,
     created_at: "2026-02-18T00:00:00Z",
@@ -93,8 +93,8 @@ describe("createBatch", () => {
 
   it("should insert all items and return created records", async () => {
     const shares = [
-      buildShare({ id: "share-1", digest_id: "digest-1" }),
-      buildShare({ id: "share-2", digest_id: "digest-2" }),
+      buildShare({ id: "share-1", brief_delivery_id: "digest-1" }),
+      buildShare({ id: "share-2", brief_delivery_id: "digest-2" }),
     ];
     const chain = buildChain({ data: shares, error: null });
     mockClient(chain);
@@ -112,15 +112,15 @@ describe("createBatch", () => {
     expect(fromMock).toHaveBeenCalledWith("shares");
     expect(chain.insert).toHaveBeenCalledWith(
       expect.arrayContaining([
-        expect.objectContaining({ digest_id: "digest-1", created_by: "user-1" }),
-        expect.objectContaining({ digest_id: "digest-2", created_by: "user-1" }),
+        expect.objectContaining({ brief_delivery_id: "digest-1", created_by: "user-1" }),
+        expect.objectContaining({ brief_delivery_id: "digest-2", created_by: "user-1" }),
       ])
     );
     expect(chain.select).toHaveBeenCalled();
   });
 
   it("should include developmentId in insert payload when provided", async () => {
-    const share = buildShare({ development_id: "dev-1" });
+    const share = buildShare({ signal_id: "dev-1" });
     const chain = buildChain({ data: [share], error: null });
     mockClient(chain);
 
@@ -128,7 +128,7 @@ describe("createBatch", () => {
 
     expect(chain.insert).toHaveBeenCalledWith(
       expect.arrayContaining([
-        expect.objectContaining({ development_id: "dev-1" }),
+        expect.objectContaining({ signal_id: "dev-1" }),
       ])
     );
   });

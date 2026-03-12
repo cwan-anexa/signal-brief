@@ -46,7 +46,7 @@ export async function curatedCronHandler({ step }: { step: any }) {
       const supabase = getSupabaseServerClient();
 
       const { data: trackers, error } = await supabase
-        .from("trackers")
+        .from("briefs")
         .select("*")
         .eq("is_curated", true)
         .eq("generation_cadence", "weekly")

@@ -5,7 +5,6 @@
  * - Uses Clerk for authentication
  * - Protects authenticated routes
  * - Redirects unauthenticated users to /sign-in
- * - Redirects authenticated users without onboarding cookie to /onboarding
  * - Handles legacy route redirects (/story -> /development)
  * - Routes preview pages when preview mode is enabled (development-only)
  *
@@ -17,7 +16,7 @@
  *
  * Protected Routes:
  * - /feed - News digest feed
- * - /trackers - Tracker management
+ * - /briefs - Brief management (was /trackers)
  * - /settings - User settings
  *
  * Preview System (Development-Only):
@@ -32,6 +31,7 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { ensureAnonSessionCookie } from "@/lib/auth/anonymous";
+import { hasOnboardingCookie, ROUTES } from "@/lib/routing";
 
 /**
  * Routes that have full page preview versions (development-only)
@@ -41,8 +41,10 @@ import { ensureAnonSessionCookie } from "@/lib/auth/anonymous";
  */
 const PREVIEW_ROUTES: string[] = [
   "/feed", // Has preview page
-  "/trackers", // Has preview page (v3 watches design)
-  "/digest", // Has preview page (v2 design)
+  "/briefs", // Has preview page (v3 briefs design)
+  "/trackers", // Legacy - has preview page (v3 watches design)
+  "/brief", // Has preview page (v2 brief design)
+  "/digest", // Legacy - has preview page (v2 design)
   // Add more routes as you create preview pages
   // "/onboarding",
 ];
@@ -52,12 +54,14 @@ const PREVIEW_ROUTES: string[] = [
  */
 const isProtectedRoute = createRouteMatcher([
   "/feed(.*)",
+  "/briefs(.*)",
+  "/brief(.*)",
   "/trackers(.*)",
   "/settings(.*)",
   "/onboarding(.*)",
   "/watch(.*)",
   "/tracker/create(.*)",
-  // /explore, /digest, /development are intentionally public — anon users can
+  // /explore, /signal, /digest, /development are intentionally public — anon users can
   // read briefs and signals; each page surfaces a CTA to sign up
 ]);
 
@@ -71,13 +75,25 @@ const isAuthRedirectRoute = createRouteMatcher([
 ]);
 
 /**
- * Legacy route redirects
+ * Legacy route redirects that run BEFORE auth checks (public/non-protected paths).
+ * These routes do not require auth, so redirect immediately.
  */
-const LEGACY_REDIRECTS: Record<string, string> = {
-  "/story": "/development",
+const PRE_AUTH_LEGACY_REDIRECTS: Record<string, string> = {
+  "/story": "/signal", // Legacy story route → signal
+  "/development": "/signal", // Taxonomy migration: development → signal
   "/signup": "/sign-up", // Clerk sometimes uses non-hyphenated version
   "/signin": "/sign-in", // Clerk sometimes uses non-hyphenated version
   "/tracker/create": "/watch/create", // Legacy tracker route → watch route
+};
+
+/**
+ * Legacy route redirects that run AFTER auth/onboarding checks (protected paths).
+ * Auth and onboarding guards fire first so authenticated users are properly handled.
+ */
+const POST_AUTH_LEGACY_REDIRECTS: Record<string, string> = {
+  "/trackers": "/briefs", // Taxonomy migration: trackers → briefs
+  "/watch/create": "/brief/create", // Taxonomy migration: watch/create → brief/create
+  "/digest": "/brief", // Taxonomy migration: digest → brief
 };
 
 export const proxy = clerkMiddleware(async (auth, request) => {
@@ -114,10 +130,9 @@ export const proxy = clerkMiddleware(async (auth, request) => {
   }
 
   // ============================================================================
-  // LEGACY ROUTE REDIRECTS
+  // PRE-AUTH LEGACY ROUTE REDIRECTS (public paths, no auth needed)
   // ============================================================================
-  // Handle redirects from old routes to new routes
-  for (const [oldPrefix, newPrefix] of Object.entries(LEGACY_REDIRECTS)) {
+  for (const [oldPrefix, newPrefix] of Object.entries(PRE_AUTH_LEGACY_REDIRECTS)) {
     if (pathname === oldPrefix || pathname.startsWith(`${oldPrefix}/`)) {
       const redirectUrl = request.nextUrl.clone();
       redirectUrl.pathname = pathname.replace(oldPrefix, newPrefix);
@@ -128,35 +143,14 @@ export const proxy = clerkMiddleware(async (auth, request) => {
   const { userId } = await auth();
 
   // ============================================================================
-  // AUTHENTICATED USER ON AUTH PAGES → REDIRECT TO /TRACKERS
+  // AUTHENTICATED USER ON AUTH PAGES → REDIRECT TO /BRIEFS
   // ============================================================================
   // Authenticated users shouldn't see landing/login/signup pages.
   if (userId && isAuthRedirectRoute(request)) {
     const redirectUrl = request.nextUrl.clone();
-    // Check onboarding cookie to determine redirect destination
-    const hasOnboarded =
-      request.cookies.get("onboarding-complete")?.value === "true";
-    redirectUrl.pathname = hasOnboarded ? "/trackers" : "/onboarding";
+    const hasOnboarded = hasOnboardingCookie(request);
+    redirectUrl.pathname = hasOnboarded ? ROUTES.BRIEFS : ROUTES.ONBOARDING;
     return NextResponse.redirect(redirectUrl);
-  }
-
-  // ============================================================================
-  // ONBOARDING GUARD FOR PROTECTED ROUTES
-  // ============================================================================
-  // Authenticated users who haven't completed onboarding are redirected to
-  // /onboarding. The /onboarding route itself is excluded to prevent an
-  // infinite redirect loop.
-  if (userId && isProtectedRoute(request)) {
-    const isOnboarding = pathname.startsWith("/onboarding");
-    if (!isOnboarding) {
-      const hasOnboarded =
-        request.cookies.get("onboarding-complete")?.value === "true";
-      if (!hasOnboarded) {
-        const onboardingUrl = request.nextUrl.clone();
-        onboardingUrl.pathname = "/onboarding";
-        return NextResponse.redirect(onboardingUrl);
-      }
-    }
   }
 
   // ============================================================================
@@ -168,6 +162,19 @@ export const proxy = clerkMiddleware(async (auth, request) => {
     signInUrl.pathname = "/sign-in";
     signInUrl.searchParams.set("redirect_url", pathname);
     return NextResponse.redirect(signInUrl);
+  }
+
+  // ============================================================================
+  // POST-AUTH LEGACY ROUTE REDIRECTS (protected paths, auth already checked)
+  // ============================================================================
+  // These run after auth/onboarding guards so authenticated users are properly
+  // redirected to onboarding before being sent to the new route.
+  for (const [oldPrefix, newPrefix] of Object.entries(POST_AUTH_LEGACY_REDIRECTS)) {
+    if (pathname === oldPrefix || pathname.startsWith(`${oldPrefix}/`)) {
+      const redirectUrl = request.nextUrl.clone();
+      redirectUrl.pathname = pathname.replace(oldPrefix, newPrefix);
+      return NextResponse.redirect(redirectUrl, { status: 308 }); // 308 Permanent Redirect
+    }
   }
 
   // ============================================================================

@@ -1,7 +1,7 @@
 "use client";
 
-import { DigestPageData, DigestViewContext } from "@/components/digest/types";
-import { DigestPageHeader } from "@/components/digest/DigestPageHeader";
+import { DigestPageData, DigestViewContext } from "@/components/brief-delivery/types";
+import { DigestPageHeader } from "@/components/brief-delivery/DigestPageHeader";
 import { DigestContentBodyV2 } from "./DigestContentBodyV2";
 
 interface DigestContentV2Props {
@@ -45,7 +45,7 @@ export function DigestContentV2({ data, viewContext, isLoading = false, error }:
         viewContext={viewContext}
         trackerTitle={trackerTitle}
         generatedAt={digest.generatedAt}
-        developmentCount={digest.developments.length}
+        developmentCount={digest.signals.length}
         sourceCount={totalSources}
         cadence={cadence}
         digestId={digest.id}

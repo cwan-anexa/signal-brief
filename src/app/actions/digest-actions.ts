@@ -536,7 +536,7 @@ export async function generateDigestAction(
       {
         digestId: result.digest.id,
         trackerId: result.tracker.id,
-        developmentCount: validatedResponse.developments.length,
+        developmentCount: validatedResponse.signals.length,
         cacheHit: result.cacheHit,
         creditsDeducted,
         paymentStatus: reservationId

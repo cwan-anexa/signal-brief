@@ -3,6 +3,7 @@
 import { useClerk } from "@clerk/nextjs";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { ONBOARDING_COOKIE_NAME } from "@/lib/routing";
 
 /**
  * Sign Out Button Component
@@ -17,6 +18,9 @@ export function SignOutButton() {
   const handleSignOut = async () => {
     try {
       setIsSigningOut(true);
+      // Clear onboarding cookie to prevent cross-account pollution
+      // (cookie is httpOnly: false, so client-side deletion works)
+      document.cookie = `${ONBOARDING_COOKIE_NAME}=; path=/; max-age=0`;
       await signOut({ redirectUrl: "/" });
     } catch (error) {
       console.error("Sign out error:", error);

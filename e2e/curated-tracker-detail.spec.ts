@@ -5,6 +5,7 @@
  * F10: Explore → Brief → Signal Detail
  */
 
+import { randomUUID } from "crypto";
 import { test, expect } from "./fixtures";
 import { waitForComponentLoad } from "./helpers/wait";
 
@@ -31,20 +32,20 @@ test.describe("Curated Tracker Detail - Full Flow [F10]", () => {
 
     try {
       await page.goto(`/explore/${tracker.id}`);
-      await waitForComponentLoad(page, "curated-tracker-detail");
+      await waitForComponentLoad(page, "curated-brief-detail");
 
       await expect(
         page.getByRole("heading", { name: tracker.title })
       ).toBeVisible();
       await expect(
-        page.getByText(tracker.template_outcome!)
+        page.getByText(tracker.template_outcome!).first()
       ).toBeVisible();
 
       await expect(page.getByText(tracker.template_category!).first()).toBeVisible();
 
-      await expect(page.getByRole("heading", { name: /latest brief/i })).toBeVisible();
-      await expect(page.getByRole("heading", { name: /summary/i })).toBeVisible();
-      await expect(page.getByRole("heading", { name: /key developments/i })).toBeVisible();
+      // ExecutiveSummary component renders data-testid="digest-executive-summary"
+      await expect(page.locator("[data-testid='digest-executive-summary']")).toBeVisible();
+      await expect(page.locator("[data-testid='brief-signal-list']")).toBeVisible();
 
       await expect(
         page.getByRole("button", { name: /follow/i })
@@ -79,16 +80,40 @@ test.describe("Curated Tracker Detail - Full Flow [F10]", () => {
       status: "completed",
       content: {
         title: "ML Research Digest",
-        summary: "This week's top machine learning research advances",
-        developments: [
+        trackerTitle: "Machine Learning Research",
+        trackerDescription: "Latest ML research papers and breakthroughs",
+        generatedAt: new Date().toISOString(),
+        summary: {
+          bottomLine: "This week's top machine learning research advances",
+          whyItMatters: "New transformer architecture could reduce training costs by 10x",
+          actionNeeded: "Evaluate new architecture for potential integration",
+          whatToWatch: "Follow-up papers on generalization benchmarks",
+        },
+        signals: [
           {
-            id: "dev-1",
+            id: randomUUID(),
             title: "New Transformer Architecture",
-            summary: ["Novel attention mechanism improves efficiency"],
             bullets: ["10x faster training", "Better generalization"],
-            whyItMatters: ["Could revolutionize NLP applications"],
-            relevance_score: 0.95,
-            sources: [],
+            fullSummary: [
+              "Novel attention mechanism improves efficiency",
+              "Reduces compute requirements by 10x",
+              "Applicable to both NLP and vision tasks",
+            ],
+            whyItMatters: [
+              "Could revolutionize NLP applications",
+              "Significantly reduces training costs",
+              "Opens new possibilities for smaller teams",
+            ],
+            significance: "Novel attention mechanism that reduces compute requirements by 10x while maintaining accuracy.",
+            actionHint: "Engineering team should evaluate for integration.",
+            sourceCount: 1,
+            sources: [
+              {
+                url: "https://example.com/paper",
+                title: "Transformer Research Paper",
+              },
+            ],
+            publishedAt: new Date().toISOString(),
           },
         ],
       },
@@ -96,9 +121,10 @@ test.describe("Curated Tracker Detail - Full Flow [F10]", () => {
 
     try {
       await page.goto(`/explore/${tracker.id}`);
-      await waitForComponentLoad(page, "curated-tracker-detail");
+      await waitForComponentLoad(page, "curated-brief-detail");
 
-      await expect(page.getByRole("heading", { name: /latest brief/i })).toBeVisible();
+      // ExecutiveSummary component renders data-testid="digest-executive-summary"
+      await expect(page.locator("[data-testid='digest-executive-summary']")).toBeVisible();
       await expect(
         page.getByRole("heading", { name: /new transformer architecture/i })
       ).toBeVisible();
@@ -126,7 +152,7 @@ test.describe("Curated Tracker Detail - Full Flow [F10]", () => {
 
     try {
       await page.goto(`/explore/${trackerWithDigest.id}`);
-      await waitForComponentLoad(page, "curated-tracker-detail");
+      await waitForComponentLoad(page, "curated-brief-detail");
 
       await expect(page.getByRole("button", { name: /share/i })).toBeVisible();
     } finally {

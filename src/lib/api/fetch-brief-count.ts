@@ -38,7 +38,7 @@ export async function fetchBriefCount(): Promise<number> {
     );
 
     const { count, error } = await supabase
-      .from("digests")
+      .from("brief_deliveries")
       .select("id", { count: "exact", head: true })
       .eq("status", "completed");
 

@@ -155,12 +155,12 @@ describe("Domain Fixtures", () => {
       const digest = makeDigest();
       expect(digest.id).toBe("digest-001");
       expect(digest.status).toBe("completed");
-      expect(digest.content.developments).toHaveLength(1);
+      expect(digest.content.signals).toHaveLength(1);
     });
 
     it("accepts overrides", () => {
-      const digest = makeDigest({ tracker_id: "tracker-99" });
-      expect(digest.tracker_id).toBe("tracker-99");
+      const digest = makeDigest({ brief_id: "tracker-99" });
+      expect(digest.brief_id).toBe("tracker-99");
     });
   });
 

@@ -16,7 +16,7 @@ export function FollowingShelf({ trackers }: FollowingShelfProps) {
           Following ({trackers.length})
         </h2>
         <Link
-          href="/trackers"
+          href="/briefs"
           className="text-sm text-muted-foreground hover:text-foreground transition-colors"
           data-testid="following-shelf-view-all"
         >

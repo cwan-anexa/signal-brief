@@ -46,8 +46,8 @@ export function getPostAuthDestination(
       : ROUTES.ONBOARDING;
   }
 
-  // Use validated next destination, or default to trackers
-  return next || ROUTES.TRACKERS;
+  // Use validated next destination, or default to briefs
+  return next || ROUTES.BRIEFS;
 }
 
 /**
@@ -57,21 +57,21 @@ export function getPostAuthDestination(
  * @returns Destination path
  */
 export function getPostOnboardingDestination(next?: string | null): string {
-  return next || ROUTES.TRACKERS;
+  return next || ROUTES.BRIEFS;
 }
 
 // ── Cookie Helpers (Edge-compatible) ──
 
 /**
  * Set the onboarding completion cookie on a response.
- * Session-scoped (no maxAge) — auto-clears on browser close.
+ * 1-year cookie — persists across browser sessions.
  */
 export function setOnboardingCookie(response: NextResponse): void {
   response.cookies.set(ONBOARDING_COOKIE_NAME, "true", {
     path: "/",
     httpOnly: false,
     sameSite: "lax",
-    // No maxAge = session cookie (auto-clears on browser close)
+    maxAge: 60 * 60 * 24 * 365,
   });
 }
 

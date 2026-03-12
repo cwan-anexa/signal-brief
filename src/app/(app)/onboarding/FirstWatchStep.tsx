@@ -17,6 +17,7 @@ export interface FirstWatchStepProps {
     role: string | null;
     primaryMarket: string | null;
   };
+  initialDescription?: string | null;
   onBack: () => void;
   onComplete: (watchId: string) => void;
 }
@@ -26,7 +27,7 @@ interface CuratedTracker {
   title: string;
   description: string | null;
   template_category: string | null;
-  last_digest_generated_at: string | null;
+  last_brief_delivery_generated_at: string | null;
 }
 
 interface SuccessData {
@@ -37,6 +38,7 @@ interface SuccessData {
 
 export function FirstWatchStep({
   profileData,
+  initialDescription,
   onBack,
   onComplete,
 }: FirstWatchStepProps) {
@@ -46,7 +48,7 @@ export function FirstWatchStep({
 
   // Form state
   const [formData, setFormData] = useState<Partial<WatchFormData>>({
-    watchFor: "",
+    watchFor: initialDescription ?? "",
     whyItMatters: "",
   });
 
@@ -115,7 +117,7 @@ export function FirstWatchStep({
     setError(null);
     try {
       // Create watch with enriched settings and manual cadence
-      const res = await fetch("/api/trackers", {
+      const res = await fetch("/api/briefs", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -166,7 +168,7 @@ export function FirstWatchStep({
     if (!successData) return;
 
     try {
-      const res = await fetch(`/api/trackers/${successData.watchId}`, {
+      const res = await fetch(`/api/briefs/${successData.watchId}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -321,8 +323,8 @@ export function FirstWatchStep({
                       title: tracker.title,
                       description: tracker.description,
                       template_category: tracker.template_category,
-                      latestDigest: tracker.last_digest_generated_at
-                        ? { created_at: tracker.last_digest_generated_at }
+                      latestDigest: tracker.last_brief_delivery_generated_at
+                        ? { created_at: tracker.last_brief_delivery_generated_at }
                         : null,
                     }}
                     onUseThis={handleUseThis}

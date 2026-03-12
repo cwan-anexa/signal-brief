@@ -49,8 +49,8 @@ const createMockStep = () => ({
 // ---------------------------------------------------------------------------
 
 const activeSlot = (trackerId: string) => ({
-  tracker_id: trackerId,
-  trackers: {
+  brief_id: trackerId,
+  briefs: {
     id: trackerId,
     title: "Weekly Tracker",
     description: "Weekly updates",
@@ -64,8 +64,8 @@ const activeSlot = (trackerId: string) => ({
 });
 
 const inactiveSlot = (trackerId: string) => ({
-  tracker_id: trackerId,
-  trackers: {
+  brief_id: trackerId,
+  briefs: {
     id: trackerId,
     title: "Inactive Tracker",
     description: "Inactive",
@@ -498,7 +498,7 @@ describe("Weekly Cron Inngest Function", () => {
       await weeklyCronHandler({ step: mockStep } as any);
 
       expect(mockFrom).toHaveBeenCalledWith("automation_slots");
-      expect(mockSelect).toHaveBeenCalledWith("tracker_id, trackers(*)");
+      expect(mockSelect).toHaveBeenCalledWith("brief_id, briefs(*)");
       expect(mockEqOuter).toHaveBeenCalledWith("slot_type", "weekly");
       expect(mockEqInner).toHaveBeenCalledWith("is_active", true);
     });

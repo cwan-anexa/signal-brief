@@ -46,10 +46,10 @@ test.describe("F1: Returning User Auto-Redirect to Watches", () => {
     await page.goto("/");
 
     // Proxy should detect auth + onboarding-complete and redirect
-    await waitForNavigation(page, /\/(trackers|onboarding)/);
+    await waitForNavigation(page, /\/(briefs|onboarding)/);
 
     // Accept either /trackers or /onboarding depending on onboarding state
-    expect(page.url()).toMatch(/\/(trackers|onboarding)/);
+    expect(page.url()).toMatch(/\/(briefs|onboarding)/);
   });
 
   test("watches page loads successfully for authenticated free user [F1]", async ({
@@ -57,12 +57,12 @@ test.describe("F1: Returning User Auto-Redirect to Watches", () => {
     authenticatedUser: _authenticatedUser,
   }) => {
     // Flow: F1 — Watches dashboard loads (status line + sections)
-    await page.goto("/trackers");
-    await waitForComponentLoad(page, "trackers");
+    await page.goto("/briefs");
+    await waitForComponentLoad(page, "briefs");
 
-    await expect(page.locator("[data-testid='trackers-loaded']")).toBeVisible();
+    await expect(page.locator("[data-testid='briefs-loaded']")).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: /my watches/i })
+      page.getByRole("heading", { name: /my briefs/i })
     ).toBeVisible();
   });
 });
@@ -78,56 +78,60 @@ test.describe("F2: Watches → Brief → Signal Detail → Back to Brief", () =>
 
   test("free user can drill from Brief into Signal Detail and navigate back [F2]", async ({
     page,
-    authenticatedUser: _authenticatedUser,
+    authenticatedUser,
     db,
   }) => {
     // Flow: F2 — Watches → Brief page → Signal card → Signal Detail → ← Back to Brief
-    const { tracker, digest } = await db.createCuratedTracker({
+    // Must use a user-owned (non-curated) tracker so isCuratedTracker=false
+    // and back nav shows "Back to Brief" (not "Back to Explore").
+    const tracker = await db.createTracker(authenticatedUser.id, {
       title: "F2 Drill-Down Test Tracker",
       description: "Full drill-down flow",
       settings: { topics: ["Technology"] },
       template_type: "general_news",
-      createDigest: true,
+    });
+    const digest = await db.createDigestForTracker(tracker.id, {
+      status: "completed",
     });
 
     try {
       // Land on the digest (brief) page
-      await page.goto(`/digest/${digest!.id}`);
-      await waitForComponentLoad(page, "digest-content");
+      await page.goto(`/brief/${digest!.id}`);
+      await waitForComponentLoad(page, "brief-delivery-content");
 
       // Brief page is loaded with development cards
       await expect(
-        page.locator("[data-testid='digest-content-loaded']")
+        page.locator("[data-testid='brief-delivery-content-loaded']")
       ).toBeVisible();
 
       const firstCard = page
-        .locator("[data-testid='digest-development-card']")
+        .locator("[data-testid='brief-signal-card']")
         .first();
       await expect(firstCard).toBeVisible();
 
       // Click through to Signal Detail
       await firstCard.click();
-      await waitForNavigation(page, /\/development\/.*\?digestId=/);
+      await waitForNavigation(page, /\/signal\/.*\?digestId=/);
 
-      expect(page.url()).toContain("/development/");
+      expect(page.url()).toContain("/signal/");
       expect(page.url()).toContain(`digestId=${digest!.id}`);
 
       // Signal Detail has loaded
-      await waitForComponentLoad(page, "development-detail");
+      await waitForComponentLoad(page, "signal-detail");
       await expect(
-        page.locator("[data-testid='development-detail-loaded']")
+        page.locator("[data-testid='signal-detail-loaded']")
       ).toBeVisible();
 
       // Back navigation link is present and labeled correctly
-      const backNav = page.locator("[data-testid='development-back-nav']");
+      const backNav = page.locator("[data-testid='signal-back-nav']");
       await expect(backNav).toBeVisible();
-      await expect(backNav).toHaveText("← Back to Brief");
+      await expect(backNav).toContainText("Back to Brief");
 
       // Click ← Back to Brief
       await backNav.click();
-      await waitForNavigation(page, new RegExp(`/digest/${digest!.id}`));
+      await waitForNavigation(page, new RegExp(`/brief/${digest!.id}`));
 
-      expect(page.url()).toContain(`/digest/${digest!.id}`);
+      expect(page.url()).toContain(`/brief/${digest!.id}`);
     } finally {
       await db.deleteTracker(tracker.id);
     }
@@ -148,26 +152,26 @@ test.describe("F2: Watches → Brief → Signal Detail → Back to Brief", () =>
     });
 
     try {
-      await page.goto(`/digest/${digest!.id}`);
-      await waitForComponentLoad(page, "digest-content");
+      await page.goto(`/brief/${digest!.id}`);
+      await waitForComponentLoad(page, "brief-delivery-content");
 
       await expect(
         page.locator("[data-testid='digest-executive-summary']")
       ).toBeVisible();
 
       await expect(
-        page.locator("[data-testid='digest-development-list']")
+        page.locator("[data-testid='brief-signal-list']")
       ).toBeVisible();
 
       // Authenticated user should see back link to trackers, not sign-up CTAs
       await expect(
-        page.locator("[data-testid='digest-header-back-link']")
+        page.locator("[data-testid='brief-header-back-link']")
       ).toBeVisible();
       await expect(
-        page.locator("[data-testid='digest-inline-cta']")
+        page.locator("[data-testid='brief-inline-cta']")
       ).not.toBeVisible();
       await expect(
-        page.locator("[data-testid='digest-bottom-cta']")
+        page.locator("[data-testid='brief-bottom-cta']")
       ).not.toBeVisible();
     } finally {
       await db.deleteTracker(tracker.id);
@@ -203,16 +207,16 @@ test.describe("F3: Watches → Explore → Follow Curated Watch", () => {
       await page.goto("/explore");
       await waitForComponentLoad(page, "explore");
 
-      // Find the tracker card and click Follow
+      // Find the tracker card and click the Follow button
       const trackerCard = page
-        .locator("[data-testid='explore-tracker-card']")
-        .filter({ hasText: "F3 Curated Follow Test" });
+        .locator("[data-testid='explore-brief-card']")
+        .filter({ hasText: "F3 Curated Follow Test" })
+        .first();
       await expect(trackerCard).toBeVisible();
 
-      const followButton = trackerCard.locator(
-        "[data-testid='explore-tracker-card-cta']"
-      );
-      await expect(followButton).toBeVisible();
+      // Wait for FollowButton to initialise (idle → not-following)
+      const followButton = trackerCard.getByRole("button", { name: /^follow$/i });
+      await expect(followButton).toBeEnabled({ timeout: 10000 });
       await followButton.click();
 
       // Wait for the follow API response
@@ -229,7 +233,7 @@ test.describe("F3: Watches → Explore → Follow Curated Watch", () => {
       const viewAllLink = followingShelf.locator(
         "[data-testid='following-shelf-view-all']"
       );
-      await expect(viewAllLink).toHaveAttribute("href", "/trackers");
+      await expect(viewAllLink).toHaveAttribute("href", "/briefs");
 
       // Verify in DB that subscription was created
       const subscription = await db.getSubscription(
@@ -248,12 +252,11 @@ test.describe("F3: Watches → Explore → Follow Curated Watch", () => {
     authenticatedUser: _authenticatedUser,
   }) => {
     // Flow: F3 — "Browse Watches" CTA in watches page header → /explore
-    await page.goto("/trackers");
-    await waitForComponentLoad(page, "trackers");
+    await page.goto("/briefs");
+    await waitForComponentLoad(page, "briefs");
 
-    const browseLink = page
-      .getByRole("link", { name: /browse watches/i })
-      .first();
+    const followedSectionHeader = page.getByTestId("followed-briefs-section-header");
+    const browseLink = followedSectionHeader.getByRole("link", { name: /browse briefs/i });
     await expect(browseLink).toBeVisible();
     await browseLink.click();
 
@@ -267,26 +270,25 @@ test.describe("F3: Watches → Explore → Follow Curated Watch", () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 test.describe("F4: Watches → Create Watch", () => {
-  // Anonymous: N/A — /watch/create is a protected route
+  // Anonymous: N/A — /brief/create is a protected route
   // Free tier: ✅ Can create watch; cadence picker shows manual only (grayed-out daily/weekly)
   // Paid tier: N/A for free-specific tests; cadence selection tested in paid flows (P2)
 
-  test("Create Watch link navigates from watches page to /watch/create [F4]", async ({
+  test("Create Watch link navigates from watches page to /brief/create [F4]", async ({
     page,
     authenticatedUser: _authenticatedUser,
   }) => {
-    // Flow: F4 — [Create Watch] header button → /watch/create
-    await page.goto("/trackers");
-    await waitForComponentLoad(page, "trackers");
+    // Flow: F4 — [Create Watch] header button → /brief/create
+    await page.goto("/briefs");
+    await waitForComponentLoad(page, "briefs");
 
-    const createLink = page
-      .getByRole("link", { name: /create watch/i })
-      .first();
+    const customSectionHeader = page.getByTestId("custom-briefs-section-header");
+    const createLink = customSectionHeader.getByRole("link", { name: /create brief/i });
     await expect(createLink).toBeVisible();
     await createLink.click();
 
-    await waitForNavigation(page, /\/watch\/create/);
-    await expect(page).toHaveURL(/\/watch\/create/);
+    await waitForNavigation(page, /\/brief\/create/);
+    await expect(page).toHaveURL(/\/brief\/create/);
   });
 
   test("free user can fill and submit watch creation form and see success state [F4]", async ({
@@ -295,74 +297,50 @@ test.describe("F4: Watches → Create Watch", () => {
     db: _db,
   }) => {
     // Flow: F4 — Fill enriched form → submit → success state with AI-generated title
-    await page.goto("/watch/create");
+    await page.goto("/brief/create");
+    const main = page.getByRole("main");
 
     // Wait for form to load
-    const formContainer = page.locator(
-      "[data-testid='createwatch-loaded'], [data-testid='createwatch-success']"
-    );
-    await expect(formContainer).toBeVisible();
+    await expect(main.getByTestId("createwatch-loaded")).toBeVisible();
 
     // Fill mandatory watch fields
-    const watchForTextarea = page.locator("[data-testid='watch-for-textarea']");
-    await expect(watchForTextarea).toBeVisible();
-    await watchForTextarea.fill(
+    await main.getByTestId("watch-for-textarea").fill(
       "Regulatory changes in fintech and open banking APIs"
     );
-
-    const whyItMattersTextarea = page.locator(
-      "[data-testid='why-it-matters-textarea']"
-    );
-    await expect(whyItMattersTextarea).toBeVisible();
-    await whyItMattersTextarea.fill(
+    await main.getByTestId("why-it-matters-textarea").fill(
       "Our compliance team needs early warning of rule changes affecting our API integrations"
     );
 
     // Submit the form
-    const submitButton = page.locator("[data-testid='submit-button']");
-    await expect(submitButton).toBeVisible();
-    await submitButton.click();
+    await main.getByTestId("submit-button").click();
 
     // Wait for success state
-    await expect(
-      page.locator("[data-testid='createwatch-success']")
-    ).toBeVisible();
+    await expect(main.getByTestId("createwatch-success")).toBeVisible();
 
     // Success state should have a title and "Go to My Watches" button
-    await expect(
-      page.locator("[data-testid='go-to-watches-button']")
-    ).toBeVisible();
+    await expect(main.getByTestId("go-to-watches-button")).toBeVisible();
 
     // Navigate back to /trackers
-    const goToWatches = page.locator("[data-testid='go-to-watches-button']");
-    await goToWatches.click();
+    await main.getByTestId("go-to-watches-button").click();
 
-    await waitForNavigation(page, /\/trackers/);
-    await expect(page).toHaveURL(/\/trackers/);
+    await waitForNavigation(page, /\/briefs/);
+    await expect(page).toHaveURL(/\/briefs/);
   });
 
-  test("free user sees manual-only cadence on watch creation form [F4]", async ({
+  test("free user does not see cadence picker on watch creation form [F4]", async ({
     page,
     authenticatedUser: _authenticatedUser,
   }) => {
-    // Flow: F4 — Free tier: cadence picker shows manual (daily/weekly grayed out)
-    await page.goto("/watch/create");
+    // Flow: F4 — Free tier: cadence picker is hidden (only shown for paid users)
+    await page.goto("/brief/create");
+    const main = page.getByRole("main");
 
-    const formContainer = page.locator(
-      "[data-testid='createwatch-loaded'], [data-testid='createwatch-success']"
-    );
-    await expect(formContainer).toBeVisible();
+    await expect(main.getByTestId("createwatch-loaded")).toBeVisible();
 
-    // Manual option should be available; daily/weekly should show upgrade banner
-    const manualOption = page.locator("[data-testid='cadence-manual']");
-    if (await manualOption.isVisible()) {
-      await expect(manualOption).toBeVisible();
-    }
-
-    const upgradesBanner = page.locator("[data-testid='cadence-upgrade-banner']");
-    if (await upgradesBanner.isVisible()) {
-      await expect(upgradesBanner).toBeVisible();
-    }
+    // Free tier: cadence picker is not rendered at all (showCadencePicker=false)
+    await expect(main.locator("[data-testid='cadence-manual']")).not.toBeVisible();
+    await expect(main.locator("[data-testid='cadence-daily']")).not.toBeVisible();
+    await expect(main.locator("[data-testid='cadence-weekly']")).not.toBeVisible();
   });
 });
 
@@ -389,61 +367,33 @@ test.describe("F5: Watches → Generate Brief (Manual)", () => {
     });
 
     try {
-      await page.goto("/trackers");
-      await waitForComponentLoad(page, "trackers");
+      await page.goto("/briefs");
+      await waitForComponentLoad(page, "briefs");
 
       await expect(page.getByText("F5 Generate Now Test")).toBeVisible();
 
-      // Open the dropdown for this tracker
+      // Scope to the specific tracker card
       const trackerCard = page
-        .locator("[data-testid='trackers-loaded']")
+        .locator("[data-testid='brief-card']")
         .filter({ hasText: "F5 Generate Now Test" });
+      await expect(trackerCard).toBeVisible();
 
-      // Look for the "···" (more options) button on the card
-      const moreButton = trackerCard
-        .getByRole("button", { name: /more|options|\.\.\.|⋯/i })
-        .first();
+      // For a manual tracker without a digest, a "Generate Now" button renders directly on the card
+      const generateButton = trackerCard.getByRole("button", {
+        name: /generate now/i,
+      });
+      await expect(generateButton).toBeVisible();
+      await generateButton.click();
 
-      if (await moreButton.isVisible()) {
-        await moreButton.click();
-
-        // "Generate Now" option in dropdown
-        const generateNowOption = page.getByRole("menuitem", {
-          name: /generate now/i,
-        });
-        if (await generateNowOption.isVisible()) {
-          // Watch for the generation API call
-          const generationRequest = waitForApiResponse(
-            page,
-            /\/api\/trackers\/.*\/generate/,
-            { method: "POST" }
-          );
-          await generateNowOption.click();
-
-          // Generation request should fire
-          await generationRequest;
-        }
-      } else {
-        // Fallback: look for a direct "Generate Now" button on the card
-        const generateButton = page.getByRole("button", {
-          name: /generate now/i,
-        });
-        if (await generateButton.isVisible()) {
-          const generationRequest = waitForApiResponse(
-            page,
-            /\/api\/trackers\/.*\/generate/,
-            { method: "POST" }
-          );
-          await generateButton.click();
-          await generationRequest;
-        }
-      }
-
-      // After generation completes, trackers page should reflect updated state
-      await waitForComponentLoad(page, "trackers");
+      // Button text changes to "Generating..." while disabled
       await expect(
-        page.locator("[data-testid='trackers-loaded']")
+        trackerCard.getByRole("button", { name: /generating/i })
       ).toBeVisible();
+
+      // Wait for generation to complete (success or error) — page remains on briefs view
+      await expect(
+        page.locator("[data-testid='briefs-loaded']")
+      ).toBeVisible({ timeout: 30000 });
     } finally {
       await db.deleteTracker(tracker.id);
     }
@@ -477,15 +427,15 @@ test.describe("F6: Signal Detail → Intelligence Assist → Profile Collection"
       const { getSupabaseAdmin } = await import("./helpers/auth");
       const supabase = getSupabaseAdmin();
       const { data: digestData } = await supabase
-        .from("digests")
+        .from("brief_deliveries")
         .select("content")
         .eq("id", digest!.id)
         .single();
 
-      const developmentId = (digestData!.content as any).developments[0].id;
+      const developmentId = (digestData!.content as any).signals[0].id;
 
-      await page.goto(`/development/${developmentId}?digestId=${digest!.id}`);
-      await waitForComponentLoad(page, "development-detail");
+      await page.goto(`/signal/${developmentId}?digestId=${digest!.id}`);
+      await waitForComponentLoad(page, "signal-detail");
 
       // Intelligence Assist section is present
       await expect(
@@ -508,7 +458,8 @@ test.describe("F6: Signal Detail → Intelligence Assist → Profile Collection"
     // Flow: F6 — Profile Collection 3-dropdown form (Industry, Role, Company Size)
     // Note: the inline form on signal detail requires profile to be absent.
     // We verify the persistent profile save path via settings page which uses the same profile API.
-    await page.goto("/settings");
+    // Profile section is in the "preferences" tab.
+    await page.goto("/settings?tab=preferences");
 
     const profileSection = page.locator(
       "[data-testid='settings-profile-section']"
@@ -555,15 +506,15 @@ test.describe("F7: Signal Detail → Share", () => {
       const { getSupabaseAdmin } = await import("./helpers/auth");
       const supabase = getSupabaseAdmin();
       const { data: digestData } = await supabase
-        .from("digests")
+        .from("brief_deliveries")
         .select("content")
         .eq("id", digest!.id)
         .single();
 
-      const developmentId = (digestData!.content as any).developments[0].id;
+      const developmentId = (digestData!.content as any).signals[0].id;
 
-      await page.goto(`/development/${developmentId}?digestId=${digest!.id}`);
-      await waitForComponentLoad(page, "development-detail");
+      await page.goto(`/signal/${developmentId}?digestId=${digest!.id}`);
+      await waitForComponentLoad(page, "signal-detail");
 
       // Locate and click the Share button in the metadata row
       const shareButton = page.getByRole("button", { name: /share/i });
@@ -627,8 +578,8 @@ test.describe("F8: Brief → Share", () => {
     });
 
     try {
-      await page.goto(`/digest/${digest!.id}`);
-      await waitForComponentLoad(page, "digest-content");
+      await page.goto(`/brief/${digest!.id}`);
+      await waitForComponentLoad(page, "brief-delivery-content");
 
       // Share button in the metadata bar
       const shareButton = page.getByRole("button", { name: /share/i });
@@ -675,10 +626,11 @@ test.describe("F9: Onboarding → Escape to Explore", () => {
 
   test("clicking 'I'll browse watches first' on onboarding Step 2 redirects to /explore [F9]", async ({
     page,
-    authenticatedUser,
+    newUser,
     db,
   }) => {
     // Flow: F9 — /onboarding Step 2 → "I'll browse watches first" → PATCH profile → /explore
+    // newUser fixture leaves onboarding-complete cookie unset so /onboarding stays accessible.
     await page.goto("/onboarding");
     await waitForComponentLoad(page, "onboarding");
 
@@ -697,7 +649,7 @@ test.describe("F9: Onboarding → Escape to Explore", () => {
       "[data-testid='browse-watches-link']"
     );
     await expect(browseWatchesLink).toBeVisible();
-    await expect(browseWatchesLink).toHaveText(/browse watches first/i);
+    await expect(browseWatchesLink).toHaveText(/browse briefs first/i);
 
     // Wait for profile PATCH and navigation to /explore
     const profilePatch = waitForApiResponse(page, "/api/profile", {
@@ -710,7 +662,7 @@ test.describe("F9: Onboarding → Escape to Explore", () => {
     await expect(page).toHaveURL(/\/explore/);
 
     // Verify onboarding is marked as completed in DB
-    const profile = await db.getProfile(authenticatedUser.id);
+    const profile = await db.getProfile(newUser.id);
     expect((profile as any)?.onboarding_completed_at).not.toBeNull();
   });
 });
@@ -745,13 +697,14 @@ test.describe("F10: Explore → View Brief → Signal Detail (Curated Path)", ()
 
       // Find the tracker card for our test tracker
       const trackerCard = page
-        .locator("[data-testid='explore-tracker-card']")
-        .filter({ hasText: "F10 Curated Brief View Test" });
+        .locator("[data-testid='explore-brief-card']")
+        .filter({ hasText: "F10 Curated Brief View Test" })
+        .first();
       await expect(trackerCard).toBeVisible();
 
       // Click the "View Latest Brief" CTA on the card
       const viewBriefCta = trackerCard.locator(
-        "[data-testid='explore-tracker-card-cta']"
+        "[data-testid='explore-brief-card-cta']"
       );
       await expect(viewBriefCta).toBeVisible();
 
@@ -766,7 +719,7 @@ test.describe("F10: Explore → View Brief → Signal Detail (Curated Path)", ()
       await expect(page).toHaveURL(new RegExp(`/explore/${tracker.id}`));
 
       await expect(
-        page.locator("[data-testid='curated-tracker-detail-loaded']")
+        page.locator("[data-testid='curated-brief-detail-loaded']")
       ).toBeVisible();
     } finally {
       await db.deleteTracker(tracker.id);
@@ -792,29 +745,29 @@ test.describe("F10: Explore → View Brief → Signal Detail (Curated Path)", ()
       // Go directly to the curated tracker detail page (has digest inline)
       await page.goto(`/explore/${tracker.id}`);
       await expect(
-        page.locator("[data-testid='curated-tracker-detail-loaded']")
+        page.locator("[data-testid='curated-brief-detail-loaded']")
       ).toBeVisible();
 
       // Signal (development) cards should be visible
       const firstCard = page
-        .locator("[data-testid='digest-development-card']")
+        .locator("[data-testid='brief-signal-card']")
         .first();
       await expect(firstCard).toBeVisible();
 
       // Click the card to navigate to Signal Detail
       await firstCard.click();
-      await waitForNavigation(page, /\/development\/.+\?digestId=/);
+      await waitForNavigation(page, /\/signal\/.+\?digestId=/);
 
-      expect(page.url()).toContain("/development/");
+      expect(page.url()).toContain("/signal/");
       expect(page.url()).toContain(`digestId=${digest!.id}`);
 
-      await waitForComponentLoad(page, "development-detail");
+      await waitForComponentLoad(page, "signal-detail");
       await expect(
-        page.locator("[data-testid='development-detail-loaded']")
+        page.locator("[data-testid='signal-detail-loaded']")
       ).toBeVisible();
 
       // Back navigation returns to the brief
-      const backNav = page.locator("[data-testid='development-back-nav']");
+      const backNav = page.locator("[data-testid='signal-back-nav']");
       await expect(backNav).toBeVisible();
     } finally {
       await db.deleteTracker(tracker.id);

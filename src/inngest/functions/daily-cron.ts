@@ -47,7 +47,7 @@ export async function dailyCronHandler({ step }: { step: any }) {
 
       const { data: slots, error } = await supabase
         .from("automation_slots")
-        .select("tracker_id, trackers(*)")
+        .select("brief_id, briefs(*)")
         .eq("slot_type", "daily")
         .eq("is_active", true);
 
@@ -88,7 +88,7 @@ export async function dailyCronHandler({ step }: { step: any }) {
 
     // Filter out any slots with null or inactive trackers
     const validSlots = dailySlots.filter(
-      (slot: any) => slot.trackers && slot.trackers.is_active
+      (slot: any) => slot.briefs && slot.briefs.is_active
     );
 
     if (validSlots.length === 0) {
@@ -105,7 +105,7 @@ export async function dailyCronHandler({ step }: { step: any }) {
       validSlots.map((slot: any) => ({
         name: "digest/generate.requested",
         data: {
-          trackerId: slot.trackers.id,
+          trackerId: slot.briefs.id,
           runDate,
         },
       }))

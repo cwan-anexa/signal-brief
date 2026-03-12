@@ -4,15 +4,15 @@
 -- This file is applied after migrations when running `supabase db reset`
 
 -- Clear existing data (safe for local development only)
-TRUNCATE trackers, digests, shares CASCADE;
+TRUNCATE briefs, brief_deliveries, shares CASCADE;
 
 -- ============================================================================
--- TRACKERS
+-- BRIEFS (was: trackers)
 -- ============================================================================
 
-INSERT INTO trackers (id, owner_user_id, title, description, template_type, settings, is_active, created_at, updated_at)
+INSERT INTO briefs (id, owner_user_id, title, description, template_type, settings, is_active, created_at, updated_at)
 VALUES
-  -- Tech news tracker
+  -- Tech news brief
   (
     '11111111-1111-1111-1111-111111111111',
     NULL,  -- No auth yet
@@ -30,7 +30,7 @@ VALUES
     now() - interval '1 day'
   ),
 
-  -- Business tracker
+  -- Business brief
   (
     '22222222-2222-2222-2222-222222222222',
     NULL,
@@ -48,7 +48,7 @@ VALUES
     now() - interval '2 hours'
   ),
 
-  -- Inactive tracker (for testing filtering)
+  -- Inactive brief (for testing filtering)
   (
     '33333333-3333-3333-3333-333333333333',
     NULL,
@@ -68,12 +68,12 @@ VALUES
 
 
 -- ============================================================================
--- DIGESTS
+-- BRIEF DELIVERIES (was: digests)
 -- ============================================================================
 
-INSERT INTO digests (id, tracker_id, run_date, status, content, sources, token_usage, created_at, updated_at)
+INSERT INTO brief_deliveries (id, brief_id, run_date, status, content, sources, token_usage, created_at, updated_at)
 VALUES
-  -- Recent successful digest for Tech tracker
+  -- Recent successful delivery for Tech brief
   (
     'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
     '11111111-1111-1111-1111-111111111111',
@@ -82,7 +82,7 @@ VALUES
     jsonb_build_object(
       'headline', 'AI Breakthroughs and Tech Innovations Dominate Headlines',
       'summary', 'Major developments in artificial intelligence continue to reshape the tech landscape, while new startup funding rounds signal strong investor confidence.',
-      'developments', jsonb_build_array(
+      'signals', jsonb_build_array(
         jsonb_build_object(
           'id', 'dev-tech-001',
           'title', 'OpenAI Announces GPT-5 with Enhanced Reasoning',
@@ -167,7 +167,7 @@ VALUES
     now() - interval '3 hours'
   ),
 
-  -- Yesterday's digest for Tech tracker
+  -- Yesterday's delivery for Tech brief
   (
     'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
     '11111111-1111-1111-1111-111111111111',
@@ -176,7 +176,7 @@ VALUES
     jsonb_build_object(
       'headline', 'Tech Giants Face Regulatory Scrutiny',
       'summary', 'Antitrust concerns and privacy regulations dominate discussions in the tech sector.',
-      'developments', jsonb_build_array(
+      'signals', jsonb_build_array(
         jsonb_build_object(
           'id', 'dev-tech-004',
           'title', 'EU Proposes Stricter AI Regulations',
@@ -211,7 +211,7 @@ VALUES
     now() - interval '1 day' - interval '2 hours'
   ),
 
-  -- Today's digest for Business tracker
+  -- Today's delivery for Business brief
   (
     'cccccccc-cccc-cccc-cccc-cccccccccccc',
     '22222222-2222-2222-2222-222222222222',
@@ -220,7 +220,7 @@ VALUES
     jsonb_build_object(
       'headline', 'Markets Rally on Strong Economic Data',
       'summary', 'Positive employment figures and corporate earnings drive investor optimism.',
-      'developments', jsonb_build_array(
+      'signals', jsonb_build_array(
         jsonb_build_object(
           'id', 'dev-biz-001',
           'title', 'S&P 500 Reaches New All-Time High',
@@ -280,7 +280,7 @@ VALUES
     now() - interval '4 hours'
   ),
 
-  -- Processing digest (for testing status filtering)
+  -- Processing delivery (for testing status filtering)
   (
     'dddddddd-dddd-dddd-dddd-dddddddddddd',
     '22222222-2222-2222-2222-222222222222',
@@ -293,7 +293,7 @@ VALUES
     now() - interval '2 days'
   ),
 
-  -- Failed digest (for testing error handling)
+  -- Failed delivery (for testing error handling)
   (
     'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee',
     '11111111-1111-1111-1111-111111111111',
@@ -314,26 +314,26 @@ VALUES
 -- SHARES
 -- ============================================================================
 
-INSERT INTO shares (id, digest_id, share_token, development_id, created_by, expires_at, revoked_at, created_at)
+INSERT INTO shares (id, brief_delivery_id, share_token, signal_id, created_by, expires_at, revoked_at, created_at)
 VALUES
-  -- Full digest share (no expiration)
+  -- Full brief delivery share (no expiration)
   (
     'ffffffff-ffff-ffff-ffff-ffffffffffff',
     'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
     'tech-daily-2026-01-29',
-    NULL,  -- Entire digest
+    NULL,  -- Entire delivery
     NULL,
     NULL,  -- Never expires
     NULL,
     now() - interval '2 hours'
   ),
 
-  -- Individual development share
+  -- Individual signal share
   (
     '11111111-2222-3333-4444-555555555555',
     'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
-    'gpt5-development-share',
-    'dev-tech-001',  -- Specific development
+    'gpt5-signal-share',
+    'dev-tech-001',  -- Specific signal
     NULL,
     NULL,
     NULL,
@@ -369,18 +369,17 @@ VALUES
 -- VERIFICATION QUERIES
 -- ============================================================================
 
--- Display seed data summary
 DO $$
 BEGIN
   RAISE NOTICE '=== Seed Data Summary ===';
-  RAISE NOTICE 'Trackers: % (% active)',
-    (SELECT COUNT(*) FROM trackers),
-    (SELECT COUNT(*) FROM trackers WHERE is_active);
-  RAISE NOTICE 'Digests: % (% completed, % processing, % failed)',
-    (SELECT COUNT(*) FROM digests),
-    (SELECT COUNT(*) FROM digests WHERE status = 'completed'),
-    (SELECT COUNT(*) FROM digests WHERE status = 'processing'),
-    (SELECT COUNT(*) FROM digests WHERE status = 'failed');
+  RAISE NOTICE 'Briefs: % (% active)',
+    (SELECT COUNT(*) FROM briefs),
+    (SELECT COUNT(*) FROM briefs WHERE is_active);
+  RAISE NOTICE 'Brief Deliveries: % (% completed, % processing, % failed)',
+    (SELECT COUNT(*) FROM brief_deliveries),
+    (SELECT COUNT(*) FROM brief_deliveries WHERE status = 'completed'),
+    (SELECT COUNT(*) FROM brief_deliveries WHERE status = 'processing'),
+    (SELECT COUNT(*) FROM brief_deliveries WHERE status = 'failed');
   RAISE NOTICE 'Shares: % (% active, % revoked)',
     (SELECT COUNT(*) FROM shares),
     (SELECT COUNT(*) FROM shares WHERE revoked_at IS NULL),

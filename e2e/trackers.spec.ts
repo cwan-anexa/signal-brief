@@ -25,11 +25,11 @@ test.describe("Trackers Page - Core Load [F1]", () => {
     page,
     authenticatedUser,
   }) => {
-    await page.goto("/trackers");
-    await waitForComponentLoad(page, "trackers");
+    await page.goto("/briefs");
+    await waitForComponentLoad(page, "briefs");
 
     await expect(
-      page.getByRole("heading", { name: /my watches/i })
+      page.getByRole("heading", { name: /my briefs/i })
     ).toBeVisible();
 
     await expect(page.getByText(/error/i)).not.toBeVisible();
@@ -40,16 +40,17 @@ test.describe("Trackers Page - Core Load [F1]", () => {
     page,
     authenticatedUser,
   }) => {
-    await page.goto("/trackers");
-    await waitForComponentLoad(page, "trackers");
+    await page.goto("/briefs");
+    await waitForComponentLoad(page, "briefs");
 
-    await expect(page.getByText(/no custom watches yet/i)).toBeVisible();
+    await expect(page.getByText(/no custom briefs yet/i)).toBeVisible();
     await expect(
-      page.getByText(/create a custom watch to stay updated/i)
+      page.getByText(/create a custom brief to stay updated/i)
     ).toBeVisible();
 
+    const customSectionHeader = page.getByTestId("custom-briefs-section-header");
     await expect(
-      page.getByRole("link", { name: /create watch/i }).first()
+      customSectionHeader.getByRole("link", { name: /create brief/i })
     ).toBeVisible();
   });
 
@@ -58,18 +59,19 @@ test.describe("Trackers Page - Core Load [F1]", () => {
     page,
     authenticatedUser,
   }) => {
-    await page.goto("/trackers");
-    await waitForComponentLoad(page, "trackers");
+    await page.goto("/briefs");
+    await waitForComponentLoad(page, "briefs");
 
     await expect(
-      page.getByText(/not following any curated watches/i)
+      page.getByText(/not following any curated briefs/i)
     ).toBeVisible();
     await expect(
-      page.getByText(/browse expert-curated watches/i)
+      page.getByText(/browse expert-curated briefs/i)
     ).toBeVisible();
 
+    const followedSectionHeader = page.getByTestId("followed-briefs-section-header");
     await expect(
-      page.getByRole("link", { name: /browse watches/i }).first()
+      followedSectionHeader.getByRole("link", { name: /browse briefs/i })
     ).toBeVisible();
   });
 
@@ -79,7 +81,7 @@ test.describe("Trackers Page - Core Load [F1]", () => {
     await page.context().clearCookies();
     await page.evaluate(() => localStorage.clear());
 
-    await page.goto("/trackers");
+    await page.goto("/briefs");
     await page.waitForURL(/\/sign-in/i, { timeout: 5000 });
     await expect(page).toHaveURL(/\/sign-in/i);
   });
@@ -91,16 +93,15 @@ test.describe("Trackers Page - Navigation [F2][F3][F4]", () => {
     page,
     authenticatedUser,
   }) => {
-    await page.goto("/trackers");
-    await waitForComponentLoad(page, "trackers");
+    await page.goto("/briefs");
+    await waitForComponentLoad(page, "briefs");
 
-    const createButton = page
-      .getByRole("link", { name: /create watch/i })
-      .first();
+    const customSectionHeader = page.getByTestId("custom-briefs-section-header");
+    const createButton = customSectionHeader.getByRole("link", { name: /create brief/i });
     await createButton.click();
 
-    await waitForNavigation(page, /\/watch\/create/i);
-    await expect(page).toHaveURL(/\/watch\/create/i);
+    await waitForNavigation(page, /\/brief\/create/i);
+    await expect(page).toHaveURL(/\/brief\/create/i);
   });
 
   // Flow: F3 — Watches → Explore → Follow Curated Watch
@@ -108,12 +109,11 @@ test.describe("Trackers Page - Navigation [F2][F3][F4]", () => {
     page,
     authenticatedUser,
   }) => {
-    await page.goto("/trackers");
-    await waitForComponentLoad(page, "trackers");
+    await page.goto("/briefs");
+    await waitForComponentLoad(page, "briefs");
 
-    const browseButton = page
-      .getByRole("link", { name: /browse watches/i })
-      .first();
+    const followedSectionHeader = page.getByTestId("followed-briefs-section-header");
+    const browseButton = followedSectionHeader.getByRole("link", { name: /browse briefs/i });
     await browseButton.click();
 
     await waitForNavigation(page, /\/explore/i);
@@ -137,22 +137,24 @@ test.describe("Trackers Page - Navigation [F2][F3][F4]", () => {
       status: "completed",
       content: {
         summary: "Test digest",
-        developments: [],
+        signals: [],
       },
     });
 
-    await page.goto("/trackers");
-    await waitForComponentLoad(page, "trackers");
+    try {
+      await page.goto("/briefs");
+      await waitForComponentLoad(page, "briefs");
 
-    await expect(page.getByText("Tracker with Digest")).toBeVisible();
+      await expect(page.getByText("Tracker with Digest")).toBeVisible();
 
-    const viewButton = page.getByRole("button", { name: /view brief/i });
-    await viewButton.click();
+      const viewButton = page.getByRole("button", { name: /view brief/i });
+      await viewButton.click();
 
-    await waitForNavigation(page, new RegExp(`/digest/${digest.id}`));
-    await expect(page).toHaveURL(new RegExp(`/digest/${digest.id}`));
-
-    await db.deleteTracker(tracker.id);
+      await waitForNavigation(page, new RegExp(`/brief/${digest.id}`));
+      await expect(page).toHaveURL(new RegExp(`/brief/${digest.id}`));
+    } finally {
+      await db.deleteTracker(tracker.id);
+    }
   });
 });
 
@@ -177,18 +179,20 @@ test.describe("Trackers Page - Watch Display [E5]", () => {
       template_type: "news",
     });
 
-    await page.goto("/trackers");
-    await waitForComponentLoad(page, "trackers");
+    try {
+      await page.goto("/briefs");
+      await waitForComponentLoad(page, "briefs");
 
-    await expect(
-      page.getByRole("heading", { name: /my custom watches/i })
-    ).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: /my custom briefs/i })
+      ).toBeVisible();
 
-    await expect(page.getByText("Custom Tracker 1")).toBeVisible();
-    await expect(page.getByText("Custom Tracker 2")).toBeVisible();
-
-    await db.deleteTracker(tracker1.id);
-    await db.deleteTracker(tracker2.id);
+      await expect(page.getByText("Custom Tracker 1")).toBeVisible();
+      await expect(page.getByText("Custom Tracker 2")).toBeVisible();
+    } finally {
+      await db.deleteTracker(tracker1.id);
+      await db.deleteTracker(tracker2.id);
+    }
   });
 
   // Flow: E5 — Followed curated trackers appear on watches page
@@ -208,16 +212,18 @@ test.describe("Trackers Page - Watch Display [E5]", () => {
 
     await db.followTracker(authenticatedUser.id, tracker.id);
 
-    await page.goto("/trackers");
-    await waitForComponentLoad(page, "trackers");
+    try {
+      await page.goto("/briefs");
+      await waitForComponentLoad(page, "briefs");
 
-    await expect(
-      page.getByRole("heading", { name: /following curated watches/i })
-    ).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: /following curated briefs/i })
+      ).toBeVisible();
 
-    await expect(page.getByText("Curated Tracker Test")).toBeVisible();
-
-    await db.deleteTracker(tracker.id);
+      await expect(page.getByText("Curated Tracker Test")).toBeVisible();
+    } finally {
+      await db.deleteTracker(tracker.id);
+    }
   });
 });
 
@@ -236,8 +242,8 @@ test.describe("Trackers Page - Schedule Dialog [F5]", () => {
       template_type: "news",
     });
 
-    await page.goto("/trackers");
-    await waitForComponentLoad(page, "trackers");
+    await page.goto("/briefs");
+    await waitForComponentLoad(page, "briefs");
 
     const scheduleButton = page.getByRole("button", {
       name: /change schedule/i,

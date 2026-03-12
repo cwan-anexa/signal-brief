@@ -65,7 +65,7 @@ describe("generateDigestAction", () => {
 
   const mockDevelopmentResponse = {
     id: "digest_test123",
-    developments: [
+    signals: [
       {
         id: "dev_abc123",
         title: "AI Breakthrough in Healthcare",
@@ -162,7 +162,7 @@ describe("generateDigestAction", () => {
       makeDigest({
         id: "digest_cached",
         content: {
-          developments: mockDevelopmentResponse.developments,
+          signals: mockDevelopmentResponse.signals,
           generatedAt: "2026-02-09T10:00:00.000Z",
         },
         created_at: "2026-02-09T10:00:00Z",
@@ -228,7 +228,7 @@ describe("generateDigestAction", () => {
         id: "digest_new",
         tracker_id: "550e8400-e29b-41d4-a716-446655440000",
         content: {
-          developments: mockDevelopmentResponse.developments,
+          signals: mockDevelopmentResponse.signals,
           generatedAt: "2026-02-09T10:00:00.000Z",
         },
         created_at: "2026-02-09T10:00:00Z",
@@ -412,7 +412,7 @@ describe("generateDigestAction", () => {
         id: "digest_test123",
         tracker_id: "550e8400-e29b-41d4-a716-446655440000",
         content: {
-          developments: mockDevelopmentResponse.developments,
+          signals: mockDevelopmentResponse.signals,
           generatedAt: "2026-02-09T10:00:00.000Z",
         },
         created_at: "2026-02-09T10:00:00Z",

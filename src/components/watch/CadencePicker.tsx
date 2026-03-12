@@ -124,7 +124,7 @@ export function CadencePicker({
                 Starter: 1 daily + 4 weekly automated briefs.
               </p>
               <Link
-                href="/pricing?returnUrl=/watch/create"
+                href="/pricing?returnUrl=/brief/create"
                 className="text-sm font-medium text-primary underline-offset-4 hover:underline mt-1 inline-block"
               >
                 See Plans →
@@ -259,7 +259,7 @@ export function CadencePicker({
           <p className="text-sm text-foreground">
             All daily slots in use. Choose weekly or free up a slot.{" "}
             <Link
-              href="/trackers"
+              href="/briefs"
               className="font-medium text-primary underline-offset-4 hover:underline"
             >
               Manage Briefs
@@ -277,7 +277,7 @@ export function CadencePicker({
           <p className="text-sm text-foreground">
             All slots in use.{" "}
             <Link
-              href="/trackers"
+              href="/briefs"
               className="font-medium text-primary underline-offset-4 hover:underline"
             >
               Manage Briefs
@@ -286,7 +286,7 @@ export function CadencePicker({
               <>
                 {" "}or{" "}
                 <Link
-                  href="/pricing?returnUrl=/watch/create"
+                  href="/pricing?returnUrl=/brief/create"
                   className="font-medium text-primary underline-offset-4 hover:underline"
                 >
                   See Plans →

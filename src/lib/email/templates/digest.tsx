@@ -35,8 +35,8 @@ export function DigestEmail({
   appUrl = "https://news-aggregator.example.com",
   unsubscribeUrl,
 }: DigestEmailProps) {
-  // Get top 3 developments
-  const topDevelopments = digest.developments.slice(0, 3);
+  // Get top 3 signals
+  const topDevelopments = digest.signals.slice(0, 3);
 
   // Format generated date
   const generatedDate = new Date(digest.generatedAt).toLocaleDateString(
@@ -281,10 +281,10 @@ export function DigestEmail({
                   marginTop: "16px",
                 }}
               >
-                {digest.developments.length > 3 && (
+                {digest.signals.length > 3 && (
                   <>
-                    and {digest.developments.length - 3} more{" "}
-                    {digest.developments.length - 3 === 1 ? "signal" : "signals"}
+                    and {digest.signals.length - 3} more{" "}
+                    {digest.signals.length - 3 === 1 ? "signal" : "signals"}
                   </>
                 )}
               </Text>

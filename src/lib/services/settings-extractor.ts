@@ -7,7 +7,7 @@
  * Part of Workstream 1: Foundation for enriched watch settings ingestion.
  */
 
-import type { EnrichedTrackerSettings } from "@/lib/db/types/digest-types";
+import type { EnrichedBriefSettings as EnrichedTrackerSettings } from "@/lib/db/types/brief-types";
 
 /**
  * Normalized digest settings extracted from enriched tracker settings

@@ -46,27 +46,27 @@ async function main() {
   }
 
   // Test 2: Query existing data
-  console.log("✓ Test 2: Query trackers table");
+  console.log("✓ Test 2: Query briefs table");
   const { data: trackers, error: trackersError } = await supabase
-    .from("trackers")
+    .from("briefs")
     .select("*");
 
   if (trackersError) {
-    console.error("  ❌ Failed to query trackers:", trackersError);
+    console.error("  ❌ Failed to query briefs:", trackersError);
     process.exit(1);
   }
 
-  console.log(`  Found ${trackers?.length ?? 0} trackers`);
+  console.log(`  Found ${trackers?.length ?? 0} briefs`);
   if (trackers && trackers.length > 0) {
     console.log(
-      `  First tracker: "${trackers[0].title}" (${trackers[0].id})`
+      `  First brief: "${trackers[0].title}" (${trackers[0].id})`
     );
   }
   console.log();
 
   // Test 3: Type safety check (TypeScript autocomplete)
   console.log("✓ Test 3: Type safety");
-  const tracker: Tables<"trackers"> | undefined = trackers?.[0];
+  const tracker: Tables<"briefs"> | undefined = trackers?.[0];
   if (tracker) {
     // TypeScript should autocomplete these fields:
     const fields = {
@@ -87,10 +87,10 @@ async function main() {
     console.log("  No trackers to test types with\n");
   }
 
-  // Test 4: Query digests
-  console.log("✓ Test 4: Query digests table");
+  // Test 4: Query brief_deliveries
+  console.log("✓ Test 4: Query brief_deliveries table");
   const { data: digests, error: digestsError } = await supabase
-    .from("digests")
+    .from("brief_deliveries")
     .select("*")
     .limit(3);
 
@@ -120,7 +120,7 @@ async function main() {
 
   // Test 6: Test Insert type (compile-time only, no actual insert)
   console.log("✓ Test 6: Insert type validation (compile-time)");
-  const testInsert: TablesInsert<"trackers"> = {
+  const testInsert: TablesInsert<"briefs"> = {
     title: "Test Tracker",
     description: "This is a test",
     template_type: "daily_digest",

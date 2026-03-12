@@ -20,32 +20,32 @@ import {
   StatusTrackerCard,
   TrackerSection,
   TrackerGrid,
-} from "@/components/tracker";
+} from "@/components/brief";
 import { WatchesHeaderV3 } from "./WatchesHeaderV3";
 import { StatusTrackerCardV3 } from "./StatusTrackerCardV3";
-import { ConfirmDialog } from "@/components/tracker/ConfirmDialog";
+import { ConfirmDialog } from "@/components/brief/ConfirmDialog";
 import {
-  trackTrackersPageViewed,
-  trackDigestOpenedFromTrackers,
-  trackTrackerDeleted,
-  trackTrackerUnfollowedFromTrackers,
+  trackBriefsPageViewed,
+  trackBriefDeliveryOpened,
+  trackBriefDeleted,
+  trackBriefUnfollowedFromBriefs,
 } from "@/lib/analytics";
-import type { TrackersPageData, TrackerStatus } from "@/app/(app)/trackers/types";
+import type { BriefsPageData, BriefStatus } from "@/app/(app)/briefs/types";
 import { routes } from "@/lib/routing";
 
 /**
  * Sort trackers: unread first, then by recency
  */
-function sortUnreadFirst(trackers: TrackerStatus[]): TrackerStatus[] {
+function sortUnreadFirst(trackers: BriefStatus[]): BriefStatus[] {
   return [...trackers].sort((a, b) => {
     // Sort by unread count (descending)
-    const aUnread = a.unread_development_count > 0 ? 1 : 0;
-    const bUnread = b.unread_development_count > 0 ? 1 : 0;
+    const aUnread = a.unread_signal_count > 0 ? 1 : 0;
+    const bUnread = b.unread_signal_count > 0 ? 1 : 0;
     if (bUnread !== aUnread) return bUnread - aUnread;
 
     // Then by last digest generation time (descending)
-    const aTime = a.last_digest_generated_at ? new Date(a.last_digest_generated_at).getTime() : 0;
-    const bTime = b.last_digest_generated_at ? new Date(b.last_digest_generated_at).getTime() : 0;
+    const aTime = a.last_brief_delivery_generated_at ? new Date(a.last_brief_delivery_generated_at).getTime() : 0;
+    const bTime = b.last_brief_delivery_generated_at ? new Date(b.last_brief_delivery_generated_at).getTime() : 0;
     return bTime - aTime;
   });
 }
@@ -53,7 +53,7 @@ function sortUnreadFirst(trackers: TrackerStatus[]): TrackerStatus[] {
 export function TrackersContentV3() {
   const router = useRouter();
   const { isLoaded, isSignedIn } = useAuth();
-  const [data, setData] = React.useState<TrackersPageData | null>(null);
+  const [data, setData] = React.useState<BriefsPageData | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -61,7 +61,7 @@ export function TrackersContentV3() {
   const [confirmDialog, setConfirmDialog] = React.useState<{
     open: boolean;
     type: "delete" | "unfollow";
-    tracker: TrackerStatus | null;
+    tracker: BriefStatus | null;
     isLoading: boolean;
   }>({ open: false, type: "delete", tracker: null, isLoading: false });
 
@@ -69,7 +69,7 @@ export function TrackersContentV3() {
   const fetchTrackers = React.useCallback(async (silent = false) => {
     try {
       if (!silent) setLoading(true);
-      const response = await fetch("/api/trackers/status");
+      const response = await fetch("/api/briefs/status");
 
       if (!response.ok) {
         if (response.status === 401) {
@@ -85,10 +85,10 @@ export function TrackersContentV3() {
         setData(result.data);
 
         // Track page view after successful data fetch
-        trackTrackersPageViewed({
+        trackBriefsPageViewed({
           user_id: result.data.user_id,
-          custom_tracker_count: result.data.user_trackers.length,
-          followed_tracker_count: result.data.followed_trackers.length,
+          custom_brief_count: result.data.user_briefs.length,
+          followed_brief_count: result.data.followed_briefs.length,
           subscription_tier: result.data.subscription_tier,
           daily_slots_used: result.data.daily_slots_used,
           weekly_slots_used: result.data.weekly_slots_used,
@@ -120,25 +120,25 @@ export function TrackersContentV3() {
   }, [isLoaded, isSignedIn, fetchTrackers, router]);
 
   // Handle unfollow curated tracker
-  const handleUnfollow = (tracker: TrackerStatus) => {
+  const handleUnfollow = (tracker: BriefStatus) => {
     setConfirmDialog({ open: true, type: "unfollow", tracker, isLoading: false });
   };
 
   // Handle digest view
-  const handleDigestView = (tracker: TrackerStatus) => {
-    if (!tracker.last_digest_id) return;
+  const handleDigestView = (tracker: BriefStatus) => {
+    if (!tracker.last_brief_delivery_id) return;
 
-    trackDigestOpenedFromTrackers({
-      tracker_id: tracker.id,
-      digest_id: tracker.last_digest_id,
-      tracker_type: tracker.owner_user_id ? "custom" : "curated",
-      unread_count: tracker.unread_development_count,
+    trackBriefDeliveryOpened({
+      brief_id: tracker.id,
+      brief_delivery_id: tracker.last_brief_delivery_id,
+      brief_type: tracker.owner_user_id ? "custom" : "curated",
+      unread_count: tracker.unread_signal_count,
       cadence: tracker.cadence as "daily" | "weekly" | "manual",
     });
   };
 
   // Handle delete custom tracker
-  const handleDelete = (tracker: TrackerStatus) => {
+  const handleDelete = (tracker: BriefStatus) => {
     setConfirmDialog({ open: true, type: "delete", tracker, isLoading: false });
   };
 
@@ -149,19 +149,19 @@ export function TrackersContentV3() {
 
     try {
       if (confirmDialog.type === "delete") {
-        const response = await fetch(`/api/trackers/${confirmDialog.tracker.id}`, {
+        const response = await fetch(`/api/briefs/${confirmDialog.tracker.id}`, {
           method: "DELETE",
         });
 
         if (!response.ok) {
-          throw new Error("Failed to delete tracker");
+          throw new Error("Failed to delete brief");
         }
 
         // Track deletion
-        trackTrackerDeleted({
-          tracker_id: confirmDialog.tracker.id,
+        trackBriefDeleted({
+          brief_id: confirmDialog.tracker.id,
           cadence: confirmDialog.tracker.cadence as "daily" | "weekly" | "manual",
-          had_digests: !!confirmDialog.tracker.last_digest_id,
+          had_digests: !!confirmDialog.tracker.last_brief_delivery_id,
           source: "trackers_page",
         });
       } else {
@@ -174,9 +174,9 @@ export function TrackersContentV3() {
         }
 
         // Track unfollow action
-        trackTrackerUnfollowedFromTrackers({
-          tracker_id: confirmDialog.tracker.id,
-          tracker_title: confirmDialog.tracker.title,
+        trackBriefUnfollowedFromBriefs({
+          brief_id: confirmDialog.tracker.id,
+          brief_title: confirmDialog.tracker.title,
           category: confirmDialog.tracker.template_category ?? "Uncategorized",
         });
       }
@@ -216,19 +216,19 @@ export function TrackersContentV3() {
   }
 
   // Sort trackers: unread first, then by recency
-  const sortedUserTrackers = sortUnreadFirst(data.user_trackers);
-  const sortedFollowedTrackers = sortUnreadFirst(data.followed_trackers);
+  const sortedUserTrackers = sortUnreadFirst(data.user_briefs);
+  const sortedFollowedTrackers = sortUnreadFirst(data.followed_briefs);
 
   // Compute watches with new signals for header status line
-  const watchesWithNewSignals = [...data.user_trackers, ...data.followed_trackers]
-    .filter((t) => t.unread_development_count > 0)
-    .map((t) => ({ id: t.id, title: t.title, digestId: t.last_digest_id }));
+  const watchesWithNewSignals = [...data.user_briefs, ...data.followed_briefs]
+    .filter((t) => t.unread_signal_count > 0)
+    .map((t) => ({ id: t.id, title: t.title, digestId: t.last_brief_delivery_id }));
 
   return (
     <div className="space-y-8" data-testid="trackers-loaded">
       {/* Page Header with inline stats */}
       <WatchesHeaderV3
-        userTrackersCount={data.user_trackers.length}
+        userTrackersCount={data.user_briefs.length}
         dailyAutomationCount={data.daily_slots_used}
         weeklyAutomationCount={data.weekly_slots_used}
         flexCreditsRemaining={data.tier_limits.flex_credits}
@@ -240,9 +240,9 @@ export function TrackersContentV3() {
       {/* My Custom Trackers Section */}
       <TrackerSection
         title="My Custom Briefs"
-        count={data.user_trackers.length}
+        count={data.user_briefs.length}
       >
-        {data.user_trackers.length === 0 ? (
+        {data.user_briefs.length === 0 ? (
           <EmptyState
             icon="📊"
             title="No custom briefs yet"
@@ -273,14 +273,14 @@ export function TrackersContentV3() {
       {/* Following Curated Trackers Section */}
       <TrackerSection
         title="Following Curated Briefs"
-        count={data.followed_trackers.length}
+        count={data.followed_briefs.length}
         action={
           <Button asChild variant="outline" className="h-11 md:h-9">
             <Link href="/explore">Browse Briefs</Link>
           </Button>
         }
       >
-        {data.followed_trackers.length === 0 ? (
+        {data.followed_briefs.length === 0 ? (
           <EmptyState
             icon="🌐"
             title="Not following any curated briefs"

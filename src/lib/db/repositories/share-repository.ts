@@ -34,12 +34,12 @@ export type ShareInsert = TablesInsert<"shares">;
 export type ShareUpdate = TablesUpdate<"shares">;
 
 /**
- * Share with related digest data (for viewing)
+ * Share with related brief delivery data (for viewing)
  */
 export interface ShareWithDigest extends Share {
   digest: {
     id: string;
-    tracker_id: string;
+    brief_id: string;
     run_date: string;
     content: unknown;
     status: string;
@@ -101,28 +101,35 @@ export function calculateExpiry(isAuthenticated: boolean): string {
  * ```ts
  * // Authenticated user share
  * const share = await create({
- *   digestId: "digest-uuid",
+ *   briefDeliveryId: "delivery-uuid",
  *   createdBy: "user-uuid",
- *   developmentId: null,
+ *   signalId: null,
  * });
  *
  * // Anonymous user share
  * const anonShare = await create({
- *   digestId: "digest-uuid",
+ *   briefDeliveryId: "delivery-uuid",
  *   createdBy: null,
- *   developmentId: "dev-123",
+ *   signalId: "signal-123",
  * });
  * ```
  */
 export async function create(
   params: {
-    digestId: string;
+    briefDeliveryId: string;
     createdBy: string | null;
+    signalId?: string | null;
+    /** @deprecated Use briefDeliveryId instead */
+    digestId?: string;
+    /** @deprecated Use signalId instead */
     developmentId?: string | null;
   },
   maxRetries = 2
 ): Promise<Share> {
   const supabase = getSupabaseServerClient();
+  // Support legacy callers that still pass digestId / developmentId
+  const resolvedDeliveryId = params.briefDeliveryId ?? params.digestId ?? "";
+  const resolvedSignalId = params.signalId ?? params.developmentId ?? null;
   const isAuthenticated = params.createdBy !== null;
 
   let lastError: Error | null = null;
@@ -134,9 +141,9 @@ export async function create(
 
     const shareData: ShareInsert = {
       share_token: token,
-      digest_id: params.digestId,
+      brief_delivery_id: resolvedDeliveryId,
       created_by: params.createdBy,
-      development_id: params.developmentId ?? null,
+      signal_id: resolvedSignalId,
       expires_at: expiresAt,
     };
 
@@ -178,10 +185,10 @@ export async function create(
  * Find a share by its token
  *
  * Only returns non-revoked shares.
- * Includes related digest data.
+ * Includes related brief delivery data.
  *
  * @param token - Share token string
- * @returns Share with digest, or null if not found/revoked
+ * @returns Share with brief delivery, or null if not found/revoked
  * @throws {DatabaseError} If query fails
  *
  * @example
@@ -202,9 +209,9 @@ export async function findByToken(
     .select(
       `
       *,
-      digest:digests (
+      digest:brief_deliveries (
         id,
-        tracker_id,
+        brief_id,
         run_date,
         content,
         status
@@ -269,21 +276,21 @@ export async function findById(id: string): Promise<Share | null> {
 }
 
 /**
- * Find all shares for a digest (ordered by created_at descending)
+ * Find all shares for a brief delivery (ordered by created_at descending)
  *
- * @param digestId - Digest UUID
+ * @param briefDeliveryId - BriefDelivery UUID
  * @param includeRevoked - Whether to include revoked shares (default: false)
  * @returns Array of shares
  * @throws {DatabaseError} If query fails
  *
  * @example
  * ```ts
- * const activeShares = await findByDigest("digest-id");
- * const allShares = await findByDigest("digest-id", true);
+ * const activeShares = await findByBriefDelivery("delivery-id");
+ * const allShares = await findByBriefDelivery("delivery-id", true);
  * ```
  */
-export async function findByDigest(
-  digestId: string,
+export async function findByBriefDelivery(
+  briefDeliveryId: string,
   includeRevoked = false
 ): Promise<Share[]> {
   const supabase = getSupabaseServerClient();
@@ -291,7 +298,7 @@ export async function findByDigest(
   let query = supabase
     .from("shares")
     .select("*")
-    .eq("digest_id", digestId)
+    .eq("brief_delivery_id", briefDeliveryId)
     .order("created_at", { ascending: false });
 
   if (!includeRevoked) {
@@ -302,7 +309,7 @@ export async function findByDigest(
 
   if (error) {
     throw new DatabaseError(
-      `Failed to find shares by digest: ${error.message}`,
+      `Failed to find shares by brief delivery: ${error.message}`,
       error.code,
       error.details,
       error.hint
@@ -310,6 +317,18 @@ export async function findByDigest(
   }
 
   return data ?? [];
+}
+
+/**
+ * Find all shares for a brief delivery (alias for backward compat)
+ *
+ * @deprecated Use findByBriefDelivery instead
+ */
+export async function findByDigest(
+  digestId: string,
+  includeRevoked = false
+): Promise<Share[]> {
+  return findByBriefDelivery(digestId, includeRevoked);
 }
 
 /**
@@ -508,17 +527,21 @@ export async function deleteShare(id: string): Promise<boolean> {
  * @example
  * ```ts
  * const shares = await createBatch([
- *   { digestId: "digest-1", createdBy: "user-id", expiresAt: "2026-03-18T00:00:00Z" },
- *   { digestId: "digest-2", developmentId: "dev-1", createdBy: "user-id", expiresAt: "2026-03-18T00:00:00Z" },
+ *   { briefDeliveryId: "delivery-1", createdBy: "user-id", expiresAt: "2026-03-18T00:00:00Z" },
+ *   { briefDeliveryId: "delivery-2", signalId: "signal-1", createdBy: "user-id", expiresAt: "2026-03-18T00:00:00Z" },
  * ]);
  * ```
  */
 export async function createBatch(
   items: Array<{
-    digestId: string;
-    developmentId?: string | null;
+    briefDeliveryId: string;
+    signalId?: string | null;
     createdBy: string;
     expiresAt: string;
+    /** @deprecated Use briefDeliveryId instead */
+    digestId?: string;
+    /** @deprecated Use signalId instead */
+    developmentId?: string | null;
   }>,
   maxRetries = 2
 ): Promise<Share[]> {
@@ -536,9 +559,9 @@ export async function createBatch(
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     const shareData: ShareInsert[] = items.map((item) => ({
       share_token: generateShareToken(),
-      digest_id: item.digestId,
+      brief_delivery_id: item.briefDeliveryId ?? item.digestId ?? "",
       created_by: item.createdBy,
-      development_id: item.developmentId ?? null,
+      signal_id: item.signalId ?? item.developmentId ?? null,
       expires_at: item.expiresAt,
     }));
 
@@ -571,7 +594,7 @@ export async function createBatch(
 }
 
 /**
- * Count shares (optionally by digest or creator)
+ * Count shares (optionally by brief delivery or creator)
  *
  * @param filters - Optional filters
  * @returns Total count
@@ -580,14 +603,16 @@ export async function createBatch(
  * @example
  * ```ts
  * const total = await count();
- * const digestShares = await count({ digestId: "digest-id" });
+ * const deliveryShares = await count({ briefDeliveryId: "delivery-id" });
  * const userShares = await count({ createdBy: "user-id" });
  * ```
  */
 export async function count(filters?: {
-  digestId?: string;
+  briefDeliveryId?: string;
   createdBy?: string | null;
   includeRevoked?: boolean;
+  /** @deprecated Use briefDeliveryId instead */
+  digestId?: string;
 }): Promise<number> {
   const supabase = getSupabaseServerClient();
 
@@ -595,8 +620,9 @@ export async function count(filters?: {
     .from("shares")
     .select("id", { count: "exact", head: true });
 
-  if (filters?.digestId) {
-    query = query.eq("digest_id", filters.digestId);
+  const resolvedDeliveryId = filters?.briefDeliveryId ?? filters?.digestId;
+  if (resolvedDeliveryId) {
+    query = query.eq("brief_delivery_id", resolvedDeliveryId);
   }
 
   if (filters?.createdBy !== undefined) {

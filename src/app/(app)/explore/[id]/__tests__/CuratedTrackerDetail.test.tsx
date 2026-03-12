@@ -106,7 +106,7 @@ describe("CuratedTrackerDetail - ShareButton Integration", () => {
         tracker_id: trackerId,
         content: {
           summary: "Latest AI developments",
-          developments: [
+          signals: [
             {
               id: "dev_1",
               title: "New AI Model Released",
@@ -236,15 +236,15 @@ describe("CuratedTrackerDetail - ShareButton Integration", () => {
       expect(screen.queryByRole("button", { name: /share/i })).not.toBeInTheDocument();
     });
 
-    it("handles digest with empty developments array", async () => {
-      const responseWithEmptyDevelopments = {
+    it("handles digest with empty signals array", async () => {
+      const responseWithEmptySignals = {
         data: {
           tracker: mockTrackerResponse.data.tracker,
           latestDigest: {
             ...mockTrackerResponse.data.latestDigest,
             content: {
               summary: "Summary only",
-              developments: [],
+              signals: [],
             },
           },
         },
@@ -252,7 +252,7 @@ describe("CuratedTrackerDetail - ShareButton Integration", () => {
 
       mockFetch.mockResolvedValueOnce({
         ok: true,
-        json: async () => responseWithEmptyDevelopments,
+        json: async () => responseWithEmptySignals,
       } as Response);
 
       render(<CuratedTrackerDetail trackerId={trackerId} />);

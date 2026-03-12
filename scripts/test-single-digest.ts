@@ -24,10 +24,10 @@ async function testSingleDigest() {
   console.log("🧪 Testing single digest generation...");
   console.log(`   Tracker ID: ${testTrackerId}`);
   console.log(`   Run Date: ${runDate}`);
-  console.log(`   API URL: ${appUrl}/api/internal/digest/generate\n`);
+  console.log(`   API URL: ${appUrl}/api/internal/brief/generate\n`);
 
   try {
-    const response = await fetch(`${appUrl}/api/internal/digest/generate`, {
+    const response = await fetch(`${appUrl}/api/internal/brief/generate`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

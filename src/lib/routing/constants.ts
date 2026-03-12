@@ -17,18 +17,25 @@ export const ROUTES = {
   SIGN_UP: "/sign-up",
 
   // Protected app pages
-  TRACKERS: "/trackers",
+  BRIEFS: "/briefs",
   ONBOARDING: "/onboarding",
   SETTINGS: "/settings",
   EXPLORE: "/explore",
   FEED: "/feed",
-  TRACKER_CREATE: "/tracker/create", // Legacy - use WATCH_CREATE instead
-  WATCH_CREATE: "/watch/create",
+  TRACKER_CREATE: "/tracker/create", // Legacy - use BRIEF_CREATE instead
+  BRIEF_CREATE: "/brief/create",
+  WATCH_CREATE: "/watch/create", // Legacy - use BRIEF_CREATE instead
 
   // Dynamic route prefixes (used with builder functions)
-  DEVELOPMENT: "/development",
+  SIGNAL: "/signal",
+  DEVELOPMENT: "/development", // Legacy - use SIGNAL instead
   WATCH: "/watch",
-  DIGEST: "/digest",
+  BRIEF: "/brief",
+  BRIEF_DELIVERY: "/brief", // Alias for BRIEF (digest detail pages)
+  DIGEST: "/digest", // Legacy - use BRIEF_DELIVERY instead
+
+  // Legacy
+  TRACKERS: "/trackers", // Legacy - use BRIEFS instead
 } as const;
 
 /** Route groups for classification */
@@ -41,8 +48,8 @@ export const ROUTE_GROUPS = {
 
   /** Protected pages requiring authentication */
   protected: [
-    ROUTES.TRACKERS, ROUTES.ONBOARDING, ROUTES.SETTINGS, ROUTES.EXPLORE,
-    ROUTES.FEED, ROUTES.WATCH_CREATE, ROUTES.DEVELOPMENT, ROUTES.WATCH, ROUTES.DIGEST,
+    ROUTES.BRIEFS, ROUTES.ONBOARDING, ROUTES.SETTINGS, ROUTES.EXPLORE,
+    ROUTES.FEED, ROUTES.BRIEF_CREATE, ROUTES.SIGNAL, ROUTES.WATCH, ROUTES.BRIEF,
   ] as readonly string[],
 
   /** Pages where authenticated users should be redirected away */
@@ -51,8 +58,12 @@ export const ROUTE_GROUPS = {
 
 /** Legacy route mappings (old path → new path prefix) */
 export const LEGACY_REDIRECTS: Record<string, string> = {
-  "/story": ROUTES.DEVELOPMENT,
-  "/tracker/create": ROUTES.WATCH_CREATE,
+  "/story": ROUTES.SIGNAL,
+  "/tracker/create": ROUTES.BRIEF_CREATE,
+  "/trackers": ROUTES.BRIEFS,
+  "/watch/create": ROUTES.BRIEF_CREATE,
+  "/digest": ROUTES.BRIEF,
+  "/development": ROUTES.SIGNAL,
 };
 
 /** Cookie name for onboarding completion tracking */

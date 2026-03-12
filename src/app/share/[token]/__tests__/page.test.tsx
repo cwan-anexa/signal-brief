@@ -52,7 +52,7 @@ describe("Share Page", () => {
   const VALID_TOKEN = "V1StGXR8_Z5jdHi6B-myT";
 
   const mockDigestContent = {
-    developments: [
+    signals: [
       {
         id: "dev-1",
         title: "Breaking News Story",
@@ -95,7 +95,7 @@ describe("Share Page", () => {
     id: "share-id",
     share_token: VALID_TOKEN,
     digest_id: "digest-id",
-    development_id: null,
+    signal_id: null,
     created_by: null,
     expires_at: "2026-03-04T00:00:00Z", // Future date
     revoked_at: null,
@@ -269,7 +269,7 @@ describe("Share Page", () => {
         ...mockValidShare,
         digest: {
           ...mockValidShare.digest!,
-          content: { developments: [] }, // Empty developments
+          content: { signals: [] }, // Empty signals
         },
       };
 

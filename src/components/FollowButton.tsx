@@ -6,7 +6,7 @@ import { Check, Plus, Loader2 } from "lucide-react";
 import { useSupabaseClient } from "@/lib/supabase/browser";
 import { useAuth } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
-import { trackTrackerFollowed, trackTrackerUnfollowed } from "@/lib/analytics";
+import { trackBriefFollowed, trackBriefUnfollowed } from "@/lib/analytics";
 import { routes } from "@/lib/routing";
 
 interface FollowButtonProps {
@@ -16,6 +16,7 @@ interface FollowButtonProps {
   source?: "detail_page" | "followed_list" | "explore_card";
   trackerTitle?: string;
   trackerCategory?: string;
+  onFollowChange?: (following: boolean) => void;
 }
 
 type FollowState = "idle" | "loading" | "following" | "not-following";
@@ -27,6 +28,7 @@ export function FollowButton({
   source = "detail_page",
   trackerTitle,
   trackerCategory,
+  onFollowChange,
 }: FollowButtonProps) {
   const router = useRouter();
   const { userId, isLoaded } = useAuth();
@@ -50,10 +52,10 @@ export function FollowButton({
 
         // Check if user is following this tracker
         const { data: subscription } = await supabase
-          .from("user_tracker_subscriptions")
+          .from("user_brief_subscriptions")
           .select("id")
           .eq("user_id", userId)
-          .eq("tracker_id", trackerId)
+          .eq("brief_id", trackerId)
           .maybeSingle();
 
         setFollowState(subscription ? "following" : "not-following");
@@ -101,21 +103,25 @@ export function FollowButton({
       }
 
       // Update state based on action
-      setFollowState(isCurrentlyFollowing ? "not-following" : "following");
+      const newFollowing = !isCurrentlyFollowing;
+      setFollowState(newFollowing ? "following" : "not-following");
+
+      // Notify parent of follow state change
+      onFollowChange?.(newFollowing);
 
       // Track follow/unfollow action
       if (trackerTitle && trackerCategory) {
         const trackingData = {
-          tracker_id: trackerId,
-          tracker_title: trackerTitle,
+          brief_id: trackerId,
+          brief_title: trackerTitle,
           category: trackerCategory,
           source,
         };
 
         if (isCurrentlyFollowing) {
-          trackTrackerUnfollowed(trackingData);
+          trackBriefUnfollowed(trackingData);
         } else {
-          trackTrackerFollowed(trackingData);
+          trackBriefFollowed(trackingData);
         }
       }
       setIsRequestInFlight(false);

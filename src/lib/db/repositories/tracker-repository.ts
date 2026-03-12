@@ -25,19 +25,19 @@ import { getTrackerSlot } from "./automation-slot-repository";
 type AutomationSlot = Database["public"]["Tables"]["automation_slots"]["Row"];
 
 /**
- * Tracker row type from database
+ * Brief row type from database
  */
-export type Tracker = Tables<"trackers">;
+export type Brief = Tables<"briefs">;
 
 /**
- * Tracker insert type (for creating new trackers)
+ * Brief insert type (for creating new briefs)
  */
-export type TrackerInsert = TablesInsert<"trackers">;
+export type BriefInsert = TablesInsert<"briefs">;
 
 /**
- * Tracker update type (for updating existing trackers)
+ * Brief update type (for updating existing briefs)
  */
-export type TrackerUpdate = TablesUpdate<"trackers">;
+export type BriefUpdate = TablesUpdate<"briefs">;
 
 /**
  * Custom error for database operations
@@ -56,39 +56,39 @@ export class DatabaseError extends Error {
 }
 
 /**
- * Create a new tracker
+ * Create a new brief
  *
  * @param supabase - Supabase client
- * @param tracker - Tracker data to insert
- * @returns Created tracker with generated ID and timestamps
+ * @param brief - Brief data to insert
+ * @returns Created brief with generated ID and timestamps
  * @throws {DatabaseError} If creation fails
  *
  * @example
  * ```ts
  * const supabase = await createServerClient();
- * const tracker = await create(supabase, {
+ * const brief = await create(supabase, {
  *   title: "Tech News",
  *   description: "Latest technology updates",
  *   template_type: "daily_digest",
  *   settings: { topics: ["AI", "Web3"], locale: "en-US" },
  *   is_active: true,
  * });
- * console.log(tracker.id); // Generated UUID
+ * console.log(brief.id); // Generated UUID
  * ```
  */
 export async function create(
   supabase: SupabaseClient<Database>,
-  tracker: TrackerInsert
-): Promise<Tracker> {
+  brief: BriefInsert
+): Promise<Brief> {
   const { data, error } = await supabase
-    .from("trackers")
-    .insert(tracker)
+    .from("briefs")
+    .insert(brief)
     .select()
     .single();
 
   if (error) {
     throw new DatabaseError(
-      `Failed to create tracker: ${error.message}`,
+      `Failed to create brief: ${error.message}`,
       error.code,
       error.details,
       error.hint
@@ -96,37 +96,37 @@ export async function create(
   }
 
   if (!data) {
-    throw new DatabaseError("No data returned after tracker creation");
+    throw new DatabaseError("No data returned after brief creation");
   }
 
   return data;
 }
 
 /**
- * Find a tracker by ID
+ * Find a brief by ID
  *
  * @param supabase - Supabase client
- * @param id - Tracker UUID
- * @returns Tracker if found, null otherwise
+ * @param id - Brief UUID
+ * @returns Brief if found, null otherwise
  * @throws {DatabaseError} If query fails (not for "not found")
  *
  * @example
  * ```ts
  * const supabase = await createServerClient();
- * const tracker = await findById(supabase, "123e4567-e89b-12d3-a456-426614174000");
- * if (tracker) {
- *   console.log(tracker.title);
+ * const brief = await findById(supabase, "123e4567-e89b-12d3-a456-426614174000");
+ * if (brief) {
+ *   console.log(brief.title);
  * } else {
- *   console.log("Tracker not found");
+ *   console.log("Brief not found");
  * }
  * ```
  */
 export async function findById(
   supabase: SupabaseClient<Database>,
   id: string
-): Promise<Tracker | null> {
+): Promise<Brief | null> {
   const { data, error } = await supabase
-    .from("trackers")
+    .from("briefs")
     .select("*")
     .eq("id", id)
     .single();
@@ -139,7 +139,7 @@ export async function findById(
 
   if (error) {
     throw new DatabaseError(
-      `Failed to find tracker by ID: ${error.message}`,
+      `Failed to find brief by ID: ${error.message}`,
       error.code,
       error.details,
       error.hint
@@ -150,28 +150,28 @@ export async function findById(
 }
 
 /**
- * Find all trackers for a user
+ * Find all briefs for a user
  *
  * @param supabase - Supabase client
- * @param userId - User UUID (or null for unauthenticated trackers)
- * @returns Array of trackers (empty if none found)
+ * @param userId - User UUID (or null for unauthenticated briefs)
+ * @returns Array of briefs (empty if none found)
  * @throws {DatabaseError} If query fails
  *
  * @example
  * ```ts
  * const supabase = await createServerClient();
- * // Find user's trackers
- * const userTrackers = await findByUserId(supabase, "user-uuid");
+ * // Find user's briefs
+ * const userBriefs = await findByUserId(supabase, "user-uuid");
  *
- * // Find unauthenticated trackers (during development)
- * const publicTrackers = await findByUserId(supabase, null);
+ * // Find unauthenticated briefs (during development)
+ * const publicBriefs = await findByUserId(supabase, null);
  * ```
  */
 export async function findByUserId(
   supabase: SupabaseClient<Database>,
   userId: string | null
-): Promise<Tracker[]> {
-  const query = supabase.from("trackers").select("*").order("created_at", {
+): Promise<Brief[]> {
+  const query = supabase.from("briefs").select("*").order("created_at", {
     ascending: false,
   });
 
@@ -182,7 +182,7 @@ export async function findByUserId(
 
   if (error) {
     throw new DatabaseError(
-      `Failed to find trackers by user ID: ${error.message}`,
+      `Failed to find briefs by user ID: ${error.message}`,
       error.code,
       error.details,
       error.hint
@@ -193,29 +193,29 @@ export async function findByUserId(
 }
 
 /**
- * Find all active trackers (optionally for a specific user)
+ * Find all active briefs (optionally for a specific user)
  *
  * @param supabase - Supabase client
  * @param userId - Optional user UUID to filter by
- * @returns Array of active trackers
+ * @returns Array of active briefs
  * @throws {DatabaseError} If query fails
  *
  * @example
  * ```ts
  * const supabase = await createServerClient();
- * // All active trackers
- * const activeTrackers = await findActive(supabase);
+ * // All active briefs
+ * const activeBriefs = await findActive(supabase);
  *
- * // User's active trackers only
- * const userActiveTrackers = await findActive(supabase, "user-uuid");
+ * // User's active briefs only
+ * const userActiveBriefs = await findActive(supabase, "user-uuid");
  * ```
  */
 export async function findActive(
   supabase: SupabaseClient<Database>,
   userId?: string
-): Promise<Tracker[]> {
+): Promise<Brief[]> {
   let query = supabase
-    .from("trackers")
+    .from("briefs")
     .select("*")
     .eq("is_active", true)
     .order("created_at", { ascending: false });
@@ -228,7 +228,7 @@ export async function findActive(
 
   if (error) {
     throw new DatabaseError(
-      `Failed to find active trackers: ${error.message}`,
+      `Failed to find active briefs: ${error.message}`,
       error.code,
       error.details,
       error.hint
@@ -239,18 +239,18 @@ export async function findActive(
 }
 
 /**
- * Update a tracker
+ * Update a brief
  *
  * @param supabase - Supabase client
- * @param id - Tracker UUID
- * @param updates - Partial tracker data to update
- * @returns Updated tracker, or null if not found
+ * @param id - Brief UUID
+ * @param updates - Partial brief data to update
+ * @returns Updated brief, or null if not found
  * @throws {DatabaseError} If update fails
  *
  * @example
  * ```ts
  * const supabase = await createServerClient();
- * const updated = await update(supabase, "tracker-id", {
+ * const updated = await update(supabase, "brief-id", {
  *   title: "New Title",
  *   is_active: false,
  * });
@@ -258,17 +258,17 @@ export async function findActive(
  * if (updated) {
  *   console.log("Updated:", updated.title);
  * } else {
- *   console.log("Tracker not found");
+ *   console.log("Brief not found");
  * }
  * ```
  */
 export async function update(
   supabase: SupabaseClient<Database>,
   id: string,
-  updates: TrackerUpdate
-): Promise<Tracker | null> {
+  updates: BriefUpdate
+): Promise<Brief | null> {
   const { data, error } = await supabase
-    .from("trackers")
+    .from("briefs")
     .update(updates)
     .eq("id", id)
     .select()
@@ -281,7 +281,7 @@ export async function update(
 
   if (error) {
     throw new DatabaseError(
-      `Failed to update tracker: ${error.message}`,
+      `Failed to update brief: ${error.message}`,
       error.code,
       error.details,
       error.hint
@@ -292,36 +292,36 @@ export async function update(
 }
 
 /**
- * Delete a tracker (and all related digests/shares via CASCADE)
+ * Delete a brief (and all related brief deliveries/shares via CASCADE)
  *
  * @param supabase - Supabase client
- * @param id - Tracker UUID
+ * @param id - Brief UUID
  * @returns true if deleted, false if not found
  * @throws {DatabaseError} If deletion fails
  *
  * @example
  * ```ts
  * const supabase = await createServerClient();
- * const deleted = await deleteTracker(supabase, "tracker-id");
+ * const deleted = await deleteBrief(supabase, "brief-id");
  * if (deleted) {
- *   console.log("Tracker deleted");
+ *   console.log("Brief deleted");
  * } else {
- *   console.log("Tracker not found");
+ *   console.log("Brief not found");
  * }
  * ```
  */
-export async function deleteTracker(
+export async function deleteBrief(
   supabase: SupabaseClient<Database>,
   id: string
 ): Promise<boolean> {
   const { error, count } = await supabase
-    .from("trackers")
+    .from("briefs")
     .delete({ count: "exact" })
     .eq("id", id);
 
   if (error) {
     throw new DatabaseError(
-      `Failed to delete tracker: ${error.message}`,
+      `Failed to delete brief: ${error.message}`,
       error.code,
       error.details,
       error.hint
@@ -333,11 +333,11 @@ export async function deleteTracker(
 }
 
 /**
- * Count total trackers (optionally for a specific user)
+ * Count total briefs (optionally for a specific user)
  *
  * @param supabase - Supabase client
- * @param userId - Optional user UUID to filter by (can be null for unauthenticated trackers)
- * @returns Total count of trackers
+ * @param userId - Optional user UUID to filter by (can be null for unauthenticated briefs)
+ * @returns Total count of briefs
  * @throws {DatabaseError} If count fails
  *
  * @example
@@ -353,7 +353,7 @@ export async function count(
   userId?: string | null
 ): Promise<number> {
   let query = supabase
-    .from("trackers")
+    .from("briefs")
     .select("id", { count: "exact", head: true });
 
   if (userId !== undefined) {
@@ -366,7 +366,7 @@ export async function count(
 
   if (error) {
     throw new DatabaseError(
-      `Failed to count trackers: ${error.message ?? "Unknown error"}`,
+      `Failed to count briefs: ${error.message ?? "Unknown error"}`,
       error.code,
       error.details,
       error.hint
@@ -377,49 +377,49 @@ export async function count(
 }
 
 /**
- * Extended tracker type with automation slot
+ * Extended brief type with automation slot
  */
-export type TrackerWithSlot = Tracker & {
+export type BriefWithSlot = Brief & {
   slot: AutomationSlot | null;
 };
 
 /**
- * Get trackers with their automation slot assignments
+ * Get briefs with their automation slot assignments
  *
  * @param supabase - Supabase client
  * @param userId - User UUID
- * @returns Array of trackers with slot information
+ * @returns Array of briefs with slot information
  * @throws {DatabaseError} If query fails
  *
  * @example
  * ```ts
- * const trackers = await getTrackersWithSlots(supabase, "user-uuid");
- * trackers.forEach(({ tracker, slot }) => {
- *   console.log(tracker.title, slot?.slot_type ?? 'manual');
+ * const briefs = await getBriefsWithSlots(supabase, "user-uuid");
+ * briefs.forEach(({ brief, slot }) => {
+ *   console.log(brief.title, slot?.slot_type ?? 'manual');
  * });
  * ```
  */
-export async function getTrackersWithSlots(
+export async function getBriefsWithSlots(
   supabase: SupabaseClient<Database>,
   userId: string
-): Promise<TrackerWithSlot[]> {
-  // Get all user trackers
-  const { data: trackers, error } = await supabase
-    .from("trackers")
+): Promise<BriefWithSlot[]> {
+  // Get all user briefs
+  const { data: briefs, error } = await supabase
+    .from("briefs")
     .select("*")
     .eq("owner_user_id", userId)
     .order("created_at", { ascending: false });
 
   if (error) {
     throw new DatabaseError(
-      `Failed to get trackers with slots: ${error.message}`,
+      `Failed to get briefs with slots: ${error.message}`,
       error.code,
       error.details,
       error.hint
     );
   }
 
-  if (!trackers || trackers.length === 0) {
+  if (!briefs || briefs.length === 0) {
     return [];
   }
 
@@ -438,21 +438,21 @@ export async function getTrackersWithSlots(
     );
   }
 
-  // Create a map of tracker_id -> slot for efficient lookup
+  // Create a map of brief_id -> slot for efficient lookup
   const slotMap = new Map<string, AutomationSlot>();
   (slots ?? []).forEach((slot) => {
-    slotMap.set(slot.tracker_id, slot);
+    slotMap.set(slot.brief_id, slot);
   });
 
-  // Combine trackers with their slots
-  return trackers.map((tracker) => ({
-    ...tracker,
-    slot: slotMap.get(tracker.id) ?? null,
+  // Combine briefs with their slots
+  return briefs.map((brief) => ({
+    ...brief,
+    slot: slotMap.get(brief.id) ?? null,
   }));
 }
 
 /**
- * Check if user can create more trackers based on tier limits
+ * Check if user can create more briefs based on tier limits
  *
  * @param supabase - Supabase client
  * @param userId - User UUID
@@ -461,13 +461,13 @@ export async function getTrackersWithSlots(
  *
  * @example
  * ```ts
- * const check = await canCreateTracker(supabase, "user-uuid");
+ * const check = await canCreateBriefCheck(supabase, "user-uuid");
  * if (!check.allowed) {
- *   console.log(check.reason); // "Tracker limit reached (1/1)"
+ *   console.log(check.reason); // "Brief limit reached (1/1)"
  * }
  * ```
  */
-export async function canCreateTrackerCheck(
+export async function canCreateBriefCheck(
   supabase: SupabaseClient<Database>,
   userId: string
 ): Promise<{
@@ -496,31 +496,56 @@ export async function canCreateTrackerCheck(
   const tier = profile.subscription_tier as SubscriptionTier;
   const limits = TIER_LIMITS[tier];
 
-  // Count user's current trackers
+  // Count user's current briefs
   const { count: currentCount, error: countError } = await supabase
-    .from("trackers")
+    .from("briefs")
     .select("id", { count: "exact", head: true })
     .eq("owner_user_id", userId);
 
   if (countError) {
     throw new DatabaseError(
-      `Failed to count trackers: ${countError.message}`,
+      `Failed to count briefs: ${countError.message}`,
       countError.code,
       countError.details,
       countError.hint
     );
   }
 
-  const trackerCount = currentCount ?? 0;
-  const allowed = checkTrackerLimit(tier, trackerCount);
+  const briefCount = currentCount ?? 0;
+  const allowed = checkTrackerLimit(tier, briefCount);
 
   return {
     allowed,
     reason: allowed
       ? undefined
-      : `Tracker limit reached (${trackerCount}/${limits.trackers_max}). Upgrade to create more.`,
-    currentCount: trackerCount,
+      : `Brief limit reached (${briefCount}/${limits.trackers_max}). Upgrade to create more.`,
+    currentCount: briefCount,
     maxAllowed: limits.trackers_max,
     tier,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Backward-compatibility re-exports
+// ---------------------------------------------------------------------------
+
+/** @deprecated Use Brief instead */
+export type Tracker = Brief;
+
+/** @deprecated Use BriefInsert instead */
+export type TrackerInsert = BriefInsert;
+
+/** @deprecated Use BriefUpdate instead */
+export type TrackerUpdate = BriefUpdate;
+
+/** @deprecated Use BriefWithSlot instead */
+export type TrackerWithSlot = BriefWithSlot;
+
+/** @deprecated Use deleteBrief instead */
+export { deleteBrief as deleteTracker };
+
+/** @deprecated Use canCreateBriefCheck instead */
+export { canCreateBriefCheck as canCreateTrackerCheck };
+
+/** @deprecated Use getBriefsWithSlots instead */
+export { getBriefsWithSlots as getTrackersWithSlots };
