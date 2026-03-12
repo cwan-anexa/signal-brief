@@ -37,9 +37,8 @@ describe("First Brief Free Logic", () => {
   let getOrGenerateDigest: any;
   let getCachedDigest: any;
   let findById: any;
-  let reserveCredits: any;
-  let confirmReservation: any;
-  let releaseReservation: any;
+  let deductCredits: any;
+  let refundCredits: any;
   let getCreditBalance: any;
   let getActor: any;
   let checkRateLimit: any;
@@ -75,9 +74,8 @@ describe("First Brief Free Logic", () => {
     findById = trackerRepoModule.findById as jest.Mock;
 
     const creditRepoModule = await import("@/lib/db/repositories/credit-repository");
-    reserveCredits = creditRepoModule.reserveCredits as jest.Mock;
-    confirmReservation = creditRepoModule.confirmReservation as jest.Mock;
-    releaseReservation = creditRepoModule.releaseReservation as jest.Mock;
+    deductCredits = creditRepoModule.deductCredits as jest.Mock;
+    refundCredits = creditRepoModule.refundCredits as jest.Mock;
     getCreditBalance = creditRepoModule.getCreditBalance as jest.Mock;
 
     const authModule = await import("@/lib/auth/get-user");
@@ -115,7 +113,7 @@ describe("First Brief Free Logic", () => {
   });
 
   describe("First brief is free (first_brief_used = false)", () => {
-    it("skips credit reservation when first_brief_used is false", async () => {
+    it("skips credit deduction when first_brief_used is false", async () => {
       const trackerId = "550e8400-e29b-41d4-a716-446655440000";
 
       // Mock profile: first brief NOT used yet
@@ -173,8 +171,8 @@ describe("First Brief Free Logic", () => {
 
       const result = await generateDigestAction(trackerId);
 
-      // Should NOT reserve credits
-      expect(reserveCredits).not.toHaveBeenCalled();
+      // Should NOT deduct credits
+      expect(deductCredits).not.toHaveBeenCalled();
 
       // Should still generate digest
       expect(getOrGenerateDigest).toHaveBeenCalled();
@@ -329,7 +327,7 @@ describe("First Brief Free Logic", () => {
   });
 
   describe("Subsequent briefs (first_brief_used = true)", () => {
-    it("reserves credits when first_brief_used is true", async () => {
+    it("deducts credits when first_brief_used is true", async () => {
       const trackerId = "550e8400-e29b-41d4-a716-446655440003";
 
       // Mock profile: first brief already used
@@ -355,11 +353,11 @@ describe("First Brief Free Logic", () => {
         is_active: true,
       });
 
-      // Mock credit reservation success
-      reserveCredits.mockResolvedValue({
+      // Mock credit deduction success
+      deductCredits.mockResolvedValue({
         success: true,
-        reservation_id: "reservation-1",
-        credits_available: 100,
+        transaction_id: "txn-1",
+        new_balance: 95,
       });
 
       // Mock digest generation
@@ -392,18 +390,10 @@ describe("First Brief Free Logic", () => {
         },
       });
 
-      // Mock credit confirmation
-      confirmReservation.mockResolvedValue({
-        success: true,
-        new_balance: 95,
-        credits_deducted: 5,
-        transaction_id: "txn-1",
-      });
-
       const result = await generateDigestAction(trackerId);
 
-      // Should reserve credits
-      expect(reserveCredits).toHaveBeenCalledWith(
+      // Should deduct credits
+      expect(deductCredits).toHaveBeenCalledWith(
         mockSupabaseClient,
         "user-123",
         "manual_refresh",
@@ -413,17 +403,8 @@ describe("First Brief Free Logic", () => {
         })
       );
 
-      // Should confirm reservation
-      expect(confirmReservation).toHaveBeenCalledWith(
-        mockSupabaseClient,
-        "reservation-1",
-        expect.objectContaining({
-          digest_id: "digest-1",
-        })
-      );
-
       expect(result.success).toBe(true);
-      expect(result.credits_deducted).toBe(5);
+      expect(result.credits_deducted).toBe(8);
       expect(result.credits_remaining).toBe(95);
     });
 
@@ -453,11 +434,11 @@ describe("First Brief Free Logic", () => {
         is_active: true,
       });
 
-      // Mock credit reservation failure (insufficient credits)
-      reserveCredits.mockResolvedValue({
+      // Mock credit deduction failure (insufficient credits)
+      deductCredits.mockResolvedValue({
         success: false,
         error: "Insufficient credits. Required: 8",
-        credits_available: 0,
+        new_balance: 0,
       });
 
       const result = await generateDigestAction(trackerId);
@@ -472,7 +453,7 @@ describe("First Brief Free Logic", () => {
       expect(getOrGenerateDigest).not.toHaveBeenCalled();
     });
 
-    it("releases reservation if generation fails", async () => {
+    it("refunds credits if generation fails", async () => {
       const trackerId = "550e8400-e29b-41d4-a716-446655440005";
 
       // Mock profile: first brief already used
@@ -498,28 +479,34 @@ describe("First Brief Free Logic", () => {
         is_active: true,
       });
 
-      // Mock credit reservation success
-      reserveCredits.mockResolvedValue({
+      // Mock credit deduction success
+      deductCredits.mockResolvedValue({
         success: true,
-        reservation_id: "reservation-1",
-        credits_available: 100,
+        transaction_id: "txn-1",
+        new_balance: 92,
       });
 
       // Mock digest generation failure
       getOrGenerateDigest.mockRejectedValue(new Error("OpenAI API error"));
 
-      // Mock release reservation
-      releaseReservation.mockResolvedValue({
-        credits_released: 5,
+      // Mock refund
+      refundCredits.mockResolvedValue({
+        success: true,
+        new_balance: 100,
+        refund_transaction_id: "refund-tx-1",
       });
 
       const result = await generateDigestAction(trackerId);
 
-      // Should release reservation
-      expect(releaseReservation).toHaveBeenCalledWith(
+      // Should refund credits
+      expect(refundCredits).toHaveBeenCalledWith(
         mockSupabaseClient,
-        "reservation-1",
-        "OpenAI API error"
+        "user-123",
+        8,
+        "manual_refresh",
+        trackerId,
+        "OpenAI API error",
+        "txn-1"
       );
 
       expect(result.success).toBe(false);
@@ -586,8 +573,8 @@ describe("First Brief Free Logic", () => {
 
       const result = await generateDigestAction(trackerId);
 
-      // Should NOT reserve credits (curated tracker is free)
-      expect(reserveCredits).not.toHaveBeenCalled();
+      // Should NOT deduct credits (curated tracker is free)
+      expect(deductCredits).not.toHaveBeenCalled();
 
       // Should still generate digest
       expect(getOrGenerateDigest).toHaveBeenCalled();

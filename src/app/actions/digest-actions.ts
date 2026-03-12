@@ -23,9 +23,8 @@ import { getActor } from "@/lib/auth/get-user";
 import { setSentryRequestContext, captureException } from "@/lib/monitoring/sentry";
 import { createServerClient } from "@/lib/supabase/server";
 import {
-  reserveCredits,
-  confirmReservation,
-  releaseReservation,
+  deductCredits,
+  refundCredits,
   getCreditBalance,
 } from "@/lib/db/repositories/credit-repository";
 import { CREDIT_COSTS } from "@/lib/tier/limits";
@@ -280,13 +279,13 @@ export async function generateDigestAction(
 
     const isFirstBriefFree = !profile?.first_brief_used;
 
-    // For user-owned trackers, reserve credits BEFORE generation (unless first brief)
+    // For user-owned trackers, deduct credits BEFORE generation (unless first brief)
     const requiredCredits = CREDIT_COSTS.manual_refresh;
-    let reservationId: string | null = null;
+    let deductResult: { success: boolean; new_balance: number; transaction_id: string | null; error?: string } | null = null;
 
     if (tracker.owner_user_id && !isFirstBriefFree) {
-      // User-owned tracker - reserve credits atomically
-      const reservation = await reserveCredits(
+      // User-owned tracker - deduct credits atomically
+      deductResult = await deductCredits(
         supabase,
         actor.userId,
         "manual_refresh",
@@ -297,52 +296,48 @@ export async function generateDigestAction(
         }
       );
 
-      if (!reservation.success) {
+      if (!deductResult.success) {
         log.warn(
           {
             required: requiredCredits,
-            available: reservation.credits_available,
-            error: reservation.error,
+            error: deductResult.error,
           },
           "insufficient_credits"
         );
         return {
           success: false,
           error:
-            reservation.error ||
+            deductResult.error ||
             `Insufficient credits. Required: ${requiredCredits}`,
           code: "INSUFFICIENT_CREDITS",
           credits_required: requiredCredits,
-          credits_available: reservation.credits_available,
+          credits_available: deductResult.new_balance,
           requestId,
         };
       }
 
-      reservationId = reservation.reservation_id;
       log.info(
         {
           tracker_id: trackerId,
-          reservation_id: reservationId,
-          credits_reserved: requiredCredits,
-          credits_available: reservation.credits_available,
+          transaction_id: deductResult.transaction_id,
+          credits_deducted: requiredCredits,
+          new_balance: deductResult.new_balance,
         },
-        "credits_reserved_for_generation"
+        "credits_deducted_for_generation"
       );
     } else if (tracker.owner_user_id && isFirstBriefFree) {
-      // First brief is free - no reservation needed
       log.info(
         { tracker_id: trackerId, user_id: actor.userId },
-        "first_brief_free_no_reservation"
+        "first_brief_free_no_deduction"
       );
     } else {
-      // Curated tracker (no owner) - free for authenticated users
       log.info(
         { tracker_id: trackerId, user_id: actor.userId },
         "curated_tracker_generation_free"
       );
     }
 
-    // Generate digest using core service (credits are reserved, preventing concurrent overspend)
+    // Generate digest using core service (credits already deducted)
     let result;
     try {
       result = await generateDigestWithContext(trackerId, runDate, {
@@ -351,21 +346,26 @@ export async function generateDigestAction(
         requestId,
       });
     } catch (genError) {
-      // Generation failed - release reservation to return credits
-      if (reservationId) {
-        const releaseResult = await releaseReservation(
+      // Generation failed - refund credits
+      if (deductResult?.success) {
+        const refundResult = await refundCredits(
           supabase,
-          reservationId,
-          genError instanceof Error ? genError.message : "generation_failed"
+          actor.userId,
+          requiredCredits,
+          "manual_refresh",
+          trackerId,
+          genError instanceof Error ? genError.message : "generation_failed",
+          deductResult.transaction_id ?? undefined
         );
 
         log.info(
           {
             tracker_id: trackerId,
-            reservation_id: reservationId,
-            credits_released: releaseResult.credits_released,
+            transaction_id: deductResult.transaction_id,
+            refund_success: refundResult.success,
+            new_balance: refundResult.new_balance,
           },
-          "credits_released_after_generation_failure"
+          "credits_refunded_after_generation_failure"
         );
       }
 
@@ -409,62 +409,6 @@ export async function generateDigestAction(
 
       // Re-throw to be handled by outer catch
       throw genError;
-    }
-
-    // Generation succeeded - confirm reservation (converts reserved → deducted)
-    let confirmResult: {
-      success: boolean;
-      new_balance: number;
-      credits_deducted: number;
-      transaction_id: string | null;
-      error?: string;
-    } | null = null;
-
-    if (reservationId) {
-      confirmResult = await confirmReservation(supabase, reservationId, {
-        digest_id: result.digest.id,
-        cache_hit: result.cacheHit,
-      });
-
-      if (!confirmResult.success) {
-        // Reservation confirm failed (e.g., expired) - log but return digest
-        log.error(
-          new Error(confirmResult.error || "Reservation confirm failed"),
-          {
-            tracker_id: trackerId,
-            reservation_id: reservationId,
-            digest_id: result.digest.id,
-            credits_owed: requiredCredits,
-          },
-          "credit_reservation_confirm_failed"
-        );
-
-        captureException(
-          new Error(
-            "Credit reservation confirm failed after digest generation"
-          ),
-          {
-            feature: "digest_generation",
-            action: "generateDigestAction",
-            userId: actor.userId,
-            trackerId,
-            digestId: result.digest.id,
-            reservationId,
-            creditsOwed: requiredCredits,
-          }
-        );
-      } else {
-        log.info(
-          {
-            tracker_id: trackerId,
-            reservation_id: reservationId,
-            digest_id: result.digest.id,
-            credits_deducted: confirmResult.credits_deducted,
-            new_balance: confirmResult.new_balance,
-          },
-          "credits_confirmed_after_successful_generation"
-        );
-      }
     }
 
     // If this was the first brief (free), set the flag after successful generation
@@ -513,15 +457,13 @@ export async function generateDigestAction(
     let creditsDeducted = 0;
 
     if (isFirstBriefFree && tracker.owner_user_id) {
-      // First brief was free - no credits deducted
       const balance = await getCreditBalance(supabase, actor.userId);
       creditsRemaining = balance?.remaining ?? 0;
       creditsDeducted = 0;
-    } else if (confirmResult?.success) {
-      creditsRemaining = confirmResult.new_balance;
-      creditsDeducted = confirmResult.credits_deducted;
+    } else if (deductResult?.success) {
+      creditsRemaining = deductResult.new_balance;
+      creditsDeducted = requiredCredits;
     } else {
-      // No reservation, confirm failed, or curated tracker - get current balance
       const balance = await getCreditBalance(supabase, actor.userId);
       creditsRemaining = balance?.remaining ?? 0;
     }
@@ -539,11 +481,7 @@ export async function generateDigestAction(
         developmentCount: validatedResponse.signals.length,
         cacheHit: result.cacheHit,
         creditsDeducted,
-        paymentStatus: reservationId
-          ? confirmResult?.success
-            ? "success"
-            : "failed"
-          : "not_required",
+        paymentStatus: deductResult?.success ? "success" : "not_required",
       },
       "action_succeeded"
     );
