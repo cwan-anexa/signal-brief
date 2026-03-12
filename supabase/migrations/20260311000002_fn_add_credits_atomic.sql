@@ -19,6 +19,13 @@ BEGIN
   WHERE user_id = p_user_id
   FOR UPDATE;
 
+  IF p_amount <= 0 THEN
+    RETURN jsonb_build_object(
+      'success', false,
+      'error', 'Amount must be positive'
+    );
+  END IF;
+
   IF NOT FOUND THEN
     RETURN jsonb_build_object(
       'success', false,

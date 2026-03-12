@@ -463,7 +463,7 @@ export async function generateIntelligentResponse(params: {
       };
     } catch (error) {
       // Refund credits on failure
-      await refundCredits(
+      const refundResult = await refundCredits(
         supabase,
         userId,
         CREDIT_COSTS[creditAction],
@@ -472,6 +472,17 @@ export async function generateIntelligentResponse(params: {
         error instanceof Error ? error.message : "Unknown error during OpenAI call",
         deductResult.transaction_id ?? undefined
       );
+
+      if (!refundResult.success) {
+        log.error(
+          new Error(refundResult.error || "Refund failed"),
+          {
+            transaction_id: deductResult.transaction_id,
+            credits_lost: CREDIT_COSTS[creditAction],
+          },
+          "credit_refund_failed"
+        );
+      }
 
       log.error(error, {}, "openai_call_failed");
 

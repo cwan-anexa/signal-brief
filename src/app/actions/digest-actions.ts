@@ -26,6 +26,7 @@ import {
   deductCredits,
   refundCredits,
   getCreditBalance,
+  type DeductCreditsResult,
 } from "@/lib/db/repositories/credit-repository";
 import { CREDIT_COSTS } from "@/lib/tier/limits";
 import * as rateLimit from "@/lib/rate-limit";
@@ -281,7 +282,7 @@ export async function generateDigestAction(
 
     // For user-owned trackers, deduct credits BEFORE generation (unless first brief)
     const requiredCredits = CREDIT_COSTS.manual_refresh;
-    let deductResult: { success: boolean; new_balance: number; transaction_id: string | null; error?: string } | null = null;
+    let deductResult: DeductCreditsResult | null = null;
 
     if (tracker.owner_user_id && !isFirstBriefFree) {
       // User-owned tracker - deduct credits atomically
@@ -358,15 +359,38 @@ export async function generateDigestAction(
           deductResult.transaction_id ?? undefined
         );
 
-        log.info(
-          {
-            tracker_id: trackerId,
-            transaction_id: deductResult.transaction_id,
-            refund_success: refundResult.success,
-            new_balance: refundResult.new_balance,
-          },
-          "credits_refunded_after_generation_failure"
-        );
+        if (!refundResult.success) {
+          log.error(
+            new Error(refundResult.error || "Refund failed"),
+            {
+              tracker_id: trackerId,
+              transaction_id: deductResult.transaction_id,
+              credits_lost: requiredCredits,
+            },
+            "credit_refund_failed"
+          );
+
+          captureException(
+            new Error("Credit refund failed after generation failure"),
+            {
+              feature: "digest_generation",
+              action: "generateDigestAction",
+              userId: actor.userId,
+              trackerId,
+              transactionId: deductResult.transaction_id,
+              creditsLost: requiredCredits,
+            }
+          );
+        } else {
+          log.info(
+            {
+              tracker_id: trackerId,
+              transaction_id: deductResult.transaction_id,
+              new_balance: refundResult.new_balance,
+            },
+            "credits_refunded_after_generation_failure"
+          );
+        }
       }
 
       // Handle DigestGenerationError from core service
