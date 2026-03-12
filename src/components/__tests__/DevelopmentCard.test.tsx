@@ -97,7 +97,7 @@ describe("DevelopmentCard", () => {
   it("links to development detail page", () => {
     render(<DevelopmentCard development={mockDevelopment} />);
     const link = screen.getByRole("link");
-    expect(link).toHaveAttribute("href", "/development/dev_test123");
+    expect(link).toHaveAttribute("href", "/signal/dev_test123");
   });
 
   it("renders topic tags when provided", () => {

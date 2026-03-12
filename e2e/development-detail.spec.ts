@@ -13,6 +13,7 @@
  * @group e2e
  */
 
+import { randomUUID } from "crypto";
 import { test, expect } from "./fixtures";
 import { waitForComponentLoad, waitForNavigation, waitForApiResponse } from "./helpers/wait";
 
@@ -53,7 +54,7 @@ test.describe("Development Detail - Signal Drill-Down [E3]", () => {
           generatedAt: new Date().toISOString(),
           signals: [
             {
-              id: "dev-1",
+              id: randomUUID(),
               title: "Complete Development with All Sections",
               bullets: ["Bullet 1", "Bullet 2"],
               fullSummary: ["Summary point 1", "Summary point 2", "Summary point 3"],
@@ -86,7 +87,8 @@ test.describe("Development Detail - Signal Drill-Down [E3]", () => {
     }
 
     try {
-      await page.goto(`/signal/dev-1?digestId=${digest.id}`);
+      const signalId = digest.content.signals[0].id;
+      await page.goto(`/signal/${signalId}?digestId=${digest.id}`);
       await waitForComponentLoad(page, "signal-detail");
 
       await expect(page.locator("[data-testid='signal-detail-loaded']")).toBeVisible();

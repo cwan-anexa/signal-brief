@@ -252,7 +252,7 @@ export function SettingsContent({
                       {profile.weekly_slots !== 1 ? "slots" : "slot"}
                     </p>
                   </div>
-                  <Link href="/trackers" className="inline-block pt-1">
+                  <Link href="/briefs" className="inline-block pt-1">
                     <Button variant="outline">Manage Watches &rarr;</Button>
                   </Link>
                 </CardContent>

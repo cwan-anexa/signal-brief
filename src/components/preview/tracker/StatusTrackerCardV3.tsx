@@ -188,7 +188,7 @@ export function StatusTrackerCardV3({
         {/* View Brief / Generate Now button */}
         {hasDigest ? (
           <Link
-            href={`/digest/${tracker.last_digest_id}`}
+            href={`/brief/${tracker.last_digest_id}`}
             className="flex-1"
             onClick={(e) => {
               e.stopPropagation();

@@ -17,6 +17,7 @@
  * - Paid tier: ✅ All three flows fully tested below
  */
 
+import { randomUUID } from "crypto";
 import { test, expect } from "./fixtures";
 import { waitForComponentLoad, waitForApiResponse } from "./helpers/wait";
 
@@ -77,7 +78,7 @@ test.describe("Paid Tier - Automated Brief Delivery [P1]", () => {
           generatedAt: new Date().toISOString(),
           signals: [
             {
-              id: "ai-dev-1",
+              id: randomUUID(),
               title: "OpenAI Launches GPT-5 with Agentic Capabilities",
               bullets: ["GPT-5 outperforms previous models", "Agentic workflows now native"],
               fullSummary: ["Summary point 1", "Summary point 2"],

@@ -68,7 +68,7 @@ describe("CadencePicker", () => {
     it("shows See Plans link in Automation Value Block", () => {
       render(<CadencePicker {...freeUserProps} />);
 
-      expect(screen.getByText("See Plans →")).toHaveAttribute("href", "/pricing?returnUrl=/watch/create");
+      expect(screen.getByText("See Plans →")).toHaveAttribute("href", "/pricing?returnUrl=/brief/create");
     });
 
     it("shows tier info text in value block", () => {
@@ -192,7 +192,7 @@ describe("CadencePicker", () => {
 
       const banner = screen.getByTestId("cadence-upgrade-banner");
       expect(banner).toHaveTextContent("All daily slots in use. Choose weekly or free up a slot.");
-      expect(screen.getByText("Manage Briefs")).toHaveAttribute("href", "/trackers");
+      expect(screen.getByText("Manage Briefs")).toHaveAttribute("href", "/briefs");
     });
 
     it("highlights daily slot usage in red when full", () => {
@@ -238,13 +238,13 @@ describe("CadencePicker", () => {
     it("includes upgrade link for non-business tier", () => {
       render(<CadencePicker {...allFullProps} />);
 
-      expect(screen.getByText("See Plans →")).toHaveAttribute("href", "/pricing?returnUrl=/watch/create");
+      expect(screen.getByText("See Plans →")).toHaveAttribute("href", "/pricing?returnUrl=/brief/create");
     });
 
     it("includes manage briefs link", () => {
       render(<CadencePicker {...allFullProps} />);
 
-      expect(screen.getByText("Manage Briefs")).toHaveAttribute("href", "/trackers");
+      expect(screen.getByText("Manage Briefs")).toHaveAttribute("href", "/briefs");
     });
   });
 
@@ -287,7 +287,7 @@ describe("CadencePicker", () => {
     it("still includes manage briefs link", () => {
       render(<CadencePicker {...businessMaxProps} />);
 
-      expect(screen.getByText("Manage Briefs")).toHaveAttribute("href", "/trackers");
+      expect(screen.getByText("Manage Briefs")).toHaveAttribute("href", "/briefs");
     });
   });
 

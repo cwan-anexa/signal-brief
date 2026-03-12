@@ -23,7 +23,7 @@ export function DigestMobileListItem({
 
   return (
     <Link
-      href={`/development/${id}?digestId=${digestId}`}
+      href={`/signal/${id}?digestId=${digestId}`}
       data-testid="digest-mobile-list-item"
       className={cn(
         "block min-h-[72px] py-3 px-4 border-b border-border",

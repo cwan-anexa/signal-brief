@@ -161,9 +161,9 @@ export default async function SharePage(props: SharePageProps) {
   const { userId } = await auth();
   if (userId) {
     if (share.signal_id && UUID_REGEX.test(share.signal_id) && UUID_REGEX.test(share.digest.id)) {
-      redirect(`/development/${share.signal_id}?digestId=${share.digest.id}`);
+      redirect(`/signal/${share.signal_id}?digestId=${share.digest.id}`);
     } else if (UUID_REGEX.test(share.digest.brief_id)) {
-      redirect(`/digest/${share.digest.brief_id}`);
+      redirect(`/brief/${share.digest.brief_id}`);
     }
     // If IDs don't validate, fall through to anonymous view
   }

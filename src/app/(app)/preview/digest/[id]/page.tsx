@@ -87,7 +87,7 @@ export default function PreviewDigestPage() {
             This brief may have been removed or the link is invalid.
           </p>
           <Button variant="outline" asChild>
-            <a href="/trackers">Back to Briefs</a>
+            <a href="/briefs">Back to Briefs</a>
           </Button>
         </CardContent>
       </Card>

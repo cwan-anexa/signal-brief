@@ -17,47 +17,51 @@ test.describe("Tracker Limits - Free/Paid Gating [P2]", () => {
     authenticatedUser,
     db,
   }) => {
-    const profile = await db.getProfile(authenticatedUser.id);
-    expect(profile?.subscription_tier).toBe("free");
+    try {
+      const profile = await db.getProfile(authenticatedUser.id);
+      expect(profile?.subscription_tier).toBe("free");
 
-    const createResponse = await page.request.post("/api/briefs", {
-      data: {
-        settings: {
-          watchFor: "Track regulatory and market developments for free tier test",
-          whyItMatters: "First tracker for free user limit testing",
-          industry: null,
-          actionsFor: null,
-          geographicFocus: null,
+      const createResponse = await page.request.post("/api/briefs", {
+        data: {
+          settings: {
+            watchFor: "Track regulatory and market developments for free tier test",
+            whyItMatters: "First tracker for free user limit testing",
+            industry: null,
+            actionsFor: null,
+            geographicFocus: null,
+          },
+          cadence: "manual",
+          template_type: "general_news",
         },
-        cadence: "manual",
-        template_type: "general_news",
-      },
-    });
+      });
 
-    expect(createResponse.ok()).toBe(true);
-    const createResult = await createResponse.json();
-    expect(createResult.success).toBe(true);
+      expect(createResponse.ok()).toBe(true);
+      const createResult = await createResponse.json();
+      expect(createResult.success).toBe(true);
 
-    const secondResponse = await page.request.post("/api/briefs", {
-      data: {
-        settings: {
-          watchFor: "Track regulatory and market developments for second tracker test",
-          whyItMatters: "Second tracker should be rejected by free tier limit",
-          industry: null,
-          actionsFor: null,
-          geographicFocus: null,
+      const secondResponse = await page.request.post("/api/briefs", {
+        data: {
+          settings: {
+            watchFor: "Track regulatory and market developments for second tracker test",
+            whyItMatters: "Second tracker should be rejected by free tier limit",
+            industry: null,
+            actionsFor: null,
+            geographicFocus: null,
+          },
+          cadence: "manual",
+          template_type: "general_news",
         },
-        cadence: "manual",
-        template_type: "general_news",
-      },
-    });
+      });
 
-    expect(secondResponse.status()).toBe(403);
-    const errorResult = await secondResponse.json();
-    expect(errorResult.success).toBe(false);
-    expect(errorResult.code).toBe("TRACKER_LIMIT_EXCEEDED");
-    expect(errorResult.meta.currentTier).toBe("free");
-    expect(errorResult.meta.recommendedTier).toBe("starter");
+      expect(secondResponse.status()).toBe(403);
+      const errorResult = await secondResponse.json();
+      expect(errorResult.success).toBe(false);
+      expect(errorResult.code).toBe("TRACKER_LIMIT_EXCEEDED");
+      expect(errorResult.meta.currentTier).toBe("free");
+      expect(errorResult.meta.recommendedTier).toBe("starter");
+    } finally {
+      await db.deleteAllTrackers(authenticatedUser.id);
+    }
   });
 
   // Flow: P2 — Cadence picker (free tier UI warning)
@@ -66,24 +70,28 @@ test.describe("Tracker Limits - Free/Paid Gating [P2]", () => {
     authenticatedUser,
     db,
   }) => {
-    await db.createTracker(authenticatedUser.id, {
+    const tracker = await db.createTracker(authenticatedUser.id, {
       title: "Free Tier UI Test",
       description: "Testing UI at limit",
       settings: { topics: ["test"] },
       template_type: "general_news",
     });
 
-    await page.goto("/briefs");
-    await waitForComponentLoad(page, "briefs");
+    try {
+      await page.goto("/briefs");
+      await waitForComponentLoad(page, "briefs");
 
-    // WatchesHeader renders "X of Y briefs" when at ≥80% limit
-    await expect(page.getByText("1 of 1 briefs").first()).toBeVisible();
+      // WatchesHeader renders "X of Y briefs" when at ≥80% limit
+      await expect(page.getByText("1 of 1 briefs").first()).toBeVisible();
 
-    // Upgrade button shown when at limit
-    const upgradeLink = page.getByRole("link", {
-      name: /upgrade/i,
-    });
-    await expect(upgradeLink).toBeVisible();
+      // Upgrade button shown when at limit
+      const upgradeLink = page.getByRole("link", {
+        name: /upgrade/i,
+      });
+      await expect(upgradeLink).toBeVisible();
+    } finally {
+      await db.deleteTracker(tracker.id);
+    }
   });
 
   // Flow: P2 — Cadence picker (UI updates after tier upgrade)
@@ -94,35 +102,39 @@ test.describe("Tracker Limits - Free/Paid Gating [P2]", () => {
     stripeHelpers,
     baseURL,
   }) => {
-    await db.createTracker(authenticatedUser.id, {
+    const tracker = await db.createTracker(authenticatedUser.id, {
       title: "Free Tier Tracker",
       description: "Initial tracker",
       settings: { topics: ["test"] },
       template_type: "general_news",
     });
 
-    await page.goto("/briefs");
-    await waitForComponentLoad(page, "briefs");
+    try {
+      await page.goto("/briefs");
+      await waitForComponentLoad(page, "briefs");
 
-    await expect(page.getByText("1 of 1 briefs").first()).toBeVisible();
+      await expect(page.getByText("1 of 1 briefs").first()).toBeVisible();
 
-    await stripeHelpers.simulateCheckoutCompleted(
-      baseURL,
-      authenticatedUser.id,
-      "starter"
-    );
+      await stripeHelpers.simulateCheckoutCompleted(
+        baseURL,
+        authenticatedUser.id,
+        "starter"
+      );
 
-    await db.waitForProfileState(
-      authenticatedUser.id,
-      (profile) => profile.subscription_tier === "starter",
-      { timeout: 5000 }
-    );
+      await db.waitForProfileState(
+        authenticatedUser.id,
+        (profile) => profile.subscription_tier === "starter",
+        { timeout: 5000 }
+      );
 
-    await page.reload();
-    await waitForComponentLoad(page, "briefs");
+      await page.reload();
+      await waitForComponentLoad(page, "briefs");
 
-    // After upgrade to starter (5 tracker limit), 1/5 is only 20% — below 80% threshold
-    // so WatchesHeader shows "X active" instead of "X of Y briefs"
-    await expect(page.getByText("1 active").first()).toBeVisible();
+      // After upgrade to starter (5 tracker limit), 1/5 is only 20% — below 80% threshold
+      // so WatchesHeader shows "X active" instead of "X of Y briefs"
+      await expect(page.getByText("1 active").first()).toBeVisible();
+    } finally {
+      await db.deleteTracker(tracker.id);
+    }
   });
 });

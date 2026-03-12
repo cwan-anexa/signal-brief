@@ -144,9 +144,9 @@ describe("DailyDigestEmail", () => {
     expect(html).toContain("https://app.example.com/api/unsubscribe?userId=123");
   });
 
-  it("should render CTA button pointing to /trackers", () => {
+  it("should render CTA button pointing to /briefs", () => {
     const html = renderToStaticMarkup(DailyDigestEmail(baseProps));
-    expect(html).toContain("https://app.example.com/trackers");
+    expect(html).toContain("https://app.example.com/briefs");
     expect(html).toContain("View all briefs in SignalBrief");
   });
 

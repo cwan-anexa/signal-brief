@@ -71,7 +71,7 @@ export function DevelopmentCard({ development, digestId, className, asLink = tru
   if (asLink) {
     return (
       <Link
-        href={`/development/${development.id}${digestId ? `?digestId=${digestId}` : ''}`}
+        href={`/signal/${development.id}${digestId ? `?digestId=${digestId}` : ''}`}
         className={cn("block transition-opacity hover:opacity-80", className)}
       >
         {cardContent}

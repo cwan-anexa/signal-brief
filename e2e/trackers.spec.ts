@@ -141,18 +141,20 @@ test.describe("Trackers Page - Navigation [F2][F3][F4]", () => {
       },
     });
 
-    await page.goto("/briefs");
-    await waitForComponentLoad(page, "briefs");
+    try {
+      await page.goto("/briefs");
+      await waitForComponentLoad(page, "briefs");
 
-    await expect(page.getByText("Tracker with Digest")).toBeVisible();
+      await expect(page.getByText("Tracker with Digest")).toBeVisible();
 
-    const viewButton = page.getByRole("button", { name: /view brief/i });
-    await viewButton.click();
+      const viewButton = page.getByRole("button", { name: /view brief/i });
+      await viewButton.click();
 
-    await waitForNavigation(page, new RegExp(`/brief/${digest.id}`));
-    await expect(page).toHaveURL(new RegExp(`/brief/${digest.id}`));
-
-    await db.deleteTracker(tracker.id);
+      await waitForNavigation(page, new RegExp(`/brief/${digest.id}`));
+      await expect(page).toHaveURL(new RegExp(`/brief/${digest.id}`));
+    } finally {
+      await db.deleteTracker(tracker.id);
+    }
   });
 });
 
@@ -177,18 +179,20 @@ test.describe("Trackers Page - Watch Display [E5]", () => {
       template_type: "news",
     });
 
-    await page.goto("/briefs");
-    await waitForComponentLoad(page, "briefs");
+    try {
+      await page.goto("/briefs");
+      await waitForComponentLoad(page, "briefs");
 
-    await expect(
-      page.getByRole("heading", { name: /my custom briefs/i })
-    ).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: /my custom briefs/i })
+      ).toBeVisible();
 
-    await expect(page.getByText("Custom Tracker 1")).toBeVisible();
-    await expect(page.getByText("Custom Tracker 2")).toBeVisible();
-
-    await db.deleteTracker(tracker1.id);
-    await db.deleteTracker(tracker2.id);
+      await expect(page.getByText("Custom Tracker 1")).toBeVisible();
+      await expect(page.getByText("Custom Tracker 2")).toBeVisible();
+    } finally {
+      await db.deleteTracker(tracker1.id);
+      await db.deleteTracker(tracker2.id);
+    }
   });
 
   // Flow: E5 — Followed curated trackers appear on watches page
@@ -208,16 +212,18 @@ test.describe("Trackers Page - Watch Display [E5]", () => {
 
     await db.followTracker(authenticatedUser.id, tracker.id);
 
-    await page.goto("/briefs");
-    await waitForComponentLoad(page, "briefs");
+    try {
+      await page.goto("/briefs");
+      await waitForComponentLoad(page, "briefs");
 
-    await expect(
-      page.getByRole("heading", { name: /following curated briefs/i })
-    ).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: /following curated briefs/i })
+      ).toBeVisible();
 
-    await expect(page.getByText("Curated Tracker Test")).toBeVisible();
-
-    await db.deleteTracker(tracker.id);
+      await expect(page.getByText("Curated Tracker Test")).toBeVisible();
+    } finally {
+      await db.deleteTracker(tracker.id);
+    }
   });
 });
 

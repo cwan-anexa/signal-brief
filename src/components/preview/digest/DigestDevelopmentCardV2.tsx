@@ -29,7 +29,7 @@ export function DigestDevelopmentCardV2({
   const isHighImpact = importance === "high";
 
   return (
-    <Link href={`/development/${id}?digestId=${digestId}`} className="block">
+    <Link href={`/signal/${id}?digestId=${digestId}`} className="block">
       <Card
         data-testid="digest-development-card-v2"
         className={cn(

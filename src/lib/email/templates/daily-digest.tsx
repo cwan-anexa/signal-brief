@@ -440,7 +440,7 @@ export function DailyDigestEmail({
           >
             {/* CTA button */}
             <Button
-              href={`${appUrl}/trackers`}
+              href={`${appUrl}/briefs`}
               style={{
                 backgroundColor: COLOR.deepTeal,
                 color: "#FFFFFF",

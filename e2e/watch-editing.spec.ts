@@ -27,21 +27,23 @@ test.describe("Watch Editing [E15]", () => {
       template_type: "news",
     });
 
-    await page.goto("/briefs");
-    await waitForComponentLoad(page, "briefs");
+    try {
+      await page.goto("/briefs");
+      await waitForComponentLoad(page, "briefs");
 
-    await expect(page.getByText("Test Watch", { exact: true }).first()).toBeVisible();
+      await expect(page.getByText("Test Watch", { exact: true }).first()).toBeVisible();
 
-    const dropdownTrigger = page.getByRole("button", { name: /brief actions/i }).first();
-    await dropdownTrigger.click();
+      const dropdownTrigger = page.getByRole("button", { name: /brief actions/i }).first();
+      await dropdownTrigger.click();
 
-    const editWatchLink = page.getByText("Edit Brief");
-    await editWatchLink.click();
+      const editWatchLink = page.getByText("Edit Brief");
+      await editWatchLink.click();
 
-    await page.waitForURL(`**/brief/${tracker.id}/edit`);
-    await expect(page.getByTestId("edit-watch-loaded").first()).toBeVisible();
-
-    await db.deleteTracker(tracker.id);
+      await page.waitForURL(`**/brief/${tracker.id}/edit`);
+      await expect(page.getByTestId("edit-watch-loaded").first()).toBeVisible();
+    } finally {
+      await db.deleteTracker(tracker.id);
+    }
   });
 
   // Flow: E15 — Watch edit flow (pre-filled form)
@@ -63,16 +65,18 @@ test.describe("Watch Editing [E15]", () => {
       template_type: "news",
     });
 
-    await page.goto(`/brief/${tracker.id}/edit`);
-    await expect(page.getByTestId("edit-watch-loaded").first()).toBeVisible();
+    try {
+      await page.goto(`/brief/${tracker.id}/edit`);
+      await expect(page.getByTestId("edit-watch-loaded").first()).toBeVisible();
 
-    const titleInput = page.getByTestId("edit-title-input");
-    await expect(titleInput).toHaveValue("AI Banking Watch");
+      const titleInput = page.getByTestId("edit-title-input");
+      await expect(titleInput).toHaveValue("AI Banking Watch");
 
-    await expect(page.getByText("AI disruption in banking advisory services")).toBeVisible();
-    await expect(page.getByText("Advisory revenue is 40% of our business")).toBeVisible();
-
-    await db.deleteTracker(tracker.id);
+      await expect(page.getByText("AI disruption in banking advisory services")).toBeVisible();
+      await expect(page.getByText("Advisory revenue is 40% of our business")).toBeVisible();
+    } finally {
+      await db.deleteTracker(tracker.id);
+    }
   });
 
   // Flow: E15 — Watch edit flow (save changes)
@@ -91,28 +95,30 @@ test.describe("Watch Editing [E15]", () => {
       template_type: "news",
     });
 
-    await page.goto(`/brief/${tracker.id}/edit`);
-    const main = page.getByRole("main");
-    await expect(main.getByTestId("edit-watch-loaded")).toBeVisible();
+    try {
+      await page.goto(`/brief/${tracker.id}/edit`);
+      const main = page.getByRole("main");
+      await expect(main.getByTestId("edit-watch-loaded")).toBeVisible();
 
-    const titleInput = main.getByTestId("edit-title-input");
-    await titleInput.fill("Updated Watch Title");
+      const titleInput = main.getByTestId("edit-title-input");
+      await titleInput.fill("Updated Watch Title");
 
-    const watchForField = main.getByTestId("watch-for-textarea");
-    await watchForField.clear();
-    await watchForField.fill("Updated watchFor description text");
+      const watchForField = main.getByTestId("watch-for-textarea");
+      await watchForField.clear();
+      await watchForField.fill("Updated watchFor description text");
 
-    const saveButton = main.getByRole("button", { name: /save changes/i });
-    await saveButton.click();
+      const saveButton = main.getByRole("button", { name: /save changes/i });
+      await saveButton.click();
 
-    await expect(main.getByTestId("save-success-banner")).toBeVisible({
-      timeout: 5000,
-    });
+      await expect(main.getByTestId("save-success-banner")).toBeVisible({
+        timeout: 5000,
+      });
 
-    await expect(
-      main.getByText(/changes saved successfully/i)
-    ).toBeVisible();
-
-    await db.deleteTracker(tracker.id);
+      await expect(
+        main.getByText(/changes saved successfully/i)
+      ).toBeVisible();
+    } finally {
+      await db.deleteTracker(tracker.id);
+    }
   });
 });

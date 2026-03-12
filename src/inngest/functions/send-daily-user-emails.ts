@@ -343,7 +343,7 @@ async function sendEmailToUser(
       shares = await shareRepo.createBatch(shareItems);
     } catch (shareError) {
       log.error(shareError, { userId }, "share_batch_create_failed_falling_back");
-      // shares remains null; links will fall back to appUrl/trackers
+      // shares remains null; links will fall back to appUrl/briefs
     }
 
     // Step 6: Compute TOP LINE (highest-importance development across all watches)
@@ -396,7 +396,7 @@ async function sendEmailToUser(
         );
         const trackerShareUrl = digestShare
           ? `${appUrl}/share/${digestShare.share_token}`
-          : `${appUrl}/trackers`;
+          : `${appUrl}/briefs`;
 
         return {
           trackerTitle: tracker.title,
@@ -409,7 +409,7 @@ async function sendEmailToUser(
               title: dev.title,
               shareUrl: devShare
                 ? `${appUrl}/share/${devShare.share_token}`
-                : `${appUrl}/trackers`,
+                : `${appUrl}/briefs`,
               significance: dev.significance || (dev.fullSummary?.[0] ?? undefined),
               actionHint: dev.actionHint,
               importance: (dev.importance ?? "medium") as "high" | "medium" | "low",
