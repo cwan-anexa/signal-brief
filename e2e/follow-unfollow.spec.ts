@@ -49,9 +49,10 @@ test.describe("Follow Operations [E4]", () => {
       await waitForButtonState(followButton, "enabled");
       await expect(followButton).toBeVisible();
 
+      // Set up response listener BEFORE clicking to avoid race condition
+      const followResponse = waitForApiResponse(page, `/api/explore/${tracker.id}/follow`);
       await followButton.click();
-
-      await waitForApiResponse(page, `/api/explore/${tracker.id}/follow`);
+      await followResponse;
 
       // Move cursor away from button so hover state doesn't show "Unfollow"
       await page.mouse.move(0, 0);
@@ -110,10 +111,11 @@ test.describe("Unfollow Operations [E20]", () => {
 
       const followButton = page.getByRole("button", { name: /^follow$/i });
       await waitForButtonState(followButton, "enabled");
-      await followButton.click();
 
-      // Wait for the follow API to complete and the button to update to "Following"
-      await waitForApiResponse(page, `/api/explore/${tracker.id}/follow`);
+      // Set up response listener BEFORE clicking to avoid race condition
+      const followResponsePromise = waitForApiResponse(page, `/api/explore/${tracker.id}/follow`);
+      await followButton.click();
+      await followResponsePromise;
       // Move cursor away so hover state doesn't show "Unfollow"
       await page.mouse.move(0, 0);
       const followingButton = page.getByRole("button", { name: /following/i });
@@ -124,10 +126,10 @@ test.describe("Unfollow Operations [E20]", () => {
       const unfollowButton = page.getByRole("button", { name: /unfollow/i });
       await expect(unfollowButton).toBeVisible();
 
+      // Set up response listener BEFORE clicking to avoid race condition
+      const unfollowResponsePromise = waitForApiResponse(page, `/api/explore/${tracker.id}/follow`);
       await unfollowButton.click();
-
-      // Wait for API response, then verify "Follow" button is restored
-      await waitForApiResponse(page, `/api/explore/${tracker.id}/follow`);
+      await unfollowResponsePromise;
       await expect(
         page.getByRole("button", { name: /^follow$/i })
       ).toBeVisible({ timeout: 10000 });

@@ -19,9 +19,8 @@ import {
 import { AI_MODEL } from "@/lib/ai/config";
 import { findById as findDigestById } from "@/lib/db/repositories/digest-repository";
 import {
-  reserveCredits,
-  confirmReservation,
-  releaseReservation,
+  deductCredits,
+  refundCredits,
 } from "@/lib/db/repositories/credit-repository";
 import { getActor } from "@/lib/auth/get-user";
 import { createServerClient } from "@/lib/supabase/server";
@@ -30,6 +29,7 @@ import { AI_ASSIST_RATE_LIMITS } from "@/lib/rate-limit";
 import { generateRequestId } from "@/lib/api-response";
 import { createLogger } from "@/lib/logging/logger";
 import { setSentryRequestContext } from "@/lib/monitoring/sentry";
+import { CREDIT_COSTS } from "@/lib/tier/limits";
 
 /**
  * Result type for intelligence assist action
@@ -335,9 +335,9 @@ export async function generateIntelligentResponse(params: {
       userProfile = undefined;
     }
 
-    // 7. Reserve credits (1 for instant, 10 for deep)
+    // 7. Deduct credits (1 for instant, 10 for deep)
     const creditAction = tier === "instant" ? "ask" : "ask_live_web";
-    const reservationResult = await reserveCredits(
+    const deductResult = await deductCredits(
       supabase,
       userId,
       creditAction,
@@ -349,10 +349,10 @@ export async function generateIntelligentResponse(params: {
       }
     );
 
-    if (!reservationResult.success) {
+    if (!deductResult.success) {
       log.warn(
         {
-          creditsAvailable: reservationResult.credits_available,
+          error: deductResult.error,
           tier,
         },
         "insufficient_credits"
@@ -360,14 +360,12 @@ export async function generateIntelligentResponse(params: {
 
       return {
         success: false,
-        error: reservationResult.error ?? "Insufficient credits",
+        error: deductResult.error ?? "Insufficient credits",
         code: "INSUFFICIENT_CREDITS",
-        creditsAvailable: reservationResult.credits_available,
+        creditsAvailable: deductResult.new_balance,
         requestId,
       };
     }
-
-    const reservationId = reservationResult.reservation_id!;
 
     try {
       // 8. Build prompt
@@ -434,39 +432,26 @@ export async function generateIntelligentResponse(params: {
         followUps = parsed.followUps;
       }
 
-      // 10. Confirm reservation (success)
-      const confirmResult = await confirmReservation(supabase, reservationId, {
-        development_id: developmentId,
-        prompt_key: promptKey,
-      });
-
-      if (!confirmResult.success) {
-        log.error(confirmResult.error, {}, "reservation_confirm_failed");
-        // Non-fatal: continue with response
-      }
-
-      // 11. Record rate limit attempt (successful query)
+      // 10. Record rate limit attempt (successful query)
       // Pass tier from earlier checkRateLimit to avoid redundant DB query
       rateLimit.recordAttempt(actor, "ai_assist", rateLimitStatus.tier);
 
-      // 12. Return structured response
+      // 11. Return structured response
       const responseData: IntelligenceAssistResponse = {
         analysis,
         implications,
         bottomLine,
         webSources,
         followUps,
-        creditsUsed: reservationResult.credits_reserved,
-        creditsRemaining: confirmResult.success
-          ? confirmResult.new_balance
-          : reservationResult.credits_available,
+        creditsUsed: CREDIT_COSTS[creditAction],
+        creditsRemaining: deductResult.new_balance,
       };
 
       log.info(
         {
           tier,
-          creditsUsed: reservationResult.credits_reserved,
-          creditsRemaining: responseData.creditsRemaining,
+          creditsUsed: CREDIT_COSTS[creditAction],
+          creditsRemaining: deductResult.new_balance,
         },
         "action_succeeded"
       );
@@ -477,12 +462,27 @@ export async function generateIntelligentResponse(params: {
         requestId,
       };
     } catch (error) {
-      // Release reservation on failure
-      await releaseReservation(
+      // Refund credits on failure
+      const refundResult = await refundCredits(
         supabase,
-        reservationId,
-        error instanceof Error ? error.message : "Unknown error during OpenAI call"
+        userId,
+        CREDIT_COSTS[creditAction],
+        creditAction,
+        developmentId,
+        error instanceof Error ? error.message : "Unknown error during OpenAI call",
+        deductResult.transaction_id ?? undefined
       );
+
+      if (!refundResult.success) {
+        log.error(
+          new Error(refundResult.error || "Refund failed"),
+          {
+            transaction_id: deductResult.transaction_id,
+            credits_lost: CREDIT_COSTS[creditAction],
+          },
+          "credit_refund_failed"
+        );
+      }
 
       log.error(error, {}, "openai_call_failed");
 

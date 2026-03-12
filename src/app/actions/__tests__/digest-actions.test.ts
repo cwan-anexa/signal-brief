@@ -196,7 +196,7 @@ describe("generateDigestAction", () => {
     expect(result.credits_remaining).toBe(42);
   });
 
-  it("generates new digest with credit reservation flow", async () => {
+  it("generates new digest with credit deduction flow", async () => {
     const { getActor } = await import("@/lib/auth/get-user");
     (getActor as jest.Mock).mockResolvedValue({
       actorType: "user",
@@ -247,16 +247,10 @@ describe("generateDigestAction", () => {
     });
 
     const creditRepo = await import("@/lib/db/repositories/credit-repository");
-    (creditRepo.reserveCredits as jest.Mock).mockResolvedValue({
+    (creditRepo.deductCredits as jest.Mock).mockResolvedValue({
       success: true,
-      reservation_id: "res_123",
-      credits_available: 42,
-    });
-    (creditRepo.confirmReservation as jest.Mock).mockResolvedValue({
-      success: true,
-      new_balance: 34,
-      credits_deducted: 8,
       transaction_id: "txn_123",
+      new_balance: 34,
     });
 
     const result = await generateDigestAction("550e8400-e29b-41d4-a716-446655440000");
@@ -266,8 +260,8 @@ describe("generateDigestAction", () => {
     expect(result.credits_deducted).toBe(8);
     expect(result.credits_remaining).toBe(34);
 
-    // Verify reserve → generate → confirm flow
-    expect(creditRepo.reserveCredits).toHaveBeenCalledWith(
+    // Verify deduct → generate flow
+    expect(creditRepo.deductCredits).toHaveBeenCalledWith(
       expect.anything(),
       "user_123",
       "manual_refresh",
@@ -276,17 +270,9 @@ describe("generateDigestAction", () => {
         tracker_title: "AI Tracker",
       })
     );
-    expect(creditRepo.confirmReservation).toHaveBeenCalledWith(
-      expect.anything(),
-      "res_123",
-      expect.objectContaining({
-        digest_id: "digest_new",
-        cache_hit: false,
-      })
-    );
   });
 
-  it("releases credits on generation failure", async () => {
+  it("refunds credits on generation failure", async () => {
     const { getActor } = await import("@/lib/auth/get-user");
     (getActor as jest.Mock).mockResolvedValue({
       actorType: "user",
@@ -318,13 +304,15 @@ describe("generateDigestAction", () => {
     );
 
     const creditRepo = await import("@/lib/db/repositories/credit-repository");
-    (creditRepo.reserveCredits as jest.Mock).mockResolvedValue({
+    (creditRepo.deductCredits as jest.Mock).mockResolvedValue({
       success: true,
-      reservation_id: "res_123",
-      credits_available: 42,
+      transaction_id: "txn_123",
+      new_balance: 34,
     });
-    (creditRepo.releaseReservation as jest.Mock).mockResolvedValue({
-      credits_released: 8,
+    (creditRepo.refundCredits as jest.Mock).mockResolvedValue({
+      success: true,
+      new_balance: 42,
+      refund_transaction_id: "refund_123",
     });
 
     const result = await generateDigestAction("550e8400-e29b-41d4-a716-446655440000");
@@ -332,11 +320,15 @@ describe("generateDigestAction", () => {
     expect(result.success).toBe(false);
     expect(result.code).toBe("INTERNAL_ERROR");
 
-    // Verify credits were released
-    expect(creditRepo.releaseReservation).toHaveBeenCalledWith(
+    // Verify credits were refunded
+    expect(creditRepo.refundCredits).toHaveBeenCalledWith(
       expect.anything(),
-      "res_123",
-      "OpenAI API error"
+      "user_123",
+      8,
+      "manual_refresh",
+      "550e8400-e29b-41d4-a716-446655440000",
+      "OpenAI API error",
+      "txn_123"
     );
   });
 
@@ -365,10 +357,10 @@ describe("generateDigestAction", () => {
     (getCachedDigest as jest.Mock).mockResolvedValue(null);
 
     const creditRepo = await import("@/lib/db/repositories/credit-repository");
-    (creditRepo.reserveCredits as jest.Mock).mockResolvedValue({
+    (creditRepo.deductCredits as jest.Mock).mockResolvedValue({
       success: false,
       error: "Insufficient credits",
-      credits_available: 5,
+      new_balance: 5,
     });
 
     const result = await generateDigestAction("550e8400-e29b-41d4-a716-446655440000");
@@ -431,16 +423,10 @@ describe("generateDigestAction", () => {
     });
 
     const creditRepo = await import("@/lib/db/repositories/credit-repository");
-    (creditRepo.reserveCredits as jest.Mock).mockResolvedValue({
+    (creditRepo.deductCredits as jest.Mock).mockResolvedValue({
       success: true,
-      reservation_id: "res_123",
-      credits_available: 42,
-    });
-    (creditRepo.confirmReservation as jest.Mock).mockResolvedValue({
-      success: true,
-      new_balance: 34,
-      credits_deducted: 8,
       transaction_id: "txn_123",
+      new_balance: 34,
     });
 
     const result = await generateDigestAction("550e8400-e29b-41d4-a716-446655440000");

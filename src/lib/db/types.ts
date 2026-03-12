@@ -193,48 +193,6 @@ export type Database = {
           },
         ]
       }
-      credit_reservations: {
-        Row: {
-          action_type: string
-          amount: number
-          confirmed_at: string | null
-          created_at: string
-          expires_at: string
-          id: string
-          metadata: Json | null
-          related_id: string | null
-          released_at: string | null
-          status: string
-          user_id: string
-        }
-        Insert: {
-          action_type: string
-          amount: number
-          confirmed_at?: string | null
-          created_at?: string
-          expires_at?: string
-          id?: string
-          metadata?: Json | null
-          related_id?: string | null
-          released_at?: string | null
-          status?: string
-          user_id: string
-        }
-        Update: {
-          action_type?: string
-          amount?: number
-          confirmed_at?: string | null
-          created_at?: string
-          expires_at?: string
-          id?: string
-          metadata?: Json | null
-          related_id?: string | null
-          released_at?: string | null
-          status?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
       credit_transactions: {
         Row: {
           action_type: string
@@ -269,7 +227,6 @@ export type Database = {
         Row: {
           company_size: string | null
           created_at: string
-          credits_reserved: number
           credits_reset_date: string | null
           daily_slots: number | null
           email_delivery_enabled: boolean
@@ -294,7 +251,6 @@ export type Database = {
         Insert: {
           company_size?: string | null
           created_at?: string
-          credits_reserved?: number
           credits_reset_date?: string | null
           daily_slots?: number | null
           email_delivery_enabled?: boolean
@@ -319,7 +275,6 @@ export type Database = {
         Update: {
           company_size?: string | null
           created_at?: string
-          credits_reserved?: number
           credits_reset_date?: string | null
           daily_slots?: number | null
           email_delivery_enabled?: boolean
@@ -457,6 +412,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_credits_atomic: {
+        Args: {
+          p_user_id: string
+          p_amount: number
+          p_action_type: string
+          p_metadata?: Json
+        }
+        Returns: Json
+      }
       atomic_deduct_credits_for_digest: {
         Args: {
           p_action_type: string
@@ -467,23 +431,22 @@ export type Database = {
         }
         Returns: Json
       }
-      confirm_credit_reservation: {
-        Args: { p_metadata?: Json; p_reservation_id: string }
-        Returns: Json
-      }
-      expire_stale_credit_reservations: { Args: never; Returns: Json }
-      release_credit_reservation: {
-        Args: { p_reason?: string; p_reservation_id: string }
-        Returns: Json
-      }
-      reserve_credits: {
+      refund_credits: {
         Args: {
-          p_action_type: string
-          p_amount: number
-          p_metadata?: Json
-          p_related_id?: string
-          p_ttl_minutes?: number
           p_user_id: string
+          p_amount: number
+          p_action_type: string
+          p_related_id?: string
+          p_reason?: string
+          p_original_transaction_id?: string
+          p_metadata?: Json
+        }
+        Returns: Json
+      }
+      reset_monthly_credits_atomic: {
+        Args: {
+          p_user_id: string
+          p_new_allowance: number
         }
         Returns: Json
       }

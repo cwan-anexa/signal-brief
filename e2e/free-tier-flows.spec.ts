@@ -217,12 +217,13 @@ test.describe("F3: Watches → Explore → Follow Curated Watch", () => {
       // Wait for FollowButton to initialise (idle → not-following)
       const followButton = trackerCard.getByRole("button", { name: /^follow$/i });
       await expect(followButton).toBeEnabled({ timeout: 10000 });
-      await followButton.click();
 
-      // Wait for the follow API response
-      await waitForApiResponse(page, /\/api\/explore\/.*\/follow/, {
+      // Set up response listener BEFORE clicking to avoid race condition
+      const followResponsePromise = waitForApiResponse(page, /\/api\/explore\/.*\/follow/, {
         method: "POST",
       });
+      await followButton.click();
+      await followResponsePromise;
 
       // Following shelf should now be visible (or count updated)
       const followingShelf = page.locator("[data-testid='following-shelf']");
