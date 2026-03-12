@@ -82,7 +82,7 @@ test.describe("Tracker Limits - Free/Paid Gating [P2]", () => {
       await waitForComponentLoad(page, "briefs");
 
       // WatchesHeader renders "X of Y briefs" when at ≥80% limit
-      await expect(page.getByText("1 of 1 briefs").first()).toBeVisible();
+      await expect(page.getByTestId("watches-stats").getByText("1 of 1 briefs")).toBeVisible();
 
       // Upgrade button shown when at limit
       const upgradeLink = page.getByRole("link", {
@@ -113,7 +113,7 @@ test.describe("Tracker Limits - Free/Paid Gating [P2]", () => {
       await page.goto("/briefs");
       await waitForComponentLoad(page, "briefs");
 
-      await expect(page.getByText("1 of 1 briefs").first()).toBeVisible();
+      await expect(page.getByTestId("watches-stats").getByText("1 of 1 briefs")).toBeVisible();
 
       await stripeHelpers.simulateCheckoutCompleted(
         baseURL,
@@ -132,7 +132,7 @@ test.describe("Tracker Limits - Free/Paid Gating [P2]", () => {
 
       // After upgrade to starter (5 tracker limit), 1/5 is only 20% — below 80% threshold
       // so WatchesHeader shows "X active" instead of "X of Y briefs"
-      await expect(page.getByText("1 active").first()).toBeVisible();
+      await expect(page.getByTestId("watches-stats").getByText("1 active")).toBeVisible();
     } finally {
       await db.deleteTracker(tracker.id);
     }

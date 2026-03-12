@@ -99,7 +99,7 @@ export function WatchesHeader({
         </div>
 
         {/* Desktop: stats inline on right */}
-        <div className="hidden md:flex md:flex-col md:items-end md:gap-1 md:mt-1">
+        <div className="hidden md:flex md:flex-col md:items-end md:gap-1 md:mt-1" data-testid="watches-stats">
           <div className="text-sm text-foreground whitespace-nowrap">
             {stats.join(" · ")}
           </div>

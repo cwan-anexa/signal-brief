@@ -5,6 +5,7 @@ interface TrackerSectionProps {
   count?: number;
   action?: ReactNode;
   children: ReactNode;
+  "data-testid"?: string;
 }
 
 export function TrackerSection({
@@ -12,10 +13,11 @@ export function TrackerSection({
   count,
   action,
   children,
+  "data-testid": testId,
 }: TrackerSectionProps) {
   return (
-    <section className="space-y-4">
-      <div className="flex items-center justify-between">
+    <section className="space-y-4" data-testid={testId}>
+      <div className="flex items-center justify-between" data-testid={testId ? `${testId}-header` : undefined}>
         <div className="flex items-baseline gap-3">
           <h2 className="text-lg font-semibold">{title}</h2>
           {count !== undefined && (

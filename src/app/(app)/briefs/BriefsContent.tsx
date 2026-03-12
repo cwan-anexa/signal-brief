@@ -218,6 +218,7 @@ export function BriefsContent() {
       <TrackerSection
         title="My Custom Briefs"
         count={data.user_trackers.length}
+        data-testid="custom-briefs-section"
         action={
           <Button asChild>
             <Link href={routes.briefCreate()}>Create Brief</Link>
@@ -256,6 +257,7 @@ export function BriefsContent() {
       <TrackerSection
         title="Following Curated Briefs"
         count={data.followed_trackers.length}
+        data-testid="followed-briefs-section"
         action={
           <Button asChild variant="outline">
             <Link href="/explore">Browse Briefs</Link>

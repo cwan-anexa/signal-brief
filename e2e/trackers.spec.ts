@@ -48,8 +48,9 @@ test.describe("Trackers Page - Core Load [F1]", () => {
       page.getByText(/create a custom brief to stay updated/i)
     ).toBeVisible();
 
+    const customSectionHeader = page.getByTestId("custom-briefs-section-header");
     await expect(
-      page.getByRole("link", { name: /create brief/i }).first()
+      customSectionHeader.getByRole("link", { name: /create brief/i })
     ).toBeVisible();
   });
 
@@ -68,8 +69,9 @@ test.describe("Trackers Page - Core Load [F1]", () => {
       page.getByText(/browse expert-curated briefs/i)
     ).toBeVisible();
 
+    const followedSectionHeader = page.getByTestId("followed-briefs-section-header");
     await expect(
-      page.getByRole("link", { name: /browse briefs/i }).first()
+      followedSectionHeader.getByRole("link", { name: /browse briefs/i })
     ).toBeVisible();
   });
 
@@ -94,9 +96,8 @@ test.describe("Trackers Page - Navigation [F2][F3][F4]", () => {
     await page.goto("/briefs");
     await waitForComponentLoad(page, "briefs");
 
-    const createButton = page
-      .getByRole("link", { name: /create brief/i })
-      .first();
+    const customSectionHeader = page.getByTestId("custom-briefs-section-header");
+    const createButton = customSectionHeader.getByRole("link", { name: /create brief/i });
     await createButton.click();
 
     await waitForNavigation(page, /\/brief\/create/i);
@@ -111,9 +112,8 @@ test.describe("Trackers Page - Navigation [F2][F3][F4]", () => {
     await page.goto("/briefs");
     await waitForComponentLoad(page, "briefs");
 
-    const browseButton = page
-      .getByRole("link", { name: /browse briefs/i })
-      .first();
+    const followedSectionHeader = page.getByTestId("followed-briefs-section-header");
+    const browseButton = followedSectionHeader.getByRole("link", { name: /browse briefs/i });
     await browseButton.click();
 
     await waitForNavigation(page, /\/explore/i);

@@ -115,26 +115,29 @@ test.describe("Paid Tier - Automated Brief Delivery [P1]", () => {
       await page.goto("/briefs");
       await waitForComponentLoad(page, "briefs");
 
+      // Scope to the specific tracker card by title
+      const trackerCard = page.locator("[data-testid='brief-card']").filter({ hasText: "AI Disruption Watch" });
+
       // The tracker card must show the "X new" badge (data-testid added to StatusTrackerCard)
       await expect(
-        page.locator("[data-testid='brief-card-new-signals-badge']").first()
+        trackerCard.locator("[data-testid='brief-card-new-signals-badge']")
       ).toBeVisible();
 
       await expect(
-        page.locator("[data-testid='brief-card-new-signals-badge']").first()
+        trackerCard.locator("[data-testid='brief-card-new-signals-badge']")
       ).toContainText("new");
 
       // The CTA button must read "View New Updates" (not "View Brief")
       await expect(
-        page.locator("[data-testid='view-new-updates-button']").first()
+        trackerCard.locator("[data-testid='view-new-updates-button']")
       ).toBeVisible();
 
       await expect(
-        page.locator("[data-testid='view-new-updates-button']").first()
+        trackerCard.locator("[data-testid='view-new-updates-button']")
       ).toContainText("View New Updates");
 
       // Clicking "View New Updates" navigates to the brief page
-      await page.locator("[data-testid='view-new-updates-button']").first().click();
+      await trackerCard.locator("[data-testid='view-new-updates-button']").click();
 
       // Verify navigation to digest page
       await expect(page).toHaveURL(/\/brief\//);

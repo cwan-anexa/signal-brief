@@ -255,9 +255,8 @@ test.describe("F3: Watches → Explore → Follow Curated Watch", () => {
     await page.goto("/briefs");
     await waitForComponentLoad(page, "briefs");
 
-    const browseLink = page
-      .getByRole("link", { name: /browse briefs/i })
-      .first();
+    const followedSectionHeader = page.getByTestId("followed-briefs-section-header");
+    const browseLink = followedSectionHeader.getByRole("link", { name: /browse briefs/i });
     await expect(browseLink).toBeVisible();
     await browseLink.click();
 
@@ -283,9 +282,8 @@ test.describe("F4: Watches → Create Watch", () => {
     await page.goto("/briefs");
     await waitForComponentLoad(page, "briefs");
 
-    const createLink = page
-      .getByRole("link", { name: /create brief/i })
-      .first();
+    const customSectionHeader = page.getByTestId("custom-briefs-section-header");
+    const createLink = customSectionHeader.getByRole("link", { name: /create brief/i });
     await expect(createLink).toBeVisible();
     await createLink.click();
 
@@ -329,26 +327,20 @@ test.describe("F4: Watches → Create Watch", () => {
     await expect(page).toHaveURL(/\/briefs/);
   });
 
-  test("free user sees manual-only cadence on watch creation form [F4]", async ({
+  test("free user does not see cadence picker on watch creation form [F4]", async ({
     page,
     authenticatedUser: _authenticatedUser,
   }) => {
-    // Flow: F4 — Free tier: cadence picker shows manual (daily/weekly grayed out)
+    // Flow: F4 — Free tier: cadence picker is hidden (only shown for paid users)
     await page.goto("/brief/create");
     const main = page.getByRole("main");
 
     await expect(main.getByTestId("createwatch-loaded")).toBeVisible();
 
-    // Manual option should be available; daily/weekly should show upgrade banner
-    const manualOption = main.locator("[data-testid='cadence-manual']");
-    if (await manualOption.isVisible()) {
-      await expect(manualOption).toBeVisible();
-    }
-
-    const upgradesBanner = main.locator("[data-testid='cadence-upgrade-banner']");
-    if (await upgradesBanner.isVisible()) {
-      await expect(upgradesBanner).toBeVisible();
-    }
+    // Free tier: cadence picker is not rendered at all (showCadencePicker=false)
+    await expect(main.locator("[data-testid='cadence-manual']")).not.toBeVisible();
+    await expect(main.locator("[data-testid='cadence-daily']")).not.toBeVisible();
+    await expect(main.locator("[data-testid='cadence-weekly']")).not.toBeVisible();
   });
 });
 
@@ -380,54 +372,28 @@ test.describe("F5: Watches → Generate Brief (Manual)", () => {
 
       await expect(page.getByText("F5 Generate Now Test")).toBeVisible();
 
-      // Open the dropdown for this tracker
+      // Scope to the specific tracker card
       const trackerCard = page
-        .locator("[data-testid='briefs-loaded']")
+        .locator("[data-testid='brief-card']")
         .filter({ hasText: "F5 Generate Now Test" });
+      await expect(trackerCard).toBeVisible();
 
-      // Look for the "···" (more options) button on the card
-      const moreButton = trackerCard
-        .getByRole("button", { name: /more|options|\.\.\.|⋯/i })
-        .first();
+      // For a manual tracker without a digest, a "Generate Now" button renders directly on the card
+      const generateButton = trackerCard.getByRole("button", {
+        name: /generate now/i,
+      });
+      await expect(generateButton).toBeVisible();
+      await generateButton.click();
 
-      if (await moreButton.isVisible()) {
-        await moreButton.click();
+      // Button text changes to "Generating..." while disabled
+      await expect(
+        trackerCard.getByRole("button", { name: /generating/i })
+      ).toBeVisible();
 
-        // "Generate Now" option in dropdown
-        const generateNowOption = page.getByRole("menuitem", {
-          name: /generate now/i,
-        });
-        if (await generateNowOption.isVisible()) {
-          // Watch for the generation API call
-          const generationRequest = waitForApiResponse(
-            page,
-            /\/api\/briefs\/.*\/generate/,
-            { method: "POST" }
-          );
-          await generateNowOption.click();
-
-          // Generation request should fire
-          await generationRequest;
-        }
-      } else {
-        // Fallback: look for a direct "Generate Now" button on the card
-        // (server action-based — no HTTP API call to intercept)
-        const generateButton = page.getByRole("button", {
-          name: /generate now/i,
-        });
-        if (await generateButton.isVisible()) {
-          await generateButton.click();
-          // Wait for the button to enter loading state then become re-enabled,
-          // or for the page to show a new brief signal.
-          await page.waitForTimeout(500);
-        }
-      }
-
-      // After generation completes, trackers page should reflect updated state
-      await waitForComponentLoad(page, "briefs");
+      // Wait for generation to complete (success or error) — page remains on briefs view
       await expect(
         page.locator("[data-testid='briefs-loaded']")
-      ).toBeVisible();
+      ).toBeVisible({ timeout: 30000 });
     } finally {
       await db.deleteTracker(tracker.id);
     }

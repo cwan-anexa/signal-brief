@@ -31,16 +31,19 @@ test.describe("Watch Editing [E15]", () => {
       await page.goto("/briefs");
       await waitForComponentLoad(page, "briefs");
 
-      await expect(page.getByText("Test Watch", { exact: true }).first()).toBeVisible();
+      const main = page.getByRole("main");
+      await expect(main.getByText("Test Watch", { exact: true })).toBeVisible();
 
-      const dropdownTrigger = page.getByRole("button", { name: /brief actions/i }).first();
+      // Scope to the specific tracker card to avoid matching other cards' action buttons
+      const trackerCard = main.locator("[data-testid='brief-card']").filter({ hasText: "Test Watch" });
+      const dropdownTrigger = trackerCard.getByRole("button", { name: /brief actions/i });
       await dropdownTrigger.click();
 
       const editWatchLink = page.getByText("Edit Brief");
       await editWatchLink.click();
 
       await page.waitForURL(`**/brief/${tracker.id}/edit`);
-      await expect(page.getByTestId("edit-watch-loaded").first()).toBeVisible();
+      await expect(main.getByTestId("edit-watch-loaded")).toBeVisible();
     } finally {
       await db.deleteTracker(tracker.id);
     }
@@ -67,13 +70,14 @@ test.describe("Watch Editing [E15]", () => {
 
     try {
       await page.goto(`/brief/${tracker.id}/edit`);
-      await expect(page.getByTestId("edit-watch-loaded").first()).toBeVisible();
+      const main = page.getByRole("main");
+      await expect(main.getByTestId("edit-watch-loaded")).toBeVisible();
 
-      const titleInput = page.getByTestId("edit-title-input");
+      const titleInput = main.getByTestId("edit-title-input");
       await expect(titleInput).toHaveValue("AI Banking Watch");
 
-      await expect(page.getByText("AI disruption in banking advisory services")).toBeVisible();
-      await expect(page.getByText("Advisory revenue is 40% of our business")).toBeVisible();
+      await expect(main.getByText("AI disruption in banking advisory services")).toBeVisible();
+      await expect(main.getByText("Advisory revenue is 40% of our business")).toBeVisible();
     } finally {
       await db.deleteTracker(tracker.id);
     }
