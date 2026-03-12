@@ -18,7 +18,7 @@ import { CloneTrackerModal } from "@/components/explore/CloneTrackerModal";
 import { FollowButton } from "@/components/FollowButton";
 import { ShareButton } from "@/components/ShareButton";
 import { DigestContentBody } from "@/components/brief-delivery";
-import { trackCuratedTrackerViewed, trackTrackerCloned } from "@/lib/analytics";
+import { trackCuratedBriefViewed, trackBriefCloned } from "@/lib/analytics";
 import type { Database } from "@/lib/db/types";
 import type { SubscriptionTier } from "@/lib/tier/limits";
 import type { DigestResponse } from "@/contracts/digest";
@@ -98,9 +98,9 @@ export function CuratedTrackerDetail({
         }
 
         // Track curated tracker view
-        trackCuratedTrackerViewed({
-          tracker_id: data.data.tracker.id,
-          tracker_title: data.data.tracker.title,
+        trackCuratedBriefViewed({
+          brief_id: data.data.tracker.id,
+          brief_title: data.data.tracker.title,
           category: data.data.tracker.template_category ?? "Uncategorized",
           is_followed: userIsFollowing,
           has_digest: !!data.data.latestDigest,
@@ -140,9 +140,9 @@ export function CuratedTrackerDetail({
       const clonedTracker = result.data.tracker;
 
       // Track clone action
-      trackTrackerCloned({
-        tracker_id: tracker.id,
-        tracker_title: tracker.title,
+      trackBriefCloned({
+        brief_id: tracker.id,
+        brief_title: tracker.title,
         category: tracker.template_category ?? "Uncategorized",
         schedule: clonedTracker.schedule ?? "manual",
         customized_title: !!(data.title && data.title !== tracker.title),

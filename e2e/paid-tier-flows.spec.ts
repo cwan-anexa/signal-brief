@@ -61,8 +61,8 @@ test.describe("Paid Tier - Automated Brief Delivery [P1]", () => {
 
     try {
       // Pre-seed a completed digest (simulates cron-generated brief arriving overnight).
-      // The DB trigger on digests automatically updates tracker.unread_development_count
-      // and tracker.last_digest_id when status = 'completed'.
+      // The DB trigger on brief_deliveries automatically updates brief.unread_signal_count
+      // and brief.last_brief_delivery_id when status = 'completed'.
       await db.createDigestForTracker(tracker.id, {
         status: "completed",
         content: {

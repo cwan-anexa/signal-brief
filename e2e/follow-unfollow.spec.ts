@@ -71,9 +71,9 @@ test.describe("Follow Operations [E4]", () => {
 
       // Flush PostHog (default 10s batch interval; flush immediately for test reliability)
       await page.evaluate(() => (window as any).posthog?.flush?.());
-      await posthog.assertEvent("tracker_followed", {
-        tracker_id: tracker.id,
-        tracker_title: tracker.title,
+      await posthog.assertEvent("brief_followed", {
+        brief_id: tracker.id,
+        brief_title: tracker.title,
         category: tracker.template_category,
         source: "detail_page",
       });
@@ -140,9 +140,9 @@ test.describe("Unfollow Operations [E20]", () => {
 
       // Flush PostHog (default 10s batch interval; flush immediately for test reliability)
       await page.evaluate(() => (window as any).posthog?.flush?.());
-      await posthog.assertEvent("tracker_unfollowed", {
-        tracker_id: tracker.id,
-        tracker_title: tracker.title,
+      await posthog.assertEvent("brief_unfollowed", {
+        brief_id: tracker.id,
+        brief_title: tracker.title,
         category: tracker.template_category,
         source: "detail_page",
       });

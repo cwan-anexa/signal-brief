@@ -11,7 +11,7 @@ interface WatchesHeaderV3Props {
   weeklyAutomationCount: number;
   flexCreditsRemaining: number;
   tierLimits: {
-    max_trackers: number;
+    max_briefs: number;
     daily_automation_slots: number;
     weekly_automation_slots: number;
     flex_credits: number;
@@ -45,9 +45,9 @@ export function WatchesHeaderV3({
   // Calculate escalation states
   const watchesNearLimit = isNearLimit(
     userTrackersCount,
-    tierLimits.max_trackers
+    tierLimits.max_briefs
   );
-  const watchesAtLimit = isAtLimit(userTrackersCount, tierLimits.max_trackers);
+  const watchesAtLimit = isAtLimit(userTrackersCount, tierLimits.max_briefs);
   const creditsLow = flexCreditsRemaining < LOW_CREDITS_THRESHOLD;
 
   // Show upgrade button if at limit
@@ -104,7 +104,7 @@ export function WatchesHeaderV3({
   if (watchesNearLimit) {
     escalationParts.push(
       <span key="watches" className="text-sm text-muted-foreground">
-        {userTrackersCount} of {tierLimits.max_trackers} briefs
+        {userTrackersCount} of {tierLimits.max_briefs} briefs
       </span>
     );
   }

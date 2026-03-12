@@ -10,7 +10,7 @@ import { describe, it, expect, jest } from "@jest/globals";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StatusTrackerCard } from "../StatusTrackerCard";
-import type { TrackerStatus } from "@/app/(app)/briefs/types";
+import type { BriefStatus } from "@/app/(app)/briefs/types";
 
 // Mock GenerateNowButton
 jest.mock("../GenerateNowButton", () => ({
@@ -26,30 +26,30 @@ jest.mock("../CadenceBadge", () => ({
   ),
 }));
 
-const mockUserTracker: TrackerStatus = {
+const mockUserTracker: BriefStatus = {
   id: "user-tracker-123",
   title: "My Custom Tracker",
   description: "Custom tracker description",
   is_active: true,
   cadence: "daily",
   next_scheduled_at: new Date(Date.now() + 86400000).toISOString(),
-  last_digest_id: "digest-123",
-  last_digest_generated_at: new Date().toISOString(),
-  unread_development_count: 3,
+  last_brief_delivery_id: "digest-123",
+  last_brief_delivery_generated_at: new Date().toISOString(),
+  unread_signal_count: 3,
   last_digest_source_count: 10,
   owner_user_id: "user-123",
 };
 
-const mockCuratedTracker: TrackerStatus = {
+const mockCuratedTracker: BriefStatus = {
   id: "curated-tracker-456",
   title: "Tech Industry News",
   description: "Curated tech tracker",
   is_active: true,
   cadence: "curated",
   next_scheduled_at: null,
-  last_digest_id: "digest-456",
-  last_digest_generated_at: new Date().toISOString(),
-  unread_development_count: 5,
+  last_brief_delivery_id: "digest-456",
+  last_brief_delivery_generated_at: new Date().toISOString(),
+  unread_signal_count: 5,
   last_digest_source_count: 15,
   owner_user_id: null,
   follower_count: 100,

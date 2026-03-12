@@ -11,7 +11,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import { computeNextScheduledTime } from "@/lib/scheduling/compute-next-scheduled-time";
-import type { TrackersPageData, TrackerStatus } from "@/app/(app)/briefs/types";
+import type { BriefsPageData, BriefStatus } from "@/app/(app)/briefs/types";
 import { TIER_LIMITS } from "@/lib/tier/limits";
 import type { SubscriptionTier } from "@/lib/tier/limits";
 
@@ -133,8 +133,8 @@ export async function GET() {
     const tier = profile.subscription_tier as SubscriptionTier;
     const tierLimits = TIER_LIMITS[tier];
 
-    // Transform user briefs to TrackerStatus
-    const userBriefStatuses: TrackerStatus[] = userBriefs.map((brief) => {
+    // Transform user briefs to BriefStatus
+    const userBriefStatuses: BriefStatus[] = userBriefs.map((brief) => {
       const slotType = slotMap.get(brief.id);
       const cadence = slotType ?? "manual";
 
@@ -145,25 +145,25 @@ export async function GET() {
         is_active: brief.is_active,
         cadence,
         next_scheduled_at: computeNextScheduledTime(cadence),
-        last_digest_id: brief.last_brief_delivery_id,
-        last_digest_generated_at: brief.last_brief_delivery_generated_at,
-        unread_development_count: brief.unread_signal_count ?? 0,
+        last_brief_delivery_id: brief.last_brief_delivery_id,
+        last_brief_delivery_generated_at: brief.last_brief_delivery_generated_at,
+        unread_signal_count: brief.unread_signal_count ?? 0,
         last_digest_source_count: brief.last_digest_source_count ?? 0,
         owner_user_id: brief.owner_user_id,
       };
     });
 
-    // Transform followed briefs to TrackerStatus
-    const followedBriefStatuses: TrackerStatus[] = followedBriefs.map((brief) => ({
+    // Transform followed briefs to BriefStatus
+    const followedBriefStatuses: BriefStatus[] = followedBriefs.map((brief) => ({
       id: brief.id,
       title: brief.title,
       description: brief.description,
       is_active: brief.is_active,
       cadence: "curated",
       next_scheduled_at: null, // Curated briefs are managed by system
-      last_digest_id: brief.last_brief_delivery_id,
-      last_digest_generated_at: brief.last_brief_delivery_generated_at,
-      unread_development_count: brief.unread_signal_count ?? 0,
+      last_brief_delivery_id: brief.last_brief_delivery_id,
+      last_brief_delivery_generated_at: brief.last_brief_delivery_generated_at,
+      unread_signal_count: brief.unread_signal_count ?? 0,
       last_digest_source_count: brief.last_digest_source_count ?? 0,
       owner_user_id: null,
       follower_count: null, // TODO: Add follower count in future iteration
@@ -172,13 +172,13 @@ export async function GET() {
     }));
 
     // Build response
-    const response: TrackersPageData = {
-      user_trackers: userBriefStatuses,
-      followed_trackers: followedBriefStatuses,
+    const response: BriefsPageData = {
+      user_briefs: userBriefStatuses,
+      followed_briefs: followedBriefStatuses,
       daily_slots_used: dailySlotsUsed,
       weekly_slots_used: weeklySlotsUsed,
       tier_limits: {
-        max_trackers: tierLimits.trackers_max,
+        max_briefs: tierLimits.trackers_max,
         daily_automation_slots: tierLimits.daily_slots,
         weekly_automation_slots: tierLimits.weekly_slots,
         flex_credits: profile.flex_credits_remaining ?? 0,

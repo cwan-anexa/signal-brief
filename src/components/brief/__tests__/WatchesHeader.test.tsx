@@ -15,7 +15,7 @@ const defaultProps = {
   weeklyAutomationCount: 1,
   flexCreditsRemaining: 45,
   tierLimits: {
-    max_trackers: 10,
+    max_briefs: 10,
     daily_automation_slots: 5,
     weekly_automation_slots: 3,
     flex_credits: 45,
@@ -58,7 +58,7 @@ describe("WatchesHeader", () => {
         <WatchesHeader
           {...defaultProps}
           userTrackersCount={5}
-          tierLimits={{ ...defaultProps.tierLimits, max_trackers: 10 }}
+          tierLimits={{ ...defaultProps.tierLimits, max_briefs: 10 }}
         />
       );
       expect(screen.getAllByText(/5 active/)[0]).toBeInTheDocument();
@@ -99,7 +99,7 @@ describe("WatchesHeader", () => {
         <WatchesHeader
           {...defaultProps}
           userTrackersCount={8}
-          tierLimits={{ ...defaultProps.tierLimits, max_trackers: 10 }}
+          tierLimits={{ ...defaultProps.tierLimits, max_briefs: 10 }}
         />
       );
       expect(screen.getAllByText(/8 of 10 briefs/)[0]).toBeInTheDocument();
@@ -110,7 +110,7 @@ describe("WatchesHeader", () => {
         <WatchesHeader
           {...defaultProps}
           userTrackersCount={9}
-          tierLimits={{ ...defaultProps.tierLimits, max_trackers: 10 }}
+          tierLimits={{ ...defaultProps.tierLimits, max_briefs: 10 }}
         />
       );
       expect(screen.getAllByText(/9 of 10 briefs/)[0]).toBeInTheDocument();
@@ -121,7 +121,7 @@ describe("WatchesHeader", () => {
         <WatchesHeader
           {...defaultProps}
           userTrackersCount={10}
-          tierLimits={{ ...defaultProps.tierLimits, max_trackers: 10 }}
+          tierLimits={{ ...defaultProps.tierLimits, max_briefs: 10 }}
         />
       );
       expect(screen.getAllByText(/10 of 10 briefs/)[0]).toBeInTheDocument();
@@ -273,7 +273,7 @@ describe("WatchesHeader", () => {
         <WatchesHeader
           {...defaultProps}
           userTrackersCount={10}
-          tierLimits={{ ...defaultProps.tierLimits, max_trackers: 10 }}
+          tierLimits={{ ...defaultProps.tierLimits, max_briefs: 10 }}
         />
       );
       expect(screen.getByRole("link", { name: /upgrade/i })).toBeInTheDocument();
@@ -314,7 +314,7 @@ describe("WatchesHeader", () => {
         <WatchesHeader
           {...defaultProps}
           userTrackersCount={10}
-          tierLimits={{ ...defaultProps.tierLimits, max_trackers: 10 }}
+          tierLimits={{ ...defaultProps.tierLimits, max_briefs: 10 }}
         />
       );
       const upgradeLink = screen.getByRole("link", { name: /upgrade/i });
@@ -329,7 +329,7 @@ describe("WatchesHeader", () => {
           {...defaultProps}
           subscriptionTier="pro"
           userTrackersCount={10}
-          tierLimits={{ ...defaultProps.tierLimits, max_trackers: 10 }}
+          tierLimits={{ ...defaultProps.tierLimits, max_briefs: 10 }}
         />
       );
       expect(
@@ -391,7 +391,7 @@ describe("WatchesHeader", () => {
           flexCreditsRemaining={40}
           tierLimits={{
             ...defaultProps.tierLimits,
-            max_trackers: 10,
+            max_briefs: 10,
             daily_automation_slots: 5,
             weekly_automation_slots: 3,
           }}
@@ -413,7 +413,7 @@ describe("WatchesHeader", () => {
           weeklyAutomationCount={3}
           flexCreditsRemaining={5}
           tierLimits={{
-            max_trackers: 10,
+            max_briefs: 10,
             daily_automation_slots: 5,
             weekly_automation_slots: 3,
             flex_credits: 5,
@@ -428,12 +428,12 @@ describe("WatchesHeader", () => {
       expect(screen.getByRole("link", { name: /upgrade/i })).toBeInTheDocument();
     });
 
-    it("handles edge case with 0 max_trackers limit", () => {
+    it("handles edge case with 0 max_briefs limit", () => {
       render(
         <WatchesHeader
           {...defaultProps}
           userTrackersCount={0}
-          tierLimits={{ ...defaultProps.tierLimits, max_trackers: 0 }}
+          tierLimits={{ ...defaultProps.tierLimits, max_briefs: 0 }}
         />
       );
       // Should show counts-only when max is 0 (division by zero protection)

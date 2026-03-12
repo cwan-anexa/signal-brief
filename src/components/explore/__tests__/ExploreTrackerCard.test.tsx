@@ -43,9 +43,9 @@ const baseTracker: ExploreTrackerData = {
     actionsFor: "CTO",
     geographicFocus: "US",
   },
-  last_digest_generated_at: "2026-02-13T06:00:00Z",
-  last_digest_id: "digest-1",
-  unread_development_count: 12,
+  last_brief_delivery_generated_at: "2026-02-13T06:00:00Z",
+  last_brief_delivery_id: "digest-1",
+  unread_signal_count: 12,
   followerCount: 1234,
 };
 
@@ -103,10 +103,10 @@ describe("ExploreTrackerCard", () => {
     expect(metrics).toHaveTextContent("1234 followers");
   });
 
-  it("shows 'Awaiting first brief' when no last_digest_id", () => {
+  it("shows 'Awaiting first brief' when no last_brief_delivery_id", () => {
     render(
       <ExploreTrackerCard
-        tracker={{ ...baseTracker, last_digest_id: null }}
+        tracker={{ ...baseTracker, last_brief_delivery_id: null }}
       />
     );
     expect(screen.getByTestId("explore-brief-card-metrics")).toHaveTextContent(
@@ -124,7 +124,7 @@ describe("ExploreTrackerCard", () => {
   it("CTA shows 'Coming Soon' disabled when no digest", () => {
     render(
       <ExploreTrackerCard
-        tracker={{ ...baseTracker, last_digest_id: null }}
+        tracker={{ ...baseTracker, last_brief_delivery_id: null }}
       />
     );
     const cta = screen.getByTestId("explore-brief-card-cta");

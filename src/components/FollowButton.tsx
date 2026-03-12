@@ -6,7 +6,7 @@ import { Check, Plus, Loader2 } from "lucide-react";
 import { useSupabaseClient } from "@/lib/supabase/browser";
 import { useAuth } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
-import { trackTrackerFollowed, trackTrackerUnfollowed } from "@/lib/analytics";
+import { trackBriefFollowed, trackBriefUnfollowed } from "@/lib/analytics";
 import { routes } from "@/lib/routing";
 
 interface FollowButtonProps {
@@ -112,16 +112,16 @@ export function FollowButton({
       // Track follow/unfollow action
       if (trackerTitle && trackerCategory) {
         const trackingData = {
-          tracker_id: trackerId,
-          tracker_title: trackerTitle,
+          brief_id: trackerId,
+          brief_title: trackerTitle,
           category: trackerCategory,
           source,
         };
 
         if (isCurrentlyFollowing) {
-          trackTrackerUnfollowed(trackingData);
+          trackBriefUnfollowed(trackingData);
         } else {
-          trackTrackerFollowed(trackingData);
+          trackBriefFollowed(trackingData);
         }
       }
       setIsRequestInFlight(false);

@@ -5,7 +5,7 @@
 /**
  * Status information for a single brief (user-created or curated)
  */
-export interface TrackerStatus {
+export interface BriefStatus {
   id: string;
   title: string;
   description: string | null;
@@ -15,16 +15,16 @@ export interface TrackerStatus {
   cadence: "daily" | "weekly" | "manual" | "curated";
   next_scheduled_at: string | null; // ISO timestamp, null for manual/curated
 
-  // Latest digest information
-  last_digest_id: string | null;
-  last_digest_generated_at: string | null; // ISO timestamp
-  unread_development_count: number;
+  // Latest brief delivery information
+  last_brief_delivery_id: string | null;
+  last_brief_delivery_generated_at: string | null; // ISO timestamp
+  unread_signal_count: number;
   last_digest_source_count: number;
 
-  // User tracker fields (null for curated trackers)
+  // User brief fields (null for curated briefs)
   owner_user_id: string | null;
 
-  // Curated tracker fields (null for user trackers)
+  // Curated brief fields (null for user briefs)
   follower_count?: number | null;
   is_followed?: boolean;
   template_category?: string | null;
@@ -33,12 +33,12 @@ export interface TrackerStatus {
 /**
  * Complete data structure for the briefs page
  */
-export interface TrackersPageData {
-  // User's trackers (created by user)
-  user_trackers: TrackerStatus[];
+export interface BriefsPageData {
+  // User's briefs (created by user)
+  user_briefs: BriefStatus[];
 
-  // Followed curated trackers
-  followed_trackers: TrackerStatus[];
+  // Followed curated briefs
+  followed_briefs: BriefStatus[];
 
   // Slot usage statistics
   daily_slots_used: number;
@@ -46,7 +46,7 @@ export interface TrackersPageData {
 
   // Tier limits (from profile)
   tier_limits: {
-    max_trackers: number;
+    max_briefs: number;
     daily_automation_slots: number;
     weekly_automation_slots: number;
     flex_credits: number;

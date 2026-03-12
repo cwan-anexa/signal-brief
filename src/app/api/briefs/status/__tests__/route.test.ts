@@ -179,12 +179,12 @@ describe("GET /api/briefs/status", () => {
     expect(response.status).toBe(200);
     expect(data.success).toBe(true);
     expect(data.data).toMatchObject({
-      user_trackers: [],
-      followed_trackers: [],
+      user_briefs: [],
+      followed_briefs: [],
       daily_slots_used: 0,
       weekly_slots_used: 0,
       tier_limits: {
-        max_trackers: 1,
+        max_briefs: 1,
         daily_automation_slots: 0,
         weekly_automation_slots: 0,
         flex_credits: 40,
@@ -237,20 +237,20 @@ describe("GET /api/briefs/status", () => {
 
     expect(response.status).toBe(200);
     expect(data.success).toBe(true);
-    expect(data.data.user_trackers).toHaveLength(1);
-    expect(data.data.user_trackers[0]).toMatchObject({
+    expect(data.data.user_briefs).toHaveLength(1);
+    expect(data.data.user_briefs[0]).toMatchObject({
       id: "tracker-1",
       title: "Tech News",
       cadence: "daily",
       next_scheduled_at: "2026-02-13T14:00:00.000Z",
-      unread_development_count: 5,
+      unread_signal_count: 5,
       last_digest_source_count: 12,
     });
-    expect(data.data.followed_trackers).toEqual([]);
+    expect(data.data.followed_briefs).toEqual([]);
     expect(data.data.daily_slots_used).toBe(1);
     expect(data.data.weekly_slots_used).toBe(0);
     expect(data.data.tier_limits).toMatchObject({
-      max_trackers: 25,
+      max_briefs: 25,
       daily_automation_slots: 5,
       weekly_automation_slots: 20,
       flex_credits: 1200,
@@ -296,8 +296,8 @@ describe("GET /api/briefs/status", () => {
     const data = await response.json();
 
     expect(response.status).toBe(200);
-    expect(data.data.followed_trackers).toHaveLength(1);
-    expect(data.data.followed_trackers[0]).toMatchObject({
+    expect(data.data.followed_briefs).toHaveLength(1);
+    expect(data.data.followed_briefs[0]).toMatchObject({
       id: "curated-1",
       title: "AI Industry News",
       cadence: "curated",

@@ -1,21 +1,21 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import type { TrackersPageData } from "@/app/(app)/briefs/types";
+import type { BriefsPageData } from "@/app/(app)/briefs/types";
 
 interface OverviewStatsProps {
-  data: TrackersPageData;
+  data: BriefsPageData;
 }
 
 export function OverviewStats({ data }: OverviewStatsProps) {
-  const { user_trackers, daily_slots_used, weekly_slots_used, tier_limits } =
+  const { user_briefs, daily_slots_used, weekly_slots_used, tier_limits } =
     data;
 
   const isFree = tier_limits.flex_credits_allowance === 0;
 
   // Calculate percentages for color coding
   const trackerPercentage =
-    tier_limits.max_trackers > 0
-      ? (user_trackers.length / tier_limits.max_trackers) * 100
+    tier_limits.max_briefs > 0
+      ? (user_briefs.length / tier_limits.max_briefs) * 100
       : 0;
   const dailyPercentage =
     tier_limits.daily_automation_slots > 0
@@ -49,11 +49,11 @@ export function OverviewStats({ data }: OverviewStatsProps) {
                 "text-sm font-semibold",
                 getValueColor(
                   trackerPercentage,
-                  user_trackers.length >= tier_limits.max_trackers
+                  user_briefs.length >= tier_limits.max_briefs
                 )
               )}
             >
-              {user_trackers.length} / {tier_limits.max_trackers}
+              {user_briefs.length} / {tier_limits.max_briefs}
             </span>
           </div>
 

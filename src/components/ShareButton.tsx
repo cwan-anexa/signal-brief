@@ -53,7 +53,7 @@ export function ShareButton({ digestId, storyCount, variant = "outline", size = 
 
         // Track successful share creation
         trackShareCreated({
-          digest_id: digestId,
+          brief_delivery_id: digestId,
           share_token: result.data.token,
           story_count: storyCount,
         });

@@ -21,9 +21,9 @@ export interface ExploreTrackerData {
   template_category: string | null;
   is_featured: boolean;
   settings: Record<string, unknown>;
-  last_digest_generated_at: string | null;
-  last_digest_id: string | null;
-  unread_development_count: number;
+  last_brief_delivery_generated_at: string | null;
+  last_brief_delivery_id: string | null;
+  unread_signal_count: number;
   followerCount: number;
 }
 
@@ -33,7 +33,7 @@ interface ExploreTrackerCardProps {
 }
 
 export function ExploreTrackerCard({ tracker, onFollowChange }: ExploreTrackerCardProps) {
-  const hasDigest = !!tracker.last_digest_id;
+  const hasDigest = !!tracker.last_brief_delivery_id;
 
   return (
     <Card
@@ -99,11 +99,11 @@ export function ExploreTrackerCard({ tracker, onFollowChange }: ExploreTrackerCa
             <>
               <span className="flex items-center gap-1">
                 <FileText className="h-3 w-3" />
-                {tracker.unread_development_count} signals
+                {tracker.unread_signal_count} signals
               </span>
               <span className="flex items-center gap-1">
                 <Clock className="h-3 w-3" />
-                {formatRelativeTime(tracker.last_digest_generated_at)}
+                {formatRelativeTime(tracker.last_brief_delivery_generated_at)}
               </span>
               <span className="flex items-center gap-1">
                 <Users className="h-3 w-3" />

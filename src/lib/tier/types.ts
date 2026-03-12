@@ -62,7 +62,7 @@ export interface CreditTransaction {
 export interface AutomationSlot {
   id: string;
   user_id: string;
-  tracker_id: string;
+  brief_id: string;
   slot_type: "daily" | "weekly";
   is_active: boolean;
   created_at: Date;
@@ -70,23 +70,23 @@ export interface AutomationSlot {
 }
 
 /**
- * User Tracker Subscription (following curated tracker)
+ * User Brief Subscription (following curated brief)
  */
-export interface UserTrackerSubscription {
+export interface UserBriefSubscription {
   id: string;
   user_id: string;
-  tracker_id: string;
+  brief_id: string;
   created_at: Date;
 }
 
 /**
- * User Tracker Clone Record
+ * User Brief Clone Record
  */
-export interface UserTrackerClone {
+export interface UserBriefClone {
   id: string;
   user_id: string;
-  cloned_from_curated_tracker_id: string;
-  user_tracker_id: string;
+  cloned_from_curated_brief_id: string;
+  user_brief_id: string;
   created_at: Date;
 }
 
@@ -94,7 +94,7 @@ export interface UserTrackerClone {
  * Profile with Usage Statistics
  */
 export interface ProfileWithUsage extends UserProfile {
-  trackers_count: number;
+  briefs_count: number;
   daily_slots_used: number;
   weekly_slots_used: number;
 }

@@ -97,9 +97,9 @@ describe("GET /api/explore/followed", () => {
     expect(data.success).toBe(true);
     expect(data.data.trackers).toHaveLength(1);
     expect(data.data.trackers[0].title).toBe("Followed Tracker 1");
-    expect(data.data.trackers[0].last_digest_id).toBe("digest-1");
-    expect(data.data.trackers[0].last_digest_generated_at).toBe("2026-02-11T00:00:00Z");
-    expect(data.data.trackers[0].unread_development_count).toBe(2);
+    expect(data.data.trackers[0].last_brief_delivery_id).toBe("digest-1");
+    expect(data.data.trackers[0].last_brief_delivery_generated_at).toBe("2026-02-11T00:00:00Z");
+    expect(data.data.trackers[0].unread_signal_count).toBe(2);
   });
 
   it("should return empty array when user has no followed trackers", async () => {
@@ -187,6 +187,6 @@ describe("GET /api/explore/followed", () => {
     expect(response.status).toBe(200);
     expect(data.success).toBe(true);
     expect(data.data.trackers).toHaveLength(1);
-    expect(data.data.trackers[0].last_digest_id).toBeNull();
+    expect(data.data.trackers[0].last_brief_delivery_id).toBeNull();
   });
 });

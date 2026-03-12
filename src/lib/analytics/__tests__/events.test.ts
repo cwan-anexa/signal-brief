@@ -7,10 +7,10 @@ import {
   trackBriefGenerated,
   trackShareCreated,
   trackExplorePageViewed,
-  trackCuratedTrackerViewed,
-  trackTrackerFollowed,
-  trackTrackerUnfollowed,
-  trackTrackerCloned,
+  trackCuratedBriefViewed,
+  trackBriefFollowed,
+  trackBriefUnfollowed,
+  trackBriefCloned,
   AnalyticsEvent,
 } from "../events";
 import * as posthogModule from "../posthog";
@@ -30,20 +30,20 @@ describe("Analytics event helpers", () => {
       expect(AnalyticsEvent.BRIEF_GENERATED).toBe("brief_generated");
       expect(AnalyticsEvent.SHARE_CREATED).toBe("share_created");
       expect(AnalyticsEvent.EXPLORE_PAGE_VIEWED).toBe("explore_page_viewed");
-      expect(AnalyticsEvent.CURATED_TRACKER_VIEWED).toBe(
-        "curated_tracker_viewed"
+      expect(AnalyticsEvent.CURATED_BRIEF_VIEWED).toBe(
+        "curated_brief_viewed"
       );
-      expect(AnalyticsEvent.TRACKER_FOLLOWED).toBe("tracker_followed");
-      expect(AnalyticsEvent.TRACKER_UNFOLLOWED).toBe("tracker_unfollowed");
-      expect(AnalyticsEvent.TRACKER_CLONED).toBe("tracker_cloned");
+      expect(AnalyticsEvent.BRIEF_FOLLOWED).toBe("brief_followed");
+      expect(AnalyticsEvent.BRIEF_UNFOLLOWED).toBe("brief_unfollowed");
+      expect(AnalyticsEvent.BRIEF_CLONED).toBe("brief_cloned");
     });
   });
 
   describe("trackBriefGenerated", () => {
     it("should track brief generation with all properties", () => {
       const properties = {
-        tracker_id: "tracker-123",
-        digest_id: "digest-456",
+        brief_id: "tracker-123",
+        brief_delivery_id: "digest-456",
         story_count: 5,
         locale: "en-US",
         timeframe: "24h",
@@ -60,8 +60,8 @@ describe("Analytics event helpers", () => {
 
     it("should work with different locales", () => {
       const properties = {
-        tracker_id: "tracker-789",
-        digest_id: "digest-012",
+        brief_id: "tracker-789",
+        brief_delivery_id: "digest-012",
         story_count: 3,
         locale: "zh-TW",
         timeframe: "7d",
@@ -78,8 +78,8 @@ describe("Analytics event helpers", () => {
 
     it("should work with different timeframes", () => {
       const properties = {
-        tracker_id: "tracker-345",
-        digest_id: "digest-678",
+        brief_id: "tracker-345",
+        brief_delivery_id: "digest-678",
         story_count: 10,
         locale: "en-GB",
         timeframe: "today",
@@ -98,7 +98,7 @@ describe("Analytics event helpers", () => {
   describe("trackShareCreated", () => {
     it("should track share creation with all properties", () => {
       const properties = {
-        digest_id: "digest-123",
+        brief_delivery_id: "digest-123",
         share_token: "token-456",
         story_count: 5,
       };
@@ -113,7 +113,7 @@ describe("Analytics event helpers", () => {
 
     it("should work with different story counts", () => {
       const properties = {
-        digest_id: "digest-789",
+        brief_delivery_id: "digest-789",
         share_token: "token-012",
         story_count: 1,
       };
@@ -128,7 +128,7 @@ describe("Analytics event helpers", () => {
 
     it("should work with long share tokens", () => {
       const properties = {
-        digest_id: "digest-345",
+        brief_delivery_id: "digest-345",
         share_token: "very-long-token-with-many-characters-12345",
         story_count: 8,
       };
@@ -188,115 +188,115 @@ describe("Analytics event helpers", () => {
     });
   });
 
-  describe("trackCuratedTrackerViewed", () => {
-    it("should track curated tracker view with all properties", () => {
+  describe("trackCuratedBriefViewed", () => {
+    it("should track curated brief view with all properties", () => {
       const properties = {
-        tracker_id: "tracker-123",
-        tracker_title: "AI & Machine Learning",
+        brief_id: "tracker-123",
+        brief_title: "AI & Machine Learning",
         category: "Technology",
         is_followed: true,
         has_digest: true,
       };
 
-      trackCuratedTrackerViewed(properties);
+      trackCuratedBriefViewed(properties);
 
       expect(posthogModule.trackEvent).toHaveBeenCalledWith(
-        "curated_tracker_viewed",
+        "curated_brief_viewed",
         properties
       );
     });
 
-    it("should track unfollowed tracker without digest", () => {
+    it("should track unfollowed brief without digest", () => {
       const properties = {
-        tracker_id: "tracker-456",
-        tracker_title: "Climate News",
+        brief_id: "tracker-456",
+        brief_title: "Climate News",
         category: "Environment",
         is_followed: false,
         has_digest: false,
       };
 
-      trackCuratedTrackerViewed(properties);
+      trackCuratedBriefViewed(properties);
 
       expect(posthogModule.trackEvent).toHaveBeenCalledWith(
-        "curated_tracker_viewed",
+        "curated_brief_viewed",
         properties
       );
     });
   });
 
-  describe("trackTrackerFollowed", () => {
+  describe("trackBriefFollowed", () => {
     it("should track follow from detail page", () => {
       const properties = {
-        tracker_id: "tracker-123",
-        tracker_title: "AI & Machine Learning",
+        brief_id: "tracker-123",
+        brief_title: "AI & Machine Learning",
         category: "Technology",
         source: "detail_page" as const,
       };
 
-      trackTrackerFollowed(properties);
+      trackBriefFollowed(properties);
 
       expect(posthogModule.trackEvent).toHaveBeenCalledWith(
-        "tracker_followed",
+        "brief_followed",
         properties
       );
     });
 
     it("should track follow from followed list", () => {
       const properties = {
-        tracker_id: "tracker-456",
-        tracker_title: "Climate News",
+        brief_id: "tracker-456",
+        brief_title: "Climate News",
         category: "Environment",
         source: "followed_list" as const,
       };
 
-      trackTrackerFollowed(properties);
+      trackBriefFollowed(properties);
 
       expect(posthogModule.trackEvent).toHaveBeenCalledWith(
-        "tracker_followed",
+        "brief_followed",
         properties
       );
     });
   });
 
-  describe("trackTrackerUnfollowed", () => {
+  describe("trackBriefUnfollowed", () => {
     it("should track unfollow from detail page", () => {
       const properties = {
-        tracker_id: "tracker-123",
-        tracker_title: "AI & Machine Learning",
+        brief_id: "tracker-123",
+        brief_title: "AI & Machine Learning",
         category: "Technology",
         source: "detail_page" as const,
       };
 
-      trackTrackerUnfollowed(properties);
+      trackBriefUnfollowed(properties);
 
       expect(posthogModule.trackEvent).toHaveBeenCalledWith(
-        "tracker_unfollowed",
+        "brief_unfollowed",
         properties
       );
     });
 
     it("should track unfollow from followed list", () => {
       const properties = {
-        tracker_id: "tracker-456",
-        tracker_title: "Climate News",
+        brief_id: "tracker-456",
+        brief_title: "Climate News",
         category: "Environment",
         source: "followed_list" as const,
       };
 
-      trackTrackerUnfollowed(properties);
+      trackBriefUnfollowed(properties);
 
       expect(posthogModule.trackEvent).toHaveBeenCalledWith(
-        "tracker_unfollowed",
+        "brief_unfollowed",
         properties
       );
     });
   });
 
-  describe("trackTrackerCloned", () => {
+  describe("trackBriefCloned", () => {
     it("should track clone with all customizations", () => {
       const properties = {
-        tracker_id: "tracker-123",
-        tracker_title: "AI & Machine Learning",
+        brief_id: "tracker-123",
+        brief_title: "AI & Machine Learning",
         category: "Technology",
         schedule: "daily" as const,
         customized_title: true,
@@ -304,18 +304,18 @@ describe("Analytics event helpers", () => {
         is_replacement: true,
       };
 
-      trackTrackerCloned(properties);
+      trackBriefCloned(properties);
 
       expect(posthogModule.trackEvent).toHaveBeenCalledWith(
-        "tracker_cloned",
+        "brief_cloned",
         properties
       );
     });
 
     it("should track clone without customizations", () => {
       const properties = {
-        tracker_id: "tracker-456",
-        tracker_title: "Climate News",
+        brief_id: "tracker-456",
+        brief_title: "Climate News",
         category: "Environment",
         schedule: "manual" as const,
         customized_title: false,
@@ -323,18 +323,18 @@ describe("Analytics event helpers", () => {
         is_replacement: false,
       };
 
-      trackTrackerCloned(properties);
+      trackBriefCloned(properties);
 
       expect(posthogModule.trackEvent).toHaveBeenCalledWith(
-        "tracker_cloned",
+        "brief_cloned",
         properties
       );
     });
 
     it("should track weekly schedule clone", () => {
       const properties = {
-        tracker_id: "tracker-789",
-        tracker_title: "Finance Brief",
+        brief_id: "tracker-789",
+        brief_title: "Finance Brief",
         category: "Finance",
         schedule: "weekly" as const,
         customized_title: false,
@@ -342,10 +342,10 @@ describe("Analytics event helpers", () => {
         is_replacement: false,
       };
 
-      trackTrackerCloned(properties);
+      trackBriefCloned(properties);
 
       expect(posthogModule.trackEvent).toHaveBeenCalledWith(
-        "tracker_cloned",
+        "brief_cloned",
         properties
       );
     });

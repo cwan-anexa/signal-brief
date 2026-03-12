@@ -22,8 +22,8 @@ import { CadenceBadge } from "@/components/brief/CadenceBadge";
 import { GenerateNowButton } from "@/components/brief/GenerateNowButton";
 import { formatScheduledTime } from "@/lib/utils/formatters";
 import { formatRelativeTime } from "@/lib/hooks/use-relative-time";
-import { getTrackerHealth } from "@/lib/utils/tracker-health";
-import type { TrackerStatus } from "@/app/(app)/briefs/types";
+import { getBriefHealth } from "@/lib/utils/tracker-health";
+import type { BriefStatus } from "@/app/(app)/briefs/types";
 import {
   Clock,
   FileText,
@@ -33,13 +33,13 @@ import {
 import { cn } from "@/lib/utils";
 
 interface StatusTrackerCardV3Props {
-  tracker: TrackerStatus;
+  tracker: BriefStatus;
   variant: "user" | "curated";
   availableCredits?: number;
-  onChangeSchedule?: (tracker: TrackerStatus) => void;
-  onDelete?: (tracker: TrackerStatus) => void;
-  onUnfollow?: (tracker: TrackerStatus) => void;
-  onDigestView?: (tracker: TrackerStatus) => void;
+  onChangeSchedule?: (tracker: BriefStatus) => void;
+  onDelete?: (tracker: BriefStatus) => void;
+  onUnfollow?: (tracker: BriefStatus) => void;
+  onDigestView?: (tracker: BriefStatus) => void;
   onGenerateComplete?: () => void;
 }
 
@@ -53,10 +53,10 @@ export function StatusTrackerCardV3({
   onDigestView,
   onGenerateComplete,
 }: StatusTrackerCardV3Props) {
-  const hasDigest = !!tracker.last_digest_id;
-  const hasUnread = tracker.unread_development_count > 0;
+  const hasDigest = !!tracker.last_brief_delivery_id;
+  const hasUnread = tracker.unread_signal_count > 0;
   const isManual = tracker.cadence === "manual";
-  const health = getTrackerHealth(tracker);
+  const health = getBriefHealth(tracker);
 
   // Health status dot color
   const statusColor = {
@@ -95,8 +95,8 @@ export function StatusTrackerCardV3({
                 {tracker.title}
               </CardTitle>
               {hasUnread && (
-                <Badge variant="default" className="shrink-0" aria-label={`${tracker.unread_development_count} new signals`}>
-                  {tracker.unread_development_count} new
+                <Badge variant="default" className="shrink-0" aria-label={`${tracker.unread_signal_count} new signals`}>
+                  {tracker.unread_signal_count} new
                 </Badge>
               )}
             </div>
@@ -155,12 +155,12 @@ export function StatusTrackerCardV3({
           <div className="flex items-center gap-1.5 text-xs md:text-sm text-muted-foreground flex-wrap">
             {/* Freshness */}
             <Clock className="size-3.5" />
-            <span>{formatRelativeTime(tracker.last_digest_generated_at)}</span>
+            <span>{formatRelativeTime(tracker.last_brief_delivery_generated_at)}</span>
             <span className="text-muted-foreground/50">·</span>
 
             {/* Signal count */}
             <FileText className="size-3.5" />
-            <span>{tracker.unread_development_count} signals</span>
+            <span>{tracker.unread_signal_count} signals</span>
 
             {/* Next scheduled (if not manual) */}
             {!isManual && (
@@ -188,7 +188,7 @@ export function StatusTrackerCardV3({
         {/* View Brief / Generate Now button */}
         {hasDigest ? (
           <Link
-            href={`/brief/${tracker.last_digest_id}`}
+            href={`/brief/${tracker.last_brief_delivery_id}`}
             className="flex-1"
             onClick={(e) => {
               e.stopPropagation();

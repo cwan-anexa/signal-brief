@@ -8,7 +8,7 @@
 import { describe, it, expect, jest } from "@jest/globals";
 import { render, screen } from "@testing-library/react";
 import { StatusTrackerCard } from "../StatusTrackerCard";
-import type { TrackerStatus } from "@/app/(app)/briefs/types";
+import type { BriefStatus } from "@/app/(app)/briefs/types";
 
 // Mock dependencies
 jest.mock("../GenerateNowButton", () => ({
@@ -18,30 +18,30 @@ jest.mock("../GenerateNowButton", () => ({
 }));
 
 describe("StatusTrackerCard", () => {
-  const baseUserTracker: TrackerStatus = {
+  const baseUserTracker: BriefStatus = {
     id: "tracker-1",
     title: "Tech News Tracker",
     description: "Track latest technology news",
     is_active: true,
     cadence: "daily",
     next_scheduled_at: "2026-02-13T14:00:00Z", // Tomorrow at 6 AM PST
-    last_digest_id: "digest-1",
-    last_digest_generated_at: "2026-02-11T14:00:00Z", // 2 days ago
-    unread_development_count: 5,
+    last_brief_delivery_id: "digest-1",
+    last_brief_delivery_generated_at: "2026-02-11T14:00:00Z", // 2 days ago
+    unread_signal_count: 5,
     last_digest_source_count: 12,
     owner_user_id: "user-1",
   };
 
-  const baseCuratedTracker: TrackerStatus = {
+  const baseCuratedTracker: BriefStatus = {
     id: "tracker-2",
     title: "AI Industry Brief",
     description: "Curated AI news",
     is_active: true,
     cadence: "curated",
     next_scheduled_at: null,
-    last_digest_id: "digest-2",
-    last_digest_generated_at: "2026-02-12T10:00:00Z",
-    unread_development_count: 0,
+    last_brief_delivery_id: "digest-2",
+    last_brief_delivery_generated_at: "2026-02-12T10:00:00Z",
+    unread_signal_count: 0,
     last_digest_source_count: 8,
     owner_user_id: null,
     follower_count: 1234,
@@ -68,7 +68,7 @@ describe("StatusTrackerCard", () => {
   });
 
   it("does not show unread badge when count is 0", () => {
-    const tracker = { ...baseUserTracker, unread_development_count: 0 };
+    const tracker = { ...baseUserTracker, unread_signal_count: 0 };
     render(<StatusTrackerCard tracker={tracker} variant="user" />);
 
     // Should not show the badge (but "new" might appear in other text like "Tech News")
@@ -122,7 +122,7 @@ describe("StatusTrackerCard", () => {
   it("shows 'View Brief' link when digest exists and no unread", () => {
     const trackerNoUnread = {
       ...baseUserTracker,
-      unread_development_count: 0,
+      unread_signal_count: 0,
     };
     render(<StatusTrackerCard tracker={trackerNoUnread} variant="user" />);
 
@@ -140,12 +140,12 @@ describe("StatusTrackerCard", () => {
   });
 
   it("shows generate button for manual trackers without digest", () => {
-    const manualTracker: TrackerStatus = {
+    const manualTracker: BriefStatus = {
       ...baseUserTracker,
       cadence: "manual",
       next_scheduled_at: null,
-      last_digest_id: null,
-      last_digest_generated_at: null,
+      last_brief_delivery_id: null,
+      last_brief_delivery_generated_at: null,
     };
 
     render(
@@ -161,11 +161,11 @@ describe("StatusTrackerCard", () => {
   });
 
   it("shows 'Awaiting first brief' message for automated trackers without digest", () => {
-    const trackerWithoutDigest: TrackerStatus = {
+    const trackerWithoutDigest: BriefStatus = {
       ...baseUserTracker,
-      last_digest_id: null,
-      last_digest_generated_at: null,
-      unread_development_count: 0,
+      last_brief_delivery_id: null,
+      last_brief_delivery_generated_at: null,
+      unread_signal_count: 0,
     };
 
     render(

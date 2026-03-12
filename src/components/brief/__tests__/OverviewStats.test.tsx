@@ -8,16 +8,16 @@
 import { describe, it, expect } from "@jest/globals";
 import { render, screen } from "@testing-library/react";
 import { OverviewStats } from "../OverviewStats";
-import type { TrackersPageData } from "@/app/(app)/briefs/types";
+import type { BriefsPageData } from "@/app/(app)/briefs/types";
 
 describe("OverviewStats", () => {
-  const mockDataFree: TrackersPageData = {
-    user_trackers: [],
-    followed_trackers: [],
+  const mockDataFree: BriefsPageData = {
+    user_briefs: [],
+    followed_briefs: [],
     daily_slots_used: 0,
     weekly_slots_used: 0,
     tier_limits: {
-      max_trackers: 3,
+      max_briefs: 3,
       daily_automation_slots: 1,
       weekly_automation_slots: 0,
       flex_credits: 50,
@@ -25,17 +25,17 @@ describe("OverviewStats", () => {
     },
   };
 
-  const mockDataPro: TrackersPageData = {
-    user_trackers: [
+  const mockDataPro: BriefsPageData = {
+    user_briefs: [
       { id: "1" } as any,
       { id: "2" } as any,
       { id: "3" } as any,
     ],
-    followed_trackers: [],
+    followed_briefs: [],
     daily_slots_used: 3,
     weekly_slots_used: 1,
     tier_limits: {
-      max_trackers: 10,
+      max_briefs: 10,
       daily_automation_slots: 5,
       weekly_automation_slots: 2,
       flex_credits: 150,
@@ -114,14 +114,14 @@ describe("OverviewStats", () => {
   });
 
   it("handles at-limit state", () => {
-    const atLimitData: TrackersPageData = {
+    const atLimitData: BriefsPageData = {
       ...mockDataPro,
-      user_trackers: Array(10)
+      user_briefs: Array(10)
         .fill(null)
         .map((_, i) => ({ id: `${i}` } as any)),
       tier_limits: {
         ...mockDataPro.tier_limits,
-        max_trackers: 10,
+        max_briefs: 10,
       },
     };
 

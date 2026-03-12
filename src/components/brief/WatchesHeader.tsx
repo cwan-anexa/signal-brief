@@ -9,7 +9,7 @@ interface WatchesHeaderProps {
   weeklyAutomationCount: number;
   flexCreditsRemaining: number;
   tierLimits: {
-    max_trackers: number;
+    max_briefs: number;
     daily_automation_slots: number;
     weekly_automation_slots: number;
     flex_credits: number;
@@ -38,9 +38,9 @@ export function WatchesHeader({
   // Calculate escalation states
   const watchesNearLimit = isNearLimit(
     userTrackersCount,
-    tierLimits.max_trackers
+    tierLimits.max_briefs
   );
-  const watchesAtLimit = isAtLimit(userTrackersCount, tierLimits.max_trackers);
+  const watchesAtLimit = isAtLimit(userTrackersCount, tierLimits.max_briefs);
   const dailyNearLimit = isNearLimit(
     dailyAutomationCount,
     tierLimits.daily_automation_slots
@@ -65,7 +65,7 @@ export function WatchesHeader({
 
   // Format stats text
   const watchesText = watchesNearLimit
-    ? `${userTrackersCount} of ${tierLimits.max_trackers} briefs`
+    ? `${userTrackersCount} of ${tierLimits.max_briefs} briefs`
     : `${userTrackersCount} active`;
 
   const dailyText = dailyNearLimit

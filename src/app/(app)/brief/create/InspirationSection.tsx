@@ -9,7 +9,7 @@ interface CuratedTracker {
   title: string;
   description: string | null;
   template_category: string | null;
-  last_digest_generated_at: string | null;
+  last_brief_delivery_generated_at: string | null;
 }
 
 export interface InspirationSectionProps {
@@ -106,8 +106,8 @@ export function InspirationSection({
                     title: tracker.title,
                     description: tracker.description,
                     template_category: tracker.template_category,
-                    latestDigest: tracker.last_digest_generated_at
-                      ? { created_at: tracker.last_digest_generated_at }
+                    latestDigest: tracker.last_brief_delivery_generated_at
+                      ? { created_at: tracker.last_brief_delivery_generated_at }
                       : null,
                   }}
                   onUseThis={onUseThis}
