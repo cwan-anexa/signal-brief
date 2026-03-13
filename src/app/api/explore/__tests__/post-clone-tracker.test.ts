@@ -12,6 +12,19 @@ jest.mock("@clerk/nextjs/server");
 jest.mock("@/lib/supabase/server");
 jest.mock("@/lib/db/repositories/curated-tracker-repository");
 jest.mock("@/lib/db/repositories/credit-repository");
+jest.mock("@/lib/auth/get-user", () => ({
+  getActor: jest.fn().mockResolvedValue({ actorType: "user", userId: "user-123" }),
+}));
+jest.mock("@/lib/rate-limit", () => ({
+  checkRateLimit: jest.fn().mockResolvedValue({
+    exceeded: false,
+    used: 0,
+    limit: 50,
+    remaining: 50,
+    tier: { daily: 50 },
+  }),
+  DIGEST_GENERATION_RATE_LIMITS: {},
+}));
 jest.mock("@/lib/db/repositories/user-tracker-subscription-repository", () => {
   const actual = jest.requireActual("@/lib/db/repositories/user-tracker-subscription-repository");
   return {
@@ -119,5 +132,37 @@ describe("POST /api/explore/[id]/clone", () => {
     expect(response.status).toBe(403);
     expect(data.success).toBe(false);
     expect(data.code).toBe("TRACKER_LIMIT_EXCEEDED");
+  });
+
+  it("should return 429 when rate limit exceeded", async () => {
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
+
+    const { client } = createMockSupabaseClient();
+    mockCreateServerClient.mockResolvedValue(client);
+
+    // Override rate limit mock to return exceeded
+    const { checkRateLimit } = await import("@/lib/rate-limit");
+    (checkRateLimit as jest.Mock).mockResolvedValueOnce({
+      exceeded: true,
+      used: 50,
+      limit: 50,
+      remaining: 0,
+      tier: { daily: 50 },
+    });
+
+    const mockRequest = {
+      json: jest.fn().mockResolvedValue({}),
+    } as any;
+
+    const mockContext = {
+      params: Promise.resolve({ id: "curated-1" }),
+    };
+
+    const response = await cloneTracker(mockRequest, mockContext);
+    const data = await response.json();
+
+    expect(response.status).toBe(429);
+    expect(data.success).toBe(false);
+    expect(data.error).toContain("Rate limit");
   });
 });

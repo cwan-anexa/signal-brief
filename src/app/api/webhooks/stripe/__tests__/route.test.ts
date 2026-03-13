@@ -21,6 +21,11 @@ jest.mock("@/lib/stripe/client", () => ({
   getTierLimits: jest.fn(),
   getNextResetDate: jest.fn(),
   isStripeConfigured: jest.fn(() => true),
+  TIER_CONFIG: {
+    starter: { name: "Starter", price: "$7.99/mo", daily_slots: 1, weekly_slots: 4, flex_credits_monthly: 300, history_retention_days: 90 },
+    pro: { name: "Pro", price: "$19.99/mo", daily_slots: 5, weekly_slots: 20, flex_credits_monthly: 1500, history_retention_days: 365 },
+    business: { name: "Business", price: "$49.99/mo", daily_slots: 15, weekly_slots: 85, flex_credits_monthly: 5000, history_retention_days: 730 },
+  },
 }));
 
 const mockCreateServiceRoleClient = createServiceRoleClient as jest.MockedFunction<
@@ -176,6 +181,52 @@ describe("POST /api/webhooks/stripe", () => {
 
       expect(response.status).toBe(200);
       expect(data.received).toBe(true);
+      expect(mockCreateServiceRoleClient).not.toHaveBeenCalled();
+    });
+
+    it("should reject invalid tier in metadata", async () => {
+      const consoleSpy = jest.spyOn(console, "error").mockImplementation();
+
+      const event: Stripe.Event = {
+        id: "evt_test",
+        type: "checkout.session.completed",
+        data: {
+          object: {
+            id: "cs_test",
+            customer: "cus_123",
+            subscription: "sub_123",
+            metadata: {
+              user_id: "user-123",
+              tier: "invalid_tier",
+            },
+          } as Stripe.Checkout.Session,
+        },
+      } as any;
+
+      mockConstructEvent.mockReturnValue(event);
+
+      const request = new NextRequest("https://example.com/api/webhooks/stripe", {
+        method: "POST",
+        body: JSON.stringify({}),
+        headers: {
+          "stripe-signature": "valid_signature",
+        },
+      });
+
+      const response = await POST(request);
+      const data = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(data.received).toBe(true);
+      expect(mockCreateServiceRoleClient).not.toHaveBeenCalled();
+      expect(consoleSpy).toHaveBeenCalledWith(
+        "[stripe-webhook] Invalid tier in metadata:",
+        "invalid_tier",
+        "session:",
+        "cs_test"
+      );
+
+      consoleSpy.mockRestore();
     });
   });
 
@@ -248,6 +299,70 @@ describe("POST /api/webhooks/stripe", () => {
         flex_credits_monthly_allowance: 1500,
         history_retention_days: 365,
       });
+    });
+  });
+
+  describe("error response sanitization", () => {
+    it("should not leak internal error details in response", async () => {
+      const consoleSpy = jest.spyOn(console, "error").mockImplementation();
+
+      // constructEvent succeeds but handler throws
+      const event: Stripe.Event = {
+        id: "evt_test",
+        type: "checkout.session.completed",
+        data: {
+          object: {
+            id: "cs_test",
+            customer: "cus_123",
+            subscription: "sub_123",
+            metadata: {
+              user_id: "user-123",
+              tier: "pro",
+            },
+          } as Stripe.Checkout.Session,
+        },
+      } as any;
+
+      mockConstructEvent.mockReturnValue(event);
+
+      mockGetTierLimits.mockReturnValue({
+        daily_slots: 5,
+        weekly_slots: 20,
+        flex_credits_remaining: 1500,
+        flex_credits_monthly_allowance: 1500,
+        history_retention_days: 365,
+      });
+
+      mockGetNextResetDate.mockReturnValue(new Date("2026-03-11T00:00:00Z"));
+
+      // Supabase throws an internal error with sensitive details
+      const mockSupabase = {
+        from: jest.fn().mockReturnThis(),
+        update: jest.fn().mockReturnThis(),
+        eq: jest.fn().mockResolvedValue({
+          error: { message: "connection to database host 10.0.0.5:5432 refused" },
+        }),
+      } as any;
+
+      mockCreateServiceRoleClient.mockReturnValue(mockSupabase);
+
+      const request = new NextRequest("https://example.com/api/webhooks/stripe", {
+        method: "POST",
+        body: JSON.stringify({}),
+        headers: {
+          "stripe-signature": "valid_signature",
+        },
+      });
+
+      const response = await POST(request);
+      const data = await response.json();
+
+      expect(response.status).toBe(500);
+      expect(data.error).toBe("Webhook processing failed");
+      expect(data.error).not.toContain("10.0.0.5");
+      expect(data.error).not.toContain("database");
+
+      consoleSpy.mockRestore();
     });
   });
 

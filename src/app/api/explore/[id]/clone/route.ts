@@ -13,6 +13,8 @@ import { createServerClient } from "@/lib/supabase/server";
 import { cloneCuratedTracker } from "@/lib/db/repositories/curated-tracker-repository";
 import { getRecommendedUpgradeTier } from "@/lib/tier/limits";
 import { DatabaseError } from "@/lib/db/repositories/tracker-repository";
+import { getActor } from "@/lib/auth/get-user";
+import { checkRateLimit, DIGEST_GENERATION_RATE_LIMITS } from "@/lib/rate-limit";
 
 interface RouteContext {
   params: Promise<{
@@ -58,6 +60,16 @@ export async function POST(
       return NextResponse.json(
         { success: false, error: "Unauthorized" },
         { status: 401 }
+      );
+    }
+
+    // Rate limit check
+    const actor = await getActor();
+    const rateLimitStatus = await checkRateLimit(actor, "clone", DIGEST_GENERATION_RATE_LIMITS);
+    if (rateLimitStatus.exceeded) {
+      return NextResponse.json(
+        { success: false, error: "Rate limit exceeded. Try again later." },
+        { status: 429 }
       );
     }
 

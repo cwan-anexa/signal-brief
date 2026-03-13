@@ -28,6 +28,23 @@ const log = {
 };
 
 // ---------------------------------------------------------------------------
+// Burst rate limits (per-minute)
+// ---------------------------------------------------------------------------
+
+export const BURST_LIMITS: Record<string, { perMinute: number }> = {
+  digest: { perMinute: 5 },
+  ai_assist: { perMinute: 10 },
+  title_generation: { perMinute: 3 },
+  clone: { perMinute: 3 },
+};
+
+// ---------------------------------------------------------------------------
+// Resources that require Redis (reject if unavailable)
+// ---------------------------------------------------------------------------
+
+const REQUIRES_REDIS = new Set(["digest", "ai_assist", "title_generation"]);
+
+// ---------------------------------------------------------------------------
 // Tier configs
 // ---------------------------------------------------------------------------
 
@@ -80,6 +97,7 @@ const rateLimitStore = new Map<string, RateLimitEntry>();
 // ---------------------------------------------------------------------------
 
 const limiterCache = new Map<string, Ratelimit>();
+const burstLimiterCache = new Map<string, Ratelimit>();
 
 function getLimiter(redis: Redis, dailyLimit: number, resource: string): Ratelimit {
   const cacheKey = `${resource}:${dailyLimit}`;
@@ -91,6 +109,20 @@ function getLimiter(redis: Redis, dailyLimit: number, resource: string): Ratelim
       prefix: "rl",
     });
     limiterCache.set(cacheKey, limiter);
+  }
+  return limiter;
+}
+
+function getBurstLimiter(redis: Redis, perMinute: number, resource: string): Ratelimit {
+  const cacheKey = `burst:${resource}:${perMinute}`;
+  let limiter = burstLimiterCache.get(cacheKey);
+  if (!limiter) {
+    limiter = new Ratelimit({
+      redis,
+      limiter: Ratelimit.slidingWindow(perMinute, "1 m"),
+      prefix: "rl:burst",
+    });
+    burstLimiterCache.set(cacheKey, limiter);
   }
   return limiter;
 }
@@ -152,6 +184,32 @@ export async function getRateLimitTier(
 }
 
 // ---------------------------------------------------------------------------
+// checkBurstLimit (per-minute sliding window)
+// ---------------------------------------------------------------------------
+
+export async function checkBurstLimit(
+  actor: Actor,
+  resource: string
+): Promise<{ exceeded: boolean }> {
+  const burstConfig = BURST_LIMITS[resource];
+  if (!burstConfig) return { exceeded: false };
+
+  const redis = getRedisClient();
+  if (!redis) return { exceeded: false };
+
+  try {
+    const identifier = buildKey(actor, `burst:${resource}`);
+    const limiter = getBurstLimiter(redis, burstConfig.perMinute, resource);
+
+    const { success } = await limiter.limit(identifier);
+    return { exceeded: !success };
+  } catch (err) {
+    log.error({ err }, "burst_rate_limit_error");
+    return { exceeded: false }; // Fail open for burst (daily limit still enforced)
+  }
+}
+
+// ---------------------------------------------------------------------------
 // checkRateLimit (atomic: check + increment)
 // ---------------------------------------------------------------------------
 
@@ -166,6 +224,13 @@ export async function checkRateLimit(
   remaining: number;
   tier: RateLimitTier;
 }> {
+  // Burst check first (before daily limit logic)
+  const burst = await checkBurstLimit(actor, resource);
+  if (burst.exceeded) {
+    const tier = await getRateLimitTier(actor, limitsConfig);
+    return { exceeded: true, used: -1, limit: tier.daily, remaining: 0, tier };
+  }
+
   const tier = await getRateLimitTier(actor, limitsConfig);
 
   // Unlimited tier (Pro users for shares)
@@ -191,6 +256,18 @@ export async function checkRateLimit(
       log.error({ err }, "redis_rate_limit_error_falling_back_to_memory");
       // Fall through to in-memory
     }
+  }
+
+  // If Redis is unavailable and this is an expensive operation, reject
+  if (REQUIRES_REDIS.has(resource)) {
+    log.error({ resource }, "redis_unavailable_rejecting_expensive_operation");
+    return {
+      exceeded: true,
+      used: -1,
+      limit: tier.daily,
+      remaining: 0,
+      tier,
+    };
   }
 
   // --- In-memory fallback (atomic: check + increment) ---
