@@ -10,6 +10,8 @@ import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import { findById } from "@/lib/db/repositories/tracker-repository";
 import { generateWatchTitle } from "@/lib/ai/generate-title";
+import { getActor } from "@/lib/auth/get-user";
+import { checkRateLimit, DIGEST_GENERATION_RATE_LIMITS } from "@/lib/rate-limit";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -41,6 +43,16 @@ export async function POST(request: NextRequest, context: RouteContext) {
       return NextResponse.json(
         { success: false, error: "Forbidden" },
         { status: 403 }
+      );
+    }
+
+    // Rate limit check
+    const actor = await getActor();
+    const rateLimitStatus = await checkRateLimit(actor, "title_generation", DIGEST_GENERATION_RATE_LIMITS);
+    if (rateLimitStatus.exceeded) {
+      return NextResponse.json(
+        { success: false, error: "Rate limit exceeded. Try again later." },
+        { status: 429 }
       );
     }
 

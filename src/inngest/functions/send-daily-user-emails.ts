@@ -251,21 +251,20 @@ async function sendEmailToUser(
       ...followedTrackerIds,
     ];
 
-    const digests = await Promise.all(
-      allTrackerIds.map(async (trackerId) => {
-        const digest = await digestRepo.findByTrackerAndDate(trackerId, todayDate);
-        if (digest?.status === "completed") {
-          const tracker = await trackerRepo.findById(supabase, trackerId);
-          if (tracker) {
-            return { tracker, digest };
-          }
-        }
-        return null;
-      })
-    );
+    // Batch queries: 2 queries instead of 2N
+    const completedDigests = await digestRepo.findCompletedByBriefIdsAndDate(allTrackerIds, todayDate);
+    const trackerIdsWithDigests = completedDigests.map(d => d.brief_id);
+    const trackers = await trackerRepo.findByIds(supabase, trackerIdsWithDigests);
+    const trackerMap = new Map(trackers.map(t => [t.id, t]));
+
+    const digests = completedDigests
+      .map(digest => {
+        const tracker = trackerMap.get(digest.brief_id);
+        return tracker ? { tracker, digest } : null;
+      });
 
     const validDigests = digests.filter(
-      (d): d is { tracker: any; digest: any } => d !== null
+      (d): d is { tracker: typeof trackers[number]; digest: typeof completedDigests[number] } => d !== null
     );
 
     if (validDigests.length === 0) {

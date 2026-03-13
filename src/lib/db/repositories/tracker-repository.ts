@@ -525,6 +525,33 @@ export async function canCreateBriefCheck(
   };
 }
 
+/**
+ * Find multiple briefs by IDs in a single query.
+ * Batch alternative to calling findById N times.
+ */
+export async function findByIds(
+  supabase: SupabaseClient<Database>,
+  ids: string[]
+): Promise<Brief[]> {
+  if (ids.length === 0) return [];
+
+  const { data, error } = await supabase
+    .from("briefs")
+    .select("*")
+    .in("id", ids);
+
+  if (error) {
+    throw new DatabaseError(
+      `Failed to batch find briefs: ${error.message}`,
+      error.code,
+      error.details,
+      error.hint
+    );
+  }
+
+  return data ?? [];
+}
+
 // ---------------------------------------------------------------------------
 // Backward-compatibility re-exports
 // ---------------------------------------------------------------------------

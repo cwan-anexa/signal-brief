@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
-import { stripe, getTierLimits, getNextResetDate, isStripeConfigured } from "@/lib/stripe/client";
+import { stripe, getTierLimits, getNextResetDate, isStripeConfigured, TIER_CONFIG, type SubscriptionTier } from "@/lib/stripe/client";
 import { createServiceRoleClient } from "@/lib/supabase/server";
+
+const VALID_TIERS = new Set(Object.keys(TIER_CONFIG));
 
 /**
  * POST /api/webhooks/stripe
@@ -82,8 +84,7 @@ export async function POST(req: NextRequest) {
     console.error("[stripe-webhook] Error processing webhook:", error);
     return NextResponse.json(
       {
-        error:
-          error instanceof Error ? error.message : "An unknown error occurred",
+        error: "Webhook processing failed",
         requestId,
       },
       { status: 500 }
@@ -108,7 +109,13 @@ async function handleCheckoutCompleted(
     return;
   }
 
-  const tierKey = tier as "starter" | "pro" | "business";
+  // Validate tier is a known subscription tier
+  if (!VALID_TIERS.has(tier)) {
+    console.error("[stripe-webhook] Invalid tier in metadata:", tier, "session:", session.id);
+    return;
+  }
+
+  const tierKey = tier as SubscriptionTier;
   const limits = getTierLimits(tierKey);
 
   // Extract Stripe IDs (can be string or object)

@@ -12,6 +12,19 @@ jest.mock("@clerk/nextjs/server");
 jest.mock("@/lib/supabase/server");
 jest.mock("@/lib/db/repositories/curated-tracker-repository");
 jest.mock("@/lib/db/repositories/credit-repository");
+jest.mock("@/lib/auth/get-user", () => ({
+  getActor: jest.fn().mockResolvedValue({ actorType: "user", userId: "user-123" }),
+}));
+jest.mock("@/lib/rate-limit", () => ({
+  checkRateLimit: jest.fn().mockResolvedValue({
+    exceeded: false,
+    used: 0,
+    limit: 50,
+    remaining: 50,
+    tier: { daily: 50 },
+  }),
+  DIGEST_GENERATION_RATE_LIMITS: {},
+}));
 jest.mock("@/lib/db/repositories/user-tracker-subscription-repository", () => {
   const actual = jest.requireActual("@/lib/db/repositories/user-tracker-subscription-repository");
   return {

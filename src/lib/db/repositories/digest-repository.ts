@@ -458,6 +458,38 @@ export async function count(filters?: {
   return totalCount ?? 0;
 }
 
+/**
+ * Find completed brief deliveries for multiple briefs on a given date.
+ * Batch alternative to calling findByBriefAndDate N times.
+ */
+export async function findCompletedByBriefIdsAndDate(
+  briefIds: string[],
+  runDate: Date | string
+): Promise<BriefDelivery[]> {
+  if (briefIds.length === 0) return [];
+
+  const supabase = getSupabaseServerClient();
+  const normalizedDate = normalizeDateToYYYYMMDD(runDate);
+
+  const { data, error } = await supabase
+    .from("brief_deliveries")
+    .select("*")
+    .in("brief_id", briefIds)
+    .eq("run_date", normalizedDate)
+    .eq("status", "completed");
+
+  if (error) {
+    throw new DatabaseError(
+      `Failed to batch find brief deliveries: ${error.message}`,
+      error.code,
+      error.details,
+      error.hint
+    );
+  }
+
+  return data ?? [];
+}
+
 // ---------------------------------------------------------------------------
 // Backward-compatibility re-exports and aliases
 // ---------------------------------------------------------------------------

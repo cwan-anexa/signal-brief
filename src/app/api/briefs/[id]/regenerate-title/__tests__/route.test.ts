@@ -7,6 +7,19 @@ import { auth } from "@clerk/nextjs/server";
 jest.mock("@/lib/supabase/server");
 jest.mock("@/lib/db/repositories/tracker-repository");
 jest.mock("@/lib/ai/generate-title");
+jest.mock("@/lib/auth/get-user", () => ({
+  getActor: jest.fn().mockResolvedValue({ actorType: "user", userId: "user-123" }),
+}));
+jest.mock("@/lib/rate-limit", () => ({
+  checkRateLimit: jest.fn().mockResolvedValue({
+    exceeded: false,
+    used: 0,
+    limit: 50,
+    remaining: 50,
+    tier: { daily: 50 },
+  }),
+  DIGEST_GENERATION_RATE_LIMITS: {},
+}));
 
 import { createServerClient } from "@/lib/supabase/server";
 import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
