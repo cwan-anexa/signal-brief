@@ -3,6 +3,7 @@ import Stripe from "stripe";
 import { stripe, getTierLimits, getNextResetDate, isStripeConfigured, TIER_CONFIG, type SubscriptionTier } from "@/lib/stripe/client";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 
+// "free" is intentionally excluded — free tier is never provisioned via checkout
 const VALID_TIERS = new Set(Object.keys(TIER_CONFIG));
 
 /**

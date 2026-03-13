@@ -133,4 +133,36 @@ describe("POST /api/explore/[id]/clone", () => {
     expect(data.success).toBe(false);
     expect(data.code).toBe("TRACKER_LIMIT_EXCEEDED");
   });
+
+  it("should return 429 when rate limit exceeded", async () => {
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
+
+    const { client } = createMockSupabaseClient();
+    mockCreateServerClient.mockResolvedValue(client);
+
+    // Override rate limit mock to return exceeded
+    const { checkRateLimit } = await import("@/lib/rate-limit");
+    (checkRateLimit as jest.Mock).mockResolvedValueOnce({
+      exceeded: true,
+      used: 50,
+      limit: 50,
+      remaining: 0,
+      tier: { daily: 50 },
+    });
+
+    const mockRequest = {
+      json: jest.fn().mockResolvedValue({}),
+    } as any;
+
+    const mockContext = {
+      params: Promise.resolve({ id: "curated-1" }),
+    };
+
+    const response = await cloneTracker(mockRequest, mockContext);
+    const data = await response.json();
+
+    expect(response.status).toBe(429);
+    expect(data.success).toBe(false);
+    expect(data.error).toContain("Rate limit");
+  });
 });

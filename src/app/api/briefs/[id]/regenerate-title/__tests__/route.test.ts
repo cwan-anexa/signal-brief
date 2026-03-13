@@ -207,4 +207,32 @@ describe("POST /api/briefs/[id]/regenerate-title", () => {
     expect(data.success).toBe(false);
     expect(data.error).toBe("Internal server error");
   });
+
+  it("returns 429 when rate limit exceeded", async () => {
+    jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
+    (trackerRepo.findById as jest.Mock).mockResolvedValue(mockBrief);
+
+    // Override rate limit mock to return exceeded
+    const { checkRateLimit } = await import("@/lib/rate-limit");
+    (checkRateLimit as jest.Mock).mockResolvedValueOnce({
+      exceeded: true,
+      used: 50,
+      limit: 50,
+      remaining: 0,
+      tier: { daily: 50 },
+    });
+
+    const request = new NextRequest(
+      "http://localhost/api/briefs/tracker-123/regenerate-title",
+      { method: "POST" }
+    );
+    const context = { params: Promise.resolve({ id: "tracker-123" }) };
+
+    const response = await POST(request, context);
+    const data = await response.json();
+
+    expect(response.status).toBe(429);
+    expect(data.success).toBe(false);
+    expect(data.error).toContain("Rate limit");
+  });
 });

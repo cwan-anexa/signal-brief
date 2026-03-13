@@ -97,6 +97,7 @@ const rateLimitStore = new Map<string, RateLimitEntry>();
 // ---------------------------------------------------------------------------
 
 const limiterCache = new Map<string, Ratelimit>();
+const burstLimiterCache = new Map<string, Ratelimit>();
 
 function getLimiter(redis: Redis, dailyLimit: number, resource: string): Ratelimit {
   const cacheKey = `${resource}:${dailyLimit}`;
@@ -108,6 +109,20 @@ function getLimiter(redis: Redis, dailyLimit: number, resource: string): Ratelim
       prefix: "rl",
     });
     limiterCache.set(cacheKey, limiter);
+  }
+  return limiter;
+}
+
+function getBurstLimiter(redis: Redis, perMinute: number, resource: string): Ratelimit {
+  const cacheKey = `burst:${resource}:${perMinute}`;
+  let limiter = burstLimiterCache.get(cacheKey);
+  if (!limiter) {
+    limiter = new Ratelimit({
+      redis,
+      limiter: Ratelimit.slidingWindow(perMinute, "1 m"),
+      prefix: "rl:burst",
+    });
+    burstLimiterCache.set(cacheKey, limiter);
   }
   return limiter;
 }
@@ -184,11 +199,7 @@ export async function checkBurstLimit(
 
   try {
     const identifier = buildKey(actor, `burst:${resource}`);
-    const limiter = new Ratelimit({
-      redis,
-      limiter: Ratelimit.slidingWindow(burstConfig.perMinute, "1 m"),
-      prefix: "rl:burst",
-    });
+    const limiter = getBurstLimiter(redis, burstConfig.perMinute, resource);
 
     const { success } = await limiter.limit(identifier);
     return { exceeded: !success };
