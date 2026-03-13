@@ -432,11 +432,7 @@ export async function generateIntelligentResponse(params: {
         followUps = parsed.followUps;
       }
 
-      // 10. Record rate limit attempt (successful query)
-      // Pass tier from earlier checkRateLimit to avoid redundant DB query
-      rateLimit.recordAttempt(actor, "ai_assist", rateLimitStatus.tier);
-
-      // 11. Return structured response
+      // 10. Return structured response
       const responseData: IntelligenceAssistResponse = {
         analysis,
         implications,

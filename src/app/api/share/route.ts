@@ -268,10 +268,6 @@ export async function POST(request: NextRequest) {
       "share_created"
     );
 
-    // Record rate limit attempt AFTER successful creation
-    // Pass tier from earlier checkRateLimit to avoid redundant DB query
-    rateLimit.recordAttempt(actor, rateLimitStatus.tier);
-
     // Calculate updated usage (no DB query needed)
     // For unlimited tiers, don't increment used count
     const updatedUsed =

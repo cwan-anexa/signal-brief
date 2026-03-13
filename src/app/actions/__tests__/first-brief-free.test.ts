@@ -42,7 +42,6 @@ describe("First Brief Free Logic", () => {
   let getCreditBalance: any;
   let getActor: any;
   let checkRateLimit: any;
-  let recordAttempt: any;
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -83,7 +82,6 @@ describe("First Brief Free Logic", () => {
 
     const rateLimitModule = await import("@/lib/rate-limit");
     checkRateLimit = rateLimitModule.checkRateLimit as jest.Mock;
-    recordAttempt = rateLimitModule.recordAttempt as jest.Mock;
 
     // Import action after mocks
     const actionsModule = await import("../digest-actions");

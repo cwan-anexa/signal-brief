@@ -25,17 +25,16 @@ jest.mock("@/lib/logging/logger", () => ({
 }));
 
 // Mock the rate limiter so real in-memory state never accumulates between tests.
-// checkRateLimit defaults to "not exceeded" and recordAttempt is a no-op.
+// checkRateLimit defaults to "not exceeded" (atomic: check + increment).
 jest.mock("@/lib/rate-limit", () => ({
   checkRateLimit: jest.fn(),
-  recordAttempt: jest.fn(),
   CONTACT_RATE_LIMITS: { anonymous: { daily: 3 }, free: { daily: 5 }, pro: { daily: 10 } },
 }));
 
 // Import after mocking
 import { POST } from "../route";
 import { resend, getFromEmail } from "@/lib/email/client";
-import { checkRateLimit, recordAttempt } from "@/lib/rate-limit";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { createMockRateLimitResult } from "@/test-utils";
 
 const mockResendSend = resend.emails.send as jest.MockedFunction<
@@ -43,7 +42,6 @@ const mockResendSend = resend.emails.send as jest.MockedFunction<
 >;
 const mockGetFromEmail = getFromEmail as jest.MockedFunction<typeof getFromEmail>;
 const mockCheckRateLimit = checkRateLimit as jest.MockedFunction<typeof checkRateLimit>;
-const mockRecordAttempt = recordAttempt as jest.MockedFunction<typeof recordAttempt>;
 
 describe("POST /api/contact", () => {
   beforeEach(() => {
@@ -53,7 +51,7 @@ describe("POST /api/contact", () => {
     mockCheckRateLimit.mockResolvedValue(
       createMockRateLimitResult({ limit: 3, remaining: 3, tier: { daily: 3 } })
     );
-    mockRecordAttempt.mockReturnValue(undefined);
+    // recordAttempt removed — checkRateLimit is now atomic
   });
 
   const validPayload = {

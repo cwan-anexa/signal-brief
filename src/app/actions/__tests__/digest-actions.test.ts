@@ -34,7 +34,6 @@ jest.mock("@/lib/db/repositories/credit-repository");
 jest.mock("@/lib/auth/get-user");
 jest.mock("@/lib/rate-limit", () => ({
   checkRateLimit: jest.fn(),
-  recordAttempt: jest.fn(),
   DIGEST_GENERATION_RATE_LIMITS: {},
 }));
 jest.mock("@/lib/supabase/server", () => ({

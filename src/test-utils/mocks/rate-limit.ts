@@ -16,7 +16,7 @@ export function createMockRateLimitResult(
 }
 
 /**
- * Creates mock functions for checkRateLimit and recordAttempt.
+ * Creates mock functions for checkRateLimit.
  * Use with: jest.mock("@/lib/rate-limit")
  */
 export function createMockRateLimiter(
@@ -25,7 +25,6 @@ export function createMockRateLimiter(
   const result = createMockRateLimitResult(resultOverrides);
   return {
     checkRateLimit: jest.fn().mockResolvedValue(result),
-    recordAttempt: jest.fn(),
     result,
   };
 }

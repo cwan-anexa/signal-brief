@@ -31,6 +31,24 @@ jest.mock("@clerk/nextjs", () => ({
   SignUp: () => null,
 }));
 
+// Mock Upstash Redis globally (avoids ESM uncrypto import issues in Jest)
+jest.mock("@upstash/redis", () => ({
+  Redis: {
+    fromEnv: jest.fn(() => ({})),
+  },
+}));
+
+jest.mock("@upstash/ratelimit", () => ({
+  Ratelimit: Object.assign(
+    jest.fn(() => ({
+      limit: jest.fn().mockResolvedValue({ success: true, remaining: 10, limit: 10 }),
+    })),
+    {
+      fixedWindow: jest.fn(() => ({})),
+    }
+  ),
+}));
+
 // Polyfill ResizeObserver for jsdom (required by Radix UI components)
 global.ResizeObserver = class ResizeObserver {
   observe() {}
