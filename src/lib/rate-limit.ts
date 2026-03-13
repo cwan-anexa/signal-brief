@@ -218,9 +218,11 @@ export async function checkRateLimit(
 
   entry.count += 1;
   const exceeded = entry.count > tier.daily;
+  // Cap used at limit to match Upstash behavior (rejected attempts don't inflate used)
+  const used = Math.min(entry.count, tier.daily);
   return {
     exceeded,
-    used: entry.count,
+    used,
     limit: tier.daily,
     remaining: Math.max(0, tier.daily - entry.count),
     tier,
@@ -231,6 +233,11 @@ export async function checkRateLimit(
 // resetRateLimit
 // ---------------------------------------------------------------------------
 
+/**
+ * Reset rate limit for an actor (admin/testing only).
+ * WARNING: Uses Redis SCAN which is O(N) over entire keyspace when no resource
+ * is specified. Do NOT call in request-handling paths.
+ */
 export async function resetRateLimit(actor: Actor, resource?: string): Promise<void> {
   const redis = getRedisClient();
 

@@ -108,7 +108,7 @@ describe("Rate Limiting", () => {
       const status = await rateLimit.checkRateLimit(actor);
 
       expect(status.exceeded).toBe(true);
-      expect(status.used).toBe(6);
+      expect(status.used).toBe(5); // Capped at limit (matches Upstash behavior)
       expect(status.limit).toBe(5);
       expect(status.remaining).toBe(0);
     });
