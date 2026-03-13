@@ -20,18 +20,13 @@ test.describe("Smoke Tests", () => {
     await expect(page).toHaveTitle(/SignalBrief/i);
   });
 
-  // Flow: A2 — Sign-in page is accessible
-  test("sign-in page is accessible [A2]", async ({ page }) => {
-    // Updated from /login to /sign-in for Clerk migration
+  // Flow: A4 — Sign-in page is accessible
+  test("sign-in page is accessible [A4]", async ({ page }) => {
     await page.goto("/sign-in");
 
-    // Wait for Clerk's sign-in component to load
-    // Note: Clerk's component may use different selectors than custom form
-    await page.waitForSelector('.cl-rootBox', { timeout: 10000 });
-
-    // TODO: Verify Clerk sign-in form loaded
-    // Clerk's <SignIn /> component has different DOM structure than old custom form
-    // May need to update assertions based on Clerk's actual component structure
+    // Wait for custom sign-in page to load (Clerk Elements redesign)
+    await expect(page.getByTestId("signin-loaded")).toBeVisible();
+    await expect(page.getByTestId("auth-form-card")).toBeVisible();
   });
 
   // Flow: A3 — Pricing page accessible
