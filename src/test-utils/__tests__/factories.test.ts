@@ -118,12 +118,10 @@ describe("Mock Factories", () => {
   });
 
   describe("createMockRateLimiter", () => {
-    it("returns checkRateLimit and recordAttempt mocks", async () => {
-      const { checkRateLimit, recordAttempt } = createMockRateLimiter();
+    it("returns checkRateLimit mock", async () => {
+      const { checkRateLimit } = createMockRateLimiter();
       const result = await checkRateLimit("key", "action");
       expect(result.exceeded).toBe(false);
-      recordAttempt("key", "action");
-      expect(recordAttempt).toHaveBeenCalled();
     });
 
     it("accepts exceeded override", async () => {

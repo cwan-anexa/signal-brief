@@ -214,9 +214,6 @@ export async function generateDigestAction(
         };
       }
 
-      // Record rate limit for cache hits too (prevent enumeration attacks)
-      rateLimit.recordAttempt(actor, "digest", rateLimitStatus.tier);
-
       log.info(
         {
           digest_id: cached.id,
@@ -490,12 +487,6 @@ export async function generateDigestAction(
     } else {
       const balance = await getCreditBalance(supabase, actor.userId);
       creditsRemaining = balance?.remaining ?? 0;
-    }
-
-    // Record rate limit attempt AFTER successful generation
-    // Only count actual generations (not cache hits) to be fair
-    if (!result.cacheHit) {
-      rateLimit.recordAttempt(actor, "digest", rateLimitStatus.tier);
     }
 
     log.info(

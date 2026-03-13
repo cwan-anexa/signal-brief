@@ -13,7 +13,6 @@ import {
 import { serverEnv } from "@/lib/env";
 import {
   checkRateLimit,
-  recordAttempt,
   CONTACT_RATE_LIMITS,
 } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/rate-limit/get-identifier";
@@ -75,9 +74,6 @@ export async function POST(request: NextRequest) {
         message: parsed.data.message,
       }),
     });
-
-    // Record rate limit attempt after successful send
-    recordAttempt(actor, "contact", rateStatus.tier);
 
     // Return success response
     return NextResponse.json(

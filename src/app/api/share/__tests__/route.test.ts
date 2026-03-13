@@ -46,9 +46,6 @@ const mockTrackerFindById = trackerRepo.findById as jest.MockedFunction<
 const mockCheckRateLimit = rateLimit.checkRateLimit as jest.MockedFunction<
   typeof rateLimit.checkRateLimit
 >;
-const mockRecordAttempt = rateLimit.recordAttempt as jest.MockedFunction<
-  typeof rateLimit.recordAttempt
->;
 const mockCreateLogger = createLogger as jest.MockedFunction<typeof createLogger>;
 
 describe("POST /api/share", () => {
@@ -107,7 +104,7 @@ describe("POST /api/share", () => {
     );
 
     // Default record attempt mock
-    mockRecordAttempt.mockImplementation(async () => undefined);
+
 
     // Default actor mock
     const defaultActor: Actor = { actorType: "anon", anonId: "anon-123" };
@@ -136,7 +133,7 @@ describe("POST /api/share", () => {
       mockDigestFindById.mockResolvedValueOnce(mockDigest);
       mockTrackerFindById.mockResolvedValueOnce(mockAnonymousTracker);
       mockShareCreate.mockResolvedValueOnce(mockShare);
-      mockRecordAttempt.mockResolvedValueOnce(undefined);
+      // recordAttempt removed — checkRateLimit is now atomic
 
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
@@ -184,7 +181,7 @@ describe("POST /api/share", () => {
         ...mockShare,
         created_by: "user-123",
       });
-      mockRecordAttempt.mockResolvedValueOnce(undefined);
+      // recordAttempt removed — checkRateLimit is now atomic
 
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
@@ -225,7 +222,7 @@ describe("POST /api/share", () => {
         ...mockShare,
         signal_id: "story-456",
       });
-      mockRecordAttempt.mockResolvedValueOnce(undefined);
+      // recordAttempt removed — checkRateLimit is now atomic
 
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
@@ -445,7 +442,7 @@ describe("POST /api/share", () => {
       });
 
       mockShareCreate.mockResolvedValueOnce(mockShare);
-      mockRecordAttempt.mockResolvedValueOnce(undefined);
+      // recordAttempt removed — checkRateLimit is now atomic
 
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
@@ -530,7 +527,7 @@ describe("POST /api/share", () => {
       });
 
       mockShareCreate.mockResolvedValueOnce(mockShare);
-      mockRecordAttempt.mockResolvedValueOnce(undefined);
+      // recordAttempt removed — checkRateLimit is now atomic
 
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
