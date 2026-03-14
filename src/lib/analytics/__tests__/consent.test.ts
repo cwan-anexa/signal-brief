@@ -100,17 +100,12 @@ describe("setAnalyticsConsent", () => {
     expect(jest.mocked(posthog.opt_out_capturing)).not.toHaveBeenCalled();
   });
 
-  it("calls posthog.reset() when consent is declined", () => {
+  it("calls opt_out_capturing and reset when consent is declined", () => {
     (posthog as any).__loaded = true;
     setAnalyticsConsent("declined");
+    expect(jest.mocked(posthog.opt_out_capturing)).toHaveBeenCalledTimes(1);
     expect(jest.mocked(posthog.reset)).toHaveBeenCalledTimes(1);
     expect(jest.mocked(posthog.opt_in_capturing)).not.toHaveBeenCalled();
-  });
-
-  it("calls posthog.reset() when consent is declined and PostHog is loaded", () => {
-    (posthog as any).__loaded = true;
-    setAnalyticsConsent("declined");
-    expect(jest.mocked(posthog.reset)).toHaveBeenCalled();
   });
 
   it("calls posthog.opt_in_capturing when consent is accepted", () => {

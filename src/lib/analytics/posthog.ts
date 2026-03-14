@@ -205,6 +205,7 @@ export function revokeAnalyticsConsent(): void {
     // SecurityError in strict privacy mode — no-op
   }
   if (posthog.__loaded) {
+    posthog.opt_out_capturing();
     posthog.reset();
   }
 }
