@@ -58,7 +58,7 @@ describe("PricingTable", () => {
       render(<PricingTable currentTier={null} />);
 
       expect(screen.getByText("1 brief")).toBeInTheDocument();
-      expect(screen.getByText("0 automation (manual only)")).toBeInTheDocument();
+      expect(screen.getByText("No scheduled briefings")).toBeInTheDocument();
       expect(screen.getByText("40 lifetime Flex Credits")).toBeInTheDocument();
     });
 

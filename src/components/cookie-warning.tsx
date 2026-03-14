@@ -61,7 +61,7 @@ export function CookieWarning() {
             </summary>
             <ul className="text-xs text-muted-foreground mt-2 ml-4 list-disc space-y-1">
               <li>
-                Your trackers and preferences won't be saved between visits
+                Your briefs and preferences won't be saved between visits
               </li>
               <li>You'll need to log in on every page (if using auth)</li>
               <li>Rate limits may be stricter</li>

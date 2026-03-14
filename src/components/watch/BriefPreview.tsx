@@ -75,7 +75,7 @@ export function BriefPreview(props: BriefPreviewProps) {
           </div>
           <div className="flex flex-col sm:flex-row gap-1 sm:gap-3">
             <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap min-w-[110px] shrink-0 pt-0.5">
-              WATCH FOR
+              WHAT TO WATCH
             </div>
             <div className="text-sm leading-relaxed text-foreground flex-1">
               {preview.whatToWatch}

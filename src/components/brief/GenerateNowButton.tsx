@@ -112,7 +112,7 @@ export function GenerateNowButton({
             <p className="text-sm font-medium">Why upgrade?</p>
             <ul className="space-y-1 text-sm text-muted-foreground">
               <li>• More Flex Credits for on-demand briefs</li>
-              <li>• Additional automation slots</li>
+              <li>• More scheduled briefings</li>
               <li>• Unlock more custom briefs</li>
             </ul>
           </div>

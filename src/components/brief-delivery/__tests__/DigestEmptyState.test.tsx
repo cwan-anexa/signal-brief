@@ -81,7 +81,7 @@ describe("DigestEmptyState", () => {
   describe("Common elements", () => {
     it("shows reasons why no developments were found", () => {
       render(<DigestEmptyState viewContext={{ mode: "authenticated", onBack: jest.fn() }} />);
-      expect(screen.getByText(/The topic had no significant news/i)).toBeInTheDocument();
+      expect(screen.getByText(/The topic had no significant developments/i)).toBeInTheDocument();
       expect(screen.getByText(/Sources haven't published new content/i)).toBeInTheDocument();
     });
   });

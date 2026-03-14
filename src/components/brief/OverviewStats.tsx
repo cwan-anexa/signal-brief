@@ -59,7 +59,7 @@ export function OverviewStats({ data }: OverviewStatsProps) {
 
           {/* Daily Slots */}
           <div className="flex min-w-[120px] flex-col gap-1 border-l border-border px-4 py-3 max-sm:border-l-0">
-            <span className="text-xs text-muted-foreground">Daily Slots</span>
+            <span className="text-xs text-muted-foreground">Daily</span>
             <span
               className={cn(
                 "text-sm font-semibold",
@@ -75,7 +75,7 @@ export function OverviewStats({ data }: OverviewStatsProps) {
 
           {/* Weekly Slots */}
           <div className="flex min-w-[120px] flex-col gap-1 border-l border-border px-4 py-3">
-            <span className="text-xs text-muted-foreground">Weekly Slots</span>
+            <span className="text-xs text-muted-foreground">Weekly</span>
             <span
               className={cn(
                 "text-sm font-semibold",

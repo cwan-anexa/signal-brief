@@ -29,7 +29,7 @@ const tiers: Tier[] = [
     description: "Create one brief + explore templates",
     features: [
       "1 brief",
-      "0 automation (manual only)",
+      "No scheduled briefings",
       "40 lifetime Flex Credits",
       "Browse curated briefs (free)",
       "Ask about briefs (1 credit)",

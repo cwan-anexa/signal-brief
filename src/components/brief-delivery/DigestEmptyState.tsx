@@ -16,7 +16,7 @@ export function DigestEmptyState({ viewContext }: DigestEmptyStateProps) {
         <div className="inline-block text-left">
           <p className="mb-1">This can happen when:</p>
           <ul className="list-disc list-inside space-y-1">
-            <li>The topic had no significant news in this timeframe</li>
+            <li>The topic had no significant developments in this timeframe</li>
             <li>Sources haven&apos;t published new content yet</li>
           </ul>
         </div>

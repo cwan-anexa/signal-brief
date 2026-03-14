@@ -62,7 +62,7 @@ export function EmailPreferencesSection({
           </Label>
           <p className="mt-0.5 text-sm text-muted-foreground">
             {isPro
-              ? "Receive a bundled daily email with all your active tracker digests."
+              ? "Receive a bundled daily email with all your active briefs."
               : "Upgrade to Pro for daily email briefings."}
           </p>
         </div>

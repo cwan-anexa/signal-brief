@@ -47,8 +47,8 @@ describe("OverviewStats", () => {
     render(<OverviewStats data={mockDataFree} />);
 
     expect(screen.getByText("Briefs")).toBeInTheDocument();
-    expect(screen.getByText("Daily Slots")).toBeInTheDocument();
-    expect(screen.getByText("Weekly Slots")).toBeInTheDocument();
+    expect(screen.getByText("Daily")).toBeInTheDocument();
+    expect(screen.getByText("Weekly")).toBeInTheDocument();
     expect(screen.getByText("Credits (lifetime)")).toBeInTheDocument();
   });
 
@@ -65,7 +65,7 @@ describe("OverviewStats", () => {
     render(<OverviewStats data={mockDataPro} />);
 
     // 3 daily slots used out of 5 max
-    const dailySection = screen.getByText("Daily Slots").closest("div");
+    const dailySection = screen.getByText("Daily").closest("div");
     expect(dailySection).toHaveTextContent("3");
     expect(dailySection).toHaveTextContent("/ 5");
   });
@@ -74,7 +74,7 @@ describe("OverviewStats", () => {
     render(<OverviewStats data={mockDataPro} />);
 
     // 1 weekly slot used out of 2 max
-    const weeklySection = screen.getByText("Weekly Slots").closest("div");
+    const weeklySection = screen.getByText("Weekly").closest("div");
     expect(weeklySection).toHaveTextContent("1");
     expect(weeklySection).toHaveTextContent("/ 2");
   });
@@ -108,7 +108,7 @@ describe("OverviewStats", () => {
   it("handles zero usage correctly", () => {
     render(<OverviewStats data={mockDataFree} />);
 
-    const dailySection = screen.getByText("Daily Slots").closest("div");
+    const dailySection = screen.getByText("Daily").closest("div");
     expect(dailySection).toHaveTextContent("0");
     expect(dailySection).toHaveTextContent("/ 1");
   });

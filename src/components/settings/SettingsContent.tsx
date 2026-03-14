@@ -231,7 +231,7 @@ export function SettingsContent({
               {/* Automation Slots */}
               <Card>
                 <CardHeader>
-                  <CardTitle>Automation Slots</CardTitle>
+                  <CardTitle>Automation</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
                   <div>
@@ -240,7 +240,7 @@ export function SettingsContent({
                     </span>
                     <p className="font-medium text-foreground">
                       {profile.daily_slots ?? 0}{" "}
-                      {profile.daily_slots !== 1 ? "slots" : "slot"}
+                      {(profile.daily_slots ?? 0) !== 1 ? "briefings" : "briefing"}
                     </p>
                   </div>
                   <div>
@@ -249,11 +249,11 @@ export function SettingsContent({
                     </span>
                     <p className="font-medium text-foreground">
                       {profile.weekly_slots ?? 0}{" "}
-                      {profile.weekly_slots !== 1 ? "slots" : "slot"}
+                      {(profile.weekly_slots ?? 0) !== 1 ? "briefings" : "briefing"}
                     </p>
                   </div>
                   <Link href="/briefs" className="inline-block pt-1">
-                    <Button variant="outline">Manage Watches &rarr;</Button>
+                    <Button variant="outline">Manage Briefs &rarr;</Button>
                   </Link>
                 </CardContent>
               </Card>

@@ -4,18 +4,18 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Terms of Service | SignalBrief",
   description:
-    "Terms of Service for SignalBrief - AI-powered intelligence briefing platform. Learn about account usage, billing, free tier, and acceptable use policies.",
+    "Terms of Service for SignalBrief - intelligence briefing platform. Learn about account usage, billing, free tier, and acceptable use policies.",
   openGraph: {
     title: "Terms of Service | SignalBrief",
     description:
-      "Terms of Service for SignalBrief - AI-powered intelligence briefing platform.",
+      "Terms of Service for SignalBrief - intelligence briefing platform.",
     type: "website",
   },
   twitter: {
     card: "summary",
     title: "Terms of Service | SignalBrief",
     description:
-      "Terms of Service for SignalBrief - AI-powered intelligence briefing platform.",
+      "Terms of Service for SignalBrief - intelligence briefing platform.",
   },
 };
 
@@ -50,13 +50,13 @@ export default function TermsPage() {
       content: (
         <div className="space-y-4">
           <p className="text-muted-foreground">
-            SignalBrief is an AI-powered intelligence briefing platform that
-            aggregates, analyzes, and delivers personalized news digests on
+            SignalBrief is an intelligence briefing platform that
+            monitors, analyzes, and delivers personalized briefs on
             topics you care about.
           </p>
           <p className="text-muted-foreground">
-            The service includes features such as customizable news trackers,
-            AI-generated summaries, email delivery of digests, and interactive
+            The service includes features such as customizable briefs,
+            automated summaries, email delivery, and interactive
             Q&amp;A capabilities. We reserve the right to modify, suspend, or
             discontinue any feature at any time without notice.
           </p>
@@ -132,8 +132,8 @@ export default function TermsPage() {
         <div className="space-y-4">
           <p className="text-muted-foreground">
             SignalBrief offers a free tier that provides access to approximately
-            50 curated news trackers. Free tier users can follow and view
-            digests for these trackers but cannot create custom trackers or
+            50 curated briefs. Free tier users can follow and view
+            briefs but cannot create custom briefs or
             receive email delivery.
           </p>
           <p className="text-muted-foreground">

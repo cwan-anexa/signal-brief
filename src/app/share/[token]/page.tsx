@@ -48,7 +48,7 @@ export async function generateMetadata(
   if (!share || !share.digest) {
     return {
       title: "Shared Brief",
-      description: "View shared news digest",
+      description: "View shared brief",
     };
   }
 
@@ -58,7 +58,7 @@ export async function generateMetadata(
   if (!parsed.success || parsed.data.signals.length === 0) {
     return {
       title: "Shared Brief",
-      description: "View shared news digest",
+      description: "View shared brief",
     };
   }
 
@@ -213,7 +213,7 @@ export default async function SharePage(props: SharePageProps) {
   // Construct DigestPageData
   const data = {
     digest: digestResponse,
-    trackerTitle: digestContent.trackerTitle ?? "News Digest",
+    trackerTitle: digestContent.trackerTitle ?? "Shared Brief",
     trackerDescription: digestContent.trackerDescription,
     cadence: "Manual" as const,
     totalSources: digestContent.signals.reduce(

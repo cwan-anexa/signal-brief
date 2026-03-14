@@ -31,7 +31,7 @@ describe("BriefPreview", () => {
     expect(screen.getByText("BOTTOM LINE")).toBeInTheDocument();
     expect(screen.getByText("WHY IT MATTERS")).toBeInTheDocument();
     expect(screen.getByText("ACTION NEEDED")).toBeInTheDocument();
-    expect(screen.getByText("WATCH FOR")).toBeInTheDocument();
+    expect(screen.getByText("WHAT TO WATCH")).toBeInTheDocument();
   });
 
   it("has data-testid='brief-preview'", () => {
@@ -163,7 +163,7 @@ describe("BriefPreview", () => {
       return (
         element?.className?.includes("uppercase") &&
         element?.className?.includes("tracking-wider") &&
-        ["BOTTOM LINE", "WHY IT MATTERS", "ACTION NEEDED", "WATCH FOR"].includes(
+        ["BOTTOM LINE", "WHY IT MATTERS", "ACTION NEEDED", "WHAT TO WATCH"].includes(
           content
         )
       );
@@ -172,6 +172,6 @@ describe("BriefPreview", () => {
     expect(sections[0]).toHaveTextContent("BOTTOM LINE");
     expect(sections[1]).toHaveTextContent("WHY IT MATTERS");
     expect(sections[2]).toHaveTextContent("ACTION NEEDED");
-    expect(sections[3]).toHaveTextContent("WATCH FOR");
+    expect(sections[3]).toHaveTextContent("WHAT TO WATCH");
   });
 });

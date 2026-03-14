@@ -261,7 +261,7 @@ describe("Share Page", () => {
       const metadata = await generateMetadata(props);
 
       expect(metadata.title).toBe("Shared Brief");
-      expect(metadata.description).toBe("View shared news digest");
+      expect(metadata.description).toBe("View shared brief");
     });
 
     it("generates fallback metadata when digest content is invalid", async () => {
@@ -279,7 +279,7 @@ describe("Share Page", () => {
       const metadata = await generateMetadata(props);
 
       expect(metadata.title).toBe("Shared Brief");
-      expect(metadata.description).toBe("View shared news digest");
+      expect(metadata.description).toBe("View shared brief");
     });
   });
 
@@ -323,8 +323,8 @@ describe("Share Page", () => {
       const props = { params: Promise.resolve({ token: VALID_TOKEN }) };
       render(await SharePage(props));
 
-      // Should fallback to "News Digest"
-      expect(screen.getByText("News Digest")).toBeInTheDocument();
+      // Should fallback to "Shared Brief"
+      expect(screen.getByText("Shared Brief")).toBeInTheDocument();
     });
 
     it("handles share with null expires_at", async () => {

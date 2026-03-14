@@ -130,7 +130,7 @@ export function ShareButton({ digestId, storyCount, variant = "outline", size = 
             <DialogDescription>
               {shareState.status === "loading" && "Generating your share link..."}
               {shareState.status === "success" &&
-                "Copy the link below to share this digest with others"}
+                "Copy the link below to share this brief with others"}
               {shareState.status === "error" && shareState.errorMessage}
             </DialogDescription>
           </DialogHeader>
