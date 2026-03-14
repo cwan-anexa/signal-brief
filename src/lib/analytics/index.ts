@@ -8,6 +8,8 @@
 // Core client functions
 export {
   initPostHog,
+  initPostHogIfConsented,
+  revokeAnalyticsConsent,
   identifyUser,
   resetUser,
   trackEvent,

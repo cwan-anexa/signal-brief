@@ -14,15 +14,7 @@ jest.mock("@/lib/analytics", () => ({
   getAnalyticsConsent: jest.fn(),
   setAnalyticsConsent: jest.fn(),
   initPostHog: jest.fn(),
-}));
-
-jest.mock("posthog-js", () => ({
-  __esModule: true,
-  default: {
-    opt_in_capturing: jest.fn(),
-    opt_out_capturing: jest.fn(),
-    __loaded: false,
-  },
+  initPostHogIfConsented: jest.fn(),
 }));
 
 jest.mock("next/link", () => {
@@ -37,12 +29,11 @@ jest.mock("next/link", () => {
 
 import { CookieConsentBanner } from "../cookie-consent-banner";
 import { AnalyticsProvider } from "../AnalyticsProvider";
-import { getAnalyticsConsent, setAnalyticsConsent, initPostHog } from "@/lib/analytics";
-import posthog from "posthog-js";
+import { getAnalyticsConsent, setAnalyticsConsent, initPostHogIfConsented } from "@/lib/analytics";
 
 const mockGetConsent = jest.mocked(getAnalyticsConsent);
 const mockSetConsent = jest.mocked(setAnalyticsConsent);
-const mockInitPostHog = jest.mocked(initPostHog);
+const mockInitPostHogIfConsented = jest.mocked(initPostHogIfConsented);
 
 // ---
 
@@ -119,61 +110,17 @@ describe("CookieConsentBanner", () => {
 describe("AnalyticsProvider", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    (posthog as any).__loaded = false;
   });
 
-  it("calls posthog.opt_in_capturing() when prior consent is 'accepted' and PostHog loaded", async () => {
-    mockGetConsent.mockReturnValue("accepted");
-    mockInitPostHog.mockImplementation(() => {
-      (posthog as any).__loaded = true;
-    });
-
+  it("should call initPostHogIfConsented on mount", async () => {
     await act(async () => {
       render(<AnalyticsProvider />);
     });
 
-    expect(jest.mocked(posthog.opt_in_capturing)).toHaveBeenCalledTimes(1);
+    expect(mockInitPostHogIfConsented).toHaveBeenCalledTimes(1);
   });
 
-  it("does not call posthog.opt_in_capturing() when PostHog failed to load", async () => {
-    mockGetConsent.mockReturnValue("accepted");
-    mockInitPostHog.mockImplementation(() => {
-      // PostHog failed to init (e.g. missing env vars) — __loaded stays false
-    });
-
-    await act(async () => {
-      render(<AnalyticsProvider />);
-    });
-
-    expect(jest.mocked(posthog.opt_in_capturing)).not.toHaveBeenCalled();
-  });
-
-  it("does not call posthog.opt_in_capturing() when consent is null (first visit)", async () => {
-    mockGetConsent.mockReturnValue(null);
-    mockInitPostHog.mockImplementation(() => {});
-
-    await act(async () => {
-      render(<AnalyticsProvider />);
-    });
-
-    expect(jest.mocked(posthog.opt_in_capturing)).not.toHaveBeenCalled();
-  });
-
-  it("does not call posthog.opt_in_capturing() when consent is 'declined'", async () => {
-    mockGetConsent.mockReturnValue("declined");
-    mockInitPostHog.mockImplementation(() => {});
-
-    await act(async () => {
-      render(<AnalyticsProvider />);
-    });
-
-    expect(jest.mocked(posthog.opt_in_capturing)).not.toHaveBeenCalled();
-  });
-
-  it("renders nothing to the DOM", async () => {
-    mockGetConsent.mockReturnValue(null);
-    mockInitPostHog.mockImplementation(() => {});
-
+  it("should render nothing to the DOM", async () => {
     const { container } = render(<AnalyticsProvider />);
 
     await waitFor(() => {

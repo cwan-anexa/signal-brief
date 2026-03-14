@@ -392,6 +392,15 @@ Any page (localStorage['cookie-consent'] = 'accepted' OR 'declined')
 ```
 **User types:** Anonymous, Free, Paid | **Source:** `src/components/cookie-consent-banner.tsx`
 
+#### Flow CC3: Settings Privacy Toggle — Analytics Consent
+```
+/settings?tab=preferences (authenticated)
+  → Privacy card visible with "Usage analytics" toggle
+  → Toggle ON → setAnalyticsConsent('accepted') → localStorage['cookie-consent'] = 'accepted'
+  → Toggle OFF → setAnalyticsConsent('declined') → localStorage['cookie-consent'] = 'declined'
+```
+**User types:** Free, Paid | **Source:** `src/components/settings/PrivacySection.tsx`, `src/components/settings/SettingsContent.tsx`
+
 ---
 
 ## 4. Golden Path Flows for E2E Testing
@@ -434,6 +443,7 @@ Any page (localStorage['cookie-consent'] = 'accepted' OR 'declined')
 | E20 | Unfollow curated watch | Free/Paid | Explore → Unfollow → Verify removed from Following shelf |
 | E21 | Cookie consent banner — first visit | All (anonymous, free, paid) | Any page (first visit, no consent cookie) → Banner visible → Accept All OR Decline → Banner hidden → localStorage set |
 | E22 | Cookie consent banner — return visit | All (anonymous, free, paid) | Any page (consent cookie already set) → Banner does not appear |
+| E25 | Settings privacy toggle — analytics consent | Free/Paid | Settings → Preferences tab → Privacy card → Toggle analytics ON/OFF → localStorage updated |
 
 ---
 

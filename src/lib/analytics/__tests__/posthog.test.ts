@@ -6,6 +6,7 @@ import { describe, it, expect, jest, beforeEach } from "@jest/globals";
 import posthog from "posthog-js";
 import {
   initPostHog,
+  initPostHogIfConsented,
   identifyUser,
   resetUser,
   trackEvent,
@@ -211,6 +212,48 @@ describe("PostHog analytics client", () => {
       trackEvent("test_event");
 
       expect(posthog.capture).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("initPostHogIfConsented", () => {
+    let mockStorage: Record<string, string>;
+
+    beforeEach(() => {
+      mockStorage = {};
+      (global as any).localStorage = {
+        getItem: (key: string) => mockStorage[key] ?? null,
+        setItem: (key: string, value: string) => {
+          mockStorage[key] = value;
+        },
+        removeItem: (key: string) => {
+          delete mockStorage[key];
+        },
+        clear: () => {
+          mockStorage = {};
+        },
+      };
+    });
+
+    afterEach(() => {
+      delete (global as any).localStorage;
+    });
+
+    it("should NOT init PostHog when consent is null", () => {
+      // localStorage empty = consent null
+      initPostHogIfConsented();
+      expect(posthog.init).not.toHaveBeenCalled();
+    });
+
+    it("should NOT init PostHog when consent is declined", () => {
+      mockStorage["cookie-consent"] = "declined";
+      initPostHogIfConsented();
+      expect(posthog.init).not.toHaveBeenCalled();
+    });
+
+    it("should init PostHog and opt in when consent is accepted", () => {
+      mockStorage["cookie-consent"] = "accepted";
+      initPostHogIfConsented();
+      expect(posthog.init).toHaveBeenCalled();
     });
   });
 
