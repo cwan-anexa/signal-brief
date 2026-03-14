@@ -76,9 +76,9 @@ export function StatusTrackerCard({
     <Card className="transition-shadow duration-150 hover:shadow-md motion-reduce:transition-none" data-tracker-id={tracker.id} data-testid="brief-card">
       <CardHeader>
         <div className="flex items-start justify-between gap-2">
-          <div className="flex-1 space-y-1">
+          <div className="min-w-0 flex-1 space-y-1">
             {/* Title row with status dot and unread badge */}
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2">
               <span
                 className={cn("h-2.5 w-2.5 rounded-full", statusColor)}
                 role="status"
