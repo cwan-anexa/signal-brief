@@ -146,7 +146,9 @@ export const proxy = clerkMiddleware(async (auth, request) => {
   // AUTHENTICATED USER ON AUTH PAGES → REDIRECT TO /BRIEFS
   // ============================================================================
   // Authenticated users shouldn't see landing/login/signup pages.
-  if (userId && isAuthRedirectRoute(request)) {
+  // Skip SSO callback routes — they need to complete the OAuth flow first.
+  const isSSOCallback = pathname.endsWith("/sso-callback");
+  if (userId && isAuthRedirectRoute(request) && !isSSOCallback) {
     const redirectUrl = request.nextUrl.clone();
     const hasOnboarded = hasOnboardingCookie(request);
     redirectUrl.pathname = hasOnboarded ? ROUTES.BRIEFS : ROUTES.ONBOARDING;
