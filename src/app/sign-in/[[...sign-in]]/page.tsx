@@ -69,8 +69,8 @@ export default function SignInPage() {
     setLocalError("");
     await signIn.sso({
       strategy: "oauth_google",
-      redirectUrl: "/sign-in/sso-callback",
-      redirectCallbackUrl: redirectUrl,
+      redirectUrl: redirectUrl,
+      redirectCallbackUrl: "/sign-in/sso-callback",
     });
   };
 
@@ -108,6 +108,22 @@ export default function SignInPage() {
     }
   };
 
+  const handleSetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!signIn) return;
+    setLocalError("");
+
+    const { error: submitError } =
+      await signIn.resetPasswordEmailCode.submitPassword({
+        password: newPassword,
+      });
+    if (submitError) return;
+
+    if (signIn.status === "complete") {
+      await signIn.finalize({ navigate: () => router.push(redirectUrl) });
+    }
+  };
+
   const handleVerifyCode = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!signIn) return;
@@ -130,14 +146,18 @@ export default function SignInPage() {
               ? "Welcome back"
               : step === "reset-code"
                 ? "Check your email"
-                : "Verify your identity"
+                : step === "set-password"
+                  ? "Set a password"
+                  : "Verify your identity"
           }
           subtitle={
             step === "start"
               ? "Sign in to your intelligence briefs"
               : step === "reset-code"
                 ? `We sent a code to ${email}`
-                : "Enter the verification code sent to your email"
+                : step === "set-password"
+                  ? "Create a password for your account"
+                  : "Enter the verification code sent to your email"
           }
           crossLinkText="Don't have an account?"
           crossLinkLabel="Get started free"
@@ -309,6 +329,42 @@ export default function SignInPage() {
               >
                 Back to sign in
               </button>
+            </form>
+          )}
+
+          {step === "set-password" && (
+            <form onSubmit={handleSetPassword} className="space-y-4">
+              <div>
+                <label
+                  htmlFor="set-password"
+                  className="text-sm font-medium text-foreground"
+                >
+                  Password
+                </label>
+                <Input
+                  id="set-password"
+                  type="password"
+                  placeholder="Enter a password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  required
+                />
+              </div>
+              <Button
+                type="submit"
+                size="lg"
+                className="w-full"
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="size-4 animate-spin" />
+                    Setting password...
+                  </>
+                ) : (
+                  "Continue"
+                )}
+              </Button>
             </form>
           )}
 

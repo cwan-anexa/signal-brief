@@ -99,6 +99,11 @@ const POST_AUTH_LEGACY_REDIRECTS: Record<string, string> = {
 export const proxy = clerkMiddleware(async (auth, request) => {
   const pathname = request.nextUrl.pathname;
 
+  // SSO debug logging
+  if (pathname.includes("sso") || pathname.includes("sign-in") || pathname.includes("sign-up")) {
+    console.log(`[SSO Debug] pathname: ${pathname} | fullUrl: ${request.nextUrl.href}`);
+  }
+
   // ============================================================================
   // PREVIEW SYSTEM (Development-Only)
   // ============================================================================
@@ -142,14 +147,24 @@ export const proxy = clerkMiddleware(async (auth, request) => {
 
   const { userId } = await auth();
 
+  // SSO debug: log auth state
+  if (pathname.includes("sso") || pathname.includes("sign-in") || pathname.includes("sign-up")) {
+    const isSSOCb = pathname.endsWith("/sso-callback");
+    const isAuthRedirect = isAuthRedirectRoute(request);
+    console.log(`[SSO Debug] userId: ${userId ? userId : "null"} | isSSOCallback: ${isSSOCb} | isAuthRedirectRoute: ${isAuthRedirect} | isProtected: ${isProtectedRoute(request)}`);
+  }
+
   // ============================================================================
   // AUTHENTICATED USER ON AUTH PAGES → REDIRECT TO /BRIEFS
   // ============================================================================
   // Authenticated users shouldn't see landing/login/signup pages.
-  if (userId && isAuthRedirectRoute(request)) {
+  // Skip SSO callback routes — they need to complete the OAuth flow first.
+  const isSSOCallback = pathname.endsWith("/sso-callback");
+  if (userId && isAuthRedirectRoute(request) && !isSSOCallback) {
     const redirectUrl = request.nextUrl.clone();
     const hasOnboarded = hasOnboardingCookie(request);
     redirectUrl.pathname = hasOnboarded ? ROUTES.BRIEFS : ROUTES.ONBOARDING;
+    console.log(`[SSO Debug] REDIRECTING authenticated user from ${pathname} → ${redirectUrl.pathname}`);
     return NextResponse.redirect(redirectUrl);
   }
 

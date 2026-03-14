@@ -85,8 +85,8 @@ export default function SignUpPage() {
     setLocalError("");
     await signUp.sso({
       strategy: "oauth_google",
-      redirectUrl: "/sign-up/sso-callback",
-      redirectCallbackUrl: "/onboarding",
+      redirectUrl: "/onboarding",
+      redirectCallbackUrl: "/sign-up/sso-callback",
     });
   };
 
