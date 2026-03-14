@@ -11,8 +11,10 @@ import { getAnalyticsConsent, setAnalyticsConsent } from "../posthog";
 jest.mock("posthog-js", () => ({
   __esModule: true,
   default: {
+    init: jest.fn(),
     opt_in_capturing: jest.fn(),
     opt_out_capturing: jest.fn(),
+    reset: jest.fn(),
     __loaded: false,
   },
 }));
@@ -57,6 +59,15 @@ describe("getAnalyticsConsent", () => {
     expect(getAnalyticsConsent()).toBeNull();
     (global as any).window = saved;
   });
+
+  it("returns null when localStorage throws SecurityError", () => {
+    const originalGetItem = Storage.prototype.getItem;
+    Storage.prototype.getItem = () => {
+      throw new DOMException("blocked", "SecurityError");
+    };
+    expect(getAnalyticsConsent()).toBeNull();
+    Storage.prototype.getItem = originalGetItem;
+  });
 });
 
 describe("setAnalyticsConsent", () => {
@@ -89,11 +100,28 @@ describe("setAnalyticsConsent", () => {
     expect(jest.mocked(posthog.opt_out_capturing)).not.toHaveBeenCalled();
   });
 
-  it("calls posthog.opt_out_capturing() when consent is declined", () => {
+  it("calls posthog.reset() when consent is declined", () => {
     (posthog as any).__loaded = true;
     setAnalyticsConsent("declined");
-    expect(jest.mocked(posthog.opt_out_capturing)).toHaveBeenCalledTimes(1);
+    expect(jest.mocked(posthog.reset)).toHaveBeenCalledTimes(1);
     expect(jest.mocked(posthog.opt_in_capturing)).not.toHaveBeenCalled();
+  });
+
+  it("calls posthog.reset() when consent is declined and PostHog is loaded", () => {
+    (posthog as any).__loaded = true;
+    setAnalyticsConsent("declined");
+    expect(jest.mocked(posthog.reset)).toHaveBeenCalled();
+  });
+
+  it("calls posthog.opt_in_capturing when consent is accepted", () => {
+    (posthog as any).__loaded = true;
+    setAnalyticsConsent("accepted");
+    expect(jest.mocked(posthog.opt_in_capturing)).toHaveBeenCalled();
+  });
+
+  it("sets localStorage to 'declined' via revokeAnalyticsConsent when declining", () => {
+    setAnalyticsConsent("declined");
+    expect(localStorage.getItem(CONSENT_KEY)).toBe("declined");
   });
 
   it("does not call PostHog methods when not loaded", () => {
@@ -102,6 +130,15 @@ describe("setAnalyticsConsent", () => {
     expect(jest.mocked(posthog.opt_in_capturing)).not.toHaveBeenCalled();
     // localStorage should still be set regardless
     expect(localStorage.getItem(CONSENT_KEY)).toBe("accepted");
+  });
+
+  it("no-ops when localStorage throws SecurityError on set", () => {
+    const originalSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = () => {
+      throw new DOMException("blocked", "SecurityError");
+    };
+    expect(() => setAnalyticsConsent("accepted")).not.toThrow();
+    Storage.prototype.setItem = originalSetItem;
   });
 
   // SSR guard (`typeof window === "undefined"`) is covered by the getAnalyticsConsent

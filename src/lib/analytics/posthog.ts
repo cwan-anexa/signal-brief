@@ -164,27 +164,72 @@ export type ConsentValue = "accepted" | "declined";
 
 /**
  * Read cookie consent state from localStorage.
- * Returns null if user hasn't made a choice yet.
+ * Returns null if user hasn't made a choice yet or localStorage is unavailable.
  */
 export function getAnalyticsConsent(): ConsentValue | null {
   if (typeof window === "undefined") return null;
-  const value = localStorage.getItem(CONSENT_KEY);
-  if (value === "accepted" || value === "declined") return value;
-  return null;
+  try {
+    const value = localStorage.getItem(CONSENT_KEY);
+    if (value === "accepted" || value === "declined") return value;
+    return null;
+  } catch {
+    // SecurityError in strict privacy mode — no-op
+    return null;
+  }
 }
 
 /**
- * Set cookie consent and update PostHog capturing accordingly.
+ * Initialize PostHog only if user has previously accepted analytics consent.
+ * If consent is null (undecided) or "declined", PostHog never initializes — zero cookies.
+ */
+export function initPostHogIfConsented(): void {
+  if (typeof window === "undefined") return;
+  const consent = getAnalyticsConsent();
+  if (consent === "accepted") {
+    initPostHog();
+    if (posthog.__loaded) {
+      posthog.opt_in_capturing();
+    }
+  }
+  // If null or "declined", PostHog never initializes — zero cookies
+}
+
+/**
+ * Revoke analytics consent: marks consent as declined and resets PostHog state.
+ */
+export function revokeAnalyticsConsent(): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(CONSENT_KEY, "declined");
+  } catch {
+    // SecurityError in strict privacy mode — no-op
+  }
+  if (posthog.__loaded) {
+    posthog.reset();
+  }
+}
+
+/**
+ * Set cookie consent and update PostHog accordingly.
+ * When accepted: initializes PostHog and opts in to capturing.
+ * When declined: delegates to revokeAnalyticsConsent to clear all PostHog state.
  */
 export function setAnalyticsConsent(value: ConsentValue): void {
   if (typeof window === "undefined") return;
-  localStorage.setItem(CONSENT_KEY, value);
 
-  if (!posthog.__loaded) return;
+  if (value === "declined") {
+    revokeAnalyticsConsent();
+    return;
+  }
 
-  if (value === "accepted") {
+  // value === "accepted"
+  try {
+    localStorage.setItem(CONSENT_KEY, value);
+  } catch {
+    // SecurityError — no-op
+  }
+  initPostHog();
+  if (posthog.__loaded) {
     posthog.opt_in_capturing();
-  } else {
-    posthog.opt_out_capturing();
   }
 }
