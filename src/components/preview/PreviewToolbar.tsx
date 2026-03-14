@@ -13,7 +13,6 @@ import {
   disablePreviewMode,
   type PreviewFlagKey,
 } from "@/lib/preview/feature-flags";
-import { useTheme } from "@/lib/theme/theme-context";
 
 /**
  * Developer toolbar for toggling preview feature flags
@@ -47,8 +46,6 @@ export function PreviewToolbar() {
   const [flags, setFlags] = useState<Record<PreviewFlagKey, boolean>>(
     {} as any
   );
-  const { theme, setTheme } = useTheme();
-
   useEffect(() => {
     if (!isPreviewEnabled()) return;
 
@@ -101,8 +98,6 @@ export function PreviewToolbar() {
     });
     // Disable preview mode
     disablePreviewMode();
-    // Reset theme to defaults (palette is server-controlled)
-    setTheme("light");
     // Reload to apply middleware routing (preview mode change)
     window.location.reload();
   };
@@ -201,26 +196,6 @@ export function PreviewToolbar() {
                 ✓ Full page previews active
               </div>
             )}
-          </div>
-
-          {/* THEME CONTROLS - Dark mode only (palette is server-controlled) */}
-          <div className="mb-2 text-sm font-semibold text-muted-foreground">
-            Theme Settings
-          </div>
-          <div className="mb-4 space-y-3 rounded-lg border border-accent/30 bg-accent/5 p-3">
-            {/* Dark Mode Toggle */}
-            <div className="flex items-center justify-between">
-              <label htmlFor="dark-mode-toolbar" className="text-sm font-medium">
-                Dark Mode
-              </label>
-              <input
-                type="checkbox"
-                id="dark-mode-toolbar"
-                checked={theme === "dark"}
-                onChange={(e) => setTheme(e.target.checked ? "dark" : "light")}
-                className="h-4 w-4 cursor-pointer accent-accent"
-              />
-            </div>
           </div>
 
           {/* COMPONENT FLAGS - Component-level toggles */}

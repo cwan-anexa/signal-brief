@@ -15,7 +15,6 @@ import { routes } from "@/lib/routing";
 import { SubscriptionManagement } from "@/components/SubscriptionManagement";
 import { SignOutButton } from "@/components/SignOutButton";
 import { ProfileSection } from "@/components/settings/ProfileSection";
-import { ThemeSettings } from "@/components/settings/ThemeSettings";
 import { EmailPreferencesSection } from "@/components/settings/EmailPreferencesSection";
 import { PrivacySection } from "@/components/settings/PrivacySection";
 
@@ -146,16 +145,6 @@ export function SettingsContent({
           {/* Preferences Tab */}
           <TabsContent value="preferences">
             <div className="space-y-6 pt-6">
-              {/* Theme */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>Theme &amp; Appearance</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <ThemeSettings />
-                </CardContent>
-              </Card>
-
               {/* Email Preferences */}
               <Card>
                 <CardHeader>

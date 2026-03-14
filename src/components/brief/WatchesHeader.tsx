@@ -106,7 +106,7 @@ export function WatchesHeader({
           <div
             className={cn(
               "text-sm whitespace-nowrap flex items-center gap-1.5",
-              creditsLow ? "text-amber-600 dark:text-amber-500" : "text-foreground"
+              creditsLow ? "text-amber-600" : "text-foreground"
             )}
           >
             {creditsLow && <AlertTriangle className="size-4" aria-label="Warning: low credits" />}
@@ -121,7 +121,7 @@ export function WatchesHeader({
         <div
           className={cn(
             "text-sm flex items-center gap-1.5",
-            creditsLow ? "text-amber-600 dark:text-amber-500" : "text-foreground"
+            creditsLow ? "text-amber-600" : "text-foreground"
           )}
         >
           {creditsLow && <AlertTriangle className="size-4" aria-label="Warning: low credits" />}

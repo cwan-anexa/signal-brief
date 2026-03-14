@@ -73,15 +73,7 @@ export function DailyDigestEmail({
       <Head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <meta name="color-scheme" content="light dark" />
-        <style>{`
-          @media (prefers-color-scheme: dark) {
-            .email-body { background-color: #1a1a2e !important; }
-            .email-container { background-color: #16213e !important; }
-            .text-primary { color: #e0e0e0 !important; }
-            .text-secondary { color: #a0a0a0 !important; }
-          }
-        `}</style>
+        <meta name="color-scheme" content="light" />
       </Head>
 
       <Preview>{previewText}</Preview>
