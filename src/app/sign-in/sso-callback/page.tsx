@@ -2,7 +2,8 @@
 
 import { useClerk, useSignIn, useSignUp } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Loader2 } from "lucide-react";
 
 export default function SignInSSOCallbackPage() {
   const clerk = useClerk();
@@ -10,115 +11,118 @@ export default function SignInSSOCallbackPage() {
   const { signUp } = useSignUp();
   const router = useRouter();
   const hasRun = useRef(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
-      // Wait for Clerk to fully load and signIn to be available
       if (!clerk.loaded || !signIn || !signUp) return;
       if (hasRun.current) return;
       hasRun.current = true;
 
-      console.log("[SSO Callback] Processing...", {
-        signInStatus: signIn.status,
-        signUpStatus: signUp.status,
-        signInIsTransferable: signIn.isTransferable,
-        signUpIsTransferable: signUp.isTransferable,
-      });
-
-      if (signIn.status === "complete") {
-        console.log("[SSO Callback] signIn complete, finalizing...");
-        await signIn.finalize({
-          navigate: async ({ decorateUrl }) => {
-            const url = decorateUrl("/briefs");
-            console.log("[SSO Callback] navigating to:", url);
-            if (url.startsWith("http")) {
-              window.location.href = url;
-            } else {
-              router.push(url);
-            }
-          },
-        });
-        return;
-      }
-
-      if (signUp.isTransferable) {
-        console.log("[SSO Callback] signUp is transferable, transferring to signIn...");
-        await signIn.create({ transfer: true });
-        if ((signIn.status as string) === "complete") {
-          await signIn.finalize({
-            navigate: async ({ decorateUrl }) => {
-              const url = decorateUrl("/briefs");
-              if (url.startsWith("http")) {
-                window.location.href = url;
-              } else {
-                router.push(url);
-              }
-            },
-          });
-          return;
-        }
-        router.push("/sign-in");
-        return;
-      }
-
-      if (signIn.isTransferable) {
-        console.log("[SSO Callback] signIn is transferable, transferring to signUp...");
-        await signUp.create({ transfer: true });
-        if ((signUp.status as string) === "complete") {
-          await signUp.finalize({
-            navigate: async ({ decorateUrl }) => {
-              const url = decorateUrl("/onboarding");
-              if (url.startsWith("http")) {
-                window.location.href = url;
-              } else {
-                router.push(url);
-              }
-            },
-          });
-          return;
-        }
-        router.push("/sign-up");
-        return;
-      }
-
-      if (signIn.status === "needs_new_password") {
-        // OAuth users don't need to manually set a password — auto-generate one.
-        // They can use "forgot password" later if they ever want email/password login.
-        const randomPassword = crypto.randomUUID() + "Aa1!";
-        const { error: pwError } =
-          await signIn.resetPasswordEmailCode.submitPassword({
-            password: randomPassword,
-          });
-        if (pwError) {
-          console.error("[SSO Callback] auto-set password failed:", pwError);
-          router.push("/sign-in");
-          return;
-        }
+      try {
         if (signIn.status === "complete") {
           await signIn.finalize({
             navigate: async ({ decorateUrl }) => {
               const url = decorateUrl("/briefs");
-              if (url.startsWith("http")) {
-                window.location.href = url;
-              } else {
-                router.push(url);
-              }
+              window.location.href = url.startsWith("http")
+                ? url
+                : window.location.origin + url;
             },
           });
           return;
         }
-      }
 
-      if (signIn.status === "needs_second_factor") {
-        console.log("[SSO Callback] needs second factor");
+        if (signUp.isTransferable) {
+          await signIn.create({ transfer: true });
+          if ((signIn.status as string) === "complete") {
+            await signIn.finalize({
+              navigate: async ({ decorateUrl }) => {
+                const url = decorateUrl("/briefs");
+                window.location.href = url.startsWith("http")
+                  ? url
+                  : window.location.origin + url;
+              },
+            });
+            return;
+          }
+          router.push("/sign-in");
+          return;
+        }
+
+        if (signIn.isTransferable) {
+          await signUp.create({ transfer: true });
+          if ((signUp.status as string) === "complete") {
+            await signUp.finalize({
+              navigate: async ({ decorateUrl }) => {
+                const url = decorateUrl("/onboarding");
+                window.location.href = url.startsWith("http")
+                  ? url
+                  : window.location.origin + url;
+              },
+            });
+            return;
+          }
+          router.push("/sign-up");
+          return;
+        }
+
+        if (signIn.status === "needs_new_password") {
+          // OAuth user with unverified email collision — auto-set a random password.
+          // User can use "forgot password" later if they want email/password login.
+          const randomPassword = crypto.randomUUID() + "Aa1!";
+          const { error: pwError } =
+            await signIn.resetPasswordEmailCode.submitPassword({
+              password: randomPassword,
+            });
+          if (pwError) {
+            setError("Failed to complete sign-in. Please try again.");
+            return;
+          }
+          if ((signIn.status as string) === "complete") {
+            await signIn.finalize({
+              navigate: async ({ decorateUrl }) => {
+                const url = decorateUrl("/briefs");
+                window.location.href = url.startsWith("http")
+                  ? url
+                  : window.location.origin + url;
+              },
+            });
+            return;
+          }
+        }
+
+        if (signIn.status === "needs_second_factor") {
+          router.push("/sign-in");
+          return;
+        }
+
         router.push("/sign-in");
-        return;
+      } catch {
+        setError("Something went wrong. Please try signing in again.");
       }
-
-      console.log("[SSO Callback] No matching condition, falling through to /sign-in");
-      router.push("/sign-in");
     })();
   }, [clerk, signIn, signUp, router]);
 
-  return <div id="clerk-captcha" />;
+  if (error) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <div className="text-center space-y-4">
+          <p className="text-sm text-destructive">{error}</p>
+          <a href="/sign-in" className="text-sm text-muted-foreground hover:text-foreground">
+            Back to sign in
+          </a>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-screen items-center justify-center">
+      <div className="flex items-center gap-2 text-muted-foreground">
+        <Loader2 className="size-4 animate-spin" />
+        <span className="text-sm">Completing sign-in...</span>
+      </div>
+      <div id="clerk-captcha" />
+    </div>
+  );
 }

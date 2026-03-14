@@ -11,14 +11,18 @@ import { GoogleIcon } from "@/components/icons/GoogleIcon";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { AuthFormCard } from "@/components/auth/AuthFormCard";
 import { routes } from "@/lib/routing";
+import { isAllowedDestination } from "@/lib/routing/validation";
 
-type AuthStep = "start" | "reset-code" | "verifying";
+type AuthStep = "start" | "reset-code" | "set-password" | "verifying";
 
 export default function SignInPage() {
   const { signIn, errors, fetchStatus } = useSignIn();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectUrl = searchParams.get("redirect_url") || "/briefs";
+
+  // Validate redirect_url to prevent open redirect attacks
+  const rawRedirect = searchParams.get("redirect_url");
+  const redirectUrl = isAllowedDestination(rawRedirect) ? rawRedirect! : "/briefs";
 
   const [step, setStep] = useState<AuthStep>("start");
   const [email, setEmail] = useState("");
@@ -101,9 +105,10 @@ export default function SignInPage() {
       await signIn.resetPasswordEmailCode.verifyCode({ code });
     if (verifyError) return;
 
-    // After verifying reset code, Clerk expects a new password via resetPassword
-    // The signIn status should be "needs_new_password" or similar
-    if (signIn.status === "complete") {
+    // After verifying reset code, status becomes "needs_new_password"
+    if (signIn.status === "needs_new_password") {
+      setStep("set-password");
+    } else if (signIn.status === "complete") {
       await signIn.finalize({ navigate: () => router.push(redirectUrl) });
     }
   };
@@ -137,28 +142,26 @@ export default function SignInPage() {
     }
   };
 
+  const stepTitles: Record<AuthStep, string> = {
+    start: "Welcome back",
+    "reset-code": "Check your email",
+    "set-password": "Set a new password",
+    verifying: "Verify your identity",
+  };
+
+  const stepSubtitles: Record<AuthStep, string> = {
+    start: "Sign in to your intelligence briefs",
+    "reset-code": `We sent a code to ${email}`,
+    "set-password": "Create a new password for your account",
+    verifying: "Enter the verification code sent to your email",
+  };
+
   return (
     <div data-testid="signin-loaded">
       <AuthLayout>
         <AuthFormCard
-          title={
-            step === "start"
-              ? "Welcome back"
-              : step === "reset-code"
-                ? "Check your email"
-                : step === "set-password"
-                  ? "Set a password"
-                  : "Verify your identity"
-          }
-          subtitle={
-            step === "start"
-              ? "Sign in to your intelligence briefs"
-              : step === "reset-code"
-                ? `We sent a code to ${email}`
-                : step === "set-password"
-                  ? "Create a password for your account"
-                  : "Enter the verification code sent to your email"
-          }
+          title={stepTitles[step]}
+          subtitle={stepSubtitles[step]}
           crossLinkText="Don't have an account?"
           crossLinkLabel="Get started free"
           crossLinkHref={crossLinkHref}
@@ -286,6 +289,38 @@ export default function SignInPage() {
                   required
                 />
               </div>
+              <Button
+                type="submit"
+                size="lg"
+                className="w-full"
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="size-4 animate-spin" />
+                    Verifying...
+                  </>
+                ) : (
+                  "Verify code"
+                )}
+              </Button>
+              <button
+                type="button"
+                onClick={() => {
+                  setStep("start");
+                  setLocalError("");
+                  setCode("");
+                  setNewPassword("");
+                }}
+                className="w-full text-sm text-muted-foreground hover:text-foreground transition-colors"
+              >
+                Back to sign in
+              </button>
+            </form>
+          )}
+
+          {step === "set-password" && (
+            <form onSubmit={handleSetPassword} className="space-y-4">
               <div>
                 <label
                   htmlFor="new-password"
@@ -311,7 +346,7 @@ export default function SignInPage() {
                 {isSubmitting ? (
                   <>
                     <Loader2 className="size-4 animate-spin" />
-                    Resetting...
+                    Setting password...
                   </>
                 ) : (
                   "Reset password"
@@ -329,42 +364,6 @@ export default function SignInPage() {
               >
                 Back to sign in
               </button>
-            </form>
-          )}
-
-          {step === "set-password" && (
-            <form onSubmit={handleSetPassword} className="space-y-4">
-              <div>
-                <label
-                  htmlFor="set-password"
-                  className="text-sm font-medium text-foreground"
-                >
-                  Password
-                </label>
-                <Input
-                  id="set-password"
-                  type="password"
-                  placeholder="Enter a password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  required
-                />
-              </div>
-              <Button
-                type="submit"
-                size="lg"
-                className="w-full"
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? (
-                  <>
-                    <Loader2 className="size-4 animate-spin" />
-                    Setting password...
-                  </>
-                ) : (
-                  "Continue"
-                )}
-              </Button>
             </form>
           )}
 
