@@ -112,7 +112,7 @@ export function WatchesHeaderV3({
     escalationParts.push(
       <span
         key="credits"
-        className="flex items-center gap-1 text-sm text-amber-600 dark:text-amber-500"
+        className="flex items-center gap-1 text-sm text-amber-600"
       >
         <AlertTriangle className="size-3.5" />
         {flexCreditsRemaining} credit{flexCreditsRemaining === 1 ? "" : "s"} left

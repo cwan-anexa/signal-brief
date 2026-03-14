@@ -20,7 +20,7 @@ const cadenceConfig = {
   manual: {
     label: "Manual",
     icon: "⚪",
-    className: "border-gray-200 bg-gray-50 text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400",
+    className: "border-gray-200 bg-gray-50 text-gray-700",
   },
   curated: {
     label: "Curated",
