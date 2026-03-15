@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import type { DigestResponse } from "@/contracts/digest";
 import {
   generateRequestId,
   createSuccessResponse,
   createErrorResponse,
 } from "@/lib/api-response";
 import { createLogger } from "@/lib/logging/logger";
+import {
+  setSentryRequestContext,
+  captureException,
+} from "@/lib/monitoring/sentry";
 import * as briefDeliveryRepo from "@/lib/db/repositories/digest-repository";
 import * as briefRepo from "@/lib/db/repositories/tracker-repository";
 import { DatabaseError } from "@/lib/db/repositories/tracker-repository";
@@ -24,7 +27,7 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(
   request: NextRequest,
-  context: { params: Promise<{ id: string }> }
+  context: { params: Promise<{ id: string }> },
 ) {
   const requestId = generateRequestId();
   const log = createLogger({
@@ -33,6 +36,11 @@ export async function GET(
     path: request.nextUrl.pathname,
   });
 
+  setSentryRequestContext({
+    requestId,
+    path: request.nextUrl.pathname,
+    method: request.method,
+  });
   log.info({}, "request_received");
 
   try {
@@ -48,7 +56,7 @@ export async function GET(
         actorType: actor.actorType,
         actorId: actor.actorType === "user" ? actor.userId : actor.anonId,
       },
-      "actor_identified"
+      "actor_identified",
     );
 
     // Extract the ID from route params
@@ -64,9 +72,9 @@ export async function GET(
         createErrorResponse(
           "NOT_FOUND",
           `Brief delivery with ID "${id}" not found`,
-          requestId
+          requestId,
         ),
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -77,16 +85,16 @@ export async function GET(
       log.error(
         new Error("Brief not found"),
         { deliveryId: id, briefId: delivery.brief_id },
-        "brief_not_found"
+        "brief_not_found",
       );
 
       return NextResponse.json(
         createErrorResponse(
           "INTERNAL_ERROR",
           "Associated brief not found",
-          requestId
+          requestId,
         ),
-        { status: 500 }
+        { status: 500 },
       );
     }
 
@@ -95,15 +103,22 @@ export async function GET(
       if (actor.actorType !== "user") {
         log.warn({ deliveryId: id }, "anon_access_denied_private_delivery");
         return NextResponse.json(
-          createErrorResponse("BAD_REQUEST", "Authentication required", requestId),
-          { status: 401 }
+          createErrorResponse(
+            "BAD_REQUEST",
+            "Authentication required",
+            requestId,
+          ),
+          { status: 401 },
         );
       }
       if (brief.owner_user_id !== actor.userId) {
-        log.warn({ deliveryId: id, actorId: actor.userId }, "forbidden_access_private_delivery");
+        log.warn(
+          { deliveryId: id, actorId: actor.userId },
+          "forbidden_access_private_delivery",
+        );
         return NextResponse.json(
           createErrorResponse("BAD_REQUEST", "Access denied", requestId),
-          { status: 403 }
+          { status: 403 },
         );
       }
     }
@@ -118,25 +133,28 @@ export async function GET(
           developmentCount: digestResponse.signals.length,
           status: delivery.status,
         },
-        "request_succeeded"
+        "request_succeeded",
       );
 
       return NextResponse.json(
-        createSuccessResponse(digestResponse, requestId)
+        createSuccessResponse(digestResponse, requestId),
       );
     } catch (error) {
       log.error(
         error instanceof Error ? error : new Error(String(error)),
         { deliveryId: id },
-        "schema_validation_failed"
+        "schema_validation_failed",
       );
+      captureException(error, {
+        context: "GET /api/brief/[id] - schema validation",
+      });
       return NextResponse.json(
         createErrorResponse(
           "SCHEMA_MISMATCH",
           "Retrieved brief delivery does not match response schema",
-          requestId
+          requestId,
         ),
-        { status: 500 }
+        { status: 500 },
       );
     }
   } catch (error) {
@@ -148,29 +166,33 @@ export async function GET(
           errorCode: error.code,
           errorDetails: error.details,
         },
-        "database_error"
+        "database_error",
       );
+      captureException(error, {
+        context: "GET /api/brief/[id] - database error",
+      });
 
       return NextResponse.json(
         createErrorResponse(
           "INTERNAL_ERROR",
           "Database error occurred",
-          requestId
+          requestId,
         ),
-        { status: 500 }
+        { status: 500 },
       );
     }
 
     // Handle unexpected errors
     log.error(error, {}, "request_failed");
+    captureException(error, { context: "GET /api/brief/[id]" });
 
     return NextResponse.json(
       createErrorResponse(
         "INTERNAL_ERROR",
         error instanceof Error ? error.message : "Unknown error occurred",
-        requestId
+        requestId,
       ),
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

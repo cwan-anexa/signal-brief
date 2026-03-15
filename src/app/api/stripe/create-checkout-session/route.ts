@@ -1,8 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { auth, currentUser } from "@clerk/nextjs/server";
-import { createServerClient } from "@/lib/supabase/server";
-import { stripe, STRIPE_PRICE_IDS, isStripeConfigured } from "@/lib/stripe/client";
+import {
+  stripe,
+  STRIPE_PRICE_IDS,
+  isStripeConfigured,
+} from "@/lib/stripe/client";
+import { generateRequestId } from "@/lib/api-response";
+import { createLogger } from "@/lib/logging/logger";
+import {
+  setSentryRequestContext,
+  captureException,
+} from "@/lib/monitoring/sentry";
 
 /**
  * Request schema for creating a Stripe checkout session
@@ -14,27 +23,13 @@ const CheckoutRequestSchema = z.object({
   returnUrl: z.string().optional(),
 });
 
-/**
- * Success response schema
- */
-const CheckoutSuccessSchema = z.object({
-  success: z.literal(true),
-  url: z.string().url(),
-  requestId: z.string(),
-});
-
-/**
- * Error response schema
- */
-const CheckoutErrorSchema = z.object({
-  success: z.literal(false),
-  code: z.string(),
-  message: z.string(),
-  requestId: z.string(),
-});
-
-type CheckoutSuccess = z.infer<typeof CheckoutSuccessSchema>;
-type CheckoutError = z.infer<typeof CheckoutErrorSchema>;
+type CheckoutSuccess = { success: true; url: string; requestId: string };
+type CheckoutError = {
+  success: false;
+  code: string;
+  message: string;
+  requestId: string;
+};
 
 function isValidReturnUrl(url: string): boolean {
   try {
@@ -58,9 +53,19 @@ function isValidReturnUrl(url: string): boolean {
  * - error: { success: false, code: string, message: string, requestId: string }
  */
 export async function POST(
-  req: NextRequest
+  req: NextRequest,
 ): Promise<NextResponse<CheckoutSuccess | CheckoutError>> {
-  const requestId = crypto.randomUUID();
+  const requestId = generateRequestId();
+  const log = createLogger({
+    requestId,
+    method: req.method,
+    path: req.nextUrl.pathname,
+  });
+  setSentryRequestContext({
+    requestId,
+    path: req.nextUrl.pathname,
+    method: req.method,
+  });
 
   // Check if Stripe is configured
   if (!isStripeConfigured()) {
@@ -71,7 +76,7 @@ export async function POST(
         message: "Payment processing is not available at this time",
         requestId,
       },
-      { status: 503 }
+      { status: 503 },
     );
   }
 
@@ -88,7 +93,7 @@ export async function POST(
           message: "Invalid request body",
           requestId,
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -105,9 +110,16 @@ export async function POST(
           message: "You must be logged in to upgrade",
           requestId,
         },
-        { status: 401 }
+        { status: 401 },
       );
     }
+
+    setSentryRequestContext({
+      requestId,
+      path: req.nextUrl.pathname,
+      method: req.method,
+      userId,
+    });
 
     // Get user email from Clerk
     const clerkUser = await currentUser();
@@ -121,7 +133,7 @@ export async function POST(
           message: "User email not found",
           requestId,
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -135,11 +147,12 @@ export async function POST(
           message: `Price ID not configured for tier: ${tier}`,
           requestId,
         },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
-    const safeReturnUrl = returnUrl && isValidReturnUrl(returnUrl) ? returnUrl : null;
+    const safeReturnUrl =
+      returnUrl && isValidReturnUrl(returnUrl) ? returnUrl : null;
     const returnPath = safeReturnUrl ?? "/settings";
     const separator = returnPath.includes("?") ? "&" : "?";
 
@@ -169,7 +182,7 @@ export async function POST(
           message: "Failed to create checkout session",
           requestId,
         },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
@@ -179,7 +192,8 @@ export async function POST(
       requestId,
     });
   } catch (error) {
-    console.error("[create-checkout-session] Error:", error);
+    log.error(error, {}, "create_checkout_session_failed");
+    captureException(error, { context: "create-checkout-session" });
     return NextResponse.json(
       {
         success: false,
@@ -188,7 +202,7 @@ export async function POST(
           error instanceof Error ? error.message : "An unknown error occurred",
         requestId,
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

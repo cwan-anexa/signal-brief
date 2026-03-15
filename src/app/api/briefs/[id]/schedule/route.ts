@@ -10,6 +10,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
+import { generateRequestId } from "@/lib/api-response";
+import { createLogger } from "@/lib/logging/logger";
+import {
+  setSentryRequestContext,
+  captureException,
+} from "@/lib/monitoring/sentry";
 import { findById } from "@/lib/db/repositories/tracker-repository";
 import {
   assignSlot,
@@ -54,15 +60,35 @@ type RouteContext = {
  * - 400: Invalid slot type
  */
 export async function POST(request: NextRequest, context: RouteContext) {
+  const requestId = generateRequestId();
+  const log = createLogger({
+    requestId,
+    method: "POST",
+    path: request.nextUrl.pathname,
+  });
+  setSentryRequestContext({
+    requestId,
+    path: request.nextUrl.pathname,
+    method: "POST",
+  });
+
   try {
     const { userId } = await auth();
 
     if (!userId) {
       return NextResponse.json(
         { success: false, error: "Unauthorized" },
-        { status: 401 }
+        { status: 401 },
       );
     }
+
+    setSentryRequestContext({
+      requestId,
+      path: request.nextUrl.pathname,
+      method: "POST",
+      userId,
+    });
+    log.info({}, "schedule_brief_request");
 
     const supabase = await createServerClient();
     const { id: briefId } = await context.params;
@@ -73,14 +99,14 @@ export async function POST(request: NextRequest, context: RouteContext) {
     if (!brief) {
       return NextResponse.json(
         { success: false, error: "Brief not found" },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
     if (brief.owner_user_id !== userId) {
       return NextResponse.json(
         { success: false, error: "Forbidden: Not the brief owner" },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
@@ -95,7 +121,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
           success: false,
           error: "Invalid slotType. Must be 'daily', 'weekly', or 'manual'.",
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -126,7 +152,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     if (profileError || !profile) {
       return NextResponse.json(
         { success: false, error: "Failed to fetch user profile" },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
@@ -145,7 +171,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
         slotType === "daily" ? limits.daily_slots : limits.weekly_slots;
       const recommendedTier = getRecommendedUpgradeTier(
         tier,
-        slotType === "daily" ? "daily_slots" : "weekly_slots"
+        slotType === "daily" ? "daily_slots" : "weekly_slots",
       );
 
       return NextResponse.json(
@@ -160,7 +186,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
             recommendedTier,
           },
         },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
@@ -175,13 +201,14 @@ export async function POST(request: NextRequest, context: RouteContext) {
       },
     });
   } catch (error) {
-    console.error("Error in POST /api/briefs/[id]/schedule:", error);
+    log.error(error, {}, "schedule_brief_failed");
+    captureException(error, { context: "POST /api/briefs/[id]/schedule" });
     return NextResponse.json(
       {
         success: false,
         error: "Internal server error",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

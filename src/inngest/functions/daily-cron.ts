@@ -19,112 +19,122 @@
  */
 
 import { inngest } from "@/inngest/client";
+import { type GetFunctionInput } from "inngest";
 import { getSupabaseServerClient } from "@/lib/db/client";
 import { createLogger } from "@/lib/logging/logger";
+import { captureException } from "@/lib/monitoring/sentry";
 
-export async function dailyCronHandler({ step }: { step: any }) {
-    const requestId = `daily-cron-${new Date().toISOString()}`;
+export async function dailyCronHandler({
+  step,
+}: GetFunctionInput<typeof inngest>) {
+  const requestId = `daily-cron-${new Date().toISOString()}`;
 
-    const log = createLogger({
-      requestId,
-      method: "INNGEST",
-      path: "daily-cron",
-    });
+  const log = createLogger({
+    requestId,
+    method: "INNGEST",
+    path: "daily-cron",
+  });
 
-    log.info(
-      {
-        function: "daily-cron",
-        scheduledTime: new Date().toISOString(),
-      },
-      "daily_cron_job_started"
-    );
+  log.info(
+    {
+      function: "daily-cron",
+      scheduledTime: new Date().toISOString(),
+    },
+    "daily_cron_job_started",
+  );
 
-    // Step 1: Fetch all active daily slots with their trackers
-    const dailySlots = await step.run("get-daily-slots", async () => {
-      log.info({}, "fetching_daily_automation_slots");
+  // Step 1: Fetch all active daily slots with their trackers
+  const dailySlots = await step.run("get-daily-slots", async () => {
+    log.info({}, "fetching_daily_automation_slots");
 
-      const supabase = getSupabaseServerClient();
+    const supabase = getSupabaseServerClient();
 
-      const { data: slots, error } = await supabase
-        .from("automation_slots")
-        .select("brief_id, briefs(*)")
-        .eq("slot_type", "daily")
-        .eq("is_active", true);
+    const { data: slots, error } = await supabase
+      .from("automation_slots")
+      .select("brief_id, briefs(*)")
+      .eq("slot_type", "daily")
+      .eq("is_active", true);
 
-      if (error) {
-        log.error(
-          error,
-          {
-            error: error.message,
-          },
-          "failed_to_fetch_daily_slots"
-        );
-        throw error;
-      }
-
-      log.info(
+    if (error) {
+      log.error(
+        error,
         {
-          slotsCount: slots?.length ?? 0,
+          error: error.message,
         },
-        "daily_slots_fetched"
+        "failed_to_fetch_daily_slots",
       );
-
-      return slots ?? [];
-    });
-
-    // Step 2: Handle empty list
-    if (dailySlots.length === 0) {
-      log.info({}, "no_daily_slots_found_exiting");
-
-      return {
-        success: true,
-        triggered: 0,
-        message: "No daily automation slots found",
-      };
+      captureException(error, {
+        context: "daily-cron",
+        step: "get-daily-slots",
+      });
+      throw error;
     }
-
-    // Step 3: Fan out digest generation events
-    const runDate = new Date().toISOString().split("T")[0]; // YYYY-MM-DD format
-
-    // Filter out any slots with null or inactive trackers
-    const validSlots = dailySlots.filter(
-      (slot: any) => slot.briefs && slot.briefs.is_active
-    );
-
-    if (validSlots.length === 0) {
-      log.info({}, "no_active_trackers_in_daily_slots_exiting");
-
-      return {
-        success: true,
-        triggered: 0,
-        message: "No active trackers in daily slots",
-      };
-    }
-
-    await step.sendEvent("trigger-generations",
-      validSlots.map((slot: any) => ({
-        name: "digest/generate.requested",
-        data: {
-          trackerId: slot.briefs.id,
-          runDate,
-        },
-      }))
-    );
 
     log.info(
       {
-        trackersCount: validSlots.length,
-        runDate,
+        slotsCount: slots?.length ?? 0,
       },
-      "digest_generation_events_triggered"
+      "daily_slots_fetched",
     );
+
+    return slots ?? [];
+  });
+
+  // Step 2: Handle empty list
+  if (dailySlots.length === 0) {
+    log.info({}, "no_daily_slots_found_exiting");
 
     return {
       success: true,
-      triggered: validSlots.length,
-      runDate,
-      message: `Triggered digest generation for ${validSlots.length} tracker(s) in daily slots`,
+      triggered: 0,
+      message: "No daily automation slots found",
     };
+  }
+
+  // Step 3: Fan out digest generation events
+  const runDate = new Date().toISOString().split("T")[0]; // YYYY-MM-DD format
+
+  // Filter out any slots with null or inactive trackers
+  type SlotWithBrief = { briefs: { id: string; is_active: boolean } | null };
+  const validSlots = (dailySlots as SlotWithBrief[]).filter(
+    (slot) => slot.briefs && slot.briefs.is_active,
+  );
+
+  if (validSlots.length === 0) {
+    log.info({}, "no_active_trackers_in_daily_slots_exiting");
+
+    return {
+      success: true,
+      triggered: 0,
+      message: "No active trackers in daily slots",
+    };
+  }
+
+  await step.sendEvent(
+    "trigger-generations",
+    validSlots.map((slot) => ({
+      name: "digest/generate.requested",
+      data: {
+        trackerId: slot.briefs!.id,
+        runDate,
+      },
+    })),
+  );
+
+  log.info(
+    {
+      trackersCount: validSlots.length,
+      runDate,
+    },
+    "digest_generation_events_triggered",
+  );
+
+  return {
+    success: true,
+    triggered: validSlots.length,
+    runDate,
+    message: `Triggered digest generation for ${validSlots.length} tracker(s) in daily slots`,
+  };
 }
 
 export default inngest.createFunction(
@@ -132,5 +142,5 @@ export default inngest.createFunction(
     id: "daily-cron",
   },
   { cron: "TZ=America/Vancouver 0 6 * * *" },
-  dailyCronHandler
+  dailyCronHandler,
 );

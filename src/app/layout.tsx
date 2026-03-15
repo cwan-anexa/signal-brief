@@ -21,7 +21,18 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "SignalBrief",
-  description: "Clarity before your morning meeting. Track what matters with Decision-First Intelligence.",
+  description: "Clarity on what matters. Before the chase.",
+  openGraph: {
+    title: "SignalBrief",
+    description: "Clarity on what matters. Before the chase.",
+    type: "website",
+    siteName: "SignalBrief",
+  },
+  twitter: {
+    card: "summary",
+    title: "SignalBrief",
+    description: "Clarity on what matters. Before the chase.",
+  },
 };
 
 export default function RootLayout({
@@ -35,9 +46,7 @@ export default function RootLayout({
         <head>
           <ThemeHydration />
         </head>
-        <body
-          className={`${inter.variable} ${geistMono.variable} antialiased`}
-        >
+        <body className={`${inter.variable} ${geistMono.variable} antialiased`}>
           <ThemeProvider>
             <AnalyticsProvider />
             {children}

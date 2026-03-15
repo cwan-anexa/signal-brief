@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import { setOnboardingCookie } from "@/lib/routing";
@@ -6,6 +6,12 @@ import {
   UserProfileSchema,
   UpdateUserProfileRequestSchema,
 } from "@/contracts/user-profile";
+import { generateRequestId } from "@/lib/api-response";
+import { createLogger } from "@/lib/logging/logger";
+import {
+  setSentryRequestContext,
+  captureException,
+} from "@/lib/monitoring/sentry";
 
 /**
  * GET /api/profile
@@ -13,30 +19,48 @@ import {
  * Returns current user's profile context (industry, role, company size).
  * Used by ProfileSection to pre-fill dropdowns.
  */
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const requestId = generateRequestId();
+  const log = createLogger({
+    requestId,
+    method: request.method,
+    path: request.nextUrl.pathname,
+  });
+  setSentryRequestContext({
+    requestId,
+    path: request.nextUrl.pathname,
+    method: request.method,
+  });
+
   try {
     const { userId } = await auth();
 
     if (!userId) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    setSentryRequestContext({
+      requestId,
+      path: request.nextUrl.pathname,
+      method: request.method,
+      userId,
+    });
 
     const supabase = await createServerClient();
 
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
-      .select("industry, role, company_size, primary_market, has_completed_onboarding, first_brief_used")
+      .select(
+        "industry, role, company_size, primary_market, has_completed_onboarding, first_brief_used",
+      )
       .eq("user_id", userId)
       .single();
 
     if (profileError) {
-      console.error("Failed to fetch profile:", profileError);
+      log.error(profileError, {}, "profile_fetch_failed");
       return NextResponse.json(
         { error: "Failed to fetch profile" },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
@@ -53,19 +77,20 @@ export async function GET() {
     // Validate response
     const validated = UserProfileSchema.safeParse(response);
     if (!validated.success) {
-      console.error("Profile validation failed:", validated.error);
+      log.error(validated.error, {}, "profile_validation_failed");
       return NextResponse.json(
         { error: "Invalid profile data" },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
     return NextResponse.json(validated.data);
   } catch (error) {
-    console.error("GET /api/profile error:", error);
+    log.error(error, {}, "profile_get_failed");
+    captureException(error, { context: "profile-get" });
     return NextResponse.json(
       { error: "Internal server error" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -76,16 +101,32 @@ export async function GET() {
  * Updates user's profile context fields.
  * Auto-saves from ProfileSection dropdowns.
  */
-export async function PATCH(request: Request) {
+export async function PATCH(request: NextRequest) {
+  const requestId = generateRequestId();
+  const log = createLogger({
+    requestId,
+    method: request.method,
+    path: request.nextUrl.pathname,
+  });
+  setSentryRequestContext({
+    requestId,
+    path: request.nextUrl.pathname,
+    method: request.method,
+  });
+
   try {
     const { userId } = await auth();
 
     if (!userId) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    setSentryRequestContext({
+      requestId,
+      path: request.nextUrl.pathname,
+      method: request.method,
+      userId,
+    });
 
     const supabase = await createServerClient();
 
@@ -96,7 +137,7 @@ export async function PATCH(request: Request) {
     if (!validated.success) {
       return NextResponse.json(
         { error: "Invalid request", details: validated.error.format() },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -123,16 +164,18 @@ export async function PATCH(request: Request) {
       .from("profiles")
       .upsert(
         { user_id: userId, ...updates },
-        { onConflict: "user_id", ignoreDuplicates: false }
+        { onConflict: "user_id", ignoreDuplicates: false },
       )
-      .select("industry, role, company_size, primary_market, has_completed_onboarding, first_brief_used")
+      .select(
+        "industry, role, company_size, primary_market, has_completed_onboarding, first_brief_used",
+      )
       .single();
 
     if (updateError) {
-      console.error("Failed to update profile:", updateError);
+      log.error(updateError, {}, "profile_update_failed");
       return NextResponse.json(
         { error: "Failed to update profile" },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
@@ -155,10 +198,11 @@ export async function PATCH(request: Request) {
 
     return jsonResponse;
   } catch (error) {
-    console.error("PATCH /api/profile error:", error);
+    log.error(error, {}, "profile_patch_failed");
+    captureException(error, { context: "profile-patch" });
     return NextResponse.json(
       { error: "Internal server error" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

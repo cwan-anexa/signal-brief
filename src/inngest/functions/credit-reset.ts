@@ -14,11 +14,15 @@
  */
 
 import { inngest } from "@/inngest/client";
+import { type GetFunctionInput } from "inngest";
 import { createServerClient } from "@/lib/supabase/server";
 import { resetMonthlyCredits } from "@/lib/db/repositories/credit-repository";
 import { createLogger } from "@/lib/logging/logger";
+import { captureException } from "@/lib/monitoring/sentry";
 
-export async function creditResetHandler({ step }: { step: any }) {
+export async function creditResetHandler({
+  step,
+}: GetFunctionInput<typeof inngest>) {
   const requestId = `credit-reset-${new Date().toISOString()}`;
 
   const log = createLogger({
@@ -32,7 +36,7 @@ export async function creditResetHandler({ step }: { step: any }) {
       function: "credit-reset",
       scheduledTime: new Date().toISOString(),
     },
-    "monthly_credit_reset_started"
+    "monthly_credit_reset_started",
   );
 
   // Step 1: Fetch all paid tier users
@@ -55,7 +59,7 @@ export async function creditResetHandler({ step }: { step: any }) {
       {
         usersCount: data?.length || 0,
       },
-      "paid_users_fetched"
+      "paid_users_fetched",
     );
 
     return data || [];
@@ -90,19 +94,20 @@ export async function creditResetHandler({ step }: { step: any }) {
               tier: user.subscription_tier,
               allowance: user.flex_credits_monthly_allowance,
             },
-            "user_credits_reset"
+            "user_credits_reset",
           );
         } else {
           failureCount++;
           log.error(
             new Error("Failed to reset user credits"),
             { userId: user.id },
-            "failed_to_reset_user_credits"
+            "failed_to_reset_user_credits",
           );
         }
       } catch (error) {
         failureCount++;
         log.error(error, { userId: user.id }, "error_resetting_user_credits");
+        captureException(error, { context: "credit-reset", userId: user.id });
       }
     }
 
@@ -115,7 +120,7 @@ export async function creditResetHandler({ step }: { step: any }) {
       successCount: results.successCount,
       failureCount: results.failureCount,
     },
-    "monthly_credit_reset_completed"
+    "monthly_credit_reset_completed",
   );
 
   return {
@@ -134,5 +139,5 @@ export async function creditResetHandler({ step }: { step: any }) {
 export default inngest.createFunction(
   { id: "monthly-credit-reset" },
   { cron: "0 0 1 * *" }, // 1st of month, 00:00 UTC
-  creditResetHandler
+  creditResetHandler,
 );

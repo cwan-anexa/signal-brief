@@ -9,6 +9,7 @@ import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import * as slotRepo from "@/lib/db/repositories/automation-slot-repository";
+import { createMockRequest } from "@/test-utils";
 
 // Mock dependencies
 jest.mock("@/lib/supabase/server");
@@ -35,6 +36,7 @@ describe("POST /api/briefs/[id]/schedule", () => {
   };
 
   it("should assign daily slot successfully", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
     const mockSupabase = {
@@ -45,6 +47,7 @@ describe("POST /api/briefs/[id]/schedule", () => {
         data: { subscription_tier: "starter" },
         error: null,
       }),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any;
 
     mockCreateServerClient.mockResolvedValue(mockSupabase);
@@ -62,9 +65,12 @@ describe("POST /api/briefs/[id]/schedule", () => {
       updated_at: "2026-02-10T00:00:00Z",
     });
 
-    const mockRequest = {
-      json: jest.fn().mockResolvedValue({ slotType: "daily" }),
-    } as any;
+    const mockRequest = createMockRequest(
+      "http://localhost/api/briefs/tracker-123/schedule",
+      {
+        json: jest.fn().mockResolvedValue({ slotType: "daily" }),
+      },
+    );
 
     const mockContext = {
       params: Promise.resolve({ id: "tracker-123" }),
@@ -79,8 +85,10 @@ describe("POST /api/briefs/[id]/schedule", () => {
   });
 
   it("should remove slot when setting to manual", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
@@ -91,9 +99,12 @@ describe("POST /api/briefs/[id]/schedule", () => {
     });
     (slotRepo.removeSlot as jest.Mock).mockResolvedValue(true);
 
-    const mockRequest = {
-      json: jest.fn().mockResolvedValue({ slotType: "manual" }),
-    } as any;
+    const mockRequest = createMockRequest(
+      "http://localhost/api/briefs/tracker-123/schedule",
+      {
+        json: jest.fn().mockResolvedValue({ slotType: "manual" }),
+      },
+    );
 
     const mockContext = {
       params: Promise.resolve({ id: "tracker-123" }),
@@ -109,6 +120,7 @@ describe("POST /api/briefs/[id]/schedule", () => {
   });
 
   it("should return 403 when daily slot limit exceeded", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
     const mockSupabase = {
@@ -119,6 +131,7 @@ describe("POST /api/briefs/[id]/schedule", () => {
         data: { subscription_tier: "free" },
         error: null,
       }),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any;
 
     mockCreateServerClient.mockResolvedValue(mockSupabase);
@@ -127,9 +140,12 @@ describe("POST /api/briefs/[id]/schedule", () => {
     (slotRepo.getTrackerSlot as jest.Mock).mockResolvedValue(null);
     (slotRepo.countSlotsByType as jest.Mock).mockResolvedValue(0); // Free tier has 0 daily slots
 
-    const mockRequest = {
-      json: jest.fn().mockResolvedValue({ slotType: "daily" }),
-    } as any;
+    const mockRequest = createMockRequest(
+      "http://localhost/api/briefs/tracker-123/schedule",
+      {
+        json: jest.fn().mockResolvedValue({ slotType: "daily" }),
+      },
+    );
 
     const mockContext = {
       params: Promise.resolve({ id: "tracker-123" }),
@@ -145,16 +161,21 @@ describe("POST /api/briefs/[id]/schedule", () => {
   });
 
   it("should return 404 for non-existent brief", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     (trackerRepo.findById as jest.Mock).mockResolvedValue(null);
 
-    const mockRequest = {
-      json: jest.fn().mockResolvedValue({ slotType: "daily" }),
-    } as any;
+    const mockRequest = createMockRequest(
+      "http://localhost/api/briefs/tracker-123/schedule",
+      {
+        json: jest.fn().mockResolvedValue({ slotType: "daily" }),
+      },
+    );
 
     const mockContext = {
       params: Promise.resolve({ id: "nonexistent-brief" }),
@@ -168,16 +189,21 @@ describe("POST /api/briefs/[id]/schedule", () => {
   });
 
   it("should return 403 for non-owner", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     jest.mocked(auth).mockResolvedValue({ userId: "different-user" } as any);
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     (trackerRepo.findById as jest.Mock).mockResolvedValue(mockBrief);
 
-    const mockRequest = {
-      json: jest.fn().mockResolvedValue({ slotType: "daily" }),
-    } as any;
+    const mockRequest = createMockRequest(
+      "http://localhost/api/briefs/tracker-123/schedule",
+      {
+        json: jest.fn().mockResolvedValue({ slotType: "daily" }),
+      },
+    );
 
     const mockContext = {
       params: Promise.resolve({ id: "tracker-123" }),
@@ -191,16 +217,21 @@ describe("POST /api/briefs/[id]/schedule", () => {
   });
 
   it("should return 400 for invalid slot type", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     (trackerRepo.findById as jest.Mock).mockResolvedValue(mockBrief);
 
-    const mockRequest = {
-      json: jest.fn().mockResolvedValue({ slotType: "invalid" }),
-    } as any;
+    const mockRequest = createMockRequest(
+      "http://localhost/api/briefs/tracker-123/schedule",
+      {
+        json: jest.fn().mockResolvedValue({ slotType: "invalid" }),
+      },
+    );
 
     const mockContext = {
       params: Promise.resolve({ id: "tracker-123" }),

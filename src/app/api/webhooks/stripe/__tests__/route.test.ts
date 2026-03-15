@@ -22,15 +22,37 @@ jest.mock("@/lib/stripe/client", () => ({
   getNextResetDate: jest.fn(),
   isStripeConfigured: jest.fn(() => true),
   TIER_CONFIG: {
-    starter: { name: "Starter", price: "$7.99/mo", daily_slots: 1, weekly_slots: 4, flex_credits_monthly: 300, history_retention_days: 90 },
-    pro: { name: "Pro", price: "$19.99/mo", daily_slots: 5, weekly_slots: 20, flex_credits_monthly: 1500, history_retention_days: 365 },
-    business: { name: "Business", price: "$49.99/mo", daily_slots: 15, weekly_slots: 85, flex_credits_monthly: 5000, history_retention_days: 730 },
+    starter: {
+      name: "Starter",
+      price: "$7.99/mo",
+      daily_slots: 1,
+      weekly_slots: 4,
+      flex_credits_monthly: 300,
+      history_retention_days: 90,
+    },
+    pro: {
+      name: "Pro",
+      price: "$19.99/mo",
+      daily_slots: 5,
+      weekly_slots: 20,
+      flex_credits_monthly: 1500,
+      history_retention_days: 365,
+    },
+    business: {
+      name: "Business",
+      price: "$49.99/mo",
+      daily_slots: 15,
+      weekly_slots: 85,
+      flex_credits_monthly: 5000,
+      history_retention_days: 730,
+    },
   },
 }));
 
-const mockCreateServiceRoleClient = createServiceRoleClient as jest.MockedFunction<
-  typeof createServiceRoleClient
->;
+const mockCreateServiceRoleClient =
+  createServiceRoleClient as jest.MockedFunction<
+    typeof createServiceRoleClient
+  >;
 
 const mockConstructEvent = stripe.webhooks
   .constructEvent as jest.MockedFunction<typeof stripe.webhooks.constructEvent>;
@@ -53,10 +75,13 @@ describe("POST /api/webhooks/stripe", () => {
 
   describe("signature verification", () => {
     it("should return 400 for missing signature", async () => {
-      const request = new NextRequest("https://example.com/api/webhooks/stripe", {
-        method: "POST",
-        body: JSON.stringify({}),
-      });
+      const request = new NextRequest(
+        "https://example.com/api/webhooks/stripe",
+        {
+          method: "POST",
+          body: JSON.stringify({}),
+        },
+      );
 
       const response = await POST(request);
       const data = await response.json();
@@ -70,13 +95,16 @@ describe("POST /api/webhooks/stripe", () => {
         throw new Error("Invalid signature");
       });
 
-      const request = new NextRequest("https://example.com/api/webhooks/stripe", {
-        method: "POST",
-        body: JSON.stringify({}),
-        headers: {
-          "stripe-signature": "invalid_signature",
+      const request = new NextRequest(
+        "https://example.com/api/webhooks/stripe",
+        {
+          method: "POST",
+          body: JSON.stringify({}),
+          headers: {
+            "stripe-signature": "invalid_signature",
+          },
         },
-      });
+      );
 
       const response = await POST(request);
       const data = await response.json();
@@ -92,6 +120,7 @@ describe("POST /api/webhooks/stripe", () => {
         from: jest.fn().mockReturnThis(),
         update: jest.fn().mockReturnThis(),
         eq: jest.fn().mockResolvedValue({ error: null }),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any;
 
       mockCreateServiceRoleClient.mockReturnValue(mockSupabase);
@@ -120,17 +149,21 @@ describe("POST /api/webhooks/stripe", () => {
             },
           } as Stripe.Checkout.Session,
         },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any;
 
       mockConstructEvent.mockReturnValue(event);
 
-      const request = new NextRequest("https://example.com/api/webhooks/stripe", {
-        method: "POST",
-        body: JSON.stringify({}),
-        headers: {
-          "stripe-signature": "valid_signature",
+      const request = new NextRequest(
+        "https://example.com/api/webhooks/stripe",
+        {
+          method: "POST",
+          body: JSON.stringify({}),
+          headers: {
+            "stripe-signature": "valid_signature",
+          },
         },
-      });
+      );
 
       const response = await POST(request);
       const data = await response.json();
@@ -164,17 +197,21 @@ describe("POST /api/webhooks/stripe", () => {
             metadata: {},
           } as Stripe.Checkout.Session,
         },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any;
 
       mockConstructEvent.mockReturnValue(event);
 
-      const request = new NextRequest("https://example.com/api/webhooks/stripe", {
-        method: "POST",
-        body: JSON.stringify({}),
-        headers: {
-          "stripe-signature": "valid_signature",
+      const request = new NextRequest(
+        "https://example.com/api/webhooks/stripe",
+        {
+          method: "POST",
+          body: JSON.stringify({}),
+          headers: {
+            "stripe-signature": "valid_signature",
+          },
         },
-      });
+      );
 
       const response = await POST(request);
       const data = await response.json();
@@ -201,17 +238,21 @@ describe("POST /api/webhooks/stripe", () => {
             },
           } as Stripe.Checkout.Session,
         },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any;
 
       mockConstructEvent.mockReturnValue(event);
 
-      const request = new NextRequest("https://example.com/api/webhooks/stripe", {
-        method: "POST",
-        body: JSON.stringify({}),
-        headers: {
-          "stripe-signature": "valid_signature",
+      const request = new NextRequest(
+        "https://example.com/api/webhooks/stripe",
+        {
+          method: "POST",
+          body: JSON.stringify({}),
+          headers: {
+            "stripe-signature": "valid_signature",
+          },
         },
-      });
+      );
 
       const response = await POST(request);
       const data = await response.json();
@@ -220,10 +261,7 @@ describe("POST /api/webhooks/stripe", () => {
       expect(data.received).toBe(true);
       expect(mockCreateServiceRoleClient).not.toHaveBeenCalled();
       expect(consoleSpy).toHaveBeenCalledWith(
-        "[stripe-webhook] Invalid tier in metadata:",
-        "invalid_tier",
-        "session:",
-        "cs_test"
+        expect.stringContaining("checkout_invalid_tier"),
       );
 
       consoleSpy.mockRestore();
@@ -241,6 +279,7 @@ describe("POST /api/webhooks/stripe", () => {
           error: null,
         }),
         update: jest.fn().mockReturnThis(),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any;
 
       mockCreateServiceRoleClient.mockReturnValue(mockSupabase);
@@ -271,19 +310,24 @@ describe("POST /api/webhooks/stripe", () => {
                 },
               ],
             },
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
           } as any,
         },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any;
 
       mockConstructEvent.mockReturnValue(event);
 
-      const request = new NextRequest("https://example.com/api/webhooks/stripe", {
-        method: "POST",
-        body: JSON.stringify({}),
-        headers: {
-          "stripe-signature": "valid_signature",
+      const request = new NextRequest(
+        "https://example.com/api/webhooks/stripe",
+        {
+          method: "POST",
+          body: JSON.stringify({}),
+          headers: {
+            "stripe-signature": "valid_signature",
+          },
         },
-      });
+      );
 
       const response = await POST(request);
       const data = await response.json();
@@ -321,6 +365,7 @@ describe("POST /api/webhooks/stripe", () => {
             },
           } as Stripe.Checkout.Session,
         },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any;
 
       mockConstructEvent.mockReturnValue(event);
@@ -340,19 +385,25 @@ describe("POST /api/webhooks/stripe", () => {
         from: jest.fn().mockReturnThis(),
         update: jest.fn().mockReturnThis(),
         eq: jest.fn().mockResolvedValue({
-          error: { message: "connection to database host 10.0.0.5:5432 refused" },
+          error: {
+            message: "connection to database host 10.0.0.5:5432 refused",
+          },
         }),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any;
 
       mockCreateServiceRoleClient.mockReturnValue(mockSupabase);
 
-      const request = new NextRequest("https://example.com/api/webhooks/stripe", {
-        method: "POST",
-        body: JSON.stringify({}),
-        headers: {
-          "stripe-signature": "valid_signature",
+      const request = new NextRequest(
+        "https://example.com/api/webhooks/stripe",
+        {
+          method: "POST",
+          body: JSON.stringify({}),
+          headers: {
+            "stripe-signature": "valid_signature",
+          },
         },
-      });
+      );
 
       const response = await POST(request);
       const data = await response.json();
@@ -377,6 +428,7 @@ describe("POST /api/webhooks/stripe", () => {
           error: null,
         }),
         update: jest.fn().mockReturnThis(),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any;
 
       mockCreateServiceRoleClient.mockReturnValue(mockSupabase);
@@ -388,19 +440,24 @@ describe("POST /api/webhooks/stripe", () => {
           object: {
             id: "sub_123",
             customer: "cus_123",
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
           } as any,
         },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any;
 
       mockConstructEvent.mockReturnValue(event);
 
-      const request = new NextRequest("https://example.com/api/webhooks/stripe", {
-        method: "POST",
-        body: JSON.stringify({}),
-        headers: {
-          "stripe-signature": "valid_signature",
+      const request = new NextRequest(
+        "https://example.com/api/webhooks/stripe",
+        {
+          method: "POST",
+          body: JSON.stringify({}),
+          headers: {
+            "stripe-signature": "valid_signature",
+          },
         },
-      });
+      );
 
       const response = await POST(request);
       const data = await response.json();

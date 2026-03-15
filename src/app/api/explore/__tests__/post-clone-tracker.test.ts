@@ -6,14 +6,16 @@ import { POST as cloneTracker } from "../[id]/clone/route";
 import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import * as curatedRepo from "@/lib/db/repositories/curated-tracker-repository";
-import { createMockSupabaseClient } from "@/test-utils";
+import { createMockSupabaseClient, createMockRequest } from "@/test-utils";
 
 jest.mock("@clerk/nextjs/server");
 jest.mock("@/lib/supabase/server");
 jest.mock("@/lib/db/repositories/curated-tracker-repository");
 jest.mock("@/lib/db/repositories/credit-repository");
 jest.mock("@/lib/auth/get-user", () => ({
-  getActor: jest.fn().mockResolvedValue({ actorType: "user", userId: "user-123" }),
+  getActor: jest
+    .fn()
+    .mockResolvedValue({ actorType: "user", userId: "user-123" }),
 }));
 jest.mock("@/lib/rate-limit", () => ({
   checkRateLimit: jest.fn().mockResolvedValue({
@@ -26,7 +28,9 @@ jest.mock("@/lib/rate-limit", () => ({
   DIGEST_GENERATION_RATE_LIMITS: {},
 }));
 jest.mock("@/lib/db/repositories/user-tracker-subscription-repository", () => {
-  const actual = jest.requireActual("@/lib/db/repositories/user-tracker-subscription-repository");
+  const actual = jest.requireActual(
+    "@/lib/db/repositories/user-tracker-subscription-repository",
+  );
   return {
     ...actual,
     subscribe: jest.fn(),
@@ -47,10 +51,13 @@ jest.mock("@/lib/ai/client", () => ({
   },
 }));
 
-const mockCreateServerClient = createServerClient as jest.MockedFunction<typeof createServerClient>;
+const mockCreateServerClient = createServerClient as jest.MockedFunction<
+  typeof createServerClient
+>;
 
 describe("POST /api/explore/[id]/clone", () => {
   it("should clone tracker successfully under limit", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
     const { client } = createMockSupabaseClient();
@@ -66,11 +73,14 @@ describe("POST /api/explore/[id]/clone", () => {
       tracker: mockClonedTracker,
     });
 
-    const mockRequest = {
-      json: jest.fn().mockResolvedValue({
-        title: "Cloned Tracker",
-      }),
-    } as any;
+    const mockRequest = createMockRequest(
+      "http://localhost/api/explore/curated-1/clone",
+      {
+        json: jest.fn().mockResolvedValue({
+          title: "Cloned Tracker",
+        }),
+      },
+    );
 
     const mockContext = {
       params: Promise.resolve({ id: "curated-1" }),
@@ -85,14 +95,18 @@ describe("POST /api/explore/[id]/clone", () => {
   });
 
   it("should return 401 for unauthenticated user", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     jest.mocked(auth).mockResolvedValue({ userId: null } as any);
 
     const { client } = createMockSupabaseClient();
     mockCreateServerClient.mockResolvedValue(client);
 
-    const mockRequest = {
-      json: jest.fn().mockResolvedValue({}),
-    } as any;
+    const mockRequest = createMockRequest(
+      "http://localhost/api/explore/curated-1/clone",
+      {
+        json: jest.fn().mockResolvedValue({}),
+      },
+    );
 
     const mockContext = {
       params: Promise.resolve({ id: "curated-1" }),
@@ -106,21 +120,26 @@ describe("POST /api/explore/[id]/clone", () => {
   });
 
   it("should return 403 when tracker limit exceeded", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
     const { client, resolveWith } = createMockSupabaseClient();
     resolveWith({ data: { subscription_tier: "free" }, error: null });
     mockCreateServerClient.mockResolvedValue(client);
 
-    const { DatabaseError } = await import("@/lib/db/repositories/tracker-repository");
+    const { DatabaseError } =
+      await import("@/lib/db/repositories/tracker-repository");
 
     (curatedRepo.cloneCuratedTracker as jest.Mock).mockRejectedValue(
-      new DatabaseError("Tracker limit reached")
+      new DatabaseError("Tracker limit reached"),
     );
 
-    const mockRequest = {
-      json: jest.fn().mockResolvedValue({}),
-    } as any;
+    const mockRequest = createMockRequest(
+      "http://localhost/api/explore/curated-1/clone",
+      {
+        json: jest.fn().mockResolvedValue({}),
+      },
+    );
 
     const mockContext = {
       params: Promise.resolve({ id: "curated-1" }),
@@ -135,6 +154,7 @@ describe("POST /api/explore/[id]/clone", () => {
   });
 
   it("should return 429 when rate limit exceeded", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
     const { client } = createMockSupabaseClient();
@@ -150,9 +170,12 @@ describe("POST /api/explore/[id]/clone", () => {
       tier: { daily: 50 },
     });
 
-    const mockRequest = {
-      json: jest.fn().mockResolvedValue({}),
-    } as any;
+    const mockRequest = createMockRequest(
+      "http://localhost/api/explore/curated-1/clone",
+      {
+        json: jest.fn().mockResolvedValue({}),
+      },
+    );
 
     const mockContext = {
       params: Promise.resolve({ id: "curated-1" }),

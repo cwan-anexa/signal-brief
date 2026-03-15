@@ -50,7 +50,7 @@ const nextConfig: NextConfig = {
           "default-src 'self'",
           // Scripts: allow self + unsafe-inline (Next.js requires this for hydration)
           // TODO: Move to nonce-based CSP for better security
-          `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${posthogScriptSources.join(" ")} ${clerkScriptSources.join(" ")}`,
+          `script-src 'self' 'unsafe-inline' ${posthogScriptSources.join(" ")} ${clerkScriptSources.join(" ")}`,
           // Styles: allow self + unsafe-inline (Tailwind CSS + Next.js)
           "style-src 'self' 'unsafe-inline'",
           // Images: allow HTTPS images + data URIs (for inline images)
@@ -117,9 +117,21 @@ const nextConfig: NextConfig = {
     return [
       { source: "/trackers", destination: "/briefs", permanent: true },
       { source: "/digest/:id", destination: "/brief/:id", permanent: true },
-      { source: "/development/:id", destination: "/signal/:id", permanent: true },
-      { source: "/watch/create", destination: "/brief/create", permanent: true },
-      { source: "/watch/:id/edit", destination: "/brief/:id/edit", permanent: true },
+      {
+        source: "/development/:id",
+        destination: "/signal/:id",
+        permanent: true,
+      },
+      {
+        source: "/watch/create",
+        destination: "/brief/create",
+        permanent: true,
+      },
+      {
+        source: "/watch/:id/edit",
+        destination: "/brief/:id/edit",
+        permanent: true,
+      },
     ];
   },
 };

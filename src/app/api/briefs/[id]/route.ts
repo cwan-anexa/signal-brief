@@ -11,7 +11,14 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
+import { z } from "zod";
 import { createServerClient } from "@/lib/supabase/server";
+import { generateRequestId } from "@/lib/api-response";
+import { createLogger } from "@/lib/logging/logger";
+import {
+  setSentryRequestContext,
+  captureException,
+} from "@/lib/monitoring/sentry";
 import {
   findById,
   update,
@@ -27,6 +34,17 @@ import {
 import { canAssignSlot, getRecommendedUpgradeTier } from "@/lib/tier/limits";
 import type { SubscriptionTier } from "@/lib/tier/limits";
 import type { CadenceType } from "@/contracts/watch";
+
+const UpdateBriefSchema = z
+  .object({
+    title: z.string().min(1).max(200).optional(),
+    description: z.string().max(500).nullable().optional(),
+    settings: z.unknown().optional(),
+    is_active: z.boolean().optional(),
+    cadence: z.enum(["daily", "weekly", "manual"]).optional(),
+    title_source: z.string().optional(),
+  })
+  .strict();
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -45,15 +63,35 @@ type RouteContext = {
  * - 404: Brief not found
  */
 export async function DELETE(request: NextRequest, context: RouteContext) {
+  const requestId = generateRequestId();
+  const log = createLogger({
+    requestId,
+    method: "DELETE",
+    path: request.nextUrl.pathname,
+  });
+  setSentryRequestContext({
+    requestId,
+    path: request.nextUrl.pathname,
+    method: "DELETE",
+  });
+
   try {
     const { userId } = await auth();
 
     if (!userId) {
       return NextResponse.json(
         { success: false, error: "Unauthorized" },
-        { status: 401 }
+        { status: 401 },
       );
     }
+
+    setSentryRequestContext({
+      requestId,
+      path: request.nextUrl.pathname,
+      method: "DELETE",
+      userId,
+    });
+    log.info({}, "delete_brief_request");
 
     const supabase = await createServerClient();
     const { id } = await context.params;
@@ -64,14 +102,14 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     if (!brief) {
       return NextResponse.json(
         { success: false, error: "Brief not found" },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
     if (brief.owner_user_id !== userId) {
       return NextResponse.json(
         { success: false, error: "Forbidden: Not the brief owner" },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
@@ -80,13 +118,14 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
 
     return new NextResponse(null, { status: 204 });
   } catch (error) {
-    console.error("Error in DELETE /api/briefs/[id]:", error);
+    log.error(error, {}, "delete_brief_failed");
+    captureException(error, { context: "DELETE /api/briefs/[id]" });
     return NextResponse.json(
       {
         success: false,
         error: "Internal server error",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -115,15 +154,35 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
  * }
  */
 export async function PATCH(request: NextRequest, context: RouteContext) {
+  const requestId = generateRequestId();
+  const log = createLogger({
+    requestId,
+    method: "PATCH",
+    path: request.nextUrl.pathname,
+  });
+  setSentryRequestContext({
+    requestId,
+    path: request.nextUrl.pathname,
+    method: "PATCH",
+  });
+
   try {
     const { userId } = await auth();
 
     if (!userId) {
       return NextResponse.json(
         { success: false, error: "Unauthorized" },
-        { status: 401 }
+        { status: 401 },
       );
     }
+
+    setSentryRequestContext({
+      requestId,
+      path: request.nextUrl.pathname,
+      method: "PATCH",
+      userId,
+    });
+    log.info({}, "patch_brief_request");
 
     const supabase = await createServerClient();
     const { id } = await context.params;
@@ -134,20 +193,32 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     if (!brief) {
       return NextResponse.json(
         { success: false, error: "Brief not found" },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
     if (brief.owner_user_id !== userId) {
       return NextResponse.json(
         { success: false, error: "Forbidden: Not the brief owner" },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
-    // Parse request body
+    // Parse and validate request body
     const body = await request.json();
-    const { title, description, settings, is_active, cadence, title_source } = body;
+    const parsed = UpdateBriefSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Invalid request body",
+          details: parsed.error.flatten(),
+        },
+        { status: 400 },
+      );
+    }
+    const { title, description, settings, is_active, cadence, title_source } =
+      parsed.data;
 
     // Handle cadence changes
     let slotWarning: string | null = null;
@@ -166,12 +237,13 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
           try {
             await removeSlot(supabase, existingSlot.id);
           } catch (error) {
-            console.error(
-              `Failed to remove existing slot for brief ${id}:`,
-              error
-            );
+            log.error(error, { briefId: id }, "slot_removal_failed");
+            captureException(error, {
+              context: "PATCH /api/briefs/[id] - slot removal",
+            });
             // Set warning but continue - brief update will still succeed
-            slotWarning = "Brief updated but failed to remove existing automation slot.";
+            slotWarning =
+              "Brief updated but failed to remove existing automation slot.";
           }
         }
 
@@ -187,18 +259,22 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
           if (!profile) {
             return NextResponse.json(
               { success: false, error: "Failed to fetch user profile" },
-              { status: 500 }
+              { status: 500 },
             );
           }
 
           const tier = profile.subscription_tier as SubscriptionTier;
-          const currentCount = await countSlotsByType(supabase, userId, cadence);
+          const currentCount = await countSlotsByType(
+            supabase,
+            userId,
+            cadence,
+          );
           const canAssign = canAssignSlot(tier, cadence, currentCount);
 
           if (!canAssign) {
             const recommendedTier = getRecommendedUpgradeTier(
               tier as SubscriptionTier,
-              cadence === "daily" ? "daily_slots" : "weekly_slots"
+              cadence === "daily" ? "daily_slots" : "weekly_slots",
             );
 
             return NextResponse.json(
@@ -213,17 +289,21 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
                   recommendedTier,
                 },
               },
-              { status: 403 }
+              { status: 403 },
             );
           }
 
           try {
             await assignSlot(supabase, userId, id, cadence);
           } catch (error) {
-            console.error(
-              `Failed to assign ${cadence} slot to brief ${id}:`,
-              error
+            log.error(
+              error,
+              { briefId: id, cadence },
+              "slot_assignment_failed",
             );
+            captureException(error, {
+              context: "PATCH /api/briefs/[id] - slot assignment",
+            });
 
             // Mark that slot assignment failed - will override cadence to manual
             slotAssignmentFailed = true;
@@ -245,7 +325,8 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       updates.description = description;
     }
     if (settings !== undefined) {
-      updates.settings = settings;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      updates.settings = settings as any;
     }
     if (is_active !== undefined) {
       updates.is_active = is_active;
@@ -268,7 +349,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     if (!updatedBrief) {
       return NextResponse.json(
         { success: false, error: "Failed to update brief" },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
@@ -278,13 +359,14 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       ...(slotWarning && { warning: slotWarning }),
     });
   } catch (error) {
-    console.error("Error in PATCH /api/briefs/[id]:", error);
+    log.error(error, {}, "patch_brief_failed");
+    captureException(error, { context: "PATCH /api/briefs/[id]" });
     return NextResponse.json(
       {
         success: false,
         error: "Internal server error",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

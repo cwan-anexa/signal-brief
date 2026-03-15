@@ -1,30 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
 import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import { stripe, isStripeConfigured } from "@/lib/stripe/client";
+import { generateRequestId } from "@/lib/api-response";
+import { createLogger } from "@/lib/logging/logger";
+import {
+  setSentryRequestContext,
+  captureException,
+} from "@/lib/monitoring/sentry";
 
-/**
- * Success response schema
- */
-const PortalSuccessSchema = z.object({
-  success: z.literal(true),
-  url: z.string().url(),
-  requestId: z.string(),
-});
-
-/**
- * Error response schema
- */
-const PortalErrorSchema = z.object({
-  success: z.literal(false),
-  code: z.string(),
-  message: z.string(),
-  requestId: z.string(),
-});
-
-type PortalSuccess = z.infer<typeof PortalSuccessSchema>;
-type PortalError = z.infer<typeof PortalErrorSchema>;
+type PortalSuccess = { success: true; url: string; requestId: string };
+type PortalError = {
+  success: false;
+  code: string;
+  message: string;
+  requestId: string;
+};
 
 /**
  * POST /api/stripe/create-portal-session
@@ -42,9 +33,19 @@ type PortalError = z.infer<typeof PortalErrorSchema>;
  * - error: { success: false, code: string, message: string, requestId: string }
  */
 export async function POST(
-  req: NextRequest
+  req: NextRequest,
 ): Promise<NextResponse<PortalSuccess | PortalError>> {
-  const requestId = crypto.randomUUID();
+  const requestId = generateRequestId();
+  const log = createLogger({
+    requestId,
+    method: req.method,
+    path: req.nextUrl.pathname,
+  });
+  setSentryRequestContext({
+    requestId,
+    path: req.nextUrl.pathname,
+    method: req.method,
+  });
 
   // Check if Stripe is configured
   if (!isStripeConfigured()) {
@@ -55,7 +56,7 @@ export async function POST(
         message: "Payment processing is not available at this time",
         requestId,
       },
-      { status: 503 }
+      { status: 503 },
     );
   }
 
@@ -71,9 +72,16 @@ export async function POST(
           message: "You must be logged in to manage your subscription",
           requestId,
         },
-        { status: 401 }
+        { status: 401 },
       );
     }
+
+    setSentryRequestContext({
+      requestId,
+      path: req.nextUrl.pathname,
+      method: req.method,
+      userId,
+    });
 
     const supabase = await createServerClient();
 
@@ -92,7 +100,7 @@ export async function POST(
           message: "Profile not found",
           requestId,
         },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -104,7 +112,7 @@ export async function POST(
           message: "No active subscription found",
           requestId,
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -120,7 +128,8 @@ export async function POST(
       requestId,
     });
   } catch (error) {
-    console.error("[create-portal-session] Error:", error);
+    log.error(error, {}, "create_portal_session_failed");
+    captureException(error, { context: "create-portal-session" });
     return NextResponse.json(
       {
         success: false,
@@ -129,7 +138,7 @@ export async function POST(
           error instanceof Error ? error.message : "An unknown error occurred",
         requestId,
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

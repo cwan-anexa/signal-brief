@@ -1,7 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
-import { stripe, getTierLimits, getNextResetDate, isStripeConfigured, TIER_CONFIG, type SubscriptionTier } from "@/lib/stripe/client";
+import {
+  stripe,
+  getTierLimits,
+  getNextResetDate,
+  isStripeConfigured,
+  TIER_CONFIG,
+  type SubscriptionTier,
+} from "@/lib/stripe/client";
 import { createServiceRoleClient } from "@/lib/supabase/server";
+import { createLogger } from "@/lib/logging/logger";
+import { generateRequestId } from "@/lib/api-response";
+import {
+  setSentryRequestContext,
+  captureException,
+} from "@/lib/monitoring/sentry";
 
 // "free" is intentionally excluded — free tier is never provisioned via checkout
 const VALID_TIERS = new Set(Object.keys(TIER_CONFIG));
@@ -21,13 +34,24 @@ const VALID_TIERS = new Set(Object.keys(TIER_CONFIG));
  * - Returns 400 if signature is invalid
  */
 export async function POST(req: NextRequest) {
-  const requestId = crypto.randomUUID();
+  const requestId = generateRequestId();
+  const log = createLogger({
+    requestId,
+    method: req.method,
+    path: req.nextUrl.pathname,
+  });
+
+  setSentryRequestContext({
+    requestId,
+    path: req.nextUrl.pathname,
+    method: req.method,
+  });
 
   // Check if Stripe is configured
   if (!isStripeConfigured()) {
     return NextResponse.json(
       { error: "Stripe webhooks not configured" },
-      { status: 503 }
+      { status: 503 },
     );
   }
 
@@ -37,11 +61,10 @@ export async function POST(req: NextRequest) {
     const signature = req.headers.get("stripe-signature");
 
     if (!signature) {
-      console.error("[stripe-webhook] Missing stripe-signature header");
-      return NextResponse.json(
-        { error: "Missing signature" },
-        { status: 400 }
-      );
+      const err = new Error("Missing stripe-signature header");
+      log.error(err, {}, "missing_signature_header");
+      captureException(err, { context: "stripe-webhook" });
+      return NextResponse.json({ error: "Missing signature" }, { status: 400 });
     }
 
     // Verify webhook signature
@@ -50,45 +73,44 @@ export async function POST(req: NextRequest) {
       event = stripe.webhooks.constructEvent(
         body,
         signature,
-        process.env.STRIPE_WEBHOOK_SECRET!
+        process.env.STRIPE_WEBHOOK_SECRET!,
       );
     } catch (err) {
-      console.error("[stripe-webhook] Signature verification failed:", err);
-      return NextResponse.json(
-        { error: "Invalid signature" },
-        { status: 400 }
-      );
+      log.error(err, {}, "signature_verification_failed");
+      captureException(err, { context: "stripe-webhook-signature" });
+      return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
     }
 
-    console.log(`[stripe-webhook] Received event: ${event.type}`);
+    log.info({ eventType: event.type }, "event_received");
 
     // Handle events
     switch (event.type) {
       case "checkout.session.completed":
-        await handleCheckoutCompleted(event.data.object);
+        await handleCheckoutCompleted(event.data.object, log);
         break;
 
       case "customer.subscription.updated":
-        await handleSubscriptionUpdated(event.data.object);
+        await handleSubscriptionUpdated(event.data.object, log);
         break;
 
       case "customer.subscription.deleted":
-        await handleSubscriptionDeleted(event.data.object);
+        await handleSubscriptionDeleted(event.data.object, log);
         break;
 
       default:
-        console.log(`[stripe-webhook] Unhandled event type: ${event.type}`);
+        log.info({ eventType: event.type }, "unhandled_event_type");
     }
 
     return NextResponse.json({ received: true, requestId });
   } catch (error) {
-    console.error("[stripe-webhook] Error processing webhook:", error);
+    log.error(error, {}, "webhook_processing_failed");
+    captureException(error, { context: "stripe-webhook" });
     return NextResponse.json(
       {
         error: "Webhook processing failed",
         requestId,
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -98,21 +120,30 @@ export async function POST(req: NextRequest) {
  * Provisions tier, slots, credits, and sets reset date
  */
 async function handleCheckoutCompleted(
-  session: Stripe.Checkout.Session
+  session: Stripe.Checkout.Session,
+  log: ReturnType<typeof createLogger>,
 ): Promise<void> {
   const { user_id, tier } = session.metadata || {};
 
   if (!user_id || !tier) {
-    console.error(
-      "[stripe-webhook] Missing metadata in checkout session:",
-      session.id
-    );
+    const err = new Error("Missing metadata in checkout session");
+    log.error(err, { sessionId: session.id }, "checkout_missing_metadata");
+    captureException(err, {
+      context: "stripe-checkout-completed",
+      sessionId: session.id,
+    });
     return;
   }
 
   // Validate tier is a known subscription tier
   if (!VALID_TIERS.has(tier)) {
-    console.error("[stripe-webhook] Invalid tier in metadata:", tier, "session:", session.id);
+    const err = new Error("Invalid tier in metadata");
+    log.error(err, { tier, sessionId: session.id }, "checkout_invalid_tier");
+    captureException(err, {
+      context: "stripe-checkout-completed",
+      tier,
+      sessionId: session.id,
+    });
     return;
   }
 
@@ -120,21 +151,24 @@ async function handleCheckoutCompleted(
   const limits = getTierLimits(tierKey);
 
   // Extract Stripe IDs (can be string or object)
-  const customerId = typeof session.customer === "string"
-    ? session.customer
-    : session.customer?.id;
-  const subscriptionId = typeof session.subscription === "string"
-    ? session.subscription
-    : session.subscription?.id;
+  const customerId =
+    typeof session.customer === "string"
+      ? session.customer
+      : session.customer?.id;
+  const subscriptionId =
+    typeof session.subscription === "string"
+      ? session.subscription
+      : session.subscription?.id;
 
-  console.log(
-    `[stripe-webhook] Provisioning ${tier} for user ${user_id}`,
+  log.info(
     {
-      limits,
+      tier,
+      userId: user_id,
       customerId,
       subscriptionId,
       sessionId: session.id,
-    }
+    },
+    "provisioning_tier",
   );
 
   // Update user profile with new tier and Stripe IDs
@@ -155,26 +189,28 @@ async function handleCheckoutCompleted(
     .eq("user_id", user_id);
 
   if (updateError) {
-    console.error(
-      "[stripe-webhook] Failed to update profile:",
-      updateError.message,
-      updateError
-    );
+    log.error(updateError, { userId: user_id }, "profile_update_failed");
+    captureException(updateError, {
+      context: "stripe-checkout-completed",
+      userId: user_id,
+    });
     throw updateError;
   }
 
-  console.log(`[stripe-webhook] Successfully provisioned ${tier} for user ${user_id}`);
+  log.info({ tier, userId: user_id }, "tier_provisioned");
 }
 
 /**
  * Handle subscription update (tier change, renewal, etc.)
  */
 async function handleSubscriptionUpdated(
-  subscription: Stripe.Subscription
+  subscription: Stripe.Subscription,
+  log: ReturnType<typeof createLogger>,
 ): Promise<void> {
-  const customerId = typeof subscription.customer === "string"
-    ? subscription.customer
-    : subscription.customer.id;
+  const customerId =
+    typeof subscription.customer === "string"
+      ? subscription.customer
+      : subscription.customer.id;
 
   // Find user by Stripe customer ID
   const supabase = createServiceRoleClient();
@@ -185,21 +221,24 @@ async function handleSubscriptionUpdated(
     .single();
 
   if (fetchError || !profile) {
-    console.error(
-      "[stripe-webhook] Failed to find profile for customer:",
+    const err = fetchError ?? new Error("Profile not found");
+    log.error(err, { customerId }, "profile_not_found");
+    captureException(err, {
+      context: "stripe-subscription-updated",
       customerId,
-      fetchError
-    );
+    });
     return;
   }
 
   // Get the price ID from the subscription
   const priceId = subscription.items.data[0]?.price.id;
   if (!priceId) {
-    console.error(
-      "[stripe-webhook] No price ID found in subscription:",
-      subscription.id
-    );
+    const err = new Error("No price ID found in subscription");
+    log.error(err, { subscriptionId: subscription.id }, "no_price_id");
+    captureException(err, {
+      context: "stripe-subscription-updated",
+      subscriptionId: subscription.id,
+    });
     return;
   }
 
@@ -214,22 +253,27 @@ async function handleSubscriptionUpdated(
   }
 
   if (!newTier) {
-    console.error("[stripe-webhook] Unknown price ID:", priceId);
+    const err = new Error("Unknown price ID");
+    log.error(err, { priceId }, "unknown_price_id");
+    captureException(err, { context: "stripe-subscription-updated", priceId });
     return;
   }
 
   // Only update if tier actually changed
   if (newTier === profile.subscription_tier) {
-    console.log(
-      `[stripe-webhook] Tier unchanged for user ${profile.user_id}, skipping update`
-    );
+    log.info({ userId: profile.user_id }, "tier_unchanged_skipping");
     return;
   }
 
   const limits = getTierLimits(newTier);
 
-  console.log(
-    `[stripe-webhook] Updating tier from ${profile.subscription_tier} to ${newTier} for user ${profile.user_id}`
+  log.info(
+    {
+      fromTier: profile.subscription_tier,
+      toTier: newTier,
+      userId: profile.user_id,
+    },
+    "updating_tier",
   );
 
   const { error: updateError } = await supabase
@@ -245,16 +289,15 @@ async function handleSubscriptionUpdated(
     .eq("user_id", profile.user_id);
 
   if (updateError) {
-    console.error(
-      "[stripe-webhook] Failed to update tier:",
-      updateError.message
-    );
+    log.error(updateError, { userId: profile.user_id }, "tier_update_failed");
+    captureException(updateError, {
+      context: "stripe-subscription-updated",
+      userId: profile.user_id,
+    });
     throw updateError;
   }
 
-  console.log(
-    `[stripe-webhook] Successfully updated tier to ${newTier} for user ${profile.user_id}`
-  );
+  log.info({ newTier, userId: profile.user_id }, "tier_updated");
 }
 
 /**
@@ -262,11 +305,13 @@ async function handleSubscriptionUpdated(
  * Downgrade user to free tier
  */
 async function handleSubscriptionDeleted(
-  subscription: Stripe.Subscription
+  subscription: Stripe.Subscription,
+  log: ReturnType<typeof createLogger>,
 ): Promise<void> {
-  const customerId = typeof subscription.customer === "string"
-    ? subscription.customer
-    : subscription.customer.id;
+  const customerId =
+    typeof subscription.customer === "string"
+      ? subscription.customer
+      : subscription.customer.id;
 
   // Find user by Stripe customer ID
   const supabase = createServiceRoleClient();
@@ -277,17 +322,16 @@ async function handleSubscriptionDeleted(
     .single();
 
   if (fetchError || !profile) {
-    console.error(
-      "[stripe-webhook] Failed to find profile for customer:",
+    const err = fetchError ?? new Error("Profile not found");
+    log.error(err, { customerId }, "profile_not_found");
+    captureException(err, {
+      context: "stripe-subscription-deleted",
       customerId,
-      fetchError
-    );
+    });
     return;
   }
 
-  console.log(
-    `[stripe-webhook] Downgrading to free tier for user ${profile.user_id}`
-  );
+  log.info({ userId: profile.user_id }, "downgrading_to_free");
 
   // Downgrade to free tier
   const { error: updateError } = await supabase
@@ -304,14 +348,13 @@ async function handleSubscriptionDeleted(
     .eq("user_id", profile.user_id);
 
   if (updateError) {
-    console.error(
-      "[stripe-webhook] Failed to downgrade to free:",
-      updateError.message
-    );
+    log.error(updateError, { userId: profile.user_id }, "downgrade_failed");
+    captureException(updateError, {
+      context: "stripe-subscription-deleted",
+      userId: profile.user_id,
+    });
     throw updateError;
   }
 
-  console.log(
-    `[stripe-webhook] Successfully downgraded to free tier for user ${profile.user_id}`
-  );
+  log.info({ userId: profile.user_id }, "downgraded_to_free");
 }

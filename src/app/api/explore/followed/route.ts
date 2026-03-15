@@ -15,6 +15,12 @@ import {
   DatabaseError,
 } from "@/lib/db/repositories/user-tracker-subscription-repository";
 import { getFollowerCounts } from "@/lib/db/repositories/curated-tracker-repository";
+import { generateRequestId } from "@/lib/api-response";
+import { createLogger } from "@/lib/logging/logger";
+import {
+  setSentryRequestContext,
+  captureException,
+} from "@/lib/monitoring/sentry";
 
 /**
  * GET /api/explore/followed
@@ -45,15 +51,35 @@ import { getFollowerCounts } from "@/lib/db/repositories/curated-tracker-reposit
  * - 500: Internal server error
  */
 export async function GET() {
+  const requestId = generateRequestId();
+  const log = createLogger({
+    requestId,
+    method: "GET",
+    path: "/api/explore/followed",
+  });
+  setSentryRequestContext({
+    requestId,
+    path: "/api/explore/followed",
+    method: "GET",
+  });
+
   try {
     const { userId } = await auth();
 
     if (!userId) {
       return NextResponse.json(
         { success: false, error: "Unauthorized" },
-        { status: 401 }
+        { status: 401 },
       );
     }
+
+    setSentryRequestContext({
+      requestId,
+      path: "/api/explore/followed",
+      method: "GET",
+      userId,
+    });
+    log.info({}, "get_followed_trackers_request");
 
     const supabase = await createServerClient();
 
@@ -101,7 +127,8 @@ export async function GET() {
       template_category: tracker.template_category,
       is_featured: tracker.is_featured,
       settings: tracker.settings,
-      last_brief_delivery_generated_at: tracker.last_brief_delivery_generated_at,
+      last_brief_delivery_generated_at:
+        tracker.last_brief_delivery_generated_at,
       last_brief_delivery_id: tracker.last_brief_delivery_id,
       unread_signal_count: tracker.unread_signal_count,
       followerCount: followerCounts.get(tracker.id) ?? 0,
@@ -114,7 +141,8 @@ export async function GET() {
       },
     });
   } catch (error) {
-    console.error("Error in GET /api/explore/followed:", error);
+    log.error(error, {}, "get_followed_trackers_failed");
+    captureException(error, { context: "GET /api/explore/followed" });
 
     if (error instanceof DatabaseError) {
       return NextResponse.json(
@@ -122,7 +150,7 @@ export async function GET() {
           success: false,
           error: error.message,
         },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
@@ -131,7 +159,7 @@ export async function GET() {
         success: false,
         error: "Internal server error",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

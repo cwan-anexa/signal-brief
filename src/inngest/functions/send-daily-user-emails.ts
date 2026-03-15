@@ -25,6 +25,7 @@
 
 import { createClerkClient } from "@clerk/nextjs/server";
 import { inngest } from "@/inngest/client";
+import { type GetFunctionInput } from "inngest";
 import { serverEnv } from "@/lib/env";
 import * as profileRepo from "@/lib/db/repositories/profile-repository";
 import * as subscriptionRepo from "@/lib/db/repositories/user-tracker-subscription-repository";
@@ -34,9 +35,12 @@ import * as shareRepo from "@/lib/db/repositories/share-repository";
 import { getSupabaseServerClient } from "@/lib/db/client";
 import { resend, getFromEmail } from "@/lib/email/client";
 import { generateUnsubscribeToken } from "@/lib/email/unsubscribe-token";
-import { DailyDigestEmail, type TrackerDigest } from "@/lib/email/templates/daily-digest";
+import {
+  DailyDigestEmail,
+  type TrackerDigest,
+} from "@/lib/email/templates/daily-digest";
 import { createLogger } from "@/lib/logging/logger";
-import { NonRetriableError } from "inngest";
+import { captureException } from "@/lib/monitoring/sentry";
 import { render } from "@react-email/components";
 import { z } from "zod";
 import { KeyDevelopmentSchema } from "@/contracts/digest";
@@ -47,7 +51,9 @@ const DigestContentSchema = z.object({
   generatedAt: z.string().optional(),
 });
 
-export async function sendDailyUserEmailsHandler({ step }: { step: any }) {
+export async function sendDailyUserEmailsHandler({
+  step,
+}: GetFunctionInput<typeof inngest>) {
   const requestId = `daily-emails-${new Date().toISOString()}`;
   const todayDate = new Date().toISOString().split("T")[0]; // YYYY-MM-DD
 
@@ -63,7 +69,7 @@ export async function sendDailyUserEmailsHandler({ step }: { step: any }) {
       scheduledTime: new Date().toISOString(),
       todayDate,
     },
-    "daily_email_job_started"
+    "daily_email_job_started",
   );
 
   // Step 1: Find all pro users eligible for daily email today
@@ -76,7 +82,7 @@ export async function sendDailyUserEmailsHandler({ step }: { step: any }) {
       {
         usersCount: users.length,
       },
-      "eligible_users_found"
+      "eligible_users_found",
     );
 
     return users;
@@ -101,23 +107,34 @@ export async function sendDailyUserEmailsHandler({ step }: { step: any }) {
       {
         usersCount: eligibleUsers.length,
       },
-      "sending_emails_to_eligible_users"
+      "sending_emails_to_eligible_users",
     );
 
     const clerk = createClerkClient({ secretKey: serverEnv.CLERK_SECRET_KEY! });
 
-    const results = await Promise.all(
-      eligibleUsers.map((user: any) =>
-        sendEmailToUser(user.user_id, todayDate, log, requestId, clerk)
-      )
-    );
+    const BATCH_SIZE = 10;
+    const allResults: Awaited<ReturnType<typeof sendEmailToUser>>[] = [];
 
-    return results;
+    const users = eligibleUsers as { user_id: string }[];
+    for (let i = 0; i < users.length; i += BATCH_SIZE) {
+      const batch = users.slice(i, i + BATCH_SIZE);
+      const batchResults = await Promise.all(
+        batch.map((user) =>
+          sendEmailToUser(user.user_id, todayDate, log, requestId, clerk),
+        ),
+      );
+      allResults.push(...batchResults);
+    }
+
+    return allResults;
   });
 
+  type EmailResult = Awaited<ReturnType<typeof sendEmailToUser>>;
+
   // Step 4: Collect results and update sent date for successful sends
-  const successCount = emailResults.filter((r: any) => r.success).length;
-  const failureCount = emailResults.filter((r: any) => !r.success).length;
+  const results = emailResults as EmailResult[];
+  const successCount = results.filter((r) => r.success).length;
+  const failureCount = results.filter((r) => !r.success).length;
 
   // Step 5: Mark emails as sent
   await step.run("mark-emails-sent", async () => {
@@ -126,39 +143,60 @@ export async function sendDailyUserEmailsHandler({ step }: { step: any }) {
         successCount,
         failureCount,
       },
-      "marking_emails_as_sent"
+      "marking_emails_as_sent",
     );
 
-    const updatePromises = emailResults
-      .filter((r: any) => r.success)
-      .map((r: any) =>
-        profileRepo.updateLastEmailSentDate(r.userId, todayDate).catch((err: any) => {
-          log.error(err, { userId: r.userId }, "failed_to_update_last_email_sent_date");
+    const successResults = results.filter((r) => r.success);
+
+    const updatePromises = successResults.map((r) =>
+      profileRepo
+        .updateLastEmailSentDate(r.userId, todayDate)
+        .catch((err: unknown) => {
+          log.error(
+            err,
+            { userId: r.userId },
+            "failed_to_update_last_email_sent_date",
+          );
+          captureException(err, {
+            context: "send-daily-user-emails",
+            step: "update_profile",
+            userId: r.userId,
+          });
           return null;
-        })
-      );
+        }),
+    );
 
     await Promise.all(updatePromises);
 
     // Update email_sent_at on sent digests
-    const digestUpdatePromises = emailResults
-      .filter((r: any) => r.success && r.digestIds?.length > 0)
-      .flatMap((r: any) =>
-        r.digestIds.map((digestId: string) =>
-          digestRepo.updateEmailSentAt(digestId).catch((err: any) => {
-            log.error(err, { digestId, userId: r.userId }, "failed_to_update_digest_email_sent_at");
+    const digestUpdatePromises = results
+      .filter((r) => r.success && r.digestIds && r.digestIds.length > 0)
+      .flatMap((r) =>
+        (r.digestIds ?? []).map((digestId: string) =>
+          digestRepo.updateEmailSentAt(digestId).catch((err: unknown) => {
+            log.error(
+              err,
+              { digestId, userId: r.userId },
+              "failed_to_update_digest_email_sent_at",
+            );
+            captureException(err, {
+              context: "send-daily-user-emails",
+              step: "update_digest",
+              digestId,
+              userId: r.userId,
+            });
             return null;
-          })
-        )
+          }),
+        ),
       );
 
     await Promise.all(digestUpdatePromises);
 
     log.info(
       {
-        updatedCount: updatePromises.length,
+        updatedCount: successResults.length,
       },
-      "updated_last_email_sent_dates"
+      "updated_last_email_sent_dates",
     );
   });
 
@@ -168,7 +206,7 @@ export async function sendDailyUserEmailsHandler({ step }: { step: any }) {
       skipped: failureCount,
       totalProcessed: eligibleUsers.length,
     },
-    "daily_email_job_completed"
+    "daily_email_job_completed",
   );
 
   return {
@@ -191,19 +229,27 @@ export async function sendDailyUserEmailsHandler({ step }: { step: any }) {
 async function sendEmailToUser(
   userId: string,
   todayDate: string,
-  log: any,
+  log: ReturnType<typeof createLogger>,
   requestId: string,
-  clerk: ReturnType<typeof createClerkClient>
-): Promise<{ success: boolean; userId: string; emailId?: string; message: string; digestIds?: string[] }> {
+  clerk: ReturnType<typeof createClerkClient>,
+): Promise<{
+  success: boolean;
+  userId: string;
+  emailId?: string;
+  message: string;
+  digestIds?: string[];
+}> {
   try {
     // Step 1: Get user email from Clerk Backend API
     let userEmail: string;
     try {
       const clerkUser = await clerk.users.getUser(userId);
       const primaryAddress = clerkUser.emailAddresses?.find(
-        (a: any) => a.id === clerkUser.primaryEmailAddressId
+        (a) => a.id === clerkUser.primaryEmailAddressId,
       );
-      const email = primaryAddress?.emailAddress || clerkUser.emailAddresses?.[0]?.emailAddress;
+      const email =
+        primaryAddress?.emailAddress ||
+        clerkUser.emailAddresses?.[0]?.emailAddress;
       if (!email) {
         log.error(null, { userId }, "user_email_fetch_failed");
         return {
@@ -226,7 +272,8 @@ async function sendEmailToUser(
     // Custom trackers (owner_user_id = userId) + followed curated trackers
     const supabase = getSupabaseServerClient();
     const customTrackers = await trackerRepo.findActive(supabase, userId);
-    const followedTrackerIds = await subscriptionRepo.findSubscribedTrackerIds(userId);
+    const followedTrackerIds =
+      await subscriptionRepo.findSubscribedTrackerIds(userId);
 
     if (customTrackers.length === 0 && followedTrackerIds.length === 0) {
       log.info(
@@ -235,7 +282,7 @@ async function sendEmailToUser(
           customCount: 0,
           followedCount: 0,
         },
-        "user_has_no_active_trackers"
+        "user_has_no_active_trackers",
       );
 
       return {
@@ -252,19 +299,29 @@ async function sendEmailToUser(
     ];
 
     // Batch queries: 2 queries instead of 2N
-    const completedDigests = await digestRepo.findCompletedByBriefIdsAndDate(allTrackerIds, todayDate);
-    const trackerIdsWithDigests = completedDigests.map(d => d.brief_id);
-    const trackers = await trackerRepo.findByIds(supabase, trackerIdsWithDigests);
-    const trackerMap = new Map(trackers.map(t => [t.id, t]));
+    const completedDigests = await digestRepo.findCompletedByBriefIdsAndDate(
+      allTrackerIds,
+      todayDate,
+    );
+    const trackerIdsWithDigests = completedDigests.map((d) => d.brief_id);
+    const trackers = await trackerRepo.findByIds(
+      supabase,
+      trackerIdsWithDigests,
+    );
+    const trackerMap = new Map(trackers.map((t) => [t.id, t]));
 
-    const digests = completedDigests
-      .map(digest => {
-        const tracker = trackerMap.get(digest.brief_id);
-        return tracker ? { tracker, digest } : null;
-      });
+    const digests = completedDigests.map((digest) => {
+      const tracker = trackerMap.get(digest.brief_id);
+      return tracker ? { tracker, digest } : null;
+    });
 
     const validDigests = digests.filter(
-      (d): d is { tracker: typeof trackers[number]; digest: typeof completedDigests[number] } => d !== null
+      (
+        d,
+      ): d is {
+        tracker: (typeof trackers)[number];
+        digest: (typeof completedDigests)[number];
+      } => d !== null,
     );
 
     if (validDigests.length === 0) {
@@ -273,7 +330,7 @@ async function sendEmailToUser(
           userId,
           trackerCount: allTrackerIds.length,
         },
-        "no_completed_digests_available"
+        "no_completed_digests_available",
       );
 
       return {
@@ -284,7 +341,11 @@ async function sendEmailToUser(
     }
 
     // Step 4: Prepare per-watch development data (sort + cap)
-    const importanceOrder: Record<string, number> = { high: 0, medium: 1, low: 2 };
+    const importanceOrder: Record<string, number> = {
+      high: 0,
+      medium: 1,
+      low: 2,
+    };
 
     const perWatchData = validDigests.map(({ tracker, digest }) => {
       const parsed = DigestContentSchema.safeParse(digest.content);
@@ -299,8 +360,12 @@ async function sendEmailToUser(
           return aOrder - bOrder;
         });
 
-      const highImpact = sorted.filter((d) => (d.importance ?? "medium") === "high").slice(0, 2);
-      const updates = sorted.filter((d) => (d.importance ?? "medium") === "medium").slice(0, 2);
+      const highImpact = sorted
+        .filter((d) => (d.importance ?? "medium") === "high")
+        .slice(0, 2);
+      const updates = sorted
+        .filter((d) => (d.importance ?? "medium") === "medium")
+        .slice(0, 2);
       const included = [...highImpact, ...updates];
       const overflowCount = sorted.length - included.length;
 
@@ -309,7 +374,9 @@ async function sendEmailToUser(
 
     // Step 5: Generate share tokens via createBatch
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-    const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    const expiresAt = new Date(
+      Date.now() + 30 * 24 * 60 * 60 * 1000,
+    ).toISOString();
 
     const shareItems: Array<{
       briefDeliveryId: string;
@@ -341,7 +408,11 @@ async function sendEmailToUser(
     try {
       shares = await shareRepo.createBatch(shareItems);
     } catch (shareError) {
-      log.error(shareError, { userId }, "share_batch_create_failed_falling_back");
+      log.error(
+        shareError,
+        { userId },
+        "share_batch_create_failed_falling_back",
+      );
       // shares remains null; links will fall back to appUrl/briefs
     }
 
@@ -355,8 +426,10 @@ async function sendEmailToUser(
         if (!topHeadlineDev) {
           topHeadlineDev = candidate;
         } else {
-          const candidateOrder = importanceOrder[candidate.importance ?? "medium"] ?? 1;
-          const currentOrder = importanceOrder[topHeadlineDev.importance ?? "medium"] ?? 1;
+          const candidateOrder =
+            importanceOrder[candidate.importance ?? "medium"] ?? 1;
+          const currentOrder =
+            importanceOrder[topHeadlineDev.importance ?? "medium"] ?? 1;
           if (candidateOrder < currentOrder) {
             topHeadlineDev = candidate;
           }
@@ -371,13 +444,14 @@ async function sendEmailToUser(
     // Step 7: Build subject & preview
     const totalSignalCount = perWatchData.reduce(
       (sum, { sorted }) => sum + sorted.length,
-      0
+      0,
     );
 
     const topHeadlineTitle = topHeadlineDev?.title ?? "";
     const subjectBase = `${totalSignalCount} signals — `;
     const remainingChars = Math.max(0, 60 - subjectBase.length);
-    const topHeadline = remainingChars > 0 ? topHeadlineTitle.slice(0, remainingChars) : "";
+    const topHeadline =
+      remainingChars > 0 ? topHeadlineTitle.slice(0, remainingChars) : "";
     const subject = `${subjectBase}${topHeadline}`;
 
     const dateFormatted = new Date().toLocaleDateString("en-US", {
@@ -391,7 +465,7 @@ async function sendEmailToUser(
     const digestsWithTrackers: TrackerDigest[] = perWatchData.map(
       ({ tracker, digest, included, overflowCount }) => {
         const digestShare = shares?.find(
-          (s) => s.brief_delivery_id === digest.id && !s.signal_id
+          (s) => s.brief_delivery_id === digest.id && !s.signal_id,
         );
         const trackerShareUrl = digestShare
           ? `${appUrl}/share/${digestShare.share_token}`
@@ -402,22 +476,27 @@ async function sendEmailToUser(
           trackerShareUrl,
           developments: included.map((dev) => {
             const devShare = shares?.find(
-              (s) => s.brief_delivery_id === digest.id && s.signal_id === dev.id
+              (s) =>
+                s.brief_delivery_id === digest.id && s.signal_id === dev.id,
             );
             return {
               title: dev.title,
               shareUrl: devShare
                 ? `${appUrl}/share/${devShare.share_token}`
                 : `${appUrl}/briefs`,
-              significance: dev.significance || (dev.fullSummary?.[0] ?? undefined),
+              significance:
+                dev.significance || (dev.fullSummary?.[0] ?? undefined),
               actionHint: dev.actionHint,
-              importance: (dev.importance ?? "medium") as "high" | "medium" | "low",
+              importance: (dev.importance ?? "medium") as
+                | "high"
+                | "medium"
+                | "low",
               sourceCount: dev.sourceCount,
             };
           }),
           overflowCount,
         };
-      }
+      },
     );
 
     // Step 9: Render and send bundled email
@@ -432,7 +511,7 @@ async function sendEmailToUser(
         appUrl,
         unsubscribeUrl: `${appUrl}/api/unsubscribe?userId=${userId}&token=${generateUnsubscribeToken(userId)}`,
         dateFormatted,
-      })
+      }),
     );
 
     const result = await resend.emails.send({
@@ -459,7 +538,7 @@ async function sendEmailToUser(
         digestCount: validDigests.length,
         totalSignalCount,
       },
-      "email_sent_via_resend"
+      "email_sent_via_resend",
     );
 
     return {
@@ -471,6 +550,7 @@ async function sendEmailToUser(
     };
   } catch (error) {
     log.error(error, { userId }, "error_sending_email_to_user");
+    captureException(error, { context: "send-daily-user-emails", userId });
     return {
       success: false,
       userId,
@@ -484,5 +564,5 @@ export default inngest.createFunction(
     id: "send-daily-user-emails",
   },
   { cron: "TZ=America/Vancouver 0 7 * * *" },
-  sendDailyUserEmailsHandler
+  sendDailyUserEmailsHandler,
 );

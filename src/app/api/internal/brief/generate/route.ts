@@ -9,8 +9,16 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { generateRequestId, createSuccessResponse, createErrorResponse } from "@/lib/api-response";
+import {
+  generateRequestId,
+  createSuccessResponse,
+  createErrorResponse,
+} from "@/lib/api-response";
 import { createLogger } from "@/lib/logging/logger";
+import {
+  setSentryRequestContext,
+  captureException,
+} from "@/lib/monitoring/sentry";
 import { getOrGenerateDigest } from "@/lib/services/digest-service";
 import * as briefRepo from "@/lib/db/repositories/tracker-repository";
 import { createServerClient } from "@/lib/supabase/server";
@@ -22,8 +30,6 @@ const RequestSchema = z.object({
   tracker_id: z.string().uuid(),
   run_date: z.string().date().optional(),
 });
-
-type Request = z.infer<typeof RequestSchema>;
 
 /**
  * POST /api/internal/brief/generate
@@ -38,6 +44,11 @@ export async function POST(request: NextRequest) {
     method: "POST",
     path: "/api/internal/brief/generate",
   });
+  setSentryRequestContext({
+    requestId,
+    path: "/api/internal/brief/generate",
+    method: "POST",
+  });
 
   try {
     // Validate internal authorization
@@ -50,9 +61,9 @@ export async function POST(request: NextRequest) {
         createErrorResponse(
           "INTERNAL_ERROR",
           "Invalid internal API secret",
-          requestId
+          requestId,
         ),
-        { status: 401 }
+        { status: 401 },
       );
     }
 
@@ -63,16 +74,16 @@ export async function POST(request: NextRequest) {
     if (!parsed.success) {
       log.warn(
         { errors: parsed.error.flatten().fieldErrors },
-        "validation_failed"
+        "validation_failed",
       );
       return NextResponse.json(
         createErrorResponse(
           "BAD_REQUEST",
           "Invalid request parameters",
           requestId,
-          { validationErrors: parsed.error.flatten().fieldErrors }
+          { validationErrors: parsed.error.flatten().fieldErrors },
         ),
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -81,7 +92,7 @@ export async function POST(request: NextRequest) {
 
     log.info(
       { tracker_id, run_date: normalizedDate },
-      "brief_generation_requested"
+      "brief_generation_requested",
     );
 
     // Verify brief exists and is active
@@ -94,9 +105,9 @@ export async function POST(request: NextRequest) {
         createErrorResponse(
           "NOT_FOUND",
           `Brief "${tracker_id}" not found`,
-          requestId
+          requestId,
         ),
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -106,9 +117,9 @@ export async function POST(request: NextRequest) {
         createErrorResponse(
           "INTERNAL_ERROR",
           `Brief "${brief.title}" is inactive`,
-          requestId
+          requestId,
         ),
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -124,9 +135,10 @@ export async function POST(request: NextRequest) {
         tracker_id,
         delivery_id: result.digest.id,
         cache_hit: result.cacheHit,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         development_count: (result.digest.content as any)?.signals?.length ?? 0,
       },
-      "brief_generation_succeeded"
+      "brief_generation_succeeded",
     );
 
     return NextResponse.json(
@@ -138,22 +150,19 @@ export async function POST(request: NextRequest) {
           status: result.digest.status,
           generated_at: result.digest.created_at,
         },
-        requestId
-      )
+        requestId,
+      ),
     );
   } catch (error) {
     log.error(error, {}, "request_failed");
+    captureException(error, { context: "internal-brief-generate" });
 
     const errorMessage =
       error instanceof Error ? error.message : "Unknown error";
 
     return NextResponse.json(
-      createErrorResponse(
-        "INTERNAL_ERROR",
-        errorMessage,
-        requestId
-      ),
-      { status: 500 }
+      createErrorResponse("INTERNAL_ERROR", errorMessage, requestId),
+      { status: 500 },
     );
   }
 }

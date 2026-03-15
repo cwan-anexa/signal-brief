@@ -5,8 +5,12 @@ import { resend, getFromEmail } from "@/lib/email/client";
 import { serverEnv } from "@/lib/env";
 import { generateRequestId } from "@/lib/api-response";
 import { createLogger } from "@/lib/logging/logger";
+import {
+  setSentryRequestContext,
+  captureException,
+} from "@/lib/monitoring/sentry";
 import { DigestEmail } from "@/lib/email/templates/digest";
-import { type DigestResponse, type KeyDevelopment } from "@/contracts/digest";
+import { type DigestResponse } from "@/contracts/digest";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +51,12 @@ export async function POST(request: NextRequest) {
     path: request.nextUrl.pathname,
   });
 
+  setSentryRequestContext({
+    requestId,
+    path: request.nextUrl.pathname,
+    method: request.method,
+  });
+
   log.info({}, "request_received");
 
   // Block in production
@@ -59,7 +69,7 @@ export async function POST(request: NextRequest) {
         message: "Test email endpoint is not available in production",
         requestId,
       },
-      { status: 403 }
+      { status: 403 },
     );
   }
 
@@ -78,7 +88,7 @@ export async function POST(request: NextRequest) {
           requestId,
           details: { errors },
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -99,10 +109,21 @@ export async function POST(request: NextRequest) {
         {
           id: "dev-1",
           title: "AI Breakthroughs in Healthcare",
-          bullets: ["Major progress in diagnostic accuracy", "FDA approval pending"],
-          fullSummary: ["New AI system shows 95% accuracy in early cancer detection", "Clinical trials completed across 5 hospitals"],
-          whyItMatters: ["Could revolutionize early disease detection", "Potential to save millions of lives"],
-          sources: [{ url: "https://example.com/ai-health", publisher: "Tech News" }],
+          bullets: [
+            "Major progress in diagnostic accuracy",
+            "FDA approval pending",
+          ],
+          fullSummary: [
+            "New AI system shows 95% accuracy in early cancer detection",
+            "Clinical trials completed across 5 hospitals",
+          ],
+          whyItMatters: [
+            "Could revolutionize early disease detection",
+            "Potential to save millions of lives",
+          ],
+          sources: [
+            { url: "https://example.com/ai-health", publisher: "Tech News" },
+          ],
           sourceCount: 1,
           publishedAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
           imageUrl: "https://picsum.photos/seed/test1/800/400",
@@ -111,17 +132,29 @@ export async function POST(request: NextRequest) {
         {
           id: "dev-2",
           title: "Global Market Shifts",
-          bullets: ["Stock markets react to new policies", "Emerging markets show growth"],
-          fullSummary: ["Major indices up 3% following economic announcement", "Investor confidence reaches new highs"],
-          whyItMatters: ["Impacts retirement portfolios", "Signals economic recovery"],
-          sources: [{ url: "https://example.com/markets", publisher: "Business Daily" }],
+          bullets: [
+            "Stock markets react to new policies",
+            "Emerging markets show growth",
+          ],
+          fullSummary: [
+            "Major indices up 3% following economic announcement",
+            "Investor confidence reaches new highs",
+          ],
+          whyItMatters: [
+            "Impacts retirement portfolios",
+            "Signals economic recovery",
+          ],
+          sources: [
+            { url: "https://example.com/markets", publisher: "Business Daily" },
+          ],
           sourceCount: 1,
           publishedAt: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(),
           imageUrl: "https://picsum.photos/seed/test2/800/400",
           topics: ["Business"],
         },
       ],
-      summary: "Your personalized digest covering 3 topics with 2 developments.",
+      summary:
+        "Your personalized digest covering 3 topics with 2 developments.",
     };
 
     // Render email template
@@ -131,7 +164,7 @@ export async function POST(request: NextRequest) {
         digest,
         appUrl,
         unsubscribeUrl: `${appUrl}/api/unsubscribe?token=test-token`,
-      })
+      }),
     );
 
     // Send test email
@@ -152,7 +185,7 @@ export async function POST(request: NextRequest) {
           message: errorMessage,
           requestId,
         },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
@@ -169,12 +202,13 @@ export async function POST(request: NextRequest) {
         },
         requestId,
       },
-      { status: 200 }
+      { status: 200 },
     );
   } catch (error) {
     // Handle errors
     if (error instanceof Error) {
       log.error(error, {}, "request_error");
+      captureException(error, { context: "dev-send-test-email" });
       return NextResponse.json(
         {
           success: false,
@@ -182,12 +216,13 @@ export async function POST(request: NextRequest) {
           message: "Failed to process request",
           requestId,
         },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
     // Handle unknown errors
     log.error(error, {}, "unexpected_error");
+    captureException(error, { context: "dev-send-test-email-unknown" });
     return NextResponse.json(
       {
         success: false,
@@ -195,7 +230,7 @@ export async function POST(request: NextRequest) {
         message: "Unexpected error occurred",
         requestId,
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

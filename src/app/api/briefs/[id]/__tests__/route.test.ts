@@ -10,7 +10,11 @@ import { createServerClient } from "@/lib/supabase/server";
 import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import * as slotRepo from "@/lib/db/repositories/automation-slot-repository";
 import * as tierLimits from "@/lib/tier/limits";
-import { createMockSupabaseClient, makeTracker } from "@/test-utils";
+import {
+  createMockSupabaseClient,
+  makeTracker,
+  createMockRequest,
+} from "@/test-utils";
 
 // Mock dependencies
 jest.mock("@/lib/supabase/server");
@@ -43,6 +47,7 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
     mockCreateServerClient.mockResolvedValue(mockSupabase);
     (trackerRepo.findById as jest.Mock).mockResolvedValue(mockBrief);
@@ -63,7 +68,7 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
 
       // Mock slot removal failure
       (slotRepo.removeSlot as jest.Mock).mockRejectedValue(
-        new Error("Database error during slot removal")
+        new Error("Database error during slot removal"),
       );
 
       // Mock brief update success
@@ -73,11 +78,14 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
       };
       (trackerRepo.update as jest.Mock).mockResolvedValue(updatedBrief);
 
-      const mockRequest = {
-        json: jest.fn().mockResolvedValue({
-          cadence: "manual", // Changing from daily to manual
-        }),
-      } as any;
+      const mockRequest = createMockRequest(
+        "http://localhost/api/briefs/tracker-123",
+        {
+          json: jest.fn().mockResolvedValue({
+            cadence: "manual", // Changing from daily to manual
+          }),
+        },
+      );
 
       const mockContext = {
         params: Promise.resolve({ id: "tracker-123" }),
@@ -90,14 +98,14 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
       expect(response.status).toBe(200);
       expect(data.success).toBe(true);
       expect(data.warning).toContain(
-        "Brief updated but failed to remove existing automation slot"
+        "Brief updated but failed to remove existing automation slot",
       );
       expect(data.data).toEqual(updatedBrief);
 
       // Verify slot removal was attempted
       expect(slotRepo.removeSlot).toHaveBeenCalledWith(
         mockSupabase,
-        "slot-123"
+        "slot-123",
       );
     });
 
@@ -117,7 +125,7 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
 
       // Mock slot assignment failure
       (slotRepo.assignSlot as jest.Mock).mockRejectedValue(
-        new Error("Database error during slot assignment")
+        new Error("Database error during slot assignment"),
       );
 
       // Mock brief update success
@@ -127,11 +135,14 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
       };
       (trackerRepo.update as jest.Mock).mockResolvedValue(updatedBrief);
 
-      const mockRequest = {
-        json: jest.fn().mockResolvedValue({
-          cadence: "daily", // Changing to daily
-        }),
-      } as any;
+      const mockRequest = createMockRequest(
+        "http://localhost/api/briefs/tracker-123",
+        {
+          json: jest.fn().mockResolvedValue({
+            cadence: "daily", // Changing to daily
+          }),
+        },
+      );
 
       const mockContext = {
         params: Promise.resolve({ id: "tracker-123" }),
@@ -144,7 +155,7 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
       expect(response.status).toBe(200);
       expect(data.success).toBe(true);
       expect(data.warning).toContain(
-        "Brief updated but daily slot assignment failed"
+        "Brief updated but daily slot assignment failed",
       );
       expect(data.warning).toContain("Defaulting to manual generation");
       expect(data.data).toEqual(updatedBrief);
@@ -154,7 +165,7 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
         mockSupabase,
         "user-123",
         "tracker-123",
-        "daily"
+        "daily",
       );
     });
 
@@ -172,7 +183,7 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
 
       // Mock slot removal failure
       (slotRepo.removeSlot as jest.Mock).mockRejectedValue(
-        new Error("Failed to remove")
+        new Error("Failed to remove"),
       );
 
       // Mock slot availability check (passes)
@@ -181,7 +192,7 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
 
       // Mock slot assignment failure
       (slotRepo.assignSlot as jest.Mock).mockRejectedValue(
-        new Error("Failed to assign")
+        new Error("Failed to assign"),
       );
 
       // Mock brief update success
@@ -191,11 +202,14 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
       };
       (trackerRepo.update as jest.Mock).mockResolvedValue(updatedBrief);
 
-      const mockRequest = {
-        json: jest.fn().mockResolvedValue({
-          cadence: "weekly", // Changing from daily to weekly
-        }),
-      } as any;
+      const mockRequest = createMockRequest(
+        "http://localhost/api/briefs/tracker-123",
+        {
+          json: jest.fn().mockResolvedValue({
+            cadence: "weekly", // Changing from daily to weekly
+          }),
+        },
+      );
 
       const mockContext = {
         params: Promise.resolve({ id: "tracker-123" }),
@@ -212,9 +226,7 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
     });
 
     it("logs errors when slot operations fail", async () => {
-      const consoleErrorSpy = jest
-        .spyOn(console, "error")
-        .mockImplementation();
+      const consoleErrorSpy = jest.spyOn(console, "error").mockImplementation();
 
       const existingSlot = {
         id: "slot-123",
@@ -234,11 +246,14 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
       };
       (trackerRepo.update as jest.Mock).mockResolvedValue(updatedBrief);
 
-      const mockRequest = {
-        json: jest.fn().mockResolvedValue({
-          cadence: "manual",
-        }),
-      } as any;
+      const mockRequest = createMockRequest(
+        "http://localhost/api/briefs/tracker-123",
+        {
+          json: jest.fn().mockResolvedValue({
+            cadence: "manual",
+          }),
+        },
+      );
 
       const mockContext = {
         params: Promise.resolve({ id: "tracker-123" }),
@@ -246,10 +261,9 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
 
       await PATCH(mockRequest, mockContext);
 
-      // Verify error was logged
+      // Verify error was logged (logger.error outputs JSON via console.error)
       expect(consoleErrorSpy).toHaveBeenCalledWith(
-        expect.stringContaining("Failed to remove existing slot"),
-        slotError
+        expect.stringContaining("slot_removal_failed"),
       );
 
       consoleErrorSpy.mockRestore();
@@ -288,11 +302,14 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
       };
       (trackerRepo.update as jest.Mock).mockResolvedValue(updatedBrief);
 
-      const mockRequest = {
-        json: jest.fn().mockResolvedValue({
-          cadence: "daily",
-        }),
-      } as any;
+      const mockRequest = createMockRequest(
+        "http://localhost/api/briefs/tracker-123",
+        {
+          json: jest.fn().mockResolvedValue({
+            cadence: "daily",
+          }),
+        },
+      );
 
       const mockContext = {
         params: Promise.resolve({ id: "tracker-123" }),
@@ -312,7 +329,7 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
         mockSupabase,
         "user-123",
         "tracker-123",
-        "daily"
+        "daily",
       );
     });
   });

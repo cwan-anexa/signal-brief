@@ -24,7 +24,8 @@ import {
   GenerationErrorCode,
 } from "@/lib/services/digest-generation-service";
 import { createLogger } from "@/lib/logging/logger";
-import { NonRetriableError } from "inngest";
+import { type GetFunctionInput, NonRetriableError } from "inngest";
+import { captureException } from "@/lib/monitoring/sentry";
 import { getSupabaseServerClient } from "@/lib/db/client";
 
 /**
@@ -37,85 +38,76 @@ interface DigestGenerateRequestedEvent {
   };
 }
 
-export async function generateDigestHandler({ event, step }: { event: any; step: any }) {
-    const { trackerId, runDate } = event.data as DigestGenerateRequestedEvent["data"];
-    const requestId = event.id ?? `digest-gen-${Date.now()}`;
+export async function generateDigestHandler({
+  event,
+  step,
+}: GetFunctionInput<typeof inngest>) {
+  const { trackerId, runDate } =
+    event.data as DigestGenerateRequestedEvent["data"];
+  const requestId = event.id ?? `digest-gen-${Date.now()}`;
 
-    const log = createLogger({
-      requestId,
-      method: "INNGEST",
-      path: "digest/generate.requested",
-    });
+  const log = createLogger({
+    requestId,
+    method: "INNGEST",
+    path: "digest/generate.requested",
+  });
 
-    log.info(
-      {
-        function: "generate-digest",
-        trackerId,
-        runDate,
-      },
-      "digest_generation_job_started"
-    );
+  log.info(
+    {
+      function: "generate-digest",
+      trackerId,
+      runDate,
+    },
+    "digest_generation_job_started",
+  );
 
-    // Step: Generate digest using core service
-    const result = await step.run("generate-digest", async () => {
-      const supabase = getSupabaseServerClient();
+  // Step: Generate digest using core service
+  const result = await step.run("generate-digest", async () => {
+    const supabase = getSupabaseServerClient();
 
-      try {
-        log.info(
-          {
-            trackerId,
-            runDate,
-          },
-          "calling_core_generation_service"
-        );
+    try {
+      log.info(
+        {
+          trackerId,
+          runDate,
+        },
+        "calling_core_generation_service",
+      );
 
-        const genResult = await generateDigestWithContext(trackerId, runDate, {
-          actor: null, // System-initiated, no ownership check
-          supabase,
-          requestId,
-        });
+      const genResult = await generateDigestWithContext(trackerId, runDate, {
+        actor: null, // System-initiated, no ownership check
+        supabase,
+        requestId,
+      });
 
-        log.info(
-          {
-            digestId: genResult.digest.id,
-            trackerId,
-            runDate,
-            cacheHit: genResult.cacheHit,
-          },
-          "digest_generation_completed"
-        );
-
-        return {
-          success: true,
-          skipped: genResult.cacheHit,
+      log.info(
+        {
           digestId: genResult.digest.id,
-          message: genResult.cacheHit
-            ? "Digest already exists"
-            : "Digest generated and saved successfully",
-        };
-      } catch (error) {
-        // Convert configuration errors to NonRetriableError
-        if (error instanceof DigestGenerationError) {
-          const configErrors = [
-            GenerationErrorCode.TRACKER_NOT_FOUND,
-            GenerationErrorCode.TRACKER_INACTIVE,
-            GenerationErrorCode.TRACKER_MISSING_DESCRIPTION,
-          ];
+          trackerId,
+          runDate,
+          cacheHit: genResult.cacheHit,
+        },
+        "digest_generation_completed",
+      );
 
-          if (configErrors.includes(error.code)) {
-            log.error(
-              error,
-              {
-                trackerId,
-                runDate,
-                errorCode: error.code,
-              },
-              "non_retriable_error_tracker_configuration"
-            );
-            throw new NonRetriableError(error.message);
-          }
+      return {
+        success: true,
+        skipped: genResult.cacheHit,
+        digestId: genResult.digest.id,
+        message: genResult.cacheHit
+          ? "Digest already exists"
+          : "Digest generated and saved successfully",
+      };
+    } catch (error) {
+      // Convert configuration errors to NonRetriableError
+      if (error instanceof DigestGenerationError) {
+        const configErrors = [
+          GenerationErrorCode.TRACKER_NOT_FOUND,
+          GenerationErrorCode.TRACKER_INACTIVE,
+          GenerationErrorCode.TRACKER_MISSING_DESCRIPTION,
+        ];
 
-          // Database and AI errors are retriable
+        if (configErrors.includes(error.code)) {
           log.error(
             error,
             {
@@ -123,36 +115,66 @@ export async function generateDigestHandler({ event, step }: { event: any; step:
               runDate,
               errorCode: error.code,
             },
-            "retriable_error_will_retry"
+            "non_retriable_error_tracker_configuration",
           );
-          throw error;
+          captureException(error, {
+            context: "generate-digest",
+            trackerId,
+            runDate,
+            errorCode: error.code,
+          });
+          throw new NonRetriableError(error.message);
         }
 
-        // Unknown errors are retriable
+        // Database and AI errors are retriable
         log.error(
           error,
           {
             trackerId,
             runDate,
+            errorCode: error.code,
           },
-          "unknown_error_will_retry"
+          "retriable_error_will_retry",
         );
+        captureException(error, {
+          context: "generate-digest",
+          trackerId,
+          runDate,
+          errorCode: error.code,
+        });
         throw error;
       }
-    });
 
-    log.info(
-      {
-        success: result.success,
-        skipped: result.skipped,
-        digestId: result.digestId,
+      // Unknown errors are retriable
+      log.error(
+        error,
+        {
+          trackerId,
+          runDate,
+        },
+        "unknown_error_will_retry",
+      );
+      captureException(error, {
+        context: "generate-digest",
         trackerId,
         runDate,
-      },
-      "digest_generation_job_completed"
-    );
+      });
+      throw error;
+    }
+  });
 
-    return result;
+  log.info(
+    {
+      success: result.success,
+      skipped: result.skipped,
+      digestId: result.digestId,
+      trackerId,
+      runDate,
+    },
+    "digest_generation_job_completed",
+  );
+
+  return result;
 }
 
 export default inngest.createFunction(
@@ -161,5 +183,5 @@ export default inngest.createFunction(
     retries: 3, // Retry up to 3 times on failure
   },
   { event: "digest/generate.requested" },
-  generateDigestHandler
+  generateDigestHandler,
 );

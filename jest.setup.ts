@@ -31,6 +31,15 @@ jest.mock("@clerk/nextjs", () => ({
   SignUp: () => null,
 }));
 
+// Mock Sentry globally (avoids real SDK calls in tests)
+jest.mock("@sentry/nextjs", () => ({
+  setTag: jest.fn(),
+  setContext: jest.fn(),
+  setUser: jest.fn(),
+  captureException: jest.fn(),
+  init: jest.fn(),
+}));
+
 // Mock Upstash Redis globally (avoids ESM uncrypto import issues in Jest)
 jest.mock("@upstash/redis", () => ({
   Redis: {
@@ -41,11 +50,13 @@ jest.mock("@upstash/redis", () => ({
 jest.mock("@upstash/ratelimit", () => ({
   Ratelimit: Object.assign(
     jest.fn(() => ({
-      limit: jest.fn().mockResolvedValue({ success: true, remaining: 10, limit: 10 }),
+      limit: jest
+        .fn()
+        .mockResolvedValue({ success: true, remaining: 10, limit: 10 }),
     })),
     {
       fixedWindow: jest.fn(() => ({})),
-    }
+    },
   ),
 }));
 
@@ -64,5 +75,6 @@ process.env.NEXT_PUBLIC_POSTHOG_KEY = "test-posthog-key";
 process.env.NEXT_PUBLIC_POSTHOG_HOST = "https://test.posthog.com";
 process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key";
 process.env.RESEND_API_KEY = "re_test_mock_api_key_for_jest";
-process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY = "pk_test_mock_clerk_key_for_jest";
+process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY =
+  "pk_test_mock_clerk_key_for_jest";
 process.env.CLERK_SECRET_KEY = "sk_test_mock_clerk_secret_for_jest";
