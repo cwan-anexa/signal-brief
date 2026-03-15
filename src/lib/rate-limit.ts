@@ -10,6 +10,7 @@
  * - Authenticated Pro: Unlimited (no limit)
  *
  * @see src/lib/auth/get-user.ts for Actor type definitions
+ * @see src/lib/rate-limit-config.ts for all limit values
  */
 
 import { Ratelimit } from "@upstash/ratelimit";
@@ -17,6 +18,28 @@ import type { Redis } from "@upstash/redis";
 import { getRedisClient } from "@/lib/redis";
 import type { Actor } from "@/lib/auth/get-user";
 import * as profileRepository from "@/lib/db/repositories/profile-repository";
+import {
+  BURST_LIMITS,
+  REQUIRES_REDIS,
+  SHARE_RATE_LIMITS,
+  DIGEST_GENERATION_RATE_LIMITS,
+  AI_ASSIST_RATE_LIMITS,
+  CONTACT_RATE_LIMITS,
+  TIER_CACHE_TTL_MS,
+  type RateLimitTier,
+} from "./rate-limit-config";
+
+// Re-export config for consumers
+export {
+  BURST_LIMITS,
+  SHARE_RATE_LIMITS,
+  DIGEST_GENERATION_RATE_LIMITS,
+  AI_ASSIST_RATE_LIMITS,
+  CONTACT_RATE_LIMITS,
+  REQUIRES_REDIS,
+  TIER_CACHE_TTL_MS,
+};
+export type { RateLimitTier };
 
 let inMemoryWarningLogged = false;
 
@@ -25,68 +48,6 @@ const log = {
   warn: (msg: string) => console.warn(`[rate-limit] ${msg}`),
   error: (fields: Record<string, unknown>, msg: string) =>
     console.error(`[rate-limit] ${msg}`, fields),
-};
-
-// ---------------------------------------------------------------------------
-// Burst rate limits (per-minute)
-// ---------------------------------------------------------------------------
-
-export const BURST_LIMITS: Record<string, { perMinute: number }> = {
-  digest: { perMinute: 5 },
-  ai_assist: { perMinute: 10 },
-  title_generation: { perMinute: 3 },
-  clone: { perMinute: 3 },
-  brief_create: { perMinute: 3 },
-  ask: { perMinute: 5 },
-};
-
-// ---------------------------------------------------------------------------
-// Resources that require Redis (reject if unavailable)
-// ---------------------------------------------------------------------------
-
-const REQUIRES_REDIS = new Set([
-  "digest",
-  "ai_assist",
-  "title_generation",
-  "brief_create",
-  "ask",
-]);
-
-// ---------------------------------------------------------------------------
-// Tier configs
-// ---------------------------------------------------------------------------
-
-export interface RateLimitTier {
-  /** Daily quota (-1 = unlimited) */
-  daily: number;
-}
-
-export const SHARE_RATE_LIMITS: Record<string, RateLimitTier> = {
-  anonymous: { daily: 5 },
-  free: { daily: 20 },
-  pro: { daily: -1 }, // Unlimited
-};
-
-export const DIGEST_GENERATION_RATE_LIMITS: Record<string, RateLimitTier> = {
-  anonymous: { daily: 0 }, // Not allowed - auth required
-  free: { daily: 50 },
-  starter: { daily: 100 },
-  pro: { daily: 500 },
-  business: { daily: 1000 },
-};
-
-export const AI_ASSIST_RATE_LIMITS: Record<string, RateLimitTier> = {
-  anonymous: { daily: 0 }, // Not allowed - auth required
-  free: { daily: 10 },
-  starter: { daily: 50 },
-  pro: { daily: 200 },
-  business: { daily: 500 },
-};
-
-export const CONTACT_RATE_LIMITS: Record<string, RateLimitTier> = {
-  anonymous: { daily: 3 },
-  free: { daily: 5 },
-  pro: { daily: 10 },
 };
 
 // ---------------------------------------------------------------------------
@@ -184,7 +145,7 @@ export async function getRateLimitTier(
   const cacheKey = `${actor.userId}:${Object.keys(limitsConfig).join(",")}`;
   if (useCache) {
     const cached = tierCache.get(cacheKey);
-    if (cached && Date.now() - cached.timestamp < 60000) {
+    if (cached && Date.now() - cached.timestamp < TIER_CACHE_TTL_MS) {
       return cached.tier;
     }
   }
