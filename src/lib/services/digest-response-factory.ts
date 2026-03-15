@@ -8,11 +8,17 @@
  * Part of Workstream 1: Unified digest generation foundation.
  */
 
-import { BriefDeliveryResponseSchema, type BriefDeliveryResponse } from "@/contracts/digest";
+import {
+  BriefDeliveryResponseSchema,
+  type BriefDeliveryResponse,
+} from "@/contracts/digest";
 import type { BriefDelivery } from "@/lib/db/repositories/digest-repository";
 import type { Brief } from "@/lib/db/repositories/tracker-repository";
 import { extractDigestSettings } from "@/lib/services/settings-extractor";
-import { type BriefDeliveryContent, isValidBriefDeliveryContent } from "@/lib/db/types/brief-types";
+import {
+  type BriefDeliveryContent,
+  isValidBriefDeliveryContent,
+} from "@/lib/db/types/brief-types";
 
 /**
  * Builds a BriefDeliveryResponse from database BriefDelivery and Brief records
@@ -33,11 +39,13 @@ import { type BriefDeliveryContent, isValidBriefDeliveryContent } from "@/lib/db
  */
 export function buildBriefDeliveryResponse(
   digest: BriefDelivery,
-  tracker: Brief
+  tracker: Brief,
 ): BriefDeliveryResponse {
   // Validate brief delivery content structure
   if (!isValidBriefDeliveryContent(digest.content)) {
-    throw new Error(`Invalid brief delivery content structure for delivery ${digest.id}`);
+    throw new Error(
+      `Invalid brief delivery content structure for delivery ${digest.id}`,
+    );
   }
 
   // Cast to BriefDeliveryContent after validation
@@ -52,7 +60,8 @@ export function buildBriefDeliveryResponse(
     trackerId: tracker.id,
     trackerTitle: content?.trackerTitle ?? tracker.title,
     trackerDescription:
-      content?.trackerDescription ?? (normalized.trackerDescription || undefined),
+      content?.trackerDescription ??
+      (normalized.trackerDescription || undefined),
     isCuratedTracker: tracker.is_curated ?? false,
     signals: content?.signals ?? [],
     generatedAt: content?.generatedAt ?? digest.created_at,
@@ -66,8 +75,16 @@ export function buildBriefDeliveryResponse(
     timeframe: normalized.timeframe,
     summary: content?.summary as
       | string
-      | { bottomLine: string; whyItMatters: string; actionNeeded: string; whatToWatch: string }
+      | {
+          bottomLine: string;
+          whyItMatters: string;
+          actionNeeded: string;
+          whatToWatch: string;
+        }
       | undefined,
+    generation_cadence:
+      (tracker.generation_cadence as "daily" | "weekly" | "manual" | null) ??
+      null,
   };
 
   // Validate with schema (throws on failure)

@@ -7,6 +7,7 @@ import { PreviewToolbar } from "@/components/preview/PreviewToolbar";
 import { CookieConsentBanner } from "@/components/cookie-consent-banner";
 import { ThemeHydration } from "@/components/theme/ThemeHydration";
 import { ThemeProvider } from "@/lib/theme/theme-context";
+import { Toaster } from "sonner";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -52,6 +53,7 @@ export default function RootLayout({
             {children}
             <CookieConsentBanner />
             <PreviewToolbar />
+            <Toaster position="top-center" />
           </ThemeProvider>
         </body>
       </html>

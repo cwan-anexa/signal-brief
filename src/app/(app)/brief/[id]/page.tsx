@@ -118,10 +118,14 @@ export default function BriefPage() {
     digest: state.digest,
     trackerTitle: state.digest.trackerTitle ?? "Brief",
     trackerDescription: state.digest.trackerDescription,
-    cadence: "Manual" as const, // TODO: Add cadence to DigestResponse schema
+    cadence: (state.digest.generation_cadence === "daily"
+      ? "Daily"
+      : state.digest.generation_cadence === "weekly"
+        ? "Weekly"
+        : "Manual") as "Daily" | "Weekly" | "Manual",
     totalSources: state.digest.signals.reduce(
       (acc, dev) => acc + dev.sources.length,
-      0
+      0,
     ),
   };
 
@@ -129,7 +133,10 @@ export default function BriefPage() {
     <DigestContent
       viewContext={
         userId
-          ? { mode: "authenticated", onBack: () => router.push(routes.briefs()) }
+          ? {
+              mode: "authenticated",
+              onBack: () => router.push(routes.briefs()),
+            }
           : { mode: "anonymous" }
       }
       data={data}

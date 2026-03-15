@@ -125,6 +125,7 @@ export async function GET() {
 
     // Fetch followed brief details (if any)
     let followedBriefs: typeof userBriefs = [];
+    let followerCounts: Record<string, number> = {};
     if (followedBriefIds.length > 0) {
       const { data, error } = await supabase
         .from("briefs")
@@ -139,6 +140,22 @@ export async function GET() {
       }
 
       followedBriefs = data ?? [];
+
+      // Get follower counts for all followed briefs
+      const { data: countData } = await supabase
+        .from("user_brief_subscriptions")
+        .select("brief_id")
+        .in("brief_id", followedBriefIds);
+
+      if (countData) {
+        followerCounts = countData.reduce(
+          (acc, row) => {
+            acc[row.brief_id] = (acc[row.brief_id] || 0) + 1;
+            return acc;
+          },
+          {} as Record<string, number>,
+        );
+      }
     }
 
     // Get automation slots for user briefs
@@ -208,7 +225,7 @@ export async function GET() {
         unread_signal_count: brief.unread_signal_count ?? 0,
         last_digest_source_count: brief.last_digest_source_count ?? 0,
         owner_user_id: null,
-        follower_count: null, // TODO: Add follower count in future iteration
+        follower_count: followerCounts[brief.id] ?? 0,
         is_followed: true,
         template_category: brief.template_category,
       }),
