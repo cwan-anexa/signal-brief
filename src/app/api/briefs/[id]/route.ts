@@ -12,6 +12,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { z } from "zod";
+import { BriefSettingsSchema } from "@/contracts/watch";
 import { createServerClient } from "@/lib/supabase/server";
 import { generateRequestId } from "@/lib/api-response";
 import { createLogger } from "@/lib/logging/logger";
@@ -39,10 +40,12 @@ const UpdateBriefSchema = z
   .object({
     title: z.string().min(1).max(200).optional(),
     description: z.string().max(500).nullable().optional(),
-    settings: z.unknown().optional(),
+    settings: BriefSettingsSchema.optional(),
     is_active: z.boolean().optional(),
     cadence: z.enum(["daily", "weekly", "manual"]).optional(),
-    title_source: z.string().optional(),
+    title_source: z
+      .enum(["ai_generated", "user_edited", "user_provided"])
+      .optional(),
   })
   .strict();
 
@@ -325,8 +328,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       updates.description = description;
     }
     if (settings !== undefined) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      updates.settings = settings as any;
+      updates.settings = settings;
     }
     if (is_active !== undefined) {
       updates.is_active = is_active;

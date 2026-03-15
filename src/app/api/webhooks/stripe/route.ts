@@ -67,14 +67,22 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Missing signature" }, { status: 400 });
     }
 
+    // Guard: ensure webhook secret is configured before attempting signature verification
+    const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+    if (!webhookSecret) {
+      const err = new Error("STRIPE_WEBHOOK_SECRET not configured");
+      log.error(err, {}, "stripe_webhook_secret_missing");
+      captureException(err, { context: "stripe-webhook" });
+      return NextResponse.json(
+        { error: "Webhook not configured" },
+        { status: 500 },
+      );
+    }
+
     // Verify webhook signature
     let event: Stripe.Event;
     try {
-      event = stripe.webhooks.constructEvent(
-        body,
-        signature,
-        process.env.STRIPE_WEBHOOK_SECRET!,
-      );
+      event = stripe.webhooks.constructEvent(body, signature, webhookSecret);
     } catch (err) {
       log.error(err, {}, "signature_verification_failed");
       captureException(err, { context: "stripe-webhook-signature" });

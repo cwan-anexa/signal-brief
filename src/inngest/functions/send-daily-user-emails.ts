@@ -240,6 +240,16 @@ async function sendEmailToUser(
   digestIds?: string[];
 }> {
   try {
+    // Idempotency guard: skip if this user already received today's email.
+    // Inngest retries the entire "send-emails-for-users" step on failure, which
+    // could re-run sendEmailToUser for users that were already sent email in a
+    // partial batch. Checking here makes each individual send safe to retry.
+    const profile = await profileRepo.findByUserId(userId);
+    if (profile?.last_daily_email_sent_date === todayDate) {
+      log.info({ userId }, "email_already_sent_today_skipping");
+      return { success: true, userId, message: "Already sent today (skipped)" };
+    }
+
     // Step 1: Get user email from Clerk Backend API
     let userEmail: string;
     try {

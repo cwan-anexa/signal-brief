@@ -8,7 +8,7 @@ export default function AppNotFound() {
         This page doesn&apos;t exist
       </p>
       <Link
-        href="/trackers"
+        href="/briefs"
         className="mt-6 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
       >
         Back to Briefs

@@ -111,6 +111,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
       },
       {
         headers: {
+          // Cache-Control: public is safe here — this endpoint serves curated content only (no auth required)
           "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=600",
         },
       },

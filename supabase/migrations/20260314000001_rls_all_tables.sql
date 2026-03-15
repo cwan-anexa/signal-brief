@@ -141,11 +141,8 @@ CREATE POLICY "Creator can delete their shares"
   TO authenticated
   USING ((auth.jwt()->>'sub') = created_by);
 
--- Public can SELECT any non-revoked share by token (for share page rendering)
-CREATE POLICY "Public can view shares by token"
-  ON shares FOR SELECT
-  TO authenticated, anon
-  USING (revoked_at IS NULL);
+-- NOTE: Public share lookup (by token) uses service role client which bypasses
+-- RLS. Anon users must NOT have direct SELECT access to shares.
 
 -- ============================================================================
 -- 4. CREDIT_TRANSACTIONS
