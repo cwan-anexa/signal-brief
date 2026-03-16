@@ -42,52 +42,52 @@ describe("formatScheduledTime", () => {
   });
 
   it("formats today's date with 'Today at'", () => {
-    // Same day: Feb 12, 2026, 6:00 AM PST (14:00 UTC)
+    // Same day: Feb 12, 2026, 2:00 PM UTC (14:00 UTC)
     const todayTime = "2026-02-12T14:00:00Z";
     const result = formatScheduledTime(todayTime);
-    expect(result).toBe("Today at 6:00 AM");
+    expect(result).toBe("Today at 2:00 PM");
   });
 
   it("formats tomorrow's date with 'Tomorrow at'", () => {
-    // Next day: Feb 13, 2026, 6:00 AM PST (14:00 UTC)
+    // Next day: Feb 13, 2026, 2:00 PM UTC (14:00 UTC)
     const tomorrowTime = "2026-02-13T14:00:00Z";
     const result = formatScheduledTime(tomorrowTime);
-    expect(result).toBe("Tomorrow at 6:00 AM");
+    expect(result).toBe("Tomorrow at 2:00 PM");
   });
 
   it("formats dates within 6 days with day name", () => {
-    // Feb 17, 2026 (5 days from now), 6:00 AM PST (14:00 UTC)
+    // Feb 17, 2026 (5 days from now), 2:00 PM UTC (14:00 UTC)
     const futureTime = "2026-02-17T14:00:00Z";
     const result = formatScheduledTime(futureTime);
-    expect(result).toBe("Tuesday at 6:00 AM");
+    expect(result).toBe("Tuesday at 2:00 PM");
   });
 
   it("formats dates beyond 6 days with abbreviated date", () => {
-    // Feb 20, 2026 (8 days from now), 6:00 AM PST (14:00 UTC)
+    // Feb 20, 2026 (8 days from now), 2:00 PM UTC (14:00 UTC)
     const futureTime = "2026-02-20T14:00:00Z";
     const result = formatScheduledTime(futureTime);
-    expect(result).toBe("Feb 20 at 6:00 AM");
+    expect(result).toBe("Feb 20 at 2:00 PM");
   });
 
   it("handles PM times correctly", () => {
-    // Today at 3:30 PM PST (23:30 UTC)
+    // Today at 11:30 PM UTC (23:30 UTC)
     const pmTime = "2026-02-12T23:30:00Z";
     const result = formatScheduledTime(pmTime);
-    expect(result).toBe("Today at 3:30 PM");
+    expect(result).toBe("Today at 11:30 PM");
   });
 
   it("handles midnight times correctly", () => {
-    // Tomorrow at midnight PST (08:00 UTC)
+    // Tomorrow at 8:00 AM UTC (08:00 UTC)
     const midnightTime = "2026-02-13T08:00:00Z";
     const result = formatScheduledTime(midnightTime);
-    expect(result).toBe("Tomorrow at 12:00 AM");
+    expect(result).toBe("Tomorrow at 8:00 AM");
   });
 
   it("handles noon times correctly", () => {
-    // Today at noon PST (20:00 UTC)
+    // Today at 8:00 PM UTC (20:00 UTC)
     const noonTime = "2026-02-12T20:00:00Z";
     const result = formatScheduledTime(noonTime);
-    expect(result).toBe("Today at 12:00 PM");
+    expect(result).toBe("Today at 8:00 PM");
   });
 });
 

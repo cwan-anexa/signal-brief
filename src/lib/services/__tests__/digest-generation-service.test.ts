@@ -102,11 +102,15 @@ describe("Digest Generation Service", () => {
         cacheHit: false,
       });
 
-      const result = await generateDigestWithContext("tracker-123", "2026-02-14", {
-        actor: userActor,
-        supabase: mockSupabase,
-        requestId: "req-001",
-      });
+      const result = await generateDigestWithContext(
+        "tracker-123",
+        "2026-02-14",
+        {
+          actor: userActor,
+          supabase: mockSupabase,
+          requestId: "req-001",
+        },
+      );
 
       expect(result.digest.id).toBe("digest-789");
       expect(result.cacheHit).toBe(false);
@@ -124,11 +128,15 @@ describe("Digest Generation Service", () => {
         cacheHit: false,
       });
 
-      const result = await generateDigestWithContext("tracker-123", "2026-02-14", {
-        actor: userActor,
-        supabase: mockSupabase,
-        requestId: "req-002",
-      });
+      const result = await generateDigestWithContext(
+        "tracker-123",
+        "2026-02-14",
+        {
+          actor: userActor,
+          supabase: mockSupabase,
+          requestId: "req-002",
+        },
+      );
 
       expect(result.digest.id).toBe("digest-789");
     });
@@ -143,7 +151,7 @@ describe("Digest Generation Service", () => {
           actor: userActor,
           supabase: mockSupabase,
           requestId: "req-003",
-        })
+        }),
       ).rejects.toThrow(DigestGenerationError);
 
       await expect(
@@ -151,9 +159,9 @@ describe("Digest Generation Service", () => {
           actor: userActor,
           supabase: mockSupabase,
           requestId: "req-003",
-        })
+        }),
       ).rejects.toMatchObject({
-        code: GenerationErrorCode.TRACKER_FORBIDDEN,
+        code: GenerationErrorCode.BRIEF_FORBIDDEN,
         message: expect.stringContaining("permission"),
       });
     });
@@ -168,11 +176,15 @@ describe("Digest Generation Service", () => {
         cacheHit: false,
       });
 
-      const result = await generateDigestWithContext("tracker-123", "2026-02-14", {
-        actor: null, // System actor
-        supabase: mockSupabase,
-        requestId: "req-004",
-      });
+      const result = await generateDigestWithContext(
+        "tracker-123",
+        "2026-02-14",
+        {
+          actor: null, // System actor
+          supabase: mockSupabase,
+          requestId: "req-004",
+        },
+      );
 
       expect(result.digest.id).toBe("digest-789");
       expect(result.tracker.owner_user_id).toBe("user-456");
@@ -188,11 +200,15 @@ describe("Digest Generation Service", () => {
         cacheHit: false,
       });
 
-      const result = await generateDigestWithContext("tracker-123", "2026-02-14", {
-        actor: null,
-        supabase: mockSupabase,
-        requestId: "req-005",
-      });
+      const result = await generateDigestWithContext(
+        "tracker-123",
+        "2026-02-14",
+        {
+          actor: null,
+          supabase: mockSupabase,
+          requestId: "req-005",
+        },
+      );
 
       expect(result.digest.id).toBe("digest-789");
     });
@@ -204,13 +220,19 @@ describe("Digest Generation Service", () => {
       const cachedDigest = { ...mockDigest, status: "completed" };
 
       (trackerRepo.findById as jest.Mock).mockResolvedValue(mockTracker);
-      (digestRepo.findByBriefAndDate as jest.Mock).mockResolvedValue(cachedDigest);
+      (digestRepo.findByBriefAndDate as jest.Mock).mockResolvedValue(
+        cachedDigest,
+      );
 
-      const result = await generateDigestWithContext("tracker-123", "2026-02-14", {
-        actor: userActor,
-        supabase: mockSupabase,
-        requestId: "req-006",
-      });
+      const result = await generateDigestWithContext(
+        "tracker-123",
+        "2026-02-14",
+        {
+          actor: userActor,
+          supabase: mockSupabase,
+          requestId: "req-006",
+        },
+      );
 
       expect(result.digest.id).toBe("digest-789");
       expect(result.cacheHit).toBe(true);
@@ -222,17 +244,23 @@ describe("Digest Generation Service", () => {
       const incompleteDigest = { ...mockDigest, status: "processing" };
 
       (trackerRepo.findById as jest.Mock).mockResolvedValue(mockTracker);
-      (digestRepo.findByBriefAndDate as jest.Mock).mockResolvedValue(incompleteDigest);
+      (digestRepo.findByBriefAndDate as jest.Mock).mockResolvedValue(
+        incompleteDigest,
+      );
       (digestService.getOrGenerateDigest as jest.Mock).mockResolvedValue({
         digest: mockDigest,
         cacheHit: false,
       });
 
-      const result = await generateDigestWithContext("tracker-123", "2026-02-14", {
-        actor: userActor,
-        supabase: mockSupabase,
-        requestId: "req-007",
-      });
+      const result = await generateDigestWithContext(
+        "tracker-123",
+        "2026-02-14",
+        {
+          actor: userActor,
+          supabase: mockSupabase,
+          requestId: "req-007",
+        },
+      );
 
       expect(result.cacheHit).toBe(false);
       expect(digestService.getOrGenerateDigest).toHaveBeenCalled();
@@ -250,7 +278,7 @@ describe("Digest Generation Service", () => {
           actor: userActor,
           supabase: mockSupabase,
           requestId: "req-008",
-        })
+        }),
       ).rejects.toThrow(DigestGenerationError);
 
       await expect(
@@ -258,9 +286,9 @@ describe("Digest Generation Service", () => {
           actor: userActor,
           supabase: mockSupabase,
           requestId: "req-008",
-        })
+        }),
       ).rejects.toMatchObject({
-        code: GenerationErrorCode.TRACKER_NOT_FOUND,
+        code: GenerationErrorCode.BRIEF_NOT_FOUND,
       });
     });
 
@@ -275,7 +303,7 @@ describe("Digest Generation Service", () => {
           actor: userActor,
           supabase: mockSupabase,
           requestId: "req-009",
-        })
+        }),
       ).rejects.toThrow(DigestGenerationError);
 
       await expect(
@@ -283,9 +311,9 @@ describe("Digest Generation Service", () => {
           actor: userActor,
           supabase: mockSupabase,
           requestId: "req-009",
-        })
+        }),
       ).rejects.toMatchObject({
-        code: GenerationErrorCode.TRACKER_INACTIVE,
+        code: GenerationErrorCode.BRIEF_INACTIVE,
       });
     });
 
@@ -299,7 +327,9 @@ describe("Digest Generation Service", () => {
         },
       };
 
-      (trackerRepo.findById as jest.Mock).mockResolvedValue(trackerNoDescription);
+      (trackerRepo.findById as jest.Mock).mockResolvedValue(
+        trackerNoDescription,
+      );
       (digestRepo.findByBriefAndDate as jest.Mock).mockResolvedValue(null);
 
       await expect(
@@ -307,7 +337,7 @@ describe("Digest Generation Service", () => {
           actor: userActor,
           supabase: mockSupabase,
           requestId: "req-010",
-        })
+        }),
       ).rejects.toThrow(DigestGenerationError);
 
       await expect(
@@ -315,9 +345,9 @@ describe("Digest Generation Service", () => {
           actor: userActor,
           supabase: mockSupabase,
           requestId: "req-010",
-        })
+        }),
       ).rejects.toMatchObject({
-        code: GenerationErrorCode.TRACKER_MISSING_DESCRIPTION,
+        code: GenerationErrorCode.BRIEF_MISSING_DESCRIPTION,
       });
     });
   });
@@ -334,7 +364,7 @@ describe("Digest Generation Service", () => {
           actor: userActor,
           supabase: mockSupabase,
           requestId: "req-011",
-        })
+        }),
       ).rejects.toThrow(DigestGenerationError);
 
       await expect(
@@ -342,7 +372,7 @@ describe("Digest Generation Service", () => {
           actor: userActor,
           supabase: mockSupabase,
           requestId: "req-011",
-        })
+        }),
       ).rejects.toMatchObject({
         code: GenerationErrorCode.DATABASE_ERROR,
         cause: dbError,
@@ -355,14 +385,16 @@ describe("Digest Generation Service", () => {
 
       (trackerRepo.findById as jest.Mock).mockResolvedValue(mockTracker);
       (digestRepo.findByBriefAndDate as jest.Mock).mockResolvedValue(null);
-      (digestService.getOrGenerateDigest as jest.Mock).mockRejectedValue(aiError);
+      (digestService.getOrGenerateDigest as jest.Mock).mockRejectedValue(
+        aiError,
+      );
 
       await expect(
         generateDigestWithContext("tracker-123", "2026-02-14", {
           actor: userActor,
           supabase: mockSupabase,
           requestId: "req-012",
-        })
+        }),
       ).rejects.toThrow(DigestGenerationError);
 
       await expect(
@@ -370,7 +402,7 @@ describe("Digest Generation Service", () => {
           actor: userActor,
           supabase: mockSupabase,
           requestId: "req-012",
-        })
+        }),
       ).rejects.toMatchObject({
         code: GenerationErrorCode.AI_ERROR,
         cause: aiError,
@@ -382,14 +414,16 @@ describe("Digest Generation Service", () => {
       const cacheError = new Error("Cache query failed");
 
       (trackerRepo.findById as jest.Mock).mockResolvedValue(mockTracker);
-      (digestRepo.findByBriefAndDate as jest.Mock).mockRejectedValue(cacheError);
+      (digestRepo.findByBriefAndDate as jest.Mock).mockRejectedValue(
+        cacheError,
+      );
 
       await expect(
         generateDigestWithContext("tracker-123", "2026-02-14", {
           actor: userActor,
           supabase: mockSupabase,
           requestId: "req-013",
-        })
+        }),
       ).rejects.toThrow(DigestGenerationError);
 
       await expect(
@@ -397,7 +431,7 @@ describe("Digest Generation Service", () => {
           actor: userActor,
           supabase: mockSupabase,
           requestId: "req-013",
-        })
+        }),
       ).rejects.toMatchObject({
         code: GenerationErrorCode.DATABASE_ERROR,
       });
@@ -409,7 +443,9 @@ describe("Digest Generation Service", () => {
       const userActor = { actorType: "user" as const, userId: "user-456" };
 
       (trackerRepo.findById as jest.Mock).mockResolvedValue(mockTracker);
-      (digestRepo.findByBriefAndDate as jest.Mock).mockResolvedValue(mockDigest);
+      (digestRepo.findByBriefAndDate as jest.Mock).mockResolvedValue(
+        mockDigest,
+      );
 
       const result = await generateDigestWithContext(
         "tracker-123",
@@ -418,13 +454,13 @@ describe("Digest Generation Service", () => {
           actor: userActor,
           supabase: mockSupabase,
           requestId: "req-014",
-        }
+        },
       );
 
       expect(result.digest.id).toBe("digest-789");
       expect(digestRepo.findByBriefAndDate).toHaveBeenCalledWith(
         "tracker-123",
-        expect.any(String)
+        expect.any(String),
       );
     });
 
@@ -432,13 +468,19 @@ describe("Digest Generation Service", () => {
       const userActor = { actorType: "user" as const, userId: "user-456" };
 
       (trackerRepo.findById as jest.Mock).mockResolvedValue(mockTracker);
-      (digestRepo.findByBriefAndDate as jest.Mock).mockResolvedValue(mockDigest);
+      (digestRepo.findByBriefAndDate as jest.Mock).mockResolvedValue(
+        mockDigest,
+      );
 
-      const result = await generateDigestWithContext("tracker-123", "2026-02-14", {
-        actor: userActor,
-        supabase: mockSupabase,
-        requestId: "req-015",
-      });
+      const result = await generateDigestWithContext(
+        "tracker-123",
+        "2026-02-14",
+        {
+          actor: userActor,
+          supabase: mockSupabase,
+          requestId: "req-015",
+        },
+      );
 
       expect(result.digest.id).toBe("digest-789");
     });
@@ -448,7 +490,7 @@ describe("Digest Generation Service", () => {
     it("should create error with code and message", () => {
       const error = new DigestGenerationError(
         GenerationErrorCode.TRACKER_NOT_FOUND,
-        "Tracker not found"
+        "Tracker not found",
       );
 
       expect(error.code).toBe(GenerationErrorCode.TRACKER_NOT_FOUND);
@@ -462,7 +504,7 @@ describe("Digest Generation Service", () => {
       const error = new DigestGenerationError(
         GenerationErrorCode.DATABASE_ERROR,
         "Failed to load tracker",
-        cause
+        cause,
       );
 
       expect(error.code).toBe(GenerationErrorCode.DATABASE_ERROR);
@@ -492,11 +534,15 @@ describe("Digest Generation Service", () => {
         cacheHit: false,
       });
 
-      const result = await generateDigestWithContext("tracker-123", "2026-02-14", {
-        actor: userActor,
-        supabase: mockSupabase,
-        requestId: "req-enriched-001",
-      });
+      const result = await generateDigestWithContext(
+        "tracker-123",
+        "2026-02-14",
+        {
+          actor: userActor,
+          supabase: mockSupabase,
+          requestId: "req-enriched-001",
+        },
+      );
 
       expect(result.digest.id).toBe("digest-789");
       expect(digestService.getOrGenerateDigest).toHaveBeenCalled();
@@ -521,7 +567,7 @@ describe("Digest Generation Service", () => {
           actor: userActor,
           supabase: mockSupabase,
           requestId: "req-enriched-002",
-        })
+        }),
       ).rejects.toThrow(DigestGenerationError);
 
       await expect(
@@ -529,7 +575,7 @@ describe("Digest Generation Service", () => {
           actor: userActor,
           supabase: mockSupabase,
           requestId: "req-enriched-002",
-        })
+        }),
       ).rejects.toMatchObject({
         code: GenerationErrorCode.TRACKER_MISSING_TOPICS,
       });
@@ -545,11 +591,15 @@ describe("Digest Generation Service", () => {
         cacheHit: false,
       });
 
-      const result = await generateDigestWithContext("tracker-123", "2026-02-14", {
-        actor: userActor,
-        supabase: mockSupabase,
-        requestId: "req-legacy-001",
-      });
+      const result = await generateDigestWithContext(
+        "tracker-123",
+        "2026-02-14",
+        {
+          actor: userActor,
+          supabase: mockSupabase,
+          requestId: "req-legacy-001",
+        },
+      );
 
       expect(result.digest.id).toBe("digest-789");
       expect(digestService.getOrGenerateDigest).toHaveBeenCalled();
