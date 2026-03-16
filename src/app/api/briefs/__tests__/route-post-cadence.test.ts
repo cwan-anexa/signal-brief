@@ -11,14 +11,17 @@ import { createServerClient } from "@/lib/supabase/server";
 import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import * as slotRepo from "@/lib/db/repositories/automation-slot-repository";
 import * as tierLimits from "@/lib/tier/limits";
-import * as generateTitle from "@/lib/ai/generate-title";
+import { createAIGateway } from "@/lib/ai/gateway";
 
 // Mock dependencies
 jest.mock("@/lib/supabase/server");
 jest.mock("@/lib/db/repositories/tracker-repository");
 jest.mock("@/lib/db/repositories/automation-slot-repository");
 jest.mock("@/lib/tier/limits");
-jest.mock("@/lib/ai/generate-title");
+jest.mock("@/lib/ai/gateway");
+jest.mock("@/lib/services/content-validation-service", () => ({
+  validateContent: jest.fn().mockReturnValue({ valid: true, violations: [] }),
+}));
 jest.mock("@/lib/db/repositories/profile-repository", () => ({
   getOrCreate: jest.fn().mockResolvedValue({ user_id: "user-123" }),
 }));
@@ -51,10 +54,16 @@ describe("POST /api/briefs - Cadence Integration", () => {
       tier: "pro",
     });
 
-    // Default: AI title generation succeeds
-    (generateTitle.generateWatchTitle as jest.Mock).mockResolvedValue(
-      "EU AI Regulatory Announcements"
-    );
+    // Default: AI gateway mock
+    const mockGenerateTitle = jest
+      .fn()
+      .mockResolvedValue("EU AI Regulatory Announcements");
+    (createAIGateway as jest.Mock).mockReturnValue({
+      generateTitle: mockGenerateTitle,
+      generateBrief: jest.fn(),
+      generateAnalysis: jest.fn(),
+      generateDevelopmentDetail: jest.fn(),
+    });
   });
 
   describe("Daily cadence", () => {
@@ -115,7 +124,7 @@ describe("POST /api/briefs - Cadence Integration", () => {
         mockSupabase,
         "user-123",
         "tracker-new",
-        "daily"
+        "daily",
       );
     });
   });
@@ -177,7 +186,7 @@ describe("POST /api/briefs - Cadence Integration", () => {
         mockSupabase,
         "user-123",
         "tracker-weekly",
-        "weekly"
+        "weekly",
       );
     });
   });
@@ -248,7 +257,7 @@ describe("POST /api/briefs - Cadence Integration", () => {
 
       // Mock slot assignment FAILS
       (slotRepo.assignSlot as jest.Mock).mockRejectedValue(
-        new Error("Database constraint violation")
+        new Error("Database constraint violation"),
       );
 
       // Mock update to set cadence to null (our fix)
@@ -282,7 +291,7 @@ describe("POST /api/briefs - Cadence Integration", () => {
       expect(trackerRepo.update).toHaveBeenCalledWith(
         expect.anything(),
         "tracker-new",
-        { generation_cadence: null }
+        { generation_cadence: null },
       );
     });
   });
@@ -292,7 +301,9 @@ describe("POST /api/briefs - Cadence Integration", () => {
       // Mock slot count at limit
       (slotRepo.countSlotsByType as jest.Mock).mockResolvedValue(1);
       (tierLimits.canAssignSlot as jest.Mock).mockReturnValue(false);
-      (tierLimits.getRecommendedUpgradeTier as jest.Mock).mockReturnValue("pro");
+      (tierLimits.getRecommendedUpgradeTier as jest.Mock).mockReturnValue(
+        "pro",
+      );
 
       const mockRequest = {
         json: jest.fn().mockResolvedValue({
@@ -325,7 +336,9 @@ describe("POST /api/briefs - Cadence Integration", () => {
       // Mock slot count at limit
       (slotRepo.countSlotsByType as jest.Mock).mockResolvedValue(4);
       (tierLimits.canAssignSlot as jest.Mock).mockReturnValue(false);
-      (tierLimits.getRecommendedUpgradeTier as jest.Mock).mockReturnValue("pro");
+      (tierLimits.getRecommendedUpgradeTier as jest.Mock).mockReturnValue(
+        "pro",
+      );
 
       const mockRequest = {
         json: jest.fn().mockResolvedValue({
@@ -410,13 +423,13 @@ describe("POST /api/briefs - Cadence Integration", () => {
         mockSupabase,
         expect.objectContaining({
           generation_cadence: null,
-        })
+        }),
       );
     });
   });
 
   describe("AI title generation", () => {
-    it("generates AI title from watchFor field", async () => {
+    it("generates AI title from watchFor field via gateway", async () => {
       const mockBrief = {
         id: "tracker-ai-title",
         owner_user_id: "user-123",
@@ -444,8 +457,10 @@ describe("POST /api/briefs - Cadence Integration", () => {
 
       await POST(mockRequest);
 
-      // Verify AI title generation was called
-      expect(generateTitle.generateWatchTitle).toHaveBeenCalledWith({
+      // Verify gateway was created and generateTitle was called
+      expect(createAIGateway).toHaveBeenCalled();
+      const mockGateway = (createAIGateway as jest.Mock).mock.results[0].value;
+      expect(mockGateway.generateTitle).toHaveBeenCalledWith({
         watchFor: validWatchSettings.watchFor,
         industry: validWatchSettings.industry,
         geographicFocus: validWatchSettings.geographicFocus,
@@ -457,15 +472,21 @@ describe("POST /api/briefs - Cadence Integration", () => {
         expect.objectContaining({
           title: "EU AI Regulatory Announcements",
           title_source: "ai_generated",
-        })
+        }),
       );
     });
 
     it("falls back to truncated watchFor if AI title generation fails", async () => {
-      // Mock AI title generation failure
-      (generateTitle.generateWatchTitle as jest.Mock).mockRejectedValue(
-        new Error("OpenAI API error")
-      );
+      // Mock AI gateway with failing generateTitle
+      const mockGenerateTitleFail = jest
+        .fn()
+        .mockRejectedValue(new Error("OpenAI API error"));
+      (createAIGateway as jest.Mock).mockReturnValue({
+        generateTitle: mockGenerateTitleFail,
+        generateBrief: jest.fn(),
+        generateAnalysis: jest.fn(),
+        generateDevelopmentDetail: jest.fn(),
+      });
 
       const mockBrief = {
         id: "tracker-fallback",
@@ -502,9 +523,9 @@ describe("POST /api/briefs - Cadence Integration", () => {
       expect(trackerRepo.create).toHaveBeenCalledWith(
         mockSupabase,
         expect.objectContaining({
-          title: validWatchSettings.watchFor,
+          title: validWatchSettings.watchFor.substring(0, 100),
           title_source: "user_edited",
-        })
+        }),
       );
     });
   });

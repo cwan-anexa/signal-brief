@@ -13,6 +13,7 @@ import { InspirationSection } from "./InspirationSection";
 import { CreateSuccessState } from "./CreateSuccessState";
 import type { SubscriptionTier } from "@/lib/tier/limits";
 import type { CadenceType } from "@/contracts/watch";
+import type { ViolationCategory } from "@/contracts/content-validation";
 
 interface CreateWatchContentProps {
   profileDefaults: {
@@ -58,6 +59,10 @@ export function CreateWatchContent({
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<
+    string,
+    ViolationCategory
+  > | null>(null);
 
   // Success state
   const [successData, setSuccessData] = useState<SuccessData | null>(null);
@@ -68,6 +73,7 @@ export function CreateWatchContent({
   const handleSubmit = async (data: WatchFormData) => {
     setIsSubmitting(true);
     setError(null);
+    setFieldErrors(null);
     try {
       const res = await fetch("/api/briefs", {
         method: "POST",
@@ -87,6 +93,25 @@ export function CreateWatchContent({
 
       if (!res.ok) {
         const errorData = await res.json();
+
+        // Handle content policy violations (422) with field-level errors
+        if (
+          res.status === 422 &&
+          errorData.code === "CONTENT_POLICY_VIOLATION" &&
+          errorData.violations
+        ) {
+          const fieldErrorMap: Record<string, ViolationCategory> = {};
+          for (const violation of errorData.violations) {
+            // Keep first violation per field (most relevant)
+            if (!fieldErrorMap[violation.field]) {
+              fieldErrorMap[violation.field] = violation.category;
+            }
+          }
+          setFieldErrors(fieldErrorMap);
+          setIsSubmitting(false);
+          return; // Don't throw — field-level errors shown inline
+        }
+
         throw new Error(errorData.error ?? "Failed to create brief");
       }
 
@@ -106,7 +131,7 @@ export function CreateWatchContent({
       setError(
         err instanceof Error
           ? err.message
-          : "Failed to create brief. Please try again."
+          : "Failed to create brief. Please try again.",
       );
     } finally {
       setIsSubmitting(false);
@@ -209,6 +234,7 @@ export function CreateWatchContent({
             showBriefPreview={true}
             showCadencePicker={tierContext.tier !== "free"}
             tierContext={tierContext}
+            fieldErrors={fieldErrors}
           />
 
           <InspirationSection

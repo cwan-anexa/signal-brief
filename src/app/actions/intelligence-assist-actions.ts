@@ -8,15 +8,12 @@
  * More secure than public API endpoints - prevents bots/hackers from hitting OpenAI directly.
  */
 
-import { openai } from "@/lib/ai/client";
-import { buildIntelligenceAssistPrompt } from "@/lib/ai/prompts/intelligence-assist";
+import { createAIGateway } from "@/lib/ai/gateway";
+import { validateContent } from "@/lib/services/content-validation-service";
 import {
   IntelligenceAssistRequestSchema,
   type IntelligenceAssistResponse,
-  type FollowUp,
-  type WebSource,
 } from "@/contracts/intelligence-assist";
-import { AI_MODEL } from "@/lib/ai/config";
 import { findById as findDigestById } from "@/lib/db/repositories/digest-repository";
 import {
   deductCredits,
@@ -51,107 +48,14 @@ export type IntelligenceAssistResult =
         | "FORBIDDEN"
         | "INSUFFICIENT_CREDITS"
         | "INTERNAL_ERROR"
-        | "UPSTREAM_ERROR";
+        | "UPSTREAM_ERROR"
+        | "CONTENT_POLICY_VIOLATION";
       requestId: string;
       used?: number;
       limit?: number;
       remaining?: number;
       creditsAvailable?: number;
     };
-
-/**
- * Helper to parse Intelligence Assist response from OpenAI
- */
-function parseIntelligenceResponse(
-  response: string,
-  tier: "instant" | "deep"
-): {
-  analysis: string;
-  implications?: string[];
-  bottomLine: string;
-  webSources?: WebSource[];
-  followUps?: FollowUp[];
-} {
-  // Parse structured response (ANALYSIS → IMPLICATIONS → BOTTOM LINE → WEB SOURCES → FOLLOW-UPS)
-  const sections = {
-    analysis: "",
-    implications: [] as string[],
-    bottomLine: "",
-    webSources: [] as WebSource[],
-    followUps: [] as FollowUp[],
-  };
-
-  // Extract ANALYSIS section
-  const analysisMatch = response.match(/ANALYSIS[:\n]+([\s\S]*?)(?=IMPLICATIONS|BOTTOM LINE|WEB SOURCES|FOLLOW-?UPS?|$)/i);
-  if (analysisMatch) {
-    sections.analysis = analysisMatch[1].trim();
-  }
-
-  // Extract IMPLICATIONS section
-  const implicationsMatch = response.match(/IMPLICATIONS[:\n]+([\s\S]*?)(?=BOTTOM LINE|WEB SOURCES|FOLLOW-?UPS?|$)/i);
-  if (implicationsMatch) {
-    const implText = implicationsMatch[1].trim();
-    sections.implications = implText
-      .split(/\n/)
-      .map((line) => line.replace(/^[-•*]\s*/, "").trim())
-      .filter((line) => line.length > 0);
-  }
-
-  // Extract BOTTOM LINE section
-  const bottomLineMatch = response.match(/BOTTOM LINE[:\n]+([\s\S]*?)(?=WEB SOURCES|FOLLOW-?UPS?|$)/i);
-  if (bottomLineMatch) {
-    sections.bottomLine = bottomLineMatch[1].trim();
-  }
-
-  // Extract WEB SOURCES section (deep tier only)
-  if (tier === "deep") {
-    const webSourcesMatch = response.match(/WEB SOURCES[:\n]+([\s\S]*?)(?=FOLLOW-?UPS?|$)/i);
-    if (webSourcesMatch) {
-      const sourcesText = webSourcesMatch[1].trim();
-      // Parse format: "- [Title](url) - Publisher"
-      const sourceLines = sourcesText.split(/\n/).filter((line) => line.trim());
-      sections.webSources = sourceLines
-        .map((line) => {
-          const match = line.match(/\[([^\]]+)\]\(([^)]+)\)(?:\s*-\s*(.+))?/);
-          if (match) {
-            const source: WebSource = {
-              url: match[2],
-              title: match[1],
-              publisher: match[3]?.trim(),
-            };
-            return source;
-          }
-          return null;
-        })
-        .filter((s): s is WebSource => s !== null);
-    }
-  }
-
-  // Extract FOLLOW-UPS section
-  const followUpsMatch = response.match(/FOLLOW-?UPS?[:\n]+([\s\S]*?)$/i);
-  if (followUpsMatch) {
-    const followUpsText = followUpsMatch[1].trim();
-    const followUpLines = followUpsText.split(/\n/).filter((line) => line.trim());
-    sections.followUps = followUpLines.map((line) => {
-      const cleanLine = line.replace(/^[-•*]\s*/, "").trim();
-      // Check if marked as context-answerable
-      const isContextAnswerable = cleanLine.includes("[Context]") || cleanLine.includes("(Context)");
-      const question = cleanLine.replace(/\[Context\]|\(Context\)/gi, "").trim();
-      return {
-        question,
-        contextAnswerable: isContextAnswerable,
-      };
-    });
-  }
-
-  // Fallback: if no structured sections found, use entire response as analysis
-  if (!sections.analysis && !sections.bottomLine) {
-    sections.analysis = response;
-    sections.bottomLine = "See analysis above for details.";
-  }
-
-  return sections;
-}
 
 /**
  * Generate intelligent response for a development (Server Action)
@@ -196,7 +100,14 @@ export async function generateIntelligentResponse(params: {
       };
     }
 
-    const { developmentId, digestId, promptKey, query, tier, conversationHistory } = parseResult.data;
+    const {
+      developmentId,
+      digestId,
+      promptKey,
+      query,
+      tier,
+      conversationHistory,
+    } = parseResult.data;
 
     const supabase = await createServerClient();
     const actor = await getActor();
@@ -225,7 +136,7 @@ export async function generateIntelligentResponse(params: {
     const rateLimitStatus = await rateLimit.checkRateLimit(
       actor,
       "ai_assist",
-      AI_ASSIST_RATE_LIMITS
+      AI_ASSIST_RATE_LIMITS,
     );
 
     if (rateLimitStatus.exceeded) {
@@ -234,7 +145,7 @@ export async function generateIntelligentResponse(params: {
           used: rateLimitStatus.used,
           limit: rateLimitStatus.limit,
         },
-        "rate_limit_exceeded"
+        "rate_limit_exceeded",
       );
 
       return {
@@ -244,6 +155,19 @@ export async function generateIntelligentResponse(params: {
         used: rateLimitStatus.used,
         limit: rateLimitStatus.limit,
         remaining: rateLimitStatus.remaining,
+        requestId,
+      };
+    }
+
+    // Content policy validation on query
+    const contentValidation = validateContent({ query });
+
+    if (!contentValidation.valid) {
+      return {
+        success: false,
+        error:
+          "Your query may contain content that doesn't align with our usage guidelines. Please rephrase and try again.",
+        code: "CONTENT_POLICY_VIOLATION" as const,
         requestId,
       };
     }
@@ -280,7 +204,7 @@ export async function generateIntelligentResponse(params: {
     };
 
     const development = digestContent.signals?.find(
-      (dev) => dev.id === developmentId
+      (dev) => dev.id === developmentId,
     );
 
     if (!development) {
@@ -301,7 +225,11 @@ export async function generateIntelligentResponse(params: {
       .single();
 
     if (trackerError || !tracker) {
-      log.error(trackerError, { trackerId: digest.brief_id }, "tracker_not_found");
+      log.error(
+        trackerError,
+        { trackerId: digest.brief_id },
+        "tracker_not_found",
+      );
       return {
         success: false,
         error: "Failed to load tracker context",
@@ -311,7 +239,9 @@ export async function generateIntelligentResponse(params: {
     }
 
     // 6. Load user profile (for personalization)
-    let userProfile: { industry?: string; role?: string; companySize?: string } | undefined;
+    let userProfile:
+      | { industry?: string; role?: string; companySize?: string }
+      | undefined;
 
     try {
       const { data: profile } = (await supabase
@@ -335,42 +265,59 @@ export async function generateIntelligentResponse(params: {
       userProfile = undefined;
     }
 
-    // 7. Deduct credits (1 for instant, 10 for deep)
+    // 7. Deduct credits + call AI in same try block so refund always fires on failure
     const creditAction = tier === "instant" ? "ask" : "ask_live_web";
-    const deductResult = await deductCredits(
-      supabase,
-      userId,
-      creditAction,
-      developmentId,
-      {
-        digest_id: digestId,
-        prompt_key: promptKey,
-        tier,
-      }
-    );
-
-    if (!deductResult.success) {
-      log.warn(
-        {
-          error: deductResult.error,
-          tier,
-        },
-        "insufficient_credits"
-      );
-
-      return {
-        success: false,
-        error: deductResult.error ?? "Insufficient credits",
-        code: "INSUFFICIENT_CREDITS",
-        creditsAvailable: deductResult.new_balance,
-        requestId,
-      };
-    }
+    let deductTransactionId: string | undefined;
 
     try {
-      // 8. Build prompt
-      const prompt = buildIntelligenceAssistPrompt({
-        development,
+      const deductResult = await deductCredits(
+        supabase,
+        userId,
+        creditAction,
+        developmentId,
+        {
+          digest_id: digestId,
+          prompt_key: promptKey,
+          tier,
+        },
+      );
+
+      if (!deductResult.success) {
+        log.warn(
+          {
+            error: deductResult.error,
+            tier,
+          },
+          "insufficient_credits",
+        );
+
+        return {
+          success: false,
+          error: deductResult.error ?? "Insufficient credits",
+          code: "INSUFFICIENT_CREDITS",
+          creditsAvailable: deductResult.new_balance,
+          requestId,
+        };
+      }
+
+      deductTransactionId = deductResult.transaction_id ?? undefined;
+
+      // 8-9. Call AI via gateway
+      const ai = createAIGateway();
+      const analysisResult = await ai.generateAnalysis({
+        development: {
+          id: development.id,
+          title: development.title,
+          fullSummary: development.fullSummary,
+          whyItMatters: development.whyItMatters,
+          significance: development.significance,
+          actionHint: development.actionHint,
+          importance: development.importance,
+          sources: development.sources?.map((s) => ({
+            name: s.title ?? s.publisher ?? "Source",
+            url: s.url,
+          })),
+        },
         trackerDescription: tracker.description || "Intelligence tracker",
         query,
         tier,
@@ -378,67 +325,13 @@ export async function generateIntelligentResponse(params: {
         conversationHistory,
       });
 
-      // 9. Call OpenAI (tier-specific)
-      let analysis: string;
-      let implications: string[] | undefined;
-      let bottomLine: string;
-      let webSources: WebSource[] | undefined;
-      let followUps: FollowUp[] | undefined;
-
-      if (tier === "instant") {
-        // Instant: gpt-4o-mini, context-only, max 1000 tokens
-        const completion = await openai.chat.completions.create({
-          model: "gpt-4o-mini",
-          messages: [
-            {
-              role: "user",
-              content: prompt,
-            },
-          ],
-          temperature: 0.3,
-          max_tokens: 1000,
-        });
-
-        const response = completion.choices[0]?.message?.content ?? "";
-        const parsed = parseIntelligenceResponse(response, tier);
-
-        analysis = parsed.analysis;
-        implications = parsed.implications;
-        bottomLine = parsed.bottomLine;
-        followUps = parsed.followUps;
-      } else {
-        // Deep: gpt-4o with web_search, max 2000 tokens
-        const completion = await openai.chat.completions.create({
-          model: AI_MODEL,
-          messages: [
-            {
-              role: "user",
-              content: prompt,
-            },
-          ],
-          temperature: 0.3,
-          max_tokens: 2000,
-          // @ts-expect-error - web_search tool is available in OpenAI Responses API
-          tools: [{ type: "web_search" }],
-        });
-
-        const response = completion.choices[0]?.message?.content ?? "";
-        const parsed = parseIntelligenceResponse(response, tier);
-
-        analysis = parsed.analysis;
-        implications = parsed.implications;
-        bottomLine = parsed.bottomLine;
-        webSources = parsed.webSources;
-        followUps = parsed.followUps;
-      }
-
       // 10. Return structured response
       const responseData: IntelligenceAssistResponse = {
-        analysis,
-        implications,
-        bottomLine,
-        webSources,
-        followUps,
+        analysis: analysisResult.analysis,
+        implications: analysisResult.implications,
+        bottomLine: analysisResult.bottomLine,
+        webSources: analysisResult.webSources,
+        followUps: analysisResult.followUps,
         creditsUsed: CREDIT_COSTS[creditAction],
         creditsRemaining: deductResult.new_balance,
       };
@@ -449,7 +342,7 @@ export async function generateIntelligentResponse(params: {
           creditsUsed: CREDIT_COSTS[creditAction],
           creditsRemaining: deductResult.new_balance,
         },
-        "action_succeeded"
+        "action_succeeded",
       );
 
       return {
@@ -458,33 +351,40 @@ export async function generateIntelligentResponse(params: {
         requestId,
       };
     } catch (error) {
-      // Refund credits on failure
-      const refundResult = await refundCredits(
-        supabase,
-        userId,
-        CREDIT_COSTS[creditAction],
-        creditAction,
-        developmentId,
-        error instanceof Error ? error.message : "Unknown error during OpenAI call",
-        deductResult.transaction_id ?? undefined
-      );
-
-      if (!refundResult.success) {
-        log.error(
-          new Error(refundResult.error || "Refund failed"),
-          {
-            transaction_id: deductResult.transaction_id,
-            credits_lost: CREDIT_COSTS[creditAction],
-          },
-          "credit_refund_failed"
+      // Refund credits on failure (only if deduction succeeded)
+      if (deductTransactionId) {
+        const refundResult = await refundCredits(
+          supabase,
+          userId,
+          CREDIT_COSTS[creditAction],
+          creditAction,
+          developmentId,
+          error instanceof Error
+            ? error.message
+            : "Unknown error during AI call",
+          deductTransactionId,
         );
+
+        if (!refundResult.success) {
+          log.error(
+            new Error(refundResult.error || "Refund failed"),
+            {
+              transaction_id: deductTransactionId,
+              credits_lost: CREDIT_COSTS[creditAction],
+            },
+            "credit_refund_failed",
+          );
+        }
       }
 
-      log.error(error, {}, "openai_call_failed");
+      log.error(error, {}, "ai_call_failed");
 
       return {
         success: false,
-        error: error instanceof Error ? error.message : "Failed to generate AI response",
+        error:
+          error instanceof Error
+            ? error.message
+            : "Failed to generate AI response",
         code: "UPSTREAM_ERROR",
         requestId,
       };

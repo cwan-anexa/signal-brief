@@ -15,6 +15,7 @@ import * as React from "react";
 import type { CadenceType } from "@/contracts/watch";
 import type { SubscriptionTier } from "@/lib/tier/limits";
 import type { Industry, Role } from "@/contracts/user-profile";
+import type { ViolationCategory } from "@/contracts/content-validation";
 import { INDUSTRY_OPTIONS } from "@/contracts/user-profile";
 import { getActionsForOptions } from "@/lib/onboarding/actions-for-mapping";
 import {
@@ -26,6 +27,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { CadencePicker } from "@/components/watch/CadencePicker";
+import { ContentPolicyGuidance } from "@/components/shared/ContentPolicyGuidance";
 import { cn } from "@/lib/utils";
 
 // ============================================================================
@@ -72,6 +74,7 @@ export interface WatchFormProps {
   showTitleField: boolean;
   showBriefPreview: boolean;
   showCadencePicker: boolean;
+  fieldErrors?: Record<string, ViolationCategory> | null;
 }
 
 // ============================================================================
@@ -89,26 +92,25 @@ export function WatchForm({
   showTitleField,
   showBriefPreview,
   showCadencePicker,
+  fieldErrors,
 }: WatchFormProps) {
   // Form state
   const [title, setTitle] = React.useState(initialValues.title ?? "");
-  const [watchFor, setWatchFor] = React.useState(
-    initialValues.watchFor ?? ""
-  );
+  const [watchFor, setWatchFor] = React.useState(initialValues.watchFor ?? "");
   const [whyItMatters, setWhyItMatters] = React.useState(
-    initialValues.whyItMatters ?? ""
+    initialValues.whyItMatters ?? "",
   );
   const [industry, setIndustry] = React.useState<string>(
-    initialValues.industry ?? profileDefaults.industry ?? ""
+    initialValues.industry ?? profileDefaults.industry ?? "",
   );
   const [actionsFor, setActionsFor] = React.useState<string>(
-    initialValues.actionsFor ?? ""
+    initialValues.actionsFor ?? "",
   );
   const [geographicFocus, setGeographicFocus] = React.useState<string>(
-    initialValues.geographicFocus ?? profileDefaults.primaryMarket ?? ""
+    initialValues.geographicFocus ?? profileDefaults.primaryMarket ?? "",
   );
   const [cadence, setCadence] = React.useState<CadenceType>(
-    initialValues.cadence ?? "manual"
+    initialValues.cadence ?? "manual",
   );
 
   // UI state
@@ -116,6 +118,30 @@ export function WatchForm({
   const [touchedFields, setTouchedFields] = React.useState<
     Record<string, boolean>
   >({});
+
+  // Field-level error dismissal (cleared when user edits the field)
+  const [dismissedErrors, setDismissedErrors] = React.useState<Set<string>>(
+    new Set(),
+  );
+
+  // Reset dismissed set whenever new fieldErrors arrive from parent
+  React.useEffect(() => {
+    setDismissedErrors(new Set());
+  }, [fieldErrors]);
+
+  const getFieldError = (field: string): ViolationCategory | undefined => {
+    if (dismissedErrors.has(field)) return undefined;
+    return fieldErrors?.[field] ?? undefined;
+  };
+
+  const handleFieldChange =
+    (field: string, setter: (v: string) => void) =>
+    (e: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>) => {
+      setter(e.target.value);
+      if (fieldErrors?.[field]) {
+        setDismissedErrors((prev) => new Set(prev).add(field));
+      }
+    };
 
   // Validation
   const isWatchForValid = watchFor.length >= 10;
@@ -137,7 +163,7 @@ export function WatchForm({
         acc[option.group].push(option);
         return acc;
       },
-      {} as Record<string, GeographicOption[]>
+      {} as Record<string, GeographicOption[]>,
     );
     return groups;
   }, []);
@@ -219,34 +245,50 @@ export function WatchForm({
         >
           What to brief on <span className="text-destructive">*</span>
         </label>
-        <Textarea
-          id="watchFor"
-          value={watchFor}
-          onChange={(e) => setWatchFor(e.target.value)}
-          onBlur={() => handleBlur("watchFor")}
-          placeholder="Track when major banks announce AI products that could disrupt advisory revenue"
-          maxLength={200}
-          rows={3}
-          data-testid="watch-for-textarea"
-          className={cn(
-            touchedFields.watchFor &&
-              !isWatchForValid &&
-              "border-destructive focus-visible:ring-destructive/20"
-          )}
-        />
-        <div className="flex items-center justify-between">
-          <p className="text-xs text-muted-foreground mt-1">
-            Min 10 characters
-          </p>
-          <p
-            className={cn(
-              "text-xs text-muted-foreground text-right mt-1",
-              watchFor.length > 200 && "text-destructive"
-            )}
-          >
-            {watchFor.length}/200
-          </p>
-        </div>
+        {(() => {
+          const watchForError = getFieldError("watchFor");
+          return (
+            <>
+              <Textarea
+                id="watchFor"
+                value={watchFor}
+                onChange={handleFieldChange("watchFor", setWatchFor)}
+                onBlur={() => handleBlur("watchFor")}
+                placeholder="Track when major banks announce AI products that could disrupt advisory revenue"
+                maxLength={200}
+                rows={3}
+                data-testid="watch-for-textarea"
+                aria-invalid={!!watchForError || undefined}
+                aria-describedby="watchFor-policy"
+                className={cn(
+                  touchedFields.watchFor &&
+                    !isWatchForValid &&
+                    "border-destructive focus-visible:ring-destructive/20",
+                  watchForError &&
+                    "border-destructive focus-visible:ring-destructive/20",
+                )}
+              />
+              <div className="flex items-center justify-between">
+                <p className="text-xs text-muted-foreground mt-1">
+                  Min 10 characters
+                </p>
+                <p
+                  className={cn(
+                    "text-xs text-muted-foreground text-right mt-1",
+                    watchFor.length > 200 && "text-destructive",
+                  )}
+                >
+                  {watchFor.length}/200
+                </p>
+              </div>
+              <ContentPolicyGuidance
+                variant={watchForError ? "error" : "guidance"}
+                category={watchForError}
+                id="watchFor-policy"
+              />
+            </>
+          );
+        })()}
       </div>
 
       {/* Why It Matters to You */}
@@ -257,34 +299,50 @@ export function WatchForm({
         >
           Why it matters to you <span className="text-destructive">*</span>
         </label>
-        <Textarea
-          id="whyItMatters"
-          value={whyItMatters}
-          onChange={(e) => setWhyItMatters(e.target.value)}
-          onBlur={() => handleBlur("whyItMatters")}
-          placeholder="Important because advisory revenue is 40% of our business"
-          maxLength={200}
-          rows={3}
-          data-testid="why-it-matters-textarea"
-          className={cn(
-            touchedFields.whyItMatters &&
-              !isWhyItMattersValid &&
-              "border-destructive focus-visible:ring-destructive/20"
-          )}
-        />
-        <div className="flex items-center justify-between">
-          <p className="text-xs text-muted-foreground mt-1">
-            Min 10 characters
-          </p>
-          <p
-            className={cn(
-              "text-xs text-muted-foreground text-right mt-1",
-              whyItMatters.length > 200 && "text-destructive"
-            )}
-          >
-            {whyItMatters.length}/200
-          </p>
-        </div>
+        {(() => {
+          const whyItMattersError = getFieldError("whyItMatters");
+          return (
+            <>
+              <Textarea
+                id="whyItMatters"
+                value={whyItMatters}
+                onChange={handleFieldChange("whyItMatters", setWhyItMatters)}
+                onBlur={() => handleBlur("whyItMatters")}
+                placeholder="Important because advisory revenue is 40% of our business"
+                maxLength={200}
+                rows={3}
+                data-testid="why-it-matters-textarea"
+                aria-invalid={!!whyItMattersError || undefined}
+                aria-describedby="whyItMatters-policy"
+                className={cn(
+                  touchedFields.whyItMatters &&
+                    !isWhyItMattersValid &&
+                    "border-destructive focus-visible:ring-destructive/20",
+                  whyItMattersError &&
+                    "border-destructive focus-visible:ring-destructive/20",
+                )}
+              />
+              <div className="flex items-center justify-between">
+                <p className="text-xs text-muted-foreground mt-1">
+                  Min 10 characters
+                </p>
+                <p
+                  className={cn(
+                    "text-xs text-muted-foreground text-right mt-1",
+                    whyItMatters.length > 200 && "text-destructive",
+                  )}
+                >
+                  {whyItMatters.length}/200
+                </p>
+              </div>
+              <ContentPolicyGuidance
+                variant={whyItMattersError ? "error" : "guidance"}
+                category={whyItMattersError}
+                id="whyItMatters-policy"
+              />
+            </>
+          );
+        })()}
       </div>
 
       {/* Context Section */}
