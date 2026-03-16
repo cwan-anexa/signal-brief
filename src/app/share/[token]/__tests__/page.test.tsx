@@ -97,12 +97,12 @@ describe("Share Page", () => {
     digest_id: "digest-id",
     signal_id: null,
     created_by: null,
-    expires_at: "2026-03-04T00:00:00Z", // Future date
+    expires_at: "2099-12-31T00:00:00Z", // Far future to avoid time-bomb
     revoked_at: null,
     created_at: "2026-02-04T00:00:00Z",
     digest: {
       id: "digest-id",
-      tracker_id: "tracker-id",
+      brief_id: "tracker-id",
       run_date: "2026-02-04T09:00:00Z",
       content: mockDigestContent,
       status: "completed",
@@ -167,8 +167,8 @@ describe("Share Page", () => {
       expect(screen.getByText("Share Not Found")).toBeInTheDocument();
       expect(
         screen.getByText(
-          /This link is no longer available. It may have been revoked or never existed./i
-        )
+          /This link is no longer available. It may have been revoked or never existed./i,
+        ),
       ).toBeInTheDocument();
     });
 
@@ -197,7 +197,9 @@ describe("Share Page", () => {
 
       expect(screen.getByText("Link Expired")).toBeInTheDocument();
       expect(
-        screen.getByText(/This link has expired. Ask the sender for a new link./i)
+        screen.getByText(
+          /This link has expired. Ask the sender for a new link./i,
+        ),
       ).toBeInTheDocument();
     });
   });
@@ -216,7 +218,7 @@ describe("Share Page", () => {
 
       expect(screen.getByText("Content Not Available")).toBeInTheDocument();
       expect(
-        screen.getByText(/The brief content could not be found./i)
+        screen.getByText(/The brief content could not be found./i),
       ).toBeInTheDocument();
     });
 
@@ -236,7 +238,7 @@ describe("Share Page", () => {
 
       expect(screen.getByText("Invalid Content Format")).toBeInTheDocument();
       expect(
-        screen.getByText(/The brief content could not be parsed./i)
+        screen.getByText(/The brief content could not be parsed./i),
       ).toBeInTheDocument();
     });
   });
@@ -323,8 +325,8 @@ describe("Share Page", () => {
       const props = { params: Promise.resolve({ token: VALID_TOKEN }) };
       render(await SharePage(props));
 
-      // Should fallback to "Shared Brief"
-      expect(screen.getByText("Shared Brief")).toBeInTheDocument();
+      // Should fallback to "Shared Brief" (may appear in multiple places)
+      expect(screen.getAllByText("Shared Brief").length).toBeGreaterThan(0);
     });
 
     it("handles share with null expires_at", async () => {
