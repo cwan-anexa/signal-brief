@@ -80,7 +80,7 @@ function buildAnalysisSystemPrompt(
 ): string {
   const personalization = userProfile
     ? `
-- **Personalization**: Frame all analysis through the lens of a ${userProfile.role ?? "professional"} in ${userProfile.industry ?? "their industry"} at a ${formatCompanySize(userProfile.companySize)} company
+- **Personalization**: Frame all analysis through the lens of a ${sanitizeProfileField(userProfile.role, "professional")} in ${sanitizeProfileField(userProfile.industry, "their industry")} at a ${formatCompanySize(userProfile.companySize)} company
 - **Peer tone**: Address the user as a peer professional, not a generic audience
 - **Actionable**: Provide concrete next steps relevant to their role and context`
     : `
@@ -190,12 +190,14 @@ function buildAnalysisUserMessage(
   }
 
   if (conversationHistory && conversationHistory.length > 0) {
-    const historyLines: string[] = ["Conversation History:"];
+    const historyLines: string[] = [];
     conversationHistory.forEach((message, idx) => {
       const role = message.role === "user" ? "User" : "Assistant";
       historyLines.push(`${role} (Turn ${idx + 1}): ${message.content}`);
     });
-    parts.push(historyLines.join("\n\n"));
+    parts.push(
+      wrapUserContent("CONVERSATION_HISTORY", historyLines.join("\n\n")),
+    );
   }
 
   parts.push(wrapUserContent("USER_QUERY", query));
@@ -250,6 +252,16 @@ function formatDevelopmentContext(
   }
 
   return parts.join("\n");
+}
+
+/** Sanitize user profile fields before interpolating into system prompt */
+function sanitizeProfileField(
+  value: string | undefined,
+  fallback: string,
+): string {
+  if (!value) return fallback;
+  // Cap length and strip newlines to prevent prompt structure breakout
+  return value.replace(/[\n\r]/g, " ").slice(0, 100);
 }
 
 function formatCompanySize(companySize?: string): string {

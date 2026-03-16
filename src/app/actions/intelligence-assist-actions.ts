@@ -265,39 +265,43 @@ export async function generateIntelligentResponse(params: {
       userProfile = undefined;
     }
 
-    // 7. Deduct credits (1 for instant, 10 for deep)
+    // 7. Deduct credits + call AI in same try block so refund always fires on failure
     const creditAction = tier === "instant" ? "ask" : "ask_live_web";
-    const deductResult = await deductCredits(
-      supabase,
-      userId,
-      creditAction,
-      developmentId,
-      {
-        digest_id: digestId,
-        prompt_key: promptKey,
-        tier,
-      },
-    );
-
-    if (!deductResult.success) {
-      log.warn(
-        {
-          error: deductResult.error,
-          tier,
-        },
-        "insufficient_credits",
-      );
-
-      return {
-        success: false,
-        error: deductResult.error ?? "Insufficient credits",
-        code: "INSUFFICIENT_CREDITS",
-        creditsAvailable: deductResult.new_balance,
-        requestId,
-      };
-    }
+    let deductTransactionId: string | undefined;
 
     try {
+      const deductResult = await deductCredits(
+        supabase,
+        userId,
+        creditAction,
+        developmentId,
+        {
+          digest_id: digestId,
+          prompt_key: promptKey,
+          tier,
+        },
+      );
+
+      if (!deductResult.success) {
+        log.warn(
+          {
+            error: deductResult.error,
+            tier,
+          },
+          "insufficient_credits",
+        );
+
+        return {
+          success: false,
+          error: deductResult.error ?? "Insufficient credits",
+          code: "INSUFFICIENT_CREDITS",
+          creditsAvailable: deductResult.new_balance,
+          requestId,
+        };
+      }
+
+      deductTransactionId = deductResult.transaction_id ?? undefined;
+
       // 8-9. Call AI via gateway
       const ai = createAIGateway();
       const analysisResult = await ai.generateAnalysis({
@@ -347,28 +351,30 @@ export async function generateIntelligentResponse(params: {
         requestId,
       };
     } catch (error) {
-      // Refund credits on failure
-      const refundResult = await refundCredits(
-        supabase,
-        userId,
-        CREDIT_COSTS[creditAction],
-        creditAction,
-        developmentId,
-        error instanceof Error
-          ? error.message
-          : "Unknown error during OpenAI call",
-        deductResult.transaction_id ?? undefined,
-      );
-
-      if (!refundResult.success) {
-        log.error(
-          new Error(refundResult.error || "Refund failed"),
-          {
-            transaction_id: deductResult.transaction_id,
-            credits_lost: CREDIT_COSTS[creditAction],
-          },
-          "credit_refund_failed",
+      // Refund credits on failure (only if deduction succeeded)
+      if (deductTransactionId) {
+        const refundResult = await refundCredits(
+          supabase,
+          userId,
+          CREDIT_COSTS[creditAction],
+          creditAction,
+          developmentId,
+          error instanceof Error
+            ? error.message
+            : "Unknown error during AI call",
+          deductTransactionId,
         );
+
+        if (!refundResult.success) {
+          log.error(
+            new Error(refundResult.error || "Refund failed"),
+            {
+              transaction_id: deductTransactionId,
+              credits_lost: CREDIT_COSTS[creditAction],
+            },
+            "credit_refund_failed",
+          );
+        }
       }
 
       log.error(error, {}, "ai_call_failed");
