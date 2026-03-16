@@ -9,6 +9,8 @@
 -- these statements manually outside a transaction with CONCURRENTLY.
 -- ============================================================================
 
+BEGIN;
+
 -- briefs: list a user's briefs sorted by most recently created
 CREATE INDEX IF NOT EXISTS idx_briefs_owner_created
   ON briefs(owner_user_id, created_at DESC);
@@ -20,3 +22,5 @@ CREATE INDEX IF NOT EXISTS idx_brief_deliveries_completed
 -- credit_transactions: user's transaction history filtered/sorted by action and time
 CREATE INDEX IF NOT EXISTS idx_credit_transactions_user_action
   ON credit_transactions(user_id, action_type, created_at DESC);
+
+COMMIT;
