@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Select } from "@/components/ui/select";
+import { ContentPolicyGuidance } from "@/components/shared/ContentPolicyGuidance";
 import { TIER_LIMITS, type SubscriptionTier } from "@/lib/tier/limits";
 import type { Database } from "@/lib/db/types";
 import Link from "next/link";
@@ -51,12 +52,17 @@ export function CloneTrackerModal({
   const limits = TIER_LIMITS[userTier];
   const isAtLimit = currentTrackerCount >= limits.trackers_max;
 
-  const settings = tracker.settings as { watchFor?: string; whyItMatters?: string };
+  const settings = tracker.settings as {
+    watchFor?: string;
+    whyItMatters?: string;
+  };
 
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [title, setTitle] = useState(tracker.title);
-  const [replaceTrackerId, setReplaceTrackerId] = useState<string | undefined>();
+  const [replaceTrackerId, setReplaceTrackerId] = useState<
+    string | undefined
+  >();
 
   // Reset form when modal opens/closes
   useEffect(() => {
@@ -104,12 +110,21 @@ export function CloneTrackerModal({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Enter tracker title"
+              aria-describedby="clone-title-policy"
+            />
+            <ContentPolicyGuidance
+              variant="guidance"
+              guidanceText="Use a descriptive topic name only."
+              id="clone-title-policy"
             />
           </div>
 
           {/* At limit - require replacement */}
           {isAtLimit && (
-            <Alert variant="destructive" data-testid="clone-modal-limit-reached">
+            <Alert
+              variant="destructive"
+              data-testid="clone-modal-limit-reached"
+            >
               <AlertTitle>Tracker Limit Reached</AlertTitle>
               <AlertDescription className="space-y-3">
                 <p data-testid="tracker-count">
@@ -119,7 +134,9 @@ export function CloneTrackerModal({
 
                 <Select
                   value={replaceTrackerId ?? ""}
-                  onChange={(e) => setReplaceTrackerId(e.target.value || undefined)}
+                  onChange={(e) =>
+                    setReplaceTrackerId(e.target.value || undefined)
+                  }
                 >
                   <option value="">Select tracker to replace</option>
                   {userTrackers.map((t) => (
@@ -131,7 +148,10 @@ export function CloneTrackerModal({
 
                 <p className="text-xs">
                   Or{" "}
-                  <Link href={`/pricing?returnUrl=${encodeURIComponent(pathname)}`} className="underline">
+                  <Link
+                    href={`/pricing?returnUrl=${encodeURIComponent(pathname)}`}
+                    className="underline"
+                  >
                     upgrade your plan
                   </Link>{" "}
                   to create more.

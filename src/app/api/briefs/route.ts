@@ -27,7 +27,8 @@ import {
   countSlotsByType,
 } from "@/lib/db/repositories/automation-slot-repository";
 import { CreateWatchRequestSchema } from "@/contracts/watch";
-import { generateWatchTitle } from "@/lib/ai/generate-title";
+import { createAIGateway } from "@/lib/ai/gateway";
+import { validateContent } from "@/lib/services/content-validation-service";
 import { checkBurstLimit } from "@/lib/rate-limit";
 import { getActor } from "@/lib/auth/get-user";
 import { generateRequestId } from "@/lib/api-response";
@@ -190,6 +191,24 @@ export async function POST(request: NextRequest) {
 
     const { settings, cadence, template_type } = validation.data;
 
+    // Content policy validation
+    const contentValidation = validateContent({
+      watchFor: settings.watchFor,
+      whyItMatters: settings.whyItMatters,
+    });
+
+    if (!contentValidation.valid) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: "CONTENT_POLICY_VIOLATION",
+          message: "Input validation failed",
+          violations: contentValidation.violations,
+        },
+        { status: 422 },
+      );
+    }
+
     // Generate title from settings.watchFor if enriched format
     let title: string;
     let title_source: string = "user_edited";
@@ -197,7 +216,8 @@ export async function POST(request: NextRequest) {
     if (settings.watchFor) {
       // Enriched watch format - generate AI title
       try {
-        title = await generateWatchTitle({
+        const ai = createAIGateway();
+        title = await ai.generateTitle({
           watchFor: settings.watchFor,
           industry: settings.industry ?? null,
           geographicFocus: settings.geographicFocus ?? null,

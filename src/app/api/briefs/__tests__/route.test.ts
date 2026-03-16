@@ -12,8 +12,16 @@ import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 // Mock dependencies
 jest.mock("@/lib/supabase/server");
 jest.mock("@/lib/db/repositories/tracker-repository");
-jest.mock("@/lib/ai/generate-title", () => ({
-  generateWatchTitle: jest.fn().mockResolvedValue("Generated Title"),
+jest.mock("@/lib/ai/gateway", () => ({
+  createAIGateway: jest.fn().mockReturnValue({
+    generateTitle: jest.fn().mockResolvedValue("Generated Title"),
+    generateBrief: jest.fn(),
+    generateAnalysis: jest.fn(),
+    generateDevelopmentDetail: jest.fn(),
+  }),
+}));
+jest.mock("@/lib/services/content-validation-service", () => ({
+  validateContent: jest.fn().mockReturnValue({ valid: true, violations: [] }),
 }));
 jest.mock("@/lib/db/repositories/profile-repository", () => ({
   getOrCreate: jest.fn().mockResolvedValue({ user_id: "user-123" }),
@@ -64,9 +72,7 @@ describe("GET /api/briefs", () => {
       },
     ];
 
-    (trackerRepo.getBriefsWithSlots as jest.Mock).mockResolvedValue(
-      mockBriefs
-    );
+    (trackerRepo.getBriefsWithSlots as jest.Mock).mockResolvedValue(mockBriefs);
     (trackerRepo.canCreateBriefCheck as jest.Mock).mockResolvedValue({
       allowed: true,
       currentCount: 1,

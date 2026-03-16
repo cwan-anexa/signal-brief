@@ -20,13 +20,12 @@
 
 import * as digestRepo from "@/lib/db/repositories/digest-repository";
 import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
-import { generateDigest, type GenerateDigestInput } from "@/lib/ai/generate-digest";
+import { createAIGateway } from "@/lib/ai/gateway";
+import type { BriefGenerationResult } from "@/lib/ai/gateway-types";
 import { createLogger } from "@/lib/logging/logger";
 import { AiError } from "@/lib/ai/errors";
 import { getSupabaseServerClient } from "@/lib/db/client";
 import { extractDigestSettings } from "@/lib/services/settings-extractor";
-import type { GeneratedDigestContent } from "@/lib/ai/types";
-
 
 /**
  * Input parameters for getOrGenerateDigest
@@ -90,7 +89,7 @@ export interface GetOrGenerateDigestResult {
  * ```
  */
 export async function getOrGenerateDigest(
-  input: GetOrGenerateDigestInput
+  input: GetOrGenerateDigestInput,
 ): Promise<GetOrGenerateDigestResult> {
   const { trackerId, runDate, requestId } = input;
 
@@ -108,11 +107,14 @@ export async function getOrGenerateDigest(
       trackerId,
       runDate: normalizedDate,
     },
-    "digest_request_started"
+    "digest_request_started",
   );
 
   // Step 1: Check cache
-  const existing = await digestRepo.findByTrackerAndDate(trackerId, normalizedDate);
+  const existing = await digestRepo.findByTrackerAndDate(
+    trackerId,
+    normalizedDate,
+  );
 
   if (existing?.status === "completed") {
     log.info(
@@ -121,7 +123,7 @@ export async function getOrGenerateDigest(
         trackerId,
         runDate: normalizedDate,
       },
-      "cache_hit"
+      "cache_hit",
     );
 
     return {
@@ -137,7 +139,7 @@ export async function getOrGenerateDigest(
       trackerId,
       runDate: normalizedDate,
     },
-    "cache_miss"
+    "cache_miss",
   );
 
   // Step 3: Load tracker configuration
@@ -146,19 +148,12 @@ export async function getOrGenerateDigest(
 
   if (!tracker) {
     const error = new Error(`Tracker not found: ${trackerId}`);
-    log.error(
-      error,
-      { trackerId },
-      "tracker_not_found"
-    );
+    log.error(error, { trackerId }, "tracker_not_found");
     throw error;
   }
 
   if (!tracker.is_active) {
-    log.warn(
-      { trackerId, trackerTitle: tracker.title },
-      "tracker_inactive"
-    );
+    log.warn({ trackerId, trackerTitle: tracker.title }, "tracker_inactive");
     throw new Error(`Tracker is inactive: ${tracker.title}`);
   }
 
@@ -168,7 +163,7 @@ export async function getOrGenerateDigest(
       trackerTitle: tracker.title,
       settings: tracker.settings,
     },
-    "tracker_loaded"
+    "tracker_loaded",
   );
 
   // Step 4: Extract settings for AI generation
@@ -176,11 +171,13 @@ export async function getOrGenerateDigest(
 
   // Validate we have tracker description
   if (!normalized.trackerDescription) {
-    const error = new Error(`Tracker has no watch description configured: ${tracker.title}`);
+    const error = new Error(
+      `Tracker has no watch description configured: ${tracker.title}`,
+    );
     log.error(
       error,
       { trackerId, trackerTitle: tracker.title },
-      "tracker_missing_watch_description"
+      "tracker_missing_watch_description",
     );
     throw error;
   }
@@ -195,19 +192,12 @@ export async function getOrGenerateDigest(
   const timeframe = normalized.timeframe;
   const maxStories = normalized.maxStories;
 
-  // Step 5: Generate digest via AI
-  let aiContent: GeneratedDigestContent;
+  // Step 5: Generate digest via AI gateway
+  let aiContent: BriefGenerationResult;
   const tokenUsage = 0;
 
   try {
-    const generateInput: GenerateDigestInput = {
-      trackerDescription,
-      geographicFocus,
-      timeframe,
-      maxStories,
-      requestId,
-      enrichedContext: normalized.enrichedContext,
-    };
+    const ai = createAIGateway();
 
     log.info(
       {
@@ -217,18 +207,24 @@ export async function getOrGenerateDigest(
         maxStories,
         hasEnrichedContext: !!normalized.enrichedContext.whyItMatters,
       },
-      "ai_generation_started"
+      "ai_generation_started",
     );
 
-    aiContent = await generateDigest(generateInput);
-    // Note: generateDigest already logs token usage internally
+    aiContent = await ai.generateBrief({
+      trackerDescription,
+      geographicFocus,
+      timeframe,
+      maxStories,
+      requestId,
+      enrichedContext: normalized.enrichedContext,
+    });
 
     log.info(
       {
         digestId: aiContent.id,
         developmentCount: aiContent.developments.length,
       },
-      "ai_generation_succeeded"
+      "ai_generation_succeeded",
     );
   } catch (error) {
     // Step 6 (error path): Save failure state
@@ -239,7 +235,7 @@ export async function getOrGenerateDigest(
         runDate: normalizedDate,
         errorType: error instanceof AiError ? "AiError" : "UnknownError",
       },
-      "ai_generation_failed"
+      "ai_generation_failed",
     );
 
     // Optionally save failed state to database
@@ -261,7 +257,7 @@ export async function getOrGenerateDigest(
         trackerId,
         runDate: normalizedDate,
       },
-      "failed_digest_saved"
+      "failed_digest_saved",
     );
 
     // Re-throw the error for caller to handle
@@ -285,7 +281,7 @@ export async function getOrGenerateDigest(
         url: source.url,
         title: source.title,
         publisher: source.publisher,
-      }))
+      })),
     ),
     token_usage: tokenUsage,
   });
@@ -297,7 +293,7 @@ export async function getOrGenerateDigest(
       runDate: normalizedDate,
       cacheHit: false,
     },
-    "digest_generated_and_saved"
+    "digest_generated_and_saved",
   );
 
   return {
@@ -327,10 +323,13 @@ export async function getOrGenerateDigest(
  */
 export async function getCachedDigest(
   trackerId: string,
-  runDate: Date | string
+  runDate: Date | string,
 ): Promise<digestRepo.Digest | null> {
   const normalizedDate = digestRepo.normalizeDateToYYYYMMDD(runDate);
-  const existing = await digestRepo.findByTrackerAndDate(trackerId, normalizedDate);
+  const existing = await digestRepo.findByTrackerAndDate(
+    trackerId,
+    normalizedDate,
+  );
 
   if (existing?.status === "completed") {
     return existing;
@@ -357,10 +356,13 @@ export async function getCachedDigest(
  */
 export async function invalidateCache(
   trackerId: string,
-  runDate: Date | string
+  runDate: Date | string,
 ): Promise<boolean> {
   const normalizedDate = digestRepo.normalizeDateToYYYYMMDD(runDate);
-  const existing = await digestRepo.findByTrackerAndDate(trackerId, normalizedDate);
+  const existing = await digestRepo.findByTrackerAndDate(
+    trackerId,
+    normalizedDate,
+  );
 
   if (existing) {
     return digestRepo.deleteDigest(existing.id);
