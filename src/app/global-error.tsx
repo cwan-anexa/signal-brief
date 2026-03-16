@@ -4,7 +4,7 @@ import * as Sentry from "@sentry/nextjs";
 import { useEffect } from "react";
 
 // Prevent static generation of error pages
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
 export default function GlobalError({
   error,
@@ -20,7 +20,10 @@ export default function GlobalError({
       <body>
         <div style={{ padding: "20px", fontFamily: "system-ui, sans-serif" }}>
           <h1>Application Error</h1>
-          <p>We're sorry, but something went wrong. Please try refreshing the page.</p>
+          <p>
+            We&apos;re sorry, but something went wrong. Please try refreshing
+            the page.
+          </p>
           {error.digest && (
             <p style={{ fontSize: "12px", color: "#666" }}>
               Error ID: {error.digest}

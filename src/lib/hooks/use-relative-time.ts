@@ -57,10 +57,10 @@ export function formatRelativeTime(isoTimestamp: string | null): string {
  */
 export function useRelativeTime(
   isoTimestamp: string | null,
-  autoUpdate = false
+  autoUpdate = false,
 ): string {
   const [relativeTime, setRelativeTime] = useState(() =>
-    formatRelativeTime(isoTimestamp)
+    formatRelativeTime(isoTimestamp),
   );
 
   useEffect(() => {
@@ -69,6 +69,7 @@ export function useRelativeTime(
     }
 
     // Update immediately
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setRelativeTime(formatRelativeTime(isoTimestamp));
 
     // Update every minute

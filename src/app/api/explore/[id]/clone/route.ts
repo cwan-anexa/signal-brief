@@ -14,7 +14,16 @@ import { cloneCuratedTracker } from "@/lib/db/repositories/curated-tracker-repos
 import { getRecommendedUpgradeTier } from "@/lib/tier/limits";
 import { DatabaseError } from "@/lib/db/repositories/tracker-repository";
 import { getActor } from "@/lib/auth/get-user";
-import { checkRateLimit, DIGEST_GENERATION_RATE_LIMITS } from "@/lib/rate-limit";
+import {
+  checkRateLimit,
+  DIGEST_GENERATION_RATE_LIMITS,
+} from "@/lib/rate-limit";
+import { generateRequestId } from "@/lib/api-response";
+import { createLogger } from "@/lib/logging/logger";
+import {
+  setSentryRequestContext,
+  captureException,
+} from "@/lib/monitoring/sentry";
 
 interface RouteContext {
   params: Promise<{
@@ -49,27 +58,48 @@ interface RouteContext {
  * - 404: Curated tracker not found
  * - 400: Invalid tracker ID to replace
  */
-export async function POST(
-  request: NextRequest,
-  context: RouteContext
-) {
+export async function POST(request: NextRequest, context: RouteContext) {
+  const requestId = generateRequestId();
+  const log = createLogger({
+    requestId,
+    method: "POST",
+    path: request.nextUrl.pathname,
+  });
+  setSentryRequestContext({
+    requestId,
+    path: request.nextUrl.pathname,
+    method: "POST",
+  });
+
   try {
     const { userId } = await auth();
 
     if (!userId) {
       return NextResponse.json(
         { success: false, error: "Unauthorized" },
-        { status: 401 }
+        { status: 401 },
       );
     }
 
+    setSentryRequestContext({
+      requestId,
+      path: request.nextUrl.pathname,
+      method: "POST",
+      userId,
+    });
+    log.info({}, "clone_tracker_request");
+
     // Rate limit check
     const actor = await getActor();
-    const rateLimitStatus = await checkRateLimit(actor, "clone", DIGEST_GENERATION_RATE_LIMITS);
+    const rateLimitStatus = await checkRateLimit(
+      actor,
+      "clone",
+      DIGEST_GENERATION_RATE_LIMITS,
+    );
     if (rateLimitStatus.exceeded) {
       return NextResponse.json(
         { success: false, error: "Rate limit exceeded. Try again later." },
-        { status: 429 }
+        { status: 429 },
       );
     }
 
@@ -107,7 +137,7 @@ export async function POST(
               success: false,
               error: "Curated tracker not found",
             },
-            { status: 404 }
+            { status: 404 },
           );
         }
 
@@ -123,7 +153,7 @@ export async function POST(
           const currentTier = profile?.subscription_tier ?? "free";
           const recommendedTier = getRecommendedUpgradeTier(
             currentTier as "free" | "starter" | "pro" | "business",
-            "trackers"
+            "trackers",
           );
 
           return NextResponse.json(
@@ -137,7 +167,7 @@ export async function POST(
                 upgradeMessage: `Upgrade to ${recommendedTier} to create more trackers`,
               },
             },
-            { status: 403 }
+            { status: 403 },
           );
         }
 
@@ -146,9 +176,10 @@ export async function POST(
           return NextResponse.json(
             {
               success: false,
-              error: "Invalid tracker ID to replace or tracker not owned by user",
+              error:
+                "Invalid tracker ID to replace or tracker not owned by user",
             },
-            { status: 400 }
+            { status: 400 },
           );
         }
       }
@@ -156,13 +187,14 @@ export async function POST(
       throw error;
     }
   } catch (error) {
-    console.error("Error in POST /api/explore/[id]/clone:", error);
+    log.error(error, {}, "clone_tracker_failed");
+    captureException(error, { context: "POST /api/explore/[id]/clone" });
     return NextResponse.json(
       {
         success: false,
         error: "Internal server error",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

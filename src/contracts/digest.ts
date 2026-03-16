@@ -22,7 +22,10 @@ import { z } from "zod";
  * Locale schema with country (required) and optional region/city/timezone
  * Country must be ISO 3166-1 alpha-2 (2 letters)
  */
-const LocaleCountrySchema = z.string().length(2, "Country must be 2-letter ISO code").regex(/^[A-Z]{2}$/, "Country must be uppercase ISO 3166-1 alpha-2");
+const LocaleCountrySchema = z
+  .string()
+  .length(2, "Country must be 2-letter ISO code")
+  .regex(/^[A-Z]{2}$/, "Country must be uppercase ISO 3166-1 alpha-2");
 
 const LocaleSchema = z
   .object({
@@ -106,9 +109,7 @@ export const SignalSchema = z
       .min(3, "At least 3 'why it matters' bullets required"),
 
     // Source clustering (AI groups related articles)
-    sources: z
-      .array(SourceSchema)
-      .min(1, "At least one source is required"),
+    sources: z.array(SourceSchema).min(1, "At least one source is required"),
     sourceCount: z.number().int().min(1, "Source count must be at least 1"),
 
     // Metadata
@@ -126,11 +127,16 @@ export const SignalSchema = z
     // Signal detail page fields (Phase 2)
     actionItems: z.array(z.string().min(1)).min(1).max(4).optional(),
     outlook: z.array(z.string().min(1)).min(1).max(3).optional(),
-    suggestedFollowUps: z.array(z.object({
-      label: z.string().min(1),
-      promptKey: z.string().min(1),
-      contextAnswerable: z.boolean(),
-    })).max(3).optional(),
+    suggestedFollowUps: z
+      .array(
+        z.object({
+          label: z.string().min(1),
+          promptKey: z.string().min(1),
+          contextAnswerable: z.boolean(),
+        }),
+      )
+      .max(3)
+      .optional(),
     freeFormExample: z.string().optional(),
   })
   .strict();
@@ -183,9 +189,7 @@ export const BriefDeliveryResponseSchema = z
     trackerTitle: z.string().optional(),
     trackerDescription: z.string().optional(),
     isCuratedTracker: z.boolean().optional(),
-    signals: z
-      .array(SignalSchema)
-      .min(1, "At least one signal is required"),
+    signals: z.array(SignalSchema).min(1, "At least one signal is required"),
     generatedAt: z.string().datetime(),
     topics: z.array(TopicSchema).min(1, "At least one topic is required"),
     locale: LocaleSchema,
@@ -193,6 +197,10 @@ export const BriefDeliveryResponseSchema = z
     timeframe: TimeframeResponseSchema,
     summary: z.union([z.string(), ExecutiveSummarySchema]).optional(),
     cacheKey: z.string().min(1).optional(),
+    generation_cadence: z
+      .enum(["daily", "weekly", "manual"])
+      .nullable()
+      .optional(),
   })
   .strict();
 

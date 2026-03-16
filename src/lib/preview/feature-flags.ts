@@ -38,10 +38,12 @@ export function isPreviewEnabled(): boolean {
  */
 export function isPreviewModeEnabled(): boolean {
   if (typeof document === "undefined") return false;
-  return document.cookie
-    .split("; ")
-    .find((row) => row.startsWith(`${PREVIEW_MODE_COOKIE}=`))
-    ?.split("=")[1] === "true";
+  return (
+    document.cookie
+      .split("; ")
+      .find((row) => row.startsWith(`${PREVIEW_MODE_COOKIE}=`))
+      ?.split("=")[1] === "true"
+  );
 }
 
 /**
@@ -96,7 +98,7 @@ function getPreviewFlag(flagKey: PreviewFlagKey): boolean {
  */
 export function setPreviewFlag(
   flagKey: PreviewFlagKey,
-  enabled: boolean
+  enabled: boolean,
 ): void {
   if (typeof window === "undefined") return;
 
@@ -119,11 +121,13 @@ export function usePreviewFlag(flagKey: PreviewFlagKey): boolean {
 
   useEffect(() => {
     if (!isPreviewEnabled()) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsEnabled(false);
       return;
     }
 
     // Initial check
+
     setIsEnabled(getPreviewFlag(flagKey));
 
     // Listen for storage changes (from other tabs or toolbar)

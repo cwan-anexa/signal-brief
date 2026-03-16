@@ -17,6 +17,7 @@ export function CookieWarning() {
   useEffect(() => {
     // Check if cookies are enabled (client-side only)
     const enabled = areCookiesEnabled();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setCookiesEnabled(enabled);
 
     // Check if user previously dismissed the warning (use localStorage)
@@ -57,13 +58,13 @@ export function CookieWarning() {
           </p>
           <details className="mt-2">
             <summary className="text-xs text-muted-foreground cursor-pointer hover:underline">
-              What's affected?
+              What&apos;s affected?
             </summary>
             <ul className="text-xs text-muted-foreground mt-2 ml-4 list-disc space-y-1">
               <li>
-                Your briefs and preferences won't be saved between visits
+                Your briefs and preferences won&apos;t be saved between visits
               </li>
-              <li>You'll need to log in on every page (if using auth)</li>
+              <li>You&apos;ll need to log in on every page (if using auth)</li>
               <li>Rate limits may be stricter</li>
             </ul>
           </details>

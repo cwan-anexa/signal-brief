@@ -6,14 +6,16 @@ import { DELETE as unfollowTracker } from "../[id]/follow/route";
 import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import * as subscriptionRepo from "@/lib/db/repositories/user-tracker-subscription-repository";
-import { createMockSupabaseClient } from "@/test-utils";
+import { createMockSupabaseClient, createMockRequest } from "@/test-utils";
 
 jest.mock("@clerk/nextjs/server");
 jest.mock("@/lib/supabase/server");
 jest.mock("@/lib/db/repositories/curated-tracker-repository");
 jest.mock("@/lib/db/repositories/credit-repository");
 jest.mock("@/lib/db/repositories/user-tracker-subscription-repository", () => {
-  const actual = jest.requireActual("@/lib/db/repositories/user-tracker-subscription-repository");
+  const actual = jest.requireActual(
+    "@/lib/db/repositories/user-tracker-subscription-repository",
+  );
   return {
     ...actual,
     subscribe: jest.fn(),
@@ -34,10 +36,13 @@ jest.mock("@/lib/ai/client", () => ({
   },
 }));
 
-const mockCreateServerClient = createServerClient as jest.MockedFunction<typeof createServerClient>;
+const mockCreateServerClient = createServerClient as jest.MockedFunction<
+  typeof createServerClient
+>;
 
 describe("DELETE /api/explore/[id]/follow", () => {
   it("should successfully unfollow a curated tracker", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
     const { client } = createMockSupabaseClient();
@@ -45,7 +50,9 @@ describe("DELETE /api/explore/[id]/follow", () => {
 
     (subscriptionRepo.unsubscribe as jest.Mock).mockResolvedValue(true);
 
-    const mockRequest = {} as any;
+    const mockRequest = createMockRequest(
+      "http://localhost/api/explore/tracker-1/follow",
+    );
     const mockContext = {
       params: Promise.resolve({ id: "tracker-1" }),
     };
@@ -56,16 +63,22 @@ describe("DELETE /api/explore/[id]/follow", () => {
     expect(response.status).toBe(200);
     expect(data.success).toBe(true);
     expect(data.data.message).toBe("Successfully unfollowed tracker");
-    expect(subscriptionRepo.unsubscribe).toHaveBeenCalledWith("user-123", "tracker-1");
+    expect(subscriptionRepo.unsubscribe).toHaveBeenCalledWith(
+      "user-123",
+      "tracker-1",
+    );
   });
 
   it("should return 401 when not authenticated", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     jest.mocked(auth).mockResolvedValue({ userId: null } as any);
 
     const { client } = createMockSupabaseClient();
     mockCreateServerClient.mockResolvedValue(client);
 
-    const mockRequest = {} as any;
+    const mockRequest = createMockRequest(
+      "http://localhost/api/explore/tracker-1/follow",
+    );
     const mockContext = {
       params: Promise.resolve({ id: "tracker-1" }),
     };
@@ -79,6 +92,7 @@ describe("DELETE /api/explore/[id]/follow", () => {
   });
 
   it("should be idempotent (unfollowing when not following succeeds)", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
     const { client } = createMockSupabaseClient();
@@ -90,7 +104,9 @@ describe("DELETE /api/explore/[id]/follow", () => {
       .mockResolvedValueOnce(true)
       .mockResolvedValueOnce(false);
 
-    const mockRequest = {} as any;
+    const mockRequest = createMockRequest(
+      "http://localhost/api/explore/tracker-1/follow",
+    );
     const mockContext = {
       params: Promise.resolve({ id: "tracker-1" }),
     };
@@ -111,16 +127,19 @@ describe("DELETE /api/explore/[id]/follow", () => {
   });
 
   it("should return 500 on database error", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
     const { client } = createMockSupabaseClient();
     mockCreateServerClient.mockResolvedValue(client);
 
     (subscriptionRepo.unsubscribe as jest.Mock).mockRejectedValue(
-      new subscriptionRepo.DatabaseError("Database connection failed")
+      new subscriptionRepo.DatabaseError("Database connection failed"),
     );
 
-    const mockRequest = {} as any;
+    const mockRequest = createMockRequest(
+      "http://localhost/api/explore/tracker-1/follow",
+    );
     const mockContext = {
       params: Promise.resolve({ id: "tracker-1" }),
     };
@@ -134,16 +153,19 @@ describe("DELETE /api/explore/[id]/follow", () => {
   });
 
   it("should return 500 on unexpected error", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
     const { client } = createMockSupabaseClient();
     mockCreateServerClient.mockResolvedValue(client);
 
     (subscriptionRepo.unsubscribe as jest.Mock).mockRejectedValue(
-      new Error("Unexpected error")
+      new Error("Unexpected error"),
     );
 
-    const mockRequest = {} as any;
+    const mockRequest = createMockRequest(
+      "http://localhost/api/explore/tracker-1/follow",
+    );
     const mockContext = {
       params: Promise.resolve({ id: "tracker-1" }),
     };

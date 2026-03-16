@@ -69,7 +69,7 @@ export default async function PricingPage({
           </div>
           <div>
             <dt className="text-lg font-semibold text-foreground">
-              What's the difference between daily and weekly briefings?
+              What&apos;s the difference between daily and weekly briefings?
             </dt>
             <dd className="mt-2 text-muted-foreground">
               Automation slots let you set trackers to generate automatically
@@ -82,8 +82,9 @@ export default async function PricingPage({
               Can I cancel anytime?
             </dt>
             <dd className="mt-2 text-muted-foreground">
-              Yes, you can cancel your subscription at any time. You'll retain
-              access to paid features until the end of your billing period.
+              Yes, you can cancel your subscription at any time. You&apos;ll
+              retain access to paid features until the end of your billing
+              period.
             </dd>
           </div>
           <div>

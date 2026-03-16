@@ -9,6 +9,12 @@
 import { NextResponse } from "next/server";
 import { createServerClient } from "@/lib/supabase/server";
 import { getFeaturedTrackers } from "@/lib/db/repositories/curated-tracker-repository";
+import { generateRequestId } from "@/lib/api-response";
+import { createLogger } from "@/lib/logging/logger";
+import {
+  setSentryRequestContext,
+  captureException,
+} from "@/lib/monitoring/sentry";
 
 /**
  * GET /api/explore/featured
@@ -32,43 +38,66 @@ import { getFeaturedTrackers } from "@/lib/db/repositories/curated-tracker-repos
  * }
  */
 export async function GET() {
+  const requestId = generateRequestId();
+  const log = createLogger({
+    requestId,
+    method: "GET",
+    path: "/api/explore/featured",
+  });
+  setSentryRequestContext({
+    requestId,
+    path: "/api/explore/featured",
+    method: "GET",
+  });
+
   try {
+    log.info({}, "get_featured_trackers_request");
     const supabase = await createServerClient();
 
     // Get featured trackers with latest digests
     const trackersWithDigests = await getFeaturedTrackers(supabase);
 
     // Transform response to match API contract
-    const featured = trackersWithDigests.map(({ latestDigest, ...tracker }) => ({
-      tracker,
-      latestDigest: latestDigest
-        ? {
-            id: latestDigest.id,
-            generatedAt: latestDigest.created_at,
-            summary:
-              (latestDigest.content as { summary?: string })?.summary ??
-              "No summary available",
-            developmentCount:
-              (latestDigest.content as { signals?: unknown[] })
-                ?.signals?.length ?? 0,
-          }
-        : null,
-    }));
+    const featured = trackersWithDigests.map(
+      ({ latestDigest, ...tracker }) => ({
+        tracker,
+        latestDigest: latestDigest
+          ? {
+              id: latestDigest.id,
+              generatedAt: latestDigest.created_at,
+              summary:
+                (latestDigest.content as { summary?: string })?.summary ??
+                "No summary available",
+              developmentCount:
+                (latestDigest.content as { signals?: unknown[] })?.signals
+                  ?.length ?? 0,
+            }
+          : null,
+      }),
+    );
 
-    return NextResponse.json({
-      success: true,
-      data: {
-        featured,
+    return NextResponse.json(
+      {
+        success: true,
+        data: {
+          featured,
+        },
       },
-    });
+      {
+        headers: {
+          "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=600",
+        },
+      },
+    );
   } catch (error) {
-    console.error("Error in GET /api/explore/featured:", error);
+    log.error(error, {}, "get_featured_trackers_failed");
+    captureException(error, { context: "GET /api/explore/featured" });
     return NextResponse.json(
       {
         success: false,
         error: "Internal server error",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

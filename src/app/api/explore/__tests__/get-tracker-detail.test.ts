@@ -6,14 +6,16 @@ import { GET as getTrackerDetail } from "../[id]/route";
 import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import * as curatedRepo from "@/lib/db/repositories/curated-tracker-repository";
-import { createMockSupabaseClient } from "@/test-utils";
+import { createMockSupabaseClient, createMockRequest } from "@/test-utils";
 
 jest.mock("@clerk/nextjs/server");
 jest.mock("@/lib/supabase/server");
 jest.mock("@/lib/db/repositories/curated-tracker-repository");
 jest.mock("@/lib/db/repositories/credit-repository");
 jest.mock("@/lib/db/repositories/user-tracker-subscription-repository", () => {
-  const actual = jest.requireActual("@/lib/db/repositories/user-tracker-subscription-repository");
+  const actual = jest.requireActual(
+    "@/lib/db/repositories/user-tracker-subscription-repository",
+  );
   return {
     ...actual,
     subscribe: jest.fn(),
@@ -34,10 +36,13 @@ jest.mock("@/lib/ai/client", () => ({
   },
 }));
 
-const mockCreateServerClient = createServerClient as jest.MockedFunction<typeof createServerClient>;
+const mockCreateServerClient = createServerClient as jest.MockedFunction<
+  typeof createServerClient
+>;
 
 describe("GET /api/explore/[id]", () => {
   it("should return tracker details with digest", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
     const { client } = createMockSupabaseClient();
     mockCreateServerClient.mockResolvedValue(client);
@@ -55,9 +60,13 @@ describe("GET /api/explore/[id]", () => {
       },
     };
 
-    (curatedRepo.getCuratedTrackerWithDigest as jest.Mock).mockResolvedValue(mockResult);
+    (curatedRepo.getCuratedTrackerWithDigest as jest.Mock).mockResolvedValue(
+      mockResult,
+    );
 
-    const mockRequest = {} as any;
+    const mockRequest = createMockRequest(
+      "http://localhost/api/explore/tracker-1",
+    );
     const mockContext = {
       params: Promise.resolve({ id: "tracker-1" }),
     };
@@ -72,13 +81,18 @@ describe("GET /api/explore/[id]", () => {
   });
 
   it("should return 404 for non-existent tracker", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
     const { client } = createMockSupabaseClient();
     mockCreateServerClient.mockResolvedValue(client);
 
-    (curatedRepo.getCuratedTrackerWithDigest as jest.Mock).mockResolvedValue(null);
+    (curatedRepo.getCuratedTrackerWithDigest as jest.Mock).mockResolvedValue(
+      null,
+    );
 
-    const mockRequest = {} as any;
+    const mockRequest = createMockRequest(
+      "http://localhost/api/explore/tracker-1",
+    );
     const mockContext = {
       params: Promise.resolve({ id: "not-found" }),
     };
@@ -91,6 +105,7 @@ describe("GET /api/explore/[id]", () => {
   });
 
   it("should handle enriched tracker settings in digest response", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
     const { client } = createMockSupabaseClient();
     mockCreateServerClient.mockResolvedValue(client);
@@ -139,9 +154,13 @@ describe("GET /api/explore/[id]", () => {
       },
     };
 
-    (curatedRepo.getCuratedTrackerWithDigest as jest.Mock).mockResolvedValue(mockResult);
+    (curatedRepo.getCuratedTrackerWithDigest as jest.Mock).mockResolvedValue(
+      mockResult,
+    );
 
-    const mockRequest = {} as any;
+    const mockRequest = createMockRequest(
+      "http://localhost/api/explore/tracker-1",
+    );
     const mockContext = {
       params: Promise.resolve({ id: "tracker-1" }),
     };
@@ -155,8 +174,12 @@ describe("GET /api/explore/[id]", () => {
     expect(data.data.digestResponse).toBeTruthy();
 
     // Verify enriched settings are properly extracted
-    expect(data.data.digestResponse.trackerDescription).toBe("Quantum computing breakthroughs");
-    expect(data.data.digestResponse.topics).toEqual(["Quantum computing breakthroughs"]);
+    expect(data.data.digestResponse.trackerDescription).toBe(
+      "Quantum computing breakthroughs",
+    );
+    expect(data.data.digestResponse.topics).toEqual([
+      "Quantum computing breakthroughs",
+    ]);
     expect(data.data.digestResponse.locale.country).toBe("US");
   });
 });

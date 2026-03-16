@@ -19,98 +19,107 @@
  */
 
 import { inngest } from "@/inngest/client";
+import { type GetFunctionInput } from "inngest";
 import { getSupabaseServerClient } from "@/lib/db/client";
 import { createLogger } from "@/lib/logging/logger";
+import { captureException } from "@/lib/monitoring/sentry";
 
-export async function curatedCronHandler({ step }: { step: any }) {
-    const requestId = `curated-cron-${new Date().toISOString()}`;
+export async function curatedCronHandler({
+  step,
+}: GetFunctionInput<typeof inngest>) {
+  const requestId = `curated-cron-${new Date().toISOString()}`;
 
-    const log = createLogger({
-      requestId,
-      method: "INNGEST",
-      path: "curated-cron",
-    });
+  const log = createLogger({
+    requestId,
+    method: "INNGEST",
+    path: "curated-cron",
+  });
 
-    log.info(
-      {
-        function: "curated-trackers-weekly-generation",
-        scheduledTime: new Date().toISOString(),
-      },
-      "curated_cron_job_started"
-    );
+  log.info(
+    {
+      function: "curated-trackers-weekly-generation",
+      scheduledTime: new Date().toISOString(),
+    },
+    "curated_cron_job_started",
+  );
 
-    // Step 1: Fetch all curated trackers with weekly cadence
-    const curatedTrackers = await step.run("get-curated-trackers", async () => {
-      log.info({}, "fetching_curated_trackers");
+  // Step 1: Fetch all curated trackers with weekly cadence
+  const curatedTrackers = await step.run("get-curated-trackers", async () => {
+    log.info({}, "fetching_curated_trackers");
 
-      const supabase = getSupabaseServerClient();
+    const supabase = getSupabaseServerClient();
 
-      const { data: trackers, error } = await supabase
-        .from("briefs")
-        .select("*")
-        .eq("is_curated", true)
-        .eq("generation_cadence", "weekly")
-        .eq("is_active", true);
+    const { data: trackers, error } = await supabase
+      .from("briefs")
+      .select("*")
+      .eq("is_curated", true)
+      .eq("generation_cadence", "weekly")
+      .eq("is_active", true);
 
-      if (error) {
-        log.error(
-          error,
-          {
-            error: error.message,
-          },
-          "failed_to_fetch_curated_trackers"
-        );
-        throw error;
-      }
-
-      log.info(
+    if (error) {
+      log.error(
+        error,
         {
-          trackersCount: trackers?.length ?? 0,
+          error: error.message,
         },
-        "curated_trackers_fetched"
+        "failed_to_fetch_curated_trackers",
       );
-
-      return trackers ?? [];
-    });
-
-    // Step 2: Handle empty list
-    if (curatedTrackers.length === 0) {
-      log.info({}, "no_curated_trackers_found_exiting");
-
-      return {
-        success: true,
-        triggered: 0,
-        message: "No curated trackers found",
-      };
+      captureException(error, {
+        context: "curated-cron",
+        step: "get-curated-trackers",
+      });
+      throw error;
     }
 
-    // Step 3: Fan out digest generation events
-    const runDate = new Date().toISOString().split("T")[0]; // YYYY-MM-DD format
-
-    await step.sendEvent("trigger-generations",
-      curatedTrackers.map((tracker: any) => ({
-        name: "digest/generate.requested",
-        data: {
-          trackerId: tracker.id,
-          runDate,
-        },
-      }))
-    );
-
     log.info(
       {
-        trackersCount: curatedTrackers.length,
-        runDate,
+        trackersCount: trackers?.length ?? 0,
       },
-      "digest_generation_events_triggered"
+      "curated_trackers_fetched",
     );
+
+    return trackers ?? [];
+  });
+
+  // Step 2: Handle empty list
+  if (curatedTrackers.length === 0) {
+    log.info({}, "no_curated_trackers_found_exiting");
 
     return {
       success: true,
-      triggered: curatedTrackers.length,
-      runDate,
-      message: `Triggered digest generation for ${curatedTrackers.length} curated tracker(s)`,
+      triggered: 0,
+      message: "No curated trackers found",
     };
+  }
+
+  // Step 3: Fan out digest generation events
+  const runDate = new Date().toISOString().split("T")[0]; // YYYY-MM-DD format
+
+  await step.sendEvent(
+    "trigger-generations",
+    (curatedTrackers as { id: string }[]).map((tracker) => ({
+      name: "digest/generate.requested",
+      data: {
+        trackerId: tracker.id,
+        runDate,
+      },
+    })),
+  );
+
+  log.info(
+    {
+      trackersCount: curatedTrackers.length,
+      runDate,
+    },
+    "digest_generation_events_triggered",
+  );
+
+  return {
+    success: true,
+    triggered: curatedTrackers.length,
+    runDate,
+    message: `Triggered digest generation for ${curatedTrackers.length} curated tracker(s)`,
+  };
 }
 
 export default inngest.createFunction(
@@ -118,5 +127,5 @@ export default inngest.createFunction(
     id: "curated-trackers-weekly-generation",
   },
   { cron: "0 0 * * 0" }, // Sunday at midnight UTC
-  curatedCronHandler
+  curatedCronHandler,
 );

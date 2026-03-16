@@ -44,13 +44,15 @@ export function PreviewToolbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [previewModeActive, setPreviewModeActive] = useState(false);
   const [flags, setFlags] = useState<Record<PreviewFlagKey, boolean>>(
-    {} as any
+    {} as any,
   );
   useEffect(() => {
     if (!isPreviewEnabled()) return;
 
     // Load initial state
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPreviewModeActive(isPreviewModeEnabled());
+
     setFlags(getAllPreviewFlags());
 
     // Listen for changes

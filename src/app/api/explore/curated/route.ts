@@ -14,9 +14,28 @@ import {
   getTemplateCategories,
   getFollowerCounts,
 } from "@/lib/db/repositories/curated-tracker-repository";
+import { generateRequestId } from "@/lib/api-response";
+import { createLogger } from "@/lib/logging/logger";
+import {
+  setSentryRequestContext,
+  captureException,
+} from "@/lib/monitoring/sentry";
 
 export async function GET() {
+  const requestId = generateRequestId();
+  const log = createLogger({
+    requestId,
+    method: "GET",
+    path: "/api/explore/curated",
+  });
+  setSentryRequestContext({
+    requestId,
+    path: "/api/explore/curated",
+    method: "GET",
+  });
+
   try {
+    log.info({}, "get_curated_trackers_request");
     const supabase = createServiceRoleClient();
 
     // Fetch trackers and categories in parallel
@@ -44,27 +63,36 @@ export async function GET() {
       template_category: tracker.template_category,
       is_featured: tracker.is_featured,
       settings: tracker.settings,
-      last_brief_delivery_generated_at: tracker.last_brief_delivery_generated_at,
+      last_brief_delivery_generated_at:
+        tracker.last_brief_delivery_generated_at,
       last_brief_delivery_id: tracker.last_brief_delivery_id,
       unread_signal_count: tracker.unread_signal_count,
       followerCount: followerCounts.get(tracker.id) ?? 0,
     }));
 
-    return NextResponse.json({
-      success: true,
-      data: {
-        categories,
-        trackers: trackersWithCounts,
+    return NextResponse.json(
+      {
+        success: true,
+        data: {
+          categories,
+          trackers: trackersWithCounts,
+        },
       },
-    });
+      {
+        headers: {
+          "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=600",
+        },
+      },
+    );
   } catch (error) {
-    console.error("Error in GET /api/explore/curated:", error);
+    log.error(error, {}, "get_curated_trackers_failed");
+    captureException(error, { context: "GET /api/explore/curated" });
     return NextResponse.json(
       {
         success: false,
         error: "Internal server error",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

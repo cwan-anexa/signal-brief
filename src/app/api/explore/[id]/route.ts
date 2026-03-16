@@ -10,8 +10,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { getCuratedTrackerWithDigest } from "@/lib/db/repositories/curated-tracker-repository";
 import type { DigestResponse } from "@/contracts/digest";
-import * as digestRepo from "@/lib/db/repositories/digest-repository";
 import { buildDigestResponse } from "@/lib/services/digest-response-factory";
+import { generateRequestId } from "@/lib/api-response";
+import { createLogger } from "@/lib/logging/logger";
+import {
+  setSentryRequestContext,
+  captureException,
+} from "@/lib/monitoring/sentry";
 
 interface RouteContext {
   params: Promise<{
@@ -38,11 +43,21 @@ interface RouteContext {
  * Error responses:
  * - 404: Tracker not found
  */
-export async function GET(
-  request: NextRequest,
-  context: RouteContext
-) {
+export async function GET(request: NextRequest, context: RouteContext) {
+  const requestId = generateRequestId();
+  const log = createLogger({
+    requestId,
+    method: "GET",
+    path: request.nextUrl.pathname,
+  });
+  setSentryRequestContext({
+    requestId,
+    path: request.nextUrl.pathname,
+    method: "GET",
+  });
+
   try {
+    log.info({}, "get_explore_tracker_request");
     const supabase = createServiceRoleClient();
     const { id } = await context.params;
 
@@ -55,7 +70,7 @@ export async function GET(
           success: false,
           error: "Curated tracker not found",
         },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -70,31 +85,46 @@ export async function GET(
       try {
         digestResponse = buildDigestResponse(latestDigest, tracker);
       } catch (error) {
-        console.error("Schema validation failed for curated digest:", error);
-        console.error("Digest ID:", latestDigest.id);
-        console.error("This digest may need regeneration with updated schema");
-        validationWarning = "This digest may not display all features. Please try regenerating it.";
+        log.error(
+          error,
+          { digestId: latestDigest.id },
+          "schema_validation_failed",
+        );
+        captureException(error, {
+          context: "GET /api/explore/[id] - schema validation",
+        });
+        validationWarning =
+          "This digest may not display all features. Please try regenerating it.";
       }
     }
 
-    return NextResponse.json({
-      success: true,
-      data: {
-        tracker,
-        latestDigest,
-        digestResponse,
+    return NextResponse.json(
+      {
+        success: true,
+        data: {
+          tracker,
+          latestDigest,
+          digestResponse,
+        },
+        // Include validation warning if digest failed schema validation
+        ...(validationWarning && { warning: validationWarning }),
       },
-      // Include validation warning if digest failed schema validation
-      ...(validationWarning && { warning: validationWarning }),
-    });
+      {
+        headers: {
+          // Cache-Control: public is safe here — this endpoint serves curated content only (no auth required)
+          "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=600",
+        },
+      },
+    );
   } catch (error) {
-    console.error("Error in GET /api/explore/[id]:", error);
+    log.error(error, {}, "get_explore_tracker_failed");
+    captureException(error, { context: "GET /api/explore/[id]" });
     return NextResponse.json(
       {
         success: false,
         error: "Internal server error",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

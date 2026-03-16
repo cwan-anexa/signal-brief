@@ -41,7 +41,9 @@ export function CuratedTrackerDetail({
   const { userId, isLoaded } = useAuth();
   const [tracker, setTracker] = useState<Tracker | null>(null);
   const [latestDigest, setLatestDigest] = useState<Digest | null>(null);
-  const [digestResponse, setDigestResponse] = useState<DigestResponse | null>(null);
+  const [digestResponse, setDigestResponse] = useState<DigestResponse | null>(
+    null,
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -160,7 +162,10 @@ export function CuratedTrackerDetail({
 
   if (loading) {
     return (
-      <div className="flex min-h-[400px] items-center justify-center" data-testid="curated-brief-detail-loading">
+      <div
+        className="flex min-h-[400px] items-center justify-center"
+        data-testid="curated-brief-detail-loading"
+      >
         <p className="text-muted-foreground">Loading tracker...</p>
       </div>
     );
@@ -258,14 +263,16 @@ export function CuratedTrackerDetail({
                 }
               : { mode: "anonymous" }
           }
-          trackerDescription={tracker.template_outcome ?? tracker.description ?? undefined}
+          trackerDescription={
+            tracker.template_outcome ?? tracker.description ?? undefined
+          }
           totalSources={totalSources}
         />
       ) : (
         <Alert data-testid="brief-delivery-content-error">
           <AlertTitle>No brief available</AlertTitle>
           <AlertDescription>
-            This brief hasn't been generated yet. Check back soon!
+            This brief hasn&apos;t been generated yet. Check back soon!
           </AlertDescription>
         </Alert>
       )}

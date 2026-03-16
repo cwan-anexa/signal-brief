@@ -17,7 +17,22 @@ Sentry.init({
   // Filter out noisy errors and add context
   beforeSend(event, hint) {
     // Don't send events in development unless explicitly enabled
-    if (process.env.NODE_ENV === "development" && !process.env.SENTRY_ENABLED_IN_DEV) {
+    if (
+      process.env.NODE_ENV === "development" &&
+      !process.env.SENTRY_ENABLED_IN_DEV
+    ) {
+      return null;
+    }
+
+    // Filter expected errors that waste Sentry quota
+    const status = event.tags?.status || event.contexts?.response?.status_code;
+    if (status === 404 || status === 429) {
+      return null;
+    }
+
+    // Filter cancelled requests
+    const error = hint?.originalException;
+    if (error instanceof Error && error.name === "AbortError") {
       return null;
     }
 

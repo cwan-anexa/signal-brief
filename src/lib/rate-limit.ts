@@ -10,6 +10,7 @@
  * - Authenticated Pro: Unlimited (no limit)
  *
  * @see src/lib/auth/get-user.ts for Actor type definitions
+ * @see src/lib/rate-limit-config.ts for all limit values
  */
 
 import { Ratelimit } from "@upstash/ratelimit";
@@ -17,6 +18,28 @@ import type { Redis } from "@upstash/redis";
 import { getRedisClient } from "@/lib/redis";
 import type { Actor } from "@/lib/auth/get-user";
 import * as profileRepository from "@/lib/db/repositories/profile-repository";
+import {
+  BURST_LIMITS,
+  REQUIRES_REDIS,
+  SHARE_RATE_LIMITS,
+  DIGEST_GENERATION_RATE_LIMITS,
+  AI_ASSIST_RATE_LIMITS,
+  CONTACT_RATE_LIMITS,
+  TIER_CACHE_TTL_MS,
+  type RateLimitTier,
+} from "./rate-limit-config";
+
+// Re-export config for consumers
+export {
+  BURST_LIMITS,
+  SHARE_RATE_LIMITS,
+  DIGEST_GENERATION_RATE_LIMITS,
+  AI_ASSIST_RATE_LIMITS,
+  CONTACT_RATE_LIMITS,
+  REQUIRES_REDIS,
+  TIER_CACHE_TTL_MS,
+};
+export type { RateLimitTier };
 
 let inMemoryWarningLogged = false;
 
@@ -25,60 +48,6 @@ const log = {
   warn: (msg: string) => console.warn(`[rate-limit] ${msg}`),
   error: (fields: Record<string, unknown>, msg: string) =>
     console.error(`[rate-limit] ${msg}`, fields),
-};
-
-// ---------------------------------------------------------------------------
-// Burst rate limits (per-minute)
-// ---------------------------------------------------------------------------
-
-export const BURST_LIMITS: Record<string, { perMinute: number }> = {
-  digest: { perMinute: 5 },
-  ai_assist: { perMinute: 10 },
-  title_generation: { perMinute: 3 },
-  clone: { perMinute: 3 },
-};
-
-// ---------------------------------------------------------------------------
-// Resources that require Redis (reject if unavailable)
-// ---------------------------------------------------------------------------
-
-const REQUIRES_REDIS = new Set(["digest", "ai_assist", "title_generation"]);
-
-// ---------------------------------------------------------------------------
-// Tier configs
-// ---------------------------------------------------------------------------
-
-export interface RateLimitTier {
-  /** Daily quota (-1 = unlimited) */
-  daily: number;
-}
-
-export const SHARE_RATE_LIMITS: Record<string, RateLimitTier> = {
-  anonymous: { daily: 5 },
-  free: { daily: 20 },
-  pro: { daily: -1 }, // Unlimited
-};
-
-export const DIGEST_GENERATION_RATE_LIMITS: Record<string, RateLimitTier> = {
-  anonymous: { daily: 0 }, // Not allowed - auth required
-  free: { daily: 50 },
-  starter: { daily: 100 },
-  pro: { daily: 500 },
-  business: { daily: 1000 },
-};
-
-export const AI_ASSIST_RATE_LIMITS: Record<string, RateLimitTier> = {
-  anonymous: { daily: 0 }, // Not allowed - auth required
-  free: { daily: 10 },
-  starter: { daily: 50 },
-  pro: { daily: 200 },
-  business: { daily: 500 },
-};
-
-export const CONTACT_RATE_LIMITS: Record<string, RateLimitTier> = {
-  anonymous: { daily: 3 },
-  free: { daily: 5 },
-  pro: { daily: 10 },
 };
 
 // ---------------------------------------------------------------------------
@@ -99,7 +68,11 @@ const rateLimitStore = new Map<string, RateLimitEntry>();
 const limiterCache = new Map<string, Ratelimit>();
 const burstLimiterCache = new Map<string, Ratelimit>();
 
-function getLimiter(redis: Redis, dailyLimit: number, resource: string): Ratelimit {
+function getLimiter(
+  redis: Redis,
+  dailyLimit: number,
+  resource: string,
+): Ratelimit {
   const cacheKey = `${resource}:${dailyLimit}`;
   let limiter = limiterCache.get(cacheKey);
   if (!limiter) {
@@ -113,7 +86,11 @@ function getLimiter(redis: Redis, dailyLimit: number, resource: string): Ratelim
   return limiter;
 }
 
-function getBurstLimiter(redis: Redis, perMinute: number, resource: string): Ratelimit {
+function getBurstLimiter(
+  redis: Redis,
+  perMinute: number,
+  resource: string,
+): Ratelimit {
   const cacheKey = `burst:${resource}:${perMinute}`;
   let limiter = burstLimiterCache.get(cacheKey);
   if (!limiter) {
@@ -159,7 +136,7 @@ export function buildKey(actor: Actor, resource = "default"): string {
 export async function getRateLimitTier(
   actor: Actor,
   limitsConfig: Record<string, RateLimitTier> = SHARE_RATE_LIMITS,
-  useCache = true
+  useCache = true,
 ): Promise<RateLimitTier> {
   if (actor.actorType === "anon") {
     return limitsConfig.anonymous;
@@ -168,13 +145,13 @@ export async function getRateLimitTier(
   const cacheKey = `${actor.userId}:${Object.keys(limitsConfig).join(",")}`;
   if (useCache) {
     const cached = tierCache.get(cacheKey);
-    if (cached && Date.now() - cached.timestamp < 1000) {
+    if (cached && Date.now() - cached.timestamp < TIER_CACHE_TTL_MS) {
       return cached.tier;
     }
   }
 
   const subscriptionTier = await profileRepository.getSubscriptionTier(
-    actor.userId
+    actor.userId,
   );
 
   const tier = limitsConfig[subscriptionTier];
@@ -189,7 +166,7 @@ export async function getRateLimitTier(
 
 export async function checkBurstLimit(
   actor: Actor,
-  resource: string
+  resource: string,
 ): Promise<{ exceeded: boolean }> {
   const burstConfig = BURST_LIMITS[resource];
   if (!burstConfig) return { exceeded: false };
@@ -216,7 +193,7 @@ export async function checkBurstLimit(
 export async function checkRateLimit(
   actor: Actor,
   resource = "default",
-  limitsConfig: Record<string, RateLimitTier> = SHARE_RATE_LIMITS
+  limitsConfig: Record<string, RateLimitTier> = SHARE_RATE_LIMITS,
 ): Promise<{
   exceeded: boolean;
   used: number;
@@ -273,7 +250,7 @@ export async function checkRateLimit(
   // --- In-memory fallback (atomic: check + increment) ---
   if (!inMemoryWarningLogged) {
     log.warn(
-      "Upstash Redis not configured — using in-memory rate limiter (not suitable for production)"
+      "Upstash Redis not configured — using in-memory rate limiter (not suitable for production)",
     );
     inMemoryWarningLogged = true;
   }
@@ -315,7 +292,10 @@ export async function checkRateLimit(
  * WARNING: Uses Redis SCAN which is O(N) over entire keyspace when no resource
  * is specified. Do NOT call in request-handling paths.
  */
-export async function resetRateLimit(actor: Actor, resource?: string): Promise<void> {
+export async function resetRateLimit(
+  actor: Actor,
+  resource?: string,
+): Promise<void> {
   const redis = getRedisClient();
 
   if (resource) {

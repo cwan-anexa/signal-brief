@@ -21,17 +21,21 @@ import {
 } from "@/lib/db/repositories/tracker-repository";
 import type { BriefInsert } from "@/lib/db/repositories/tracker-repository";
 import { getOrCreate as getOrCreateProfile } from "@/lib/db/repositories/profile-repository";
-import {
-  getRecommendedUpgradeTier,
-  canAssignSlot,
-} from "@/lib/tier/limits";
-import type { SubscriptionTier } from "@/lib/tier/limits";
+import { getRecommendedUpgradeTier, canAssignSlot } from "@/lib/tier/limits";
 import {
   assignSlot,
   countSlotsByType,
 } from "@/lib/db/repositories/automation-slot-repository";
 import { CreateWatchRequestSchema } from "@/contracts/watch";
 import { generateWatchTitle } from "@/lib/ai/generate-title";
+import { checkBurstLimit } from "@/lib/rate-limit";
+import { getActor } from "@/lib/auth/get-user";
+import { generateRequestId } from "@/lib/api-response";
+import { createLogger } from "@/lib/logging/logger";
+import {
+  setSentryRequestContext,
+  captureException,
+} from "@/lib/monitoring/sentry";
 
 /**
  * GET /api/briefs
@@ -52,15 +56,27 @@ import { generateWatchTitle } from "@/lib/ai/generate-title";
  * }
  */
 export async function GET() {
+  const requestId = generateRequestId();
+  const log = createLogger({ requestId, method: "GET", path: "/api/briefs" });
+  setSentryRequestContext({ requestId, path: "/api/briefs", method: "GET" });
+
   try {
     const { userId } = await auth();
 
     if (!userId) {
       return NextResponse.json(
         { success: false, error: "Unauthorized" },
-        { status: 401 }
+        { status: 401 },
       );
     }
+
+    setSentryRequestContext({
+      requestId,
+      path: "/api/briefs",
+      method: "GET",
+      userId,
+    });
+    log.info({}, "get_briefs_request");
 
     const supabase = await createServerClient();
 
@@ -82,13 +98,14 @@ export async function GET() {
       },
     });
   } catch (error) {
-    console.error("Error in GET /api/briefs:", error);
+    log.error(error, {}, "get_briefs_failed");
+    captureException(error, { context: "GET /api/briefs" });
     return NextResponse.json(
       {
         success: false,
         error: "Internal server error",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -120,13 +137,35 @@ export async function GET() {
  * - 400: Invalid request body
  */
 export async function POST(request: NextRequest) {
+  const requestId = generateRequestId();
+  const log = createLogger({ requestId, method: "POST", path: "/api/briefs" });
+  setSentryRequestContext({ requestId, path: "/api/briefs", method: "POST" });
+
   try {
     const { userId } = await auth();
 
     if (!userId) {
       return NextResponse.json(
         { success: false, error: "Unauthorized" },
-        { status: 401 }
+        { status: 401 },
+      );
+    }
+
+    setSentryRequestContext({
+      requestId,
+      path: "/api/briefs",
+      method: "POST",
+      userId,
+    });
+    log.info({}, "create_brief_request");
+
+    // Burst rate limit check
+    const actor = await getActor();
+    const burstResult = await checkBurstLimit(actor, "brief_create");
+    if (burstResult.exceeded) {
+      return NextResponse.json(
+        { success: false, error: "Rate limit exceeded. Try again later." },
+        { status: 429 },
       );
     }
 
@@ -145,7 +184,7 @@ export async function POST(request: NextRequest) {
           code: "VALIDATION_ERROR",
           details: validation.error.format(),
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -166,7 +205,10 @@ export async function POST(request: NextRequest) {
         title_source = "ai_generated";
       } catch (error) {
         // Fallback to first 100 chars of watchFor
-        console.error("AI title generation failed, using fallback:", error);
+        log.error(error, {}, "ai_title_generation_failed");
+        captureException(error, {
+          context: "POST /api/briefs - title generation",
+        });
         title = settings.watchFor.substring(0, 100);
         title_source = "user_edited";
       }
@@ -187,7 +229,7 @@ export async function POST(request: NextRequest) {
     if (!limitCheck.allowed) {
       const recommendedTier = getRecommendedUpgradeTier(
         limitCheck.tier,
-        "trackers"
+        "trackers",
       );
 
       return NextResponse.json(
@@ -202,7 +244,7 @@ export async function POST(request: NextRequest) {
             recommendedTier,
           },
         },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
@@ -210,16 +252,12 @@ export async function POST(request: NextRequest) {
     let slotValidationError: string | null = null;
     if (cadence === "daily" || cadence === "weekly") {
       const currentCount = await countSlotsByType(supabase, userId, cadence);
-      const canAssign = canAssignSlot(
-        limitCheck.tier,
-        cadence,
-        currentCount
-      );
+      const canAssign = canAssignSlot(limitCheck.tier, cadence, currentCount);
 
       if (!canAssign) {
         const recommendedTier = getRecommendedUpgradeTier(
           limitCheck.tier,
-          cadence === "daily" ? "daily_slots" : "weekly_slots"
+          cadence === "daily" ? "daily_slots" : "weekly_slots",
         );
 
         return NextResponse.json(
@@ -242,7 +280,7 @@ export async function POST(request: NextRequest) {
               recommendedTier,
             },
           },
-          { status: 403 }
+          { status: 403 },
         );
       }
     }
@@ -269,10 +307,14 @@ export async function POST(request: NextRequest) {
       } catch (error) {
         // Slot assignment failed - update brief to manual to keep state consistent
         // This ensures generation_cadence matches the actual slot state
-        console.error(
-          `Failed to assign ${cadence} slot to brief ${brief.id}:`,
-          error
+        log.error(
+          error,
+          { briefId: brief.id, cadence },
+          "slot_assignment_failed",
         );
+        captureException(error, {
+          context: "POST /api/briefs - slot assignment",
+        });
 
         // Update brief generation_cadence to null (manual)
         await update(supabase, brief.id, { generation_cadence: null });
@@ -287,16 +329,17 @@ export async function POST(request: NextRequest) {
         data: brief,
         ...(slotValidationError && { warning: slotValidationError }),
       },
-      { status: 201 }
+      { status: 201 },
     );
   } catch (error) {
-    console.error("Error in POST /api/briefs:", error);
+    log.error(error, {}, "create_brief_failed");
+    captureException(error, { context: "POST /api/briefs" });
     return NextResponse.json(
       {
         success: false,
         error: "Internal server error",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

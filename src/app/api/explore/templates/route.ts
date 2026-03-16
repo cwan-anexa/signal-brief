@@ -13,6 +13,12 @@ import {
   getCuratedTrackers,
   getTemplateCategories,
 } from "@/lib/db/repositories/curated-tracker-repository";
+import { generateRequestId } from "@/lib/api-response";
+import { createLogger } from "@/lib/logging/logger";
+import {
+  setSentryRequestContext,
+  captureException,
+} from "@/lib/monitoring/sentry";
 
 /**
  * GET /api/explore/templates
@@ -30,7 +36,20 @@ import {
  * }
  */
 export async function GET(request: NextRequest) {
+  const requestId = generateRequestId();
+  const log = createLogger({
+    requestId,
+    method: "GET",
+    path: "/api/explore/templates",
+  });
+  setSentryRequestContext({
+    requestId,
+    path: "/api/explore/templates",
+    method: "GET",
+  });
+
   try {
+    log.info({}, "get_templates_request");
     const supabase = await createServerClient();
     const searchParams = request.nextUrl.searchParams;
 
@@ -57,13 +76,14 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error("Error in GET /api/explore/templates:", error);
+    log.error(error, {}, "get_templates_failed");
+    captureException(error, { context: "GET /api/explore/templates" });
     return NextResponse.json(
       {
         success: false,
         error: "Internal server error",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

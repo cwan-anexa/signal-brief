@@ -4,6 +4,12 @@ import { verifyUnsubscribeToken } from "@/lib/email/unsubscribe-token";
 import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import * as subscriptionRepo from "@/lib/db/repositories/user-tracker-subscription-repository";
 import { getSupabaseServerClient } from "@/lib/db/client";
+import { generateRequestId } from "@/lib/api-response";
+import { createLogger } from "@/lib/logging/logger";
+import {
+  setSentryRequestContext,
+  captureException,
+} from "@/lib/monitoring/sentry";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +26,7 @@ function htmlPage(
   title: string,
   heading: string,
   body: string,
-  statusCode = 200
+  statusCode = 200,
 ): Response {
   const settingsUrl = `${process.env.NEXT_PUBLIC_URL}/settings`;
   const headingColor = statusCode === 200 ? "#16a34a" : "#dc2626";
@@ -59,6 +65,18 @@ function htmlPage(
  * The token is generated at email-send time using CLERK_SECRET_KEY.
  */
 export async function GET(request: NextRequest): Promise<Response> {
+  const requestId = generateRequestId();
+  const log = createLogger({
+    requestId,
+    method: request.method,
+    path: request.nextUrl.pathname,
+  });
+  setSentryRequestContext({
+    requestId,
+    path: request.nextUrl.pathname,
+    method: request.method,
+  });
+
   const { searchParams } = request.nextUrl;
   const userId = searchParams.get("userId");
   const token = searchParams.get("token");
@@ -69,7 +87,7 @@ export async function GET(request: NextRequest): Promise<Response> {
       "Invalid unsubscribe link",
       "Invalid unsubscribe link",
       "This unsubscribe link is invalid or has expired. Please log in and manage your email preferences from your settings page.",
-      400
+      400,
     );
   }
 
@@ -79,7 +97,7 @@ export async function GET(request: NextRequest): Promise<Response> {
       "Invalid unsubscribe link",
       "Invalid unsubscribe link",
       "This unsubscribe link is invalid or has expired. Please log in and manage your email preferences from your settings page.",
-      400
+      400,
     );
   }
 
@@ -91,14 +109,16 @@ export async function GET(request: NextRequest): Promise<Response> {
     try {
       const supabase = getSupabaseServerClient();
       const customTrackers = await trackerRepo.findActive(supabase, userId);
-      const followedIds = await subscriptionRepo.findSubscribedTrackerIds(userId);
+      const followedIds =
+        await subscriptionRepo.findSubscribedTrackerIds(userId);
       totalWatches = customTrackers.length + followedIds.length;
     } catch {
       // Non-critical — proceed with generic message
     }
   } catch (error) {
     // Return success page regardless — don't reveal if user exists (enumeration oracle)
-    console.error("Unsubscribe error:", error);
+    log.error(error, {}, "unsubscribe_failed");
+    captureException(error, { context: "unsubscribe" });
   }
 
   const watchMessage =
@@ -110,6 +130,6 @@ export async function GET(request: NextRequest): Promise<Response> {
   return htmlPage(
     "Unsubscribed",
     "You have been unsubscribed from daily brief emails",
-    `${watchMessage ? watchMessage + " " : ""}To re-enable email delivery, visit your settings page.`
+    `${watchMessage ? watchMessage + " " : ""}To re-enable email delivery, visit your settings page.`,
   );
 }

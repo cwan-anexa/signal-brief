@@ -1,7 +1,13 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Link from "next/link";
@@ -20,7 +26,10 @@ interface SignalChatContentProps {
   digestId?: string;
 }
 
-export function SignalChatContent({ signalId, digestId }: SignalChatContentProps) {
+export function SignalChatContent({
+  signalId,
+  digestId,
+}: SignalChatContentProps) {
   const [development, setDevelopment] = useState<KeyDevelopment | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -46,8 +55,6 @@ export function SignalChatContent({ signalId, digestId }: SignalChatContentProps
       isRequestInFlightRef.current = true;
 
       try {
-        let digest: any;
-
         if (!digestId) {
           // No digestId provided - cannot load signal without digest context
           setError("This chat must be accessed from a brief page.");
@@ -64,9 +71,11 @@ export function SignalChatContent({ signalId, digestId }: SignalChatContentProps
         if (!result.success || !result.data) {
           throw new Error(result.message || "Failed to load brief");
         }
-        digest = result.data;
+        const digest = result.data;
 
-        const foundDevelopment = digest.signals?.find((d: KeyDevelopment) => d.id === signalId);
+        const foundDevelopment = digest.signals?.find(
+          (d: KeyDevelopment) => d.id === signalId,
+        );
 
         if (!foundDevelopment) {
           setError("Signal not found.");
@@ -147,12 +156,16 @@ export function SignalChatContent({ signalId, digestId }: SignalChatContentProps
           <CardTitle className="text-2xl">Signal Not Found</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="text-muted-foreground">{error || "The signal you're looking for doesn't exist."}</p>
+          <p className="text-muted-foreground">
+            {error || "The signal you're looking for doesn't exist."}
+          </p>
           <div className="flex gap-2">
             <Link href="/feed">
               <Button variant="outline">Back to Feed</Button>
             </Link>
-            <Link href={`/signal/${signalId}${digestId ? `?digestId=${digestId}` : ''}`}>
+            <Link
+              href={`/signal/${signalId}${digestId ? `?digestId=${digestId}` : ""}`}
+            >
               <Button variant="outline">View Signal</Button>
             </Link>
           </div>
@@ -168,9 +181,13 @@ export function SignalChatContent({ signalId, digestId }: SignalChatContentProps
           <div className="flex items-start justify-between">
             <div className="flex-1">
               <CardTitle className="text-2xl">Ask Questions</CardTitle>
-              <CardDescription className="mt-1 line-clamp-1">{development.title}</CardDescription>
+              <CardDescription className="mt-1 line-clamp-1">
+                {development.title}
+              </CardDescription>
             </div>
-            <Link href={`/signal/${signalId}${digestId ? `?digestId=${digestId}` : ''}`}>
+            <Link
+              href={`/signal/${signalId}${digestId ? `?digestId=${digestId}` : ""}`}
+            >
               <Button variant="ghost" size="sm">
                 Back to Signal
               </Button>
@@ -183,7 +200,9 @@ export function SignalChatContent({ signalId, digestId }: SignalChatContentProps
             {messages.length === 0 ? (
               <div className="flex h-full items-center justify-center">
                 <div className="text-center">
-                  <p className="text-lg font-medium text-muted-foreground">No messages yet</p>
+                  <p className="text-lg font-medium text-muted-foreground">
+                    No messages yet
+                  </p>
                   <p className="mt-2 text-sm text-muted-foreground">
                     Ask a question about this signal to get started.
                   </p>
@@ -196,7 +215,7 @@ export function SignalChatContent({ signalId, digestId }: SignalChatContentProps
                     key={message.id}
                     className={cn(
                       "flex w-full",
-                      message.role === "user" ? "justify-end" : "justify-start"
+                      message.role === "user" ? "justify-end" : "justify-start",
                     )}
                   >
                     <div
@@ -204,16 +223,18 @@ export function SignalChatContent({ signalId, digestId }: SignalChatContentProps
                         "max-w-[80%] rounded-lg px-4 py-2",
                         message.role === "user"
                           ? "bg-primary text-primary-foreground"
-                          : "bg-muted text-foreground"
+                          : "bg-muted text-foreground",
                       )}
                     >
-                      <p className="whitespace-pre-wrap break-words">{message.content}</p>
+                      <p className="whitespace-pre-wrap break-words">
+                        {message.content}
+                      </p>
                       <p
                         className={cn(
                           "mt-1 text-xs",
                           message.role === "user"
                             ? "text-primary-foreground/70"
-                            : "text-muted-foreground"
+                            : "text-muted-foreground",
                         )}
                       >
                         {message.timestamp.toLocaleTimeString("en-US", {
@@ -251,7 +272,10 @@ export function SignalChatContent({ signalId, digestId }: SignalChatContentProps
               disabled={isLoading}
               className="flex-1"
             />
-            <Button onClick={handleSendMessage} disabled={isLoading || !input.trim()}>
+            <Button
+              onClick={handleSendMessage}
+              disabled={isLoading || !input.trim()}
+            >
               Send
             </Button>
           </div>

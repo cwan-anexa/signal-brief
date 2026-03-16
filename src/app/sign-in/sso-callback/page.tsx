@@ -4,6 +4,7 @@ import { useClerk, useSignIn, useSignUp } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
+import Link from "next/link";
 
 export default function SignInSSOCallbackPage() {
   const clerk = useClerk();
@@ -108,9 +109,12 @@ export default function SignInSSOCallbackPage() {
       <div className="flex min-h-screen items-center justify-center">
         <div className="text-center space-y-4">
           <p className="text-sm text-destructive">{error}</p>
-          <a href="/sign-in" className="text-sm text-muted-foreground hover:text-foreground">
+          <Link
+            href="/sign-in"
+            className="text-sm text-muted-foreground hover:text-foreground"
+          >
             Back to sign in
-          </a>
+          </Link>
         </div>
       </div>
     );

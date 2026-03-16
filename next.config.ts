@@ -1,5 +1,10 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs";
+import withBundleAnalyzer from "@next/bundle-analyzer";
+
+const withAnalyzer = withBundleAnalyzer({
+  enabled: process.env.ANALYZE === "true",
+});
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -50,7 +55,7 @@ const nextConfig: NextConfig = {
           "default-src 'self'",
           // Scripts: allow self + unsafe-inline (Next.js requires this for hydration)
           // TODO: Move to nonce-based CSP for better security
-          `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${posthogScriptSources.join(" ")} ${clerkScriptSources.join(" ")}`,
+          `script-src 'self' 'unsafe-inline' ${posthogScriptSources.join(" ")} ${clerkScriptSources.join(" ")}`,
           // Styles: allow self + unsafe-inline (Tailwind CSS + Next.js)
           "style-src 'self' 'unsafe-inline'",
           // Images: allow HTTPS images + data URIs (for inline images)
@@ -117,40 +122,54 @@ const nextConfig: NextConfig = {
     return [
       { source: "/trackers", destination: "/briefs", permanent: true },
       { source: "/digest/:id", destination: "/brief/:id", permanent: true },
-      { source: "/development/:id", destination: "/signal/:id", permanent: true },
-      { source: "/watch/create", destination: "/brief/create", permanent: true },
-      { source: "/watch/:id/edit", destination: "/brief/:id/edit", permanent: true },
+      {
+        source: "/development/:id",
+        destination: "/signal/:id",
+        permanent: true,
+      },
+      {
+        source: "/watch/create",
+        destination: "/brief/create",
+        permanent: true,
+      },
+      {
+        source: "/watch/:id/edit",
+        destination: "/brief/:id/edit",
+        permanent: true,
+      },
     ];
   },
 };
 
 // Injected content via Sentry wizard below
 
-export default withSentryConfig(nextConfig, {
-  // For all available options, see:
-  // https://github.com/getsentry/sentry-webpack-plugin#options
+export default withAnalyzer(
+  withSentryConfig(nextConfig, {
+    // For all available options, see:
+    // https://github.com/getsentry/sentry-webpack-plugin#options
 
-  org: process.env.SENTRY_ORG,
-  project: process.env.SENTRY_PROJECT,
+    org: process.env.SENTRY_ORG,
+    project: process.env.SENTRY_PROJECT,
 
-  // Only print logs for uploading source maps in CI
-  silent: !process.env.CI,
+    // Only print logs for uploading source maps in CI
+    silent: !process.env.CI,
 
-  // Upload source maps in production builds only
-  // In development, source maps are already available
-  widenClientFileUpload: true,
+    // Upload source maps in production builds only
+    // In development, source maps are already available
+    widenClientFileUpload: true,
 
-  // Route browser requests to Sentry through a Next.js rewrite to circumvent ad-blockers.
-  // This can increase your server load as well as your hosting bill.
-  // Note: Check that the Sentry DSN is publicly available before enabling this option.
-  tunnelRoute: "/monitoring",
+    // Route browser requests to Sentry through a Next.js rewrite to circumvent ad-blockers.
+    // This can increase your server load as well as your hosting bill.
+    // Note: Check that the Sentry DSN is publicly available before enabling this option.
+    tunnelRoute: "/monitoring",
 
-  // Automatically tree-shake Sentry logger statements to reduce bundle size
-  disableLogger: true,
+    // Automatically tree-shake Sentry logger statements to reduce bundle size
+    disableLogger: true,
 
-  // Enables automatic instrumentation of Vercel Cron Monitors.
-  // See the following for more information:
-  // https://docs.sentry.io/product/crons/
-  // https://vercel.com/docs/cron-jobs
-  automaticVercelMonitors: true,
-});
+    // Enables automatic instrumentation of Vercel Cron Monitors.
+    // See the following for more information:
+    // https://docs.sentry.io/product/crons/
+    // https://vercel.com/docs/cron-jobs
+    automaticVercelMonitors: true,
+  }),
+);

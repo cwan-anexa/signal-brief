@@ -17,12 +17,30 @@
  * }
  */
 
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import { getTransactionHistory } from "@/lib/db/repositories/credit-repository";
+import { generateRequestId } from "@/lib/api-response";
+import { createLogger } from "@/lib/logging/logger";
+import {
+  setSentryRequestContext,
+  captureException,
+} from "@/lib/monitoring/sentry";
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
+  const requestId = generateRequestId();
+  const log = createLogger({
+    requestId,
+    method: request.method,
+    path: request.nextUrl.pathname,
+  });
+  setSentryRequestContext({
+    requestId,
+    path: request.nextUrl.pathname,
+    method: request.method,
+  });
+
   try {
     const { userId } = await auth();
 
@@ -30,14 +48,18 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    setSentryRequestContext({
+      requestId,
+      path: request.nextUrl.pathname,
+      method: request.method,
+      userId,
+    });
+
     const supabase = await createServerClient();
 
     // Parse query params
-    const { searchParams } = new URL(request.url);
-    const limit = Math.min(
-      parseInt(searchParams.get("limit") || "20"),
-      100
-    );
+    const { searchParams } = request.nextUrl;
+    const limit = Math.min(parseInt(searchParams.get("limit") || "20"), 100);
     const offset = parseInt(searchParams.get("offset") || "0");
     const action_type = searchParams.get("action_type") || undefined;
 
@@ -45,7 +67,7 @@ export async function GET(request: Request) {
     const { transactions, total } = await getTransactionHistory(
       supabase,
       userId,
-      { limit, offset, action_type }
+      { limit, offset, action_type },
     );
 
     return NextResponse.json({
@@ -55,10 +77,11 @@ export async function GET(request: Request) {
       offset,
     });
   } catch (error) {
-    console.error("Error in GET /api/credits/transactions:", error);
+    log.error(error, {}, "credits_transactions_fetch_failed");
+    captureException(error, { context: "credits-transactions" });
     return NextResponse.json(
       { error: "Internal server error" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

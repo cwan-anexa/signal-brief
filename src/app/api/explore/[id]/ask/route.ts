@@ -13,6 +13,14 @@ import { createServerClient } from "@/lib/supabase/server";
 import { getCuratedTrackerWithDigest } from "@/lib/db/repositories/curated-tracker-repository";
 import { deductCredits } from "@/lib/db/repositories/credit-repository";
 import { openai } from "@/lib/ai/client";
+import { checkBurstLimit } from "@/lib/rate-limit";
+import { getActor } from "@/lib/auth/get-user";
+import { generateRequestId } from "@/lib/api-response";
+import { createLogger } from "@/lib/logging/logger";
+import {
+  setSentryRequestContext,
+  captureException,
+} from "@/lib/monitoring/sentry";
 
 interface RouteContext {
   params: Promise<{
@@ -46,17 +54,44 @@ interface RouteContext {
  * - 404: Tracker not found or no digest available
  * - 400: Invalid question
  */
-export async function POST(
-  request: NextRequest,
-  routeContext: RouteContext
-) {
+export async function POST(request: NextRequest, routeContext: RouteContext) {
+  const requestId = generateRequestId();
+  const log = createLogger({
+    requestId,
+    method: "POST",
+    path: request.nextUrl.pathname,
+  });
+  setSentryRequestContext({
+    requestId,
+    path: request.nextUrl.pathname,
+    method: "POST",
+  });
+
   try {
     const { userId } = await auth();
 
     if (!userId) {
       return NextResponse.json(
         { success: false, error: "Unauthorized" },
-        { status: 401 }
+        { status: 401 },
+      );
+    }
+
+    setSentryRequestContext({
+      requestId,
+      path: request.nextUrl.pathname,
+      method: "POST",
+      userId,
+    });
+    log.info({}, "ask_question_request");
+
+    // Burst rate limit check
+    const actor = await getActor();
+    const burstResult = await checkBurstLimit(actor, "ask");
+    if (burstResult.exceeded) {
+      return NextResponse.json(
+        { success: false, error: "Rate limit exceeded. Try again later." },
+        { status: 429 },
       );
     }
 
@@ -68,13 +103,17 @@ export async function POST(
     const { question } = body;
 
     // Validate question
-    if (!question || typeof question !== "string" || question.trim().length === 0) {
+    if (
+      !question ||
+      typeof question !== "string" ||
+      question.trim().length === 0
+    ) {
       return NextResponse.json(
         {
           success: false,
           error: "Invalid question. Question must be a non-empty string.",
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -87,7 +126,7 @@ export async function POST(
           success: false,
           error: "Curated tracker not found",
         },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -97,7 +136,7 @@ export async function POST(
           success: false,
           error: "No digest available for this tracker. Try again later.",
         },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -106,7 +145,7 @@ export async function POST(
       supabase,
       userId,
       "ask",
-      result.latestDigest.id
+      result.latestDigest.id,
     );
 
     if (!deductResult.success) {
@@ -116,7 +155,7 @@ export async function POST(
           error: deductResult.error ?? "Insufficient credits",
           code: "INSUFFICIENT_CREDITS",
         },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
@@ -152,14 +191,15 @@ export async function POST(
       })
       .join("\n\n");
 
-    const sources = digestSources
-      ?.map((source, idx) => {
-        const title = source.title ?? "Source";
-        const url = source.url ?? "";
-        const content = source.content ?? "";
-        return `Source ${idx + 1}: ${title} (${url})\n${content.slice(0, 500)}`;
-      })
-      .join("\n\n") ?? "";
+    const sources =
+      digestSources
+        ?.map((source, idx) => {
+          const title = source.title ?? "Source";
+          const url = source.url ?? "";
+          const content = source.content ?? "";
+          return `Source ${idx + 1}: ${title} (${url})\n${content.slice(0, 500)}`;
+        })
+        .join("\n\n") ?? "";
 
     const context = `
 Tracker: ${result.title}
@@ -196,7 +236,8 @@ ${sources.slice(0, 3000)} ${sources.length > 3000 ? "..." : ""}
       max_tokens: 300,
     });
 
-    const answer = completion.choices[0]?.message?.content ?? "Unable to generate answer";
+    const answer =
+      completion.choices[0]?.message?.content ?? "Unable to generate answer";
 
     return NextResponse.json({
       success: true,
@@ -206,13 +247,14 @@ ${sources.slice(0, 3000)} ${sources.length > 3000 ? "..." : ""}
       },
     });
   } catch (error) {
-    console.error("Error in POST /api/explore/[id]/ask:", error);
+    log.error(error, {}, "ask_question_failed");
+    captureException(error, { context: "POST /api/explore/[id]/ask" });
     return NextResponse.json(
       {
         success: false,
         error: "Internal server error",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

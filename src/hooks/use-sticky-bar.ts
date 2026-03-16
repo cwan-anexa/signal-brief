@@ -14,6 +14,7 @@ export function useStickyBar(ref: RefObject<HTMLDivElement | null>): boolean {
     // Only activate on mobile
     const mobileQuery = window.matchMedia("(max-width: 639px)");
     if (!mobileQuery.matches) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsSticky(false);
       return;
     }
@@ -25,7 +26,7 @@ export function useStickyBar(ref: RefObject<HTMLDivElement | null>): boolean {
       ([entry]) => {
         setIsSticky(!entry.isIntersecting);
       },
-      { threshold: 0 }
+      { threshold: 0 },
     );
 
     observer.observe(element);

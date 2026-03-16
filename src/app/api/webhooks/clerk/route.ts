@@ -2,12 +2,33 @@ import { Webhook } from "svix";
 import { headers } from "next/headers";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import type { WebhookEvent } from "@clerk/nextjs/server";
+import { createLogger } from "@/lib/logging/logger";
+import { generateRequestId } from "@/lib/api-response";
+import {
+  setSentryRequestContext,
+  captureException,
+} from "@/lib/monitoring/sentry";
 
 export async function POST(req: Request) {
+  const requestId = generateRequestId();
+  const log = createLogger({
+    requestId,
+    method: req.method,
+    path: "/api/webhooks/clerk",
+  });
+
+  setSentryRequestContext({
+    requestId,
+    path: "/api/webhooks/clerk",
+    method: req.method,
+  });
+
   const WEBHOOK_SECRET = process.env.CLERK_WEBHOOK_SECRET;
 
   if (!WEBHOOK_SECRET) {
-    console.error("[Clerk Webhook] CLERK_WEBHOOK_SECRET is not set");
+    const err = new Error("CLERK_WEBHOOK_SECRET is not set");
+    log.error(err, {}, "webhook_secret_missing");
+    captureException(err, { context: "clerk-webhook" });
     return new Response("Webhook secret not configured", { status: 500 });
   }
 
@@ -36,7 +57,8 @@ export async function POST(req: Request) {
       "svix-signature": svix_signature,
     }) as WebhookEvent;
   } catch (err) {
-    console.error("[Clerk Webhook] Signature verification failed:", err);
+    log.error(err, {}, "signature_verification_failed");
+    captureException(err, { context: "clerk-webhook-signature" });
     return new Response("Invalid signature", { status: 401 });
   }
 
@@ -46,32 +68,38 @@ export async function POST(req: Request) {
   try {
     switch (eventType) {
       case "user.created": {
-        await handleUserCreated(evt.data);
+        await handleUserCreated(evt.data, log);
         break;
       }
       case "user.updated": {
-        await handleUserUpdated(evt.data);
+        await handleUserUpdated(evt.data, log);
         break;
       }
       case "user.deleted": {
-        await handleUserDeleted(evt.data);
+        await handleUserDeleted(evt.data, log);
         break;
       }
       default: {
-        console.log(`[Clerk Webhook] Unhandled event type: ${eventType}`);
+        log.info({ eventType }, "unhandled_event_type");
       }
     }
 
     return new Response("OK", { status: 200 });
   } catch (error) {
-    console.error(`[Clerk Webhook] Error handling ${eventType}:`, error);
+    log.error(error, { eventType }, "event_handler_failed");
+    captureException(error, { context: "clerk-webhook", eventType });
     return new Response("Internal error", { status: 500 });
   }
 }
 
-async function handleUserCreated(data: WebhookEvent["data"]) {
+async function handleUserCreated(
+  data: WebhookEvent["data"],
+  log: ReturnType<typeof createLogger>,
+) {
   if (!("id" in data) || !data.id) {
-    console.error("[Clerk Webhook] user.created: Missing user ID");
+    const err = new Error("user.created: Missing user ID");
+    log.error(err, {}, "user_created_missing_id");
+    captureException(err, { context: "clerk-user-created" });
     return;
   }
 
@@ -89,46 +117,78 @@ async function handleUserCreated(data: WebhookEvent["data"]) {
   if (error) {
     // Handle duplicate - idempotent (Clerk may retry)
     if (error.code === "23505") {
-      console.log(`[Clerk Webhook] Profile already exists for user ${data.id}`);
+      log.info({ userId: data.id }, "profile_already_exists");
       return;
     }
-    console.error("[Clerk Webhook] Error creating profile:", error);
+    log.error(error, { userId: data.id }, "profile_create_failed");
+    captureException(error, { context: "clerk-user-created", userId: data.id });
     throw error;
   }
 
-  console.log(`[Clerk Webhook] Profile created for user ${data.id}`);
+  log.info({ userId: data.id }, "profile_created");
 }
 
-async function handleUserUpdated(data: WebhookEvent["data"]) {
+async function handleUserUpdated(
+  data: WebhookEvent["data"],
+  log: ReturnType<typeof createLogger>,
+) {
   if (!("id" in data) || !data.id) {
-    console.error("[Clerk Webhook] user.updated: Missing user ID");
+    const err = new Error("user.updated: Missing user ID");
+    log.error(err, {}, "user_updated_missing_id");
+    captureException(err, { context: "clerk-user-updated" });
     return;
   }
 
   // Currently we don't sync any Clerk user fields to profiles
   // This handler is here for future use (e.g., syncing email, name)
-  console.log(`[Clerk Webhook] User updated: ${data.id}`);
+  log.info({ userId: data.id }, "user_updated");
 }
 
-async function handleUserDeleted(data: WebhookEvent["data"]) {
+async function handleUserDeleted(
+  data: WebhookEvent["data"],
+  log: ReturnType<typeof createLogger>,
+) {
   if (!("id" in data) || !data.id) {
-    console.error("[Clerk Webhook] user.deleted: Missing user ID");
+    const err = new Error("user.deleted: Missing user ID");
+    log.error(err, {}, "user_deleted_missing_id");
+    captureException(err, { context: "clerk-user-deleted" });
     return;
   }
 
+  const userId = data.id;
   const supabase = createServiceRoleClient();
 
-  // Soft delete: We could delete or just mark inactive
-  // For now, delete the profile (cascade will handle related data)
-  const { error } = await supabase
-    .from("profiles")
+  // Delete shares explicitly: shares.created_by has no FK to profiles
+  // (shares can be anonymous, so a CASCADE FK isn't appropriate there)
+  const { error: sharesError } = await supabase
+    .from("shares")
     .delete()
-    .eq("user_id", data.id);
+    .eq("created_by", userId);
 
-  if (error) {
-    console.error("[Clerk Webhook] Error deleting profile:", error);
-    throw error;
+  if (sharesError) {
+    log.error(sharesError, { userId }, "shares_delete_failed");
+    captureException(sharesError, {
+      context: "clerk-user-deleted-shares",
+      userId,
+    });
+    throw sharesError;
   }
 
-  console.log(`[Clerk Webhook] Profile deleted for user ${data.id}`);
+  log.info({ userId }, "user_shares_deleted");
+
+  // Delete profile — DB CASCADE handles: briefs, user_brief_subscriptions,
+  // credit_transactions, automation_slots, user_brief_clones
+  // (via FKs added in migration 20260314000003_cascade_user_deletes)
+  const { error: profileError } = await supabase
+    .from("profiles")
+    .delete()
+    .eq("user_id", userId);
+
+  if (profileError) {
+    log.error(profileError, { userId }, "profile_delete_failed");
+    captureException(profileError, { context: "clerk-user-deleted", userId });
+    throw profileError;
+  }
+
+  log.info({ userId }, "user_data_purged");
 }

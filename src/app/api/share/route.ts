@@ -2,9 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   ShareRequestSchema,
   ShareResponseSchema,
-  type ShareRequest,
   type ShareResponse,
-  type ShareApiErrorCode,
   type ShareApiError,
 } from "@/contracts/share";
 import {
@@ -13,6 +11,10 @@ import {
   createErrorResponse,
 } from "@/lib/api-response";
 import { createLogger } from "@/lib/logging/logger";
+import {
+  setSentryRequestContext,
+  captureException,
+} from "@/lib/monitoring/sentry";
 import { getActor } from "@/lib/auth/get-user";
 import * as shareRepo from "@/lib/db/repositories/share-repository";
 import * as digestRepo from "@/lib/db/repositories/digest-repository";
@@ -73,6 +75,12 @@ export async function POST(request: NextRequest) {
     path: request.nextUrl.pathname,
   });
 
+  setSentryRequestContext({
+    requestId,
+    path: request.nextUrl.pathname,
+    method: request.method,
+  });
+
   log.info({}, "share_request_received");
 
   try {
@@ -84,7 +92,7 @@ export async function POST(request: NextRequest) {
         actorType: actor.actorType,
         actorId: actor.actorType === "user" ? actor.userId : actor.anonId,
       },
-      "actor_identified"
+      "actor_identified",
     );
 
     // Check rate limit BEFORE doing any work
@@ -98,7 +106,7 @@ export async function POST(request: NextRequest) {
           used: rateLimitStatus.used,
           limit: rateLimitStatus.limit,
         },
-        "rate_limit_exceeded"
+        "rate_limit_exceeded",
       );
 
       return NextResponse.json(
@@ -114,9 +122,9 @@ export async function POST(request: NextRequest) {
           requestId,
           {
             rateLimit: rateLimitStatus,
-          }
+          },
         ),
-        { status: 429 }
+        { status: 429 },
       );
     }
 
@@ -129,19 +137,14 @@ export async function POST(request: NextRequest) {
     if (!parsed.success) {
       log.warn(
         { validationErrors: parsed.error.flatten().fieldErrors },
-        "request_validation_failed"
+        "request_validation_failed",
       );
 
       return NextResponse.json(
-        createErrorResponse(
-          "BAD_REQUEST",
-          "Invalid request body",
-          requestId,
-          {
-            validationErrors: parsed.error.flatten().fieldErrors,
-          }
-        ),
-        { status: 400 }
+        createErrorResponse("BAD_REQUEST", "Invalid request body", requestId, {
+          validationErrors: parsed.error.flatten().fieldErrors,
+        }),
+        { status: 400 },
       );
     }
 
@@ -154,15 +157,10 @@ export async function POST(request: NextRequest) {
       log.warn({ digestId }, "digest_not_found");
 
       return NextResponse.json(
-        createErrorResponse(
-          "BAD_REQUEST",
-          "Digest not found",
-          requestId,
-          {
-            digestId,
-          }
-        ),
-        { status: 400 }
+        createErrorResponse("BAD_REQUEST", "Digest not found", requestId, {
+          digestId,
+        }),
+        { status: 400 },
       );
     }
 
@@ -174,11 +172,11 @@ export async function POST(request: NextRequest) {
       log.error(
         new Error("Tracker not found for digest"),
         { digestId, trackerId: digest.brief_id },
-        "tracker_not_found_for_digest"
+        "tracker_not_found_for_digest",
       );
       return NextResponse.json(
         createErrorResponse("INTERNAL_ERROR", "Tracker not found", requestId),
-        { status: 500 }
+        { status: 500 },
       );
     }
 
@@ -200,7 +198,7 @@ export async function POST(request: NextRequest) {
             trackerOwner: tracker.owner_user_id,
             isCurated: tracker.is_curated,
           },
-          "unauthorized_share_attempt"
+          "unauthorized_share_attempt",
         );
 
         const errorResponse: ShareApiError = {
@@ -229,7 +227,7 @@ export async function POST(request: NextRequest) {
             trackerOwner: tracker.owner_user_id,
             isCurated: tracker.is_curated,
           },
-          "unauthorized_anon_share_attempt"
+          "unauthorized_anon_share_attempt",
         );
 
         const errorResponse: ShareApiError = {
@@ -265,7 +263,7 @@ export async function POST(request: NextRequest) {
         createdBy,
         isAuthenticated: actor.actorType === "user",
       },
-      "share_created"
+      "share_created",
     );
 
     // Calculate updated usage (no DB query needed)
@@ -300,7 +298,7 @@ export async function POST(request: NextRequest) {
       log.error(
         validatedResponse.error,
         {},
-        "response_schema_validation_failed"
+        "response_schema_validation_failed",
       );
 
       return NextResponse.json(
@@ -310,9 +308,9 @@ export async function POST(request: NextRequest) {
           requestId,
           {
             validationErrors: validatedResponse.error.flatten().fieldErrors,
-          }
+          },
         ),
-        { status: 500 }
+        { status: 500 },
       );
     }
 
@@ -325,12 +323,12 @@ export async function POST(request: NextRequest) {
         rateLimitUsed: updatedUsed,
         rateLimitRemaining: updatedRemaining,
       },
-      "share_request_succeeded"
+      "share_request_succeeded",
     );
 
     // Return success envelope
     return NextResponse.json(
-      createSuccessResponse(validatedResponse.data, requestId)
+      createSuccessResponse(validatedResponse.data, requestId),
     );
   } catch (error) {
     // Handle database errors
@@ -341,29 +339,34 @@ export async function POST(request: NextRequest) {
           errorCode: error.code,
           errorDetails: error.details,
         },
-        "database_error"
+        "database_error",
       );
+      captureException(error, {
+        context: "share-database-error",
+        errorCode: error.code,
+      });
 
       return NextResponse.json(
         createErrorResponse(
           "INTERNAL_ERROR",
           "Database error occurred",
-          requestId
+          requestId,
         ),
-        { status: 500 }
+        { status: 500 },
       );
     }
 
     // Handle unexpected errors
     log.error(error, {}, "share_request_failed");
+    captureException(error, { context: "share" });
 
     return NextResponse.json(
       createErrorResponse(
         "INTERNAL_ERROR",
         error instanceof Error ? error.message : "Unknown error occurred",
-        requestId
+        requestId,
       ),
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

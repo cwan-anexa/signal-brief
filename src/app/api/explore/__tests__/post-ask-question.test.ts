@@ -7,14 +7,16 @@ import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import * as curatedRepo from "@/lib/db/repositories/curated-tracker-repository";
 import * as creditRepo from "@/lib/db/repositories/credit-repository";
-import { createMockSupabaseClient } from "@/test-utils";
+import { createMockSupabaseClient, createMockRequest } from "@/test-utils";
 
 jest.mock("@clerk/nextjs/server");
 jest.mock("@/lib/supabase/server");
 jest.mock("@/lib/db/repositories/curated-tracker-repository");
 jest.mock("@/lib/db/repositories/credit-repository");
 jest.mock("@/lib/db/repositories/user-tracker-subscription-repository", () => {
-  const actual = jest.requireActual("@/lib/db/repositories/user-tracker-subscription-repository");
+  const actual = jest.requireActual(
+    "@/lib/db/repositories/user-tracker-subscription-repository",
+  );
   return {
     ...actual,
     subscribe: jest.fn(),
@@ -35,10 +37,13 @@ jest.mock("@/lib/ai/client", () => ({
   },
 }));
 
-const mockCreateServerClient = createServerClient as jest.MockedFunction<typeof createServerClient>;
+const mockCreateServerClient = createServerClient as jest.MockedFunction<
+  typeof createServerClient
+>;
 
 describe("POST /api/explore/[id]/ask", () => {
   it("should answer question with sufficient credits", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
     const { client } = createMockSupabaseClient();
@@ -68,7 +73,9 @@ describe("POST /api/explore/[id]/ask", () => {
       },
     };
 
-    (curatedRepo.getCuratedTrackerWithDigest as jest.Mock).mockResolvedValue(mockTracker);
+    (curatedRepo.getCuratedTrackerWithDigest as jest.Mock).mockResolvedValue(
+      mockTracker,
+    );
 
     (creditRepo.deductCredits as jest.Mock).mockResolvedValue({
       success: true,
@@ -76,11 +83,14 @@ describe("POST /api/explore/[id]/ask", () => {
       transaction_id: "tx-123",
     });
 
-    const mockRequest = {
-      json: jest.fn().mockResolvedValue({
-        question: "What happened?",
-      }),
-    } as any;
+    const mockRequest = createMockRequest(
+      "http://localhost/api/explore/tracker-1/ask",
+      {
+        json: jest.fn().mockResolvedValue({
+          question: "What happened?",
+        }),
+      },
+    );
 
     const mockContext = {
       params: Promise.resolve({ id: "tracker-1" }),
@@ -96,6 +106,7 @@ describe("POST /api/explore/[id]/ask", () => {
   });
 
   it("should return 403 with insufficient credits", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
     const { client } = createMockSupabaseClient();
@@ -110,7 +121,9 @@ describe("POST /api/explore/[id]/ask", () => {
       },
     };
 
-    (curatedRepo.getCuratedTrackerWithDigest as jest.Mock).mockResolvedValue(mockTracker);
+    (curatedRepo.getCuratedTrackerWithDigest as jest.Mock).mockResolvedValue(
+      mockTracker,
+    );
 
     (creditRepo.deductCredits as jest.Mock).mockResolvedValue({
       success: false,
@@ -119,11 +132,14 @@ describe("POST /api/explore/[id]/ask", () => {
       error: "Insufficient credits",
     });
 
-    const mockRequest = {
-      json: jest.fn().mockResolvedValue({
-        question: "What happened?",
-      }),
-    } as any;
+    const mockRequest = createMockRequest(
+      "http://localhost/api/explore/tracker-1/ask",
+      {
+        json: jest.fn().mockResolvedValue({
+          question: "What happened?",
+        }),
+      },
+    );
 
     const mockContext = {
       params: Promise.resolve({ id: "tracker-1" }),
@@ -138,6 +154,7 @@ describe("POST /api/explore/[id]/ask", () => {
   });
 
   it("should return 404 for tracker without digest", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
     const { client } = createMockSupabaseClient();
@@ -149,13 +166,18 @@ describe("POST /api/explore/[id]/ask", () => {
       latestDigest: null,
     };
 
-    (curatedRepo.getCuratedTrackerWithDigest as jest.Mock).mockResolvedValue(mockTracker);
+    (curatedRepo.getCuratedTrackerWithDigest as jest.Mock).mockResolvedValue(
+      mockTracker,
+    );
 
-    const mockRequest = {
-      json: jest.fn().mockResolvedValue({
-        question: "What happened?",
-      }),
-    } as any;
+    const mockRequest = createMockRequest(
+      "http://localhost/api/explore/tracker-1/ask",
+      {
+        json: jest.fn().mockResolvedValue({
+          question: "What happened?",
+        }),
+      },
+    );
 
     const mockContext = {
       params: Promise.resolve({ id: "tracker-1" }),
@@ -169,16 +191,20 @@ describe("POST /api/explore/[id]/ask", () => {
   });
 
   it("should return 401 for unauthenticated user", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     jest.mocked(auth).mockResolvedValue({ userId: null } as any);
 
     const { client } = createMockSupabaseClient();
     mockCreateServerClient.mockResolvedValue(client);
 
-    const mockRequest = {
-      json: jest.fn().mockResolvedValue({
-        question: "What happened?",
-      }),
-    } as any;
+    const mockRequest = createMockRequest(
+      "http://localhost/api/explore/tracker-1/ask",
+      {
+        json: jest.fn().mockResolvedValue({
+          question: "What happened?",
+        }),
+      },
+    );
 
     const mockContext = {
       params: Promise.resolve({ id: "tracker-1" }),
@@ -192,16 +218,20 @@ describe("POST /api/explore/[id]/ask", () => {
   });
 
   it("should return 400 for invalid question", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
     const { client } = createMockSupabaseClient();
     mockCreateServerClient.mockResolvedValue(client);
 
-    const mockRequest = {
-      json: jest.fn().mockResolvedValue({
-        question: "",
-      }),
-    } as any;
+    const mockRequest = createMockRequest(
+      "http://localhost/api/explore/tracker-1/ask",
+      {
+        json: jest.fn().mockResolvedValue({
+          question: "",
+        }),
+      },
+    );
 
     const mockContext = {
       params: Promise.resolve({ id: "tracker-1" }),

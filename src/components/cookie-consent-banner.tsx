@@ -7,34 +7,27 @@ import { getAnalyticsConsent, setAnalyticsConsent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 
 export function CookieConsentBanner() {
-  const [mounted, setMounted] = useState(false);
-  const [visible, setVisible] = useState(false);
+  const [status, setStatus] = useState<"ssr" | "hidden" | "visible">("ssr");
 
   useEffect(() => {
-    setMounted(true);
     const consent = getAnalyticsConsent();
-    if (consent === null) {
-      setVisible(true);
-    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setStatus(consent === null ? "visible" : "hidden");
   }, []);
 
   function handleAccept() {
     setAnalyticsConsent("accepted");
-    setVisible(false);
+    setStatus("hidden");
   }
 
   function handleDecline() {
     setAnalyticsConsent("declined");
-    setVisible(false);
+    setStatus("hidden");
   }
 
-  // Return null pre-mount to avoid SSR hydration mismatch.
+  // Return null pre-mount (ssr) to avoid SSR hydration mismatch.
   // waitForComponentLoad gracefully handles missing loading state.
-  if (!mounted) {
-    return null;
-  }
-
-  if (!visible) {
+  if (status !== "visible") {
     return null;
   }
 
@@ -46,7 +39,7 @@ export function CookieConsentBanner() {
       className={cn(
         "fixed bottom-0 left-0 right-0 z-50",
         "bg-card border-t shadow-lg",
-        "px-4 py-4 md:px-6"
+        "px-4 py-4 md:px-6",
       )}
     >
       <div className="mx-auto max-w-screen-xl flex flex-col md:flex-row md:items-center md:justify-between gap-4">

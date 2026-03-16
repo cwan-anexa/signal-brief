@@ -9,6 +9,7 @@ export {
   createMockRateLimitResult,
   createMockRateLimiter,
 } from "./mocks/rate-limit";
+export { createMockRequest } from "./mocks/request";
 
 // Domain fixtures
 export { makeTracker } from "./fixtures/tracker";

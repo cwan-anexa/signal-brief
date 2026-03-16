@@ -10,6 +10,7 @@ import { StickyBottomBar } from "@/components/watch/StickyBottomBar";
 import { useStickyBar } from "@/hooks/use-sticky-bar";
 import { getRecommendedCategories } from "@/lib/onboarding/watch-recommendations";
 import { routes } from "@/lib/routing";
+import { toast } from "sonner";
 
 export interface FirstWatchStepProps {
   profileData: {
@@ -61,7 +62,7 @@ export function FirstWatchStep({
 
   // Inspiration cards state
   const [inspirationCards, setInspirationCards] = useState<CuratedTracker[]>(
-    []
+    [],
   );
   const [isLoadingCards, setIsLoadingCards] = useState(true);
 
@@ -81,12 +82,12 @@ export function FirstWatchStep({
 
         // Filter trackers by recommended categories for user's industry
         const recommendedCategories = getRecommendedCategories(
-          profileData.industry
+          profileData.industry,
         );
         const filtered = data.data.trackers.filter(
           (tracker: CuratedTracker) =>
             tracker.template_category &&
-            recommendedCategories.includes(tracker.template_category)
+            recommendedCategories.includes(tracker.template_category),
         );
 
         // Take first 3 cards
@@ -156,7 +157,7 @@ export function FirstWatchStep({
       setError(
         err instanceof Error
           ? err.message
-          : "Failed to create watch. Please try again."
+          : "Failed to create watch. Please try again.",
       );
     } finally {
       setIsSubmitting(false);
@@ -189,9 +190,7 @@ export function FirstWatchStep({
       }
 
       // Update local state
-      setSuccessData((prev) =>
-        prev ? { ...prev, title: newTitle } : null
-      );
+      setSuccessData((prev) => (prev ? { ...prev, title: newTitle } : null));
     } catch (error) {
       console.error("Failed to rename watch:", error);
       throw error; // Re-throw for SuccessState to handle
@@ -222,7 +221,7 @@ export function FirstWatchStep({
       onComplete(successData.watchId);
     } catch (error) {
       console.error("Failed to complete onboarding:", error);
-      // TODO: Show error toast
+      toast.error("Something went wrong. Please try again.");
     }
   };
 
@@ -248,7 +247,7 @@ export function FirstWatchStep({
       router.push(routes.explore());
     } catch (error) {
       console.error("Failed to skip onboarding:", error);
-      // TODO: Show error toast
+      toast.error("Something went wrong. Please try again.");
     }
   };
 
@@ -324,7 +323,10 @@ export function FirstWatchStep({
                       description: tracker.description,
                       template_category: tracker.template_category,
                       latestDigest: tracker.last_brief_delivery_generated_at
-                        ? { created_at: tracker.last_brief_delivery_generated_at }
+                        ? {
+                            created_at:
+                              tracker.last_brief_delivery_generated_at,
+                          }
                         : null,
                     }}
                     onUseThis={handleUseThis}

@@ -17,9 +17,10 @@ const mockCreateServerClient = createServerClient as jest.MockedFunction<
   typeof createServerClient
 >;
 
-const mockComputeNextScheduledTime = schedulingUtils.computeNextScheduledTime as jest.MockedFunction<
-  typeof schedulingUtils.computeNextScheduledTime
->;
+const mockComputeNextScheduledTime =
+  schedulingUtils.computeNextScheduledTime as jest.MockedFunction<
+    typeof schedulingUtils.computeNextScheduledTime
+  >;
 
 // Helper function to create mock Supabase client
 function createMockSupabase(options: {
@@ -29,7 +30,13 @@ function createMockSupabase(options: {
   followedBriefs?: any[];
   slots?: any[];
 }) {
-  const { profile, userBriefs = [], subscriptions = [], followedBriefs = [], slots = [] } = options;
+  const {
+    profile,
+    userBriefs = [],
+    subscriptions = [],
+    followedBriefs = [],
+    slots = [],
+  } = options;
 
   let briefsCallCount = 0;
 
@@ -88,6 +95,10 @@ function createMockSupabase(options: {
         return {
           select: jest.fn().mockReturnValue({
             eq: jest.fn().mockResolvedValue({
+              data: subscriptions,
+              error: null,
+            }),
+            in: jest.fn().mockResolvedValue({
               data: subscriptions,
               error: null,
             }),
