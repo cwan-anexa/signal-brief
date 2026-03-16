@@ -8,11 +8,14 @@ import { EditWatchContent } from "../EditWatchContent";
 
 // Mock next/link
 jest.mock("next/link", () => {
-  return ({ children, href, ...props }: any) => (
-    <a href={href} {...props}>
-      {children}
-    </a>
-  );
+  function MockLink({ children, href, ...props }: any) {
+    return (
+      <a href={href} {...props}>
+        {children}
+      </a>
+    );
+  }
+  return MockLink;
 });
 
 // Mock next/navigation
@@ -112,7 +115,7 @@ describe("EditWatchContent", () => {
         profileDefaults={defaultProfileDefaults}
         tierContext={defaultTierContext}
         currentCadence="daily"
-      />
+      />,
     );
 
     expect(screen.getByTestId("edit-watch-loaded")).toBeInTheDocument();
@@ -125,7 +128,7 @@ describe("EditWatchContent", () => {
         profileDefaults={defaultProfileDefaults}
         tierContext={defaultTierContext}
         currentCadence="daily"
-      />
+      />,
     );
 
     const backLink = screen.getByText(/back to my briefs/i).closest("a");
@@ -139,11 +142,11 @@ describe("EditWatchContent", () => {
         profileDefaults={defaultProfileDefaults}
         tierContext={defaultTierContext}
         currentCadence="daily"
-      />
+      />,
     );
 
     const titleInput = screen.getByTestId(
-      "edit-title-input"
+      "edit-title-input",
     ) as HTMLInputElement;
     expect(titleInput.value).toBe("AI Banking Disruption");
   });
@@ -155,7 +158,7 @@ describe("EditWatchContent", () => {
         profileDefaults={defaultProfileDefaults}
         tierContext={defaultTierContext}
         currentCadence="daily"
-      />
+      />,
     );
 
     expect(screen.getByTestId("regenerate-title-button")).toBeInTheDocument();
@@ -174,7 +177,7 @@ describe("EditWatchContent", () => {
         profileDefaults={defaultProfileDefaults}
         tierContext={defaultTierContext}
         currentCadence="daily"
-      />
+      />,
     );
 
     const regenerateButton = screen.getByTestId("regenerate-title-button");
@@ -183,20 +186,20 @@ describe("EditWatchContent", () => {
     await waitFor(() => {
       expect(mockFetch).toHaveBeenCalledWith(
         "/api/briefs/tracker-123/regenerate-title",
-        { method: "POST" }
+        { method: "POST" },
       );
     });
 
     await waitFor(() => {
       const titleInput = screen.getByTestId(
-        "edit-title-input"
+        "edit-title-input",
       ) as HTMLInputElement;
       expect(titleInput.value).toBe("New Generated Title");
     });
 
     // Button should be hidden after regeneration
     expect(
-      screen.queryByTestId("regenerate-title-button")
+      screen.queryByTestId("regenerate-title-button"),
     ).not.toBeInTheDocument();
   });
 
@@ -207,23 +210,23 @@ describe("EditWatchContent", () => {
         profileDefaults={defaultProfileDefaults}
         tierContext={defaultTierContext}
         currentCadence="daily"
-      />
+      />,
     );
 
     expect(screen.getByTestId("watch-form-watchFor").textContent).toBe(
-      "AI disruption in banking advisory"
+      "AI disruption in banking advisory",
     );
     expect(screen.getByTestId("watch-form-whyItMatters").textContent).toBe(
-      "Advisory revenue is 40% of our business"
+      "Advisory revenue is 40% of our business",
     );
     expect(screen.getByTestId("watch-form-industry").textContent).toBe(
-      "Finance"
+      "Finance",
     );
     expect(screen.getByTestId("watch-form-actionsFor").textContent).toBe(
-      "Strategy team"
+      "Strategy team",
     );
     expect(screen.getByTestId("watch-form-geographicFocus").textContent).toBe(
-      "us"
+      "us",
     );
   });
 
@@ -242,7 +245,7 @@ describe("EditWatchContent", () => {
         profileDefaults={defaultProfileDefaults}
         tierContext={defaultTierContext}
         currentCadence="weekly"
-      />
+      />,
     );
 
     // Should show empty strings for missing fields
@@ -262,7 +265,7 @@ describe("EditWatchContent", () => {
         profileDefaults={defaultProfileDefaults}
         tierContext={defaultTierContext}
         currentCadence="daily"
-      />
+      />,
     );
 
     // Click submit button in mocked WatchForm
@@ -287,7 +290,7 @@ describe("EditWatchContent", () => {
         profileDefaults={defaultProfileDefaults}
         tierContext={defaultTierContext}
         currentCadence="daily"
-      />
+      />,
     );
 
     // Click submit button in mocked WatchForm

@@ -119,16 +119,16 @@ export enum GenerationErrorCode {
   // ---------------------------------------------------------------------------
 
   /** @deprecated Use BRIEF_NOT_FOUND instead */
-  TRACKER_NOT_FOUND = "BRIEF_NOT_FOUND",
+  TRACKER_NOT_FOUND = "TRACKER_NOT_FOUND",
 
   /** @deprecated Use BRIEF_INACTIVE instead */
-  TRACKER_INACTIVE = "BRIEF_INACTIVE",
+  TRACKER_INACTIVE = "TRACKER_INACTIVE",
 
   /** @deprecated Use BRIEF_FORBIDDEN instead */
-  TRACKER_FORBIDDEN = "BRIEF_FORBIDDEN",
+  TRACKER_FORBIDDEN = "TRACKER_FORBIDDEN",
 
   /** @deprecated Use BRIEF_MISSING_DESCRIPTION instead */
-  TRACKER_MISSING_DESCRIPTION = "BRIEF_MISSING_DESCRIPTION",
+  TRACKER_MISSING_DESCRIPTION = "TRACKER_MISSING_DESCRIPTION",
 }
 
 /**
@@ -150,7 +150,7 @@ export class DigestGenerationError extends Error {
   constructor(
     public readonly code: GenerationErrorCode,
     message: string,
-    public readonly cause?: Error
+    public readonly cause?: Error,
   ) {
     super(message);
     this.name = "DigestGenerationError";
@@ -237,7 +237,7 @@ export class DigestGenerationError extends Error {
 export async function generateBriefDeliveryWithContext(
   trackerId: string,
   runDate: Date | string,
-  context: GenerationContext
+  context: GenerationContext,
 ): Promise<GenerationResult> {
   const { actor, supabase, requestId } = context;
 
@@ -252,9 +252,14 @@ export async function generateBriefDeliveryWithContext(
       briefId: trackerId,
       runDate,
       actorType: actor === null ? "system" : actor.actorType,
-      actorId: actor === null ? "system" : (actor.actorType === "user" ? actor.userId : actor.anonId),
+      actorId:
+        actor === null
+          ? "system"
+          : actor.actorType === "user"
+            ? actor.userId
+            : actor.anonId,
     },
-    "brief_delivery_generation_started"
+    "brief_delivery_generation_started",
   );
 
   // Step 1: Load brief from database
@@ -266,7 +271,7 @@ export async function generateBriefDeliveryWithContext(
       log.warn({ briefId: trackerId }, "brief_not_found");
       throw new DigestGenerationError(
         GenerationErrorCode.BRIEF_NOT_FOUND,
-        `Brief with ID "${trackerId}" not found`
+        `Brief with ID "${trackerId}" not found`,
       );
     }
 
@@ -279,7 +284,7 @@ export async function generateBriefDeliveryWithContext(
         isActive: brief.is_active,
         ownerUserId: brief.owner_user_id,
       },
-      "brief_loaded"
+      "brief_loaded",
     );
   } catch (error) {
     if (error instanceof DigestGenerationError) {
@@ -296,7 +301,7 @@ export async function generateBriefDeliveryWithContext(
     throw new DigestGenerationError(
       GenerationErrorCode.DATABASE_ERROR,
       "Failed to load brief from database",
-      error instanceof Error ? error : undefined
+      error instanceof Error ? error : undefined,
     );
   }
 
@@ -307,12 +312,12 @@ export async function generateBriefDeliveryWithContext(
         briefId: brief.id,
         briefTitle: brief.title,
       },
-      "brief_inactive"
+      "brief_inactive",
     );
 
     throw new DigestGenerationError(
       GenerationErrorCode.BRIEF_INACTIVE,
-      `Brief is inactive: ${brief.title}`
+      `Brief is inactive: ${brief.title}`,
     );
   }
 
@@ -326,12 +331,12 @@ export async function generateBriefDeliveryWithContext(
           briefOwner: brief.owner_user_id,
           requestingUser: actor.userId,
         },
-        "ownership_validation_failed"
+        "ownership_validation_failed",
       );
 
       throw new DigestGenerationError(
         GenerationErrorCode.BRIEF_FORBIDDEN,
-        "You don't have permission to generate this brief"
+        "You don't have permission to generate this brief",
       );
     }
 
@@ -341,7 +346,7 @@ export async function generateBriefDeliveryWithContext(
         userId: actor.userId,
         ownershipCheck: brief.owner_user_id ? "owner_match" : "curated_brief",
       },
-      "ownership_validation_passed"
+      "ownership_validation_passed",
     );
   } else {
     // System-initiated: no ownership check
@@ -350,7 +355,7 @@ export async function generateBriefDeliveryWithContext(
         briefId: brief.id,
         actor: "system",
       },
-      "ownership_validation_skipped_system_actor"
+      "ownership_validation_skipped_system_actor",
     );
   }
 
@@ -364,12 +369,12 @@ export async function generateBriefDeliveryWithContext(
         briefId: brief.id,
         briefTitle: brief.title,
       },
-      "brief_missing_topics"
+      "brief_missing_topics",
     );
 
     throw new DigestGenerationError(
       GenerationErrorCode.TRACKER_MISSING_TOPICS,
-      `Brief is missing required watchFor topic configuration: ${brief.title}`
+      `Brief is missing required watchFor topic configuration: ${brief.title}`,
     );
   }
 
@@ -380,12 +385,12 @@ export async function generateBriefDeliveryWithContext(
         briefId: brief.id,
         briefTitle: brief.title,
       },
-      "brief_missing_watch_description"
+      "brief_missing_watch_description",
     );
 
     throw new DigestGenerationError(
       GenerationErrorCode.BRIEF_MISSING_DESCRIPTION,
-      `Brief has no watch description configured: ${brief.title}`
+      `Brief has no watch description configured: ${brief.title}`,
     );
   }
 
@@ -398,7 +403,7 @@ export async function generateBriefDeliveryWithContext(
       topicCount: normalized.topics.length,
       hasEnrichedContext: !!normalized.enrichedContext.whyItMatters,
     },
-    "brief_configuration_validated"
+    "brief_configuration_validated",
   );
 
   // Step 5: Check cache for existing brief delivery
@@ -406,9 +411,16 @@ export async function generateBriefDeliveryWithContext(
   let existingDelivery: BriefDelivery | null = null;
 
   try {
-    existingDelivery = await digestRepo.findByBriefAndDate(trackerId, normalizedDate);
+    existingDelivery = await digestRepo.findByBriefAndDate(
+      trackerId,
+      normalizedDate,
+    );
   } catch (error) {
-    log.error(error, { briefId: trackerId, runDate: normalizedDate }, "cache_check_failed");
+    log.error(
+      error,
+      { briefId: trackerId, runDate: normalizedDate },
+      "cache_check_failed",
+    );
     captureException(error, {
       feature: "brief_delivery_generation",
       action: "generateBriefDeliveryWithContext",
@@ -419,7 +431,7 @@ export async function generateBriefDeliveryWithContext(
     throw new DigestGenerationError(
       GenerationErrorCode.DATABASE_ERROR,
       "Failed to check cache for existing brief delivery",
-      error instanceof Error ? error : undefined
+      error instanceof Error ? error : undefined,
     );
   }
 
@@ -430,7 +442,7 @@ export async function generateBriefDeliveryWithContext(
         briefId: trackerId,
         runDate: normalizedDate,
       },
-      "cache_hit_returning_existing_delivery"
+      "cache_hit_returning_existing_delivery",
     );
 
     return {
@@ -446,7 +458,7 @@ export async function generateBriefDeliveryWithContext(
       briefId: trackerId,
       runDate: normalizedDate,
     },
-    "cache_miss_proceeding_to_generation"
+    "cache_miss_proceeding_to_generation",
   );
 
   // Step 6: Generate brief delivery (cache miss)
@@ -464,7 +476,7 @@ export async function generateBriefDeliveryWithContext(
         runDate: normalizedDate,
         cacheHit: result.cacheHit,
       },
-      "brief_delivery_generation_completed"
+      "brief_delivery_generation_completed",
     );
 
     return {
@@ -480,7 +492,7 @@ export async function generateBriefDeliveryWithContext(
         runDate: normalizedDate,
         errorType: error instanceof Error ? error.constructor.name : "unknown",
       },
-      "brief_delivery_generation_failed"
+      "brief_delivery_generation_failed",
     );
 
     captureException(error, {
@@ -494,7 +506,7 @@ export async function generateBriefDeliveryWithContext(
     throw new DigestGenerationError(
       GenerationErrorCode.AI_ERROR,
       error instanceof Error ? error.message : "AI generation failed",
-      error instanceof Error ? error : undefined
+      error instanceof Error ? error : undefined,
     );
   }
 }

@@ -13,9 +13,10 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
   ]),
-  // Allow underscore-prefixed variables to be unused (e.g. _unused, _authenticatedUser)
+  // Global rule overrides
   {
     rules: {
+      // Allow underscore-prefixed variables to be unused (e.g. _unused, _authenticatedUser)
       "@typescript-eslint/no-unused-vars": [
         "warn",
         {
@@ -25,6 +26,23 @@ const eslintConfig = defineConfig([
           caughtErrorsIgnorePattern: "^_",
         },
       ],
+      // Downgrade to warn — too many pre-existing violations to fix at once.
+      // Gradually replace `any` with proper types over time.
+      "@typescript-eslint/no-explicit-any": "warn",
+    },
+  },
+  // Test & script files — relax rules that are impractical in test mocks
+  {
+    files: [
+      "**/__tests__/**",
+      "**/*.test.{ts,tsx}",
+      "**/*.spec.{ts,tsx}",
+      "e2e/**",
+      "scripts/**",
+    ],
+    rules: {
+      "@typescript-eslint/no-explicit-any": "off",
+      "@typescript-eslint/no-require-imports": "off",
     },
   },
 ]);

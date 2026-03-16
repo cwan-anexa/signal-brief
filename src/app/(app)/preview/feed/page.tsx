@@ -25,7 +25,7 @@
  */
 
 // Force dynamic rendering for preview pages
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
 export default function PreviewFeedPage() {
   return (
@@ -46,7 +46,7 @@ export default function PreviewFeedPage() {
           <div className="mx-auto max-w-md space-y-4 rounded-lg bg-white p-6 shadow-lg">
             <div className="border-b pb-3">
               <p className="font-semibold text-gray-900">
-                🎨 You're seeing a full page preview!
+                🎨 You&apos;re seeing a full page preview!
               </p>
               <p className="mt-1 text-sm text-gray-600">
                 When preview mode is ON, /feed routes to this page instead of
@@ -80,8 +80,8 @@ export default function PreviewFeedPage() {
 
           <div className="mt-6 text-center">
             <p className="text-sm text-gray-600">
-              Toggle <strong>Preview Mode</strong> in the toolbar (⚙️) to
-              switch back to production
+              Toggle <strong>Preview Mode</strong> in the toolbar (⚙️) to switch
+              back to production
             </p>
           </div>
         </div>

@@ -50,21 +50,20 @@ export default function TermsPage() {
       content: (
         <div className="space-y-4">
           <p className="text-muted-foreground">
-            SignalBrief is an intelligence briefing platform that
-            monitors, analyzes, and delivers personalized briefs on
-            topics you care about.
+            SignalBrief is an intelligence briefing platform that monitors,
+            analyzes, and delivers personalized briefs on topics you care about.
           </p>
           <p className="text-muted-foreground">
-            The service includes features such as customizable briefs,
-            automated summaries, email delivery, and interactive
-            Q&amp;A capabilities. We reserve the right to modify, suspend, or
-            discontinue any feature at any time without notice.
+            The service includes features such as customizable briefs, automated
+            summaries, email delivery, and interactive Q&amp;A capabilities. We
+            reserve the right to modify, suspend, or discontinue any feature at
+            any time without notice.
           </p>
           <p className="text-muted-foreground">
-            SignalBrief is provided "as is" and we make no guarantees about the
-            accuracy, completeness, or timeliness of the information delivered
-            through the service. Users are responsible for verifying information
-            before making decisions based on it.
+            SignalBrief is provided &quot;as is&quot; and we make no guarantees
+            about the accuracy, completeness, or timeliness of the information
+            delivered through the service. Users are responsible for verifying
+            information before making decisions based on it.
           </p>
         </div>
       ),
@@ -132,9 +131,8 @@ export default function TermsPage() {
         <div className="space-y-4">
           <p className="text-muted-foreground">
             SignalBrief offers a free tier that provides access to approximately
-            50 curated briefs. Free tier users can follow and view
-            briefs but cannot create custom briefs or
-            receive email delivery.
+            50 curated briefs. Free tier users can follow and view briefs but
+            cannot create custom briefs or receive email delivery.
           </p>
           <p className="text-muted-foreground">
             Free tier access is provided at our discretion and may be modified
@@ -167,23 +165,17 @@ export default function TermsPage() {
               Infringe on intellectual property rights of SignalBrief or third
               parties
             </li>
+            <li>Transmit malicious code, viruses, or harmful software</li>
             <li>
-              Transmit malicious code, viruses, or harmful software
+              Attempt to gain unauthorized access to our systems or other
+              users&apos; accounts
             </li>
-            <li>
-              Attempt to gain unauthorized access to our systems or other users'
-              accounts
-            </li>
-            <li>
-              Interfere with or disrupt the service or servers
-            </li>
+            <li>Interfere with or disrupt the service or servers</li>
             <li>
               Use the service for competitive analysis or to build a competing
               product
             </li>
-            <li>
-              Scrape, harvest, or collect user data without authorization
-            </li>
+            <li>Scrape, harvest, or collect user data without authorization</li>
             <li>Resell or redistribute content from the service</li>
           </ul>
           <p className="text-muted-foreground">
@@ -231,10 +223,10 @@ export default function TermsPage() {
       content: (
         <div className="space-y-4">
           <p className="text-muted-foreground">
-            SIGNALBRIEF IS PROVIDED "AS IS" AND "AS AVAILABLE" WITHOUT
-            WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT
-            LIMITED TO WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
-            PURPOSE, OR NON-INFRINGEMENT.
+            SIGNALBRIEF IS PROVIDED &quot;AS IS&quot; AND &quot;AS
+            AVAILABLE&quot; WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR
+            IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY,
+            FITNESS FOR A PARTICULAR PURPOSE, OR NON-INFRINGEMENT.
           </p>
           <p className="text-muted-foreground">
             We do not warrant that the service will be uninterrupted, secure, or
@@ -342,7 +334,7 @@ export default function TermsPage() {
           <p className="text-muted-foreground">
             We reserve the right to modify these Terms at any time. We will
             provide notice of material changes by posting the updated Terms on
-            this page and updating the "Last updated" date at the top.
+            this page and updating the &quot;Last updated&quot; date at the top.
           </p>
           <p className="text-muted-foreground">
             For significant changes, we may also notify you via email or through

@@ -64,9 +64,8 @@ export default function PrivacyPage() {
           <p className="text-muted-foreground">
             Service Delivery: Your email and tracker preferences are used to
             generate personalized news digests. For Pro users with email
-            delivery enabled, we send daily bundled emails via Resend
-            containing all active tracker digests (scheduled at 7 AM in your
-            timezone).
+            delivery enabled, we send daily bundled emails via Resend containing
+            all active tracker digests (scheduled at 7 AM in your timezone).
           </p>
           <p className="text-muted-foreground">
             Product Improvement: Anonymized usage analytics help us identify
@@ -166,16 +165,16 @@ export default function PrivacyPage() {
           <p className="text-muted-foreground">
             Correction & Deletion: You can update your email address and
             preferences directly in the app. To delete your account, visit
-            Account Settings and select "Delete Account." This action is
-            irreversible and will permanently erase your data after the
+            Account Settings and select &quot;Delete Account.&quot; This action
+            is irreversible and will permanently erase your data after the
             retention period.
           </p>
           <p className="text-muted-foreground">
-            Opt-Out Rights: You can disable analytics tracking by enabling "Do
-            Not Track" in your browser (we respect DNT signals). For email
-            delivery, Pro users can toggle email delivery on/off in Account
-            Settings. Marketing emails include an unsubscribe link in every
-            message.
+            Opt-Out Rights: You can disable analytics tracking by enabling
+            &quot;Do Not Track&quot; in your browser (we respect DNT signals).
+            For email delivery, Pro users can toggle email delivery on/off in
+            Account Settings. Marketing emails include an unsubscribe link in
+            every message.
           </p>
         </div>
       ),
@@ -226,11 +225,11 @@ export default function PrivacyPage() {
             automatically rotated.
           </p>
           <p className="text-muted-foreground">
-            Operational Safeguards: We conduct regular security audits, penetration
-            testing, and vulnerability scans. Access to production systems is
-            restricted to authorized personnel with multi-factor authentication
-            (MFA) required. All code changes undergo peer review before
-            deployment.
+            Operational Safeguards: We conduct regular security audits,
+            penetration testing, and vulnerability scans. Access to production
+            systems is restricted to authorized personnel with multi-factor
+            authentication (MFA) required. All code changes undergo peer review
+            before deployment.
           </p>
           <p className="text-muted-foreground">
             Incident Response: In the event of a data breach, we will notify
@@ -253,8 +252,8 @@ export default function PrivacyPage() {
           <p className="text-muted-foreground">
             Notification: Material changes will be announced via email to all
             registered users at least 30 days before taking effect. We will also
-            display a prominent notice on the website and update the "Last
-            Updated" date at the top of this page.
+            display a prominent notice on the website and update the &quot;Last
+            Updated&quot; date at the top of this page.
           </p>
           <p className="text-muted-foreground">
             Version History: Previous versions of this Privacy Policy are
@@ -282,7 +281,8 @@ export default function PrivacyPage() {
           <p className="text-muted-foreground">
             Email: support@anexalabs.ai
             <br />
-            Subject Line: Include "Privacy Request" for expedited handling
+            Subject Line: Include &quot;Privacy Request&quot; for expedited
+            handling
             <br />
             Response Time: We aim to respond within 5 business days
           </p>

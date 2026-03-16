@@ -18,7 +18,9 @@ jest.mock("@/lib/env", () => ({
 }));
 
 const mockAuth = auth as jest.MockedFunction<typeof auth>;
-const mockCreateClient = createClient as jest.MockedFunction<typeof createClient>;
+const mockCreateClient = createClient as jest.MockedFunction<
+  typeof createClient
+>;
 
 // Import after mocks are set up
 import { createServerClient, createServiceRoleClient } from "../server";
@@ -53,7 +55,9 @@ describe("createServerClient", () => {
 
     // Capture the custom fetch function passed to createClient
     const createClientArgs = mockCreateClient.mock.calls[0];
-    const options = createClientArgs[2] as { global: { fetch: Function } };
+    const options = createClientArgs[2] as {
+      global: { fetch: (...args: unknown[]) => unknown };
+    };
     const customFetch = options.global.fetch;
 
     // Invoke the fetch callback to trigger the lazy auth() call
@@ -74,7 +78,7 @@ describe("createServerClient", () => {
       mockUrl,
       expect.objectContaining({
         headers: expect.any(Headers),
-      })
+      }),
     );
     const calledHeaders: Headers = mockFetch.mock.calls[0][1].headers;
     expect(calledHeaders.get("Authorization")).toBe(`Bearer ${mockToken}`);
@@ -95,7 +99,9 @@ describe("createServerClient", () => {
 
     // Capture the custom fetch function passed to createClient
     const createClientArgs = mockCreateClient.mock.calls[0];
-    const options = createClientArgs[2] as { global: { fetch: Function } };
+    const options = createClientArgs[2] as {
+      global: { fetch: (...args: unknown[]) => unknown };
+    };
     const customFetch = options.global.fetch;
 
     // Invoke the fetch callback to trigger the lazy auth() call
@@ -146,10 +152,11 @@ describe("createServerClient", () => {
     } as any);
 
     // Re-import module with new mock
-    const { createServerClient: createServerClientReimported } = await import("../server");
+    const { createServerClient: createServerClientReimported } =
+      await import("../server");
 
     await expect(createServerClientReimported()).rejects.toThrow(
-      "NEXT_PUBLIC_SUPABASE_URL is not set"
+      "NEXT_PUBLIC_SUPABASE_URL is not set",
     );
   });
 
@@ -170,10 +177,11 @@ describe("createServerClient", () => {
     } as any);
 
     // Re-import module with new mock
-    const { createServerClient: createServerClientReimported } = await import("../server");
+    const { createServerClient: createServerClientReimported } =
+      await import("../server");
 
     await expect(createServerClientReimported()).rejects.toThrow(
-      "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY is not set"
+      "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY is not set",
     );
   });
 });
@@ -198,7 +206,7 @@ describe("createServiceRoleClient", () => {
     // Verify createClient was called with service role key (no global headers)
     expect(mockCreateClient).toHaveBeenCalledWith(
       "https://test.supabase.co",
-      "test-service-role-key"
+      "test-service-role-key",
     );
   });
 
@@ -219,7 +227,7 @@ describe("createServiceRoleClient", () => {
     delete process.env.SUPABASE_SECRET_KEY;
 
     expect(() => createServiceRoleClient()).toThrow(
-      "SUPABASE_SECRET_KEY is not set"
+      "SUPABASE_SECRET_KEY is not set",
     );
   });
 
@@ -234,10 +242,12 @@ describe("createServiceRoleClient", () => {
     }));
 
     // Re-import module with new mock
-    const { createServiceRoleClient: createServiceRoleClientReimported } = require("../server");
+    const {
+      createServiceRoleClient: createServiceRoleClientReimported,
+    } = require("../server");
 
     expect(() => createServiceRoleClientReimported()).toThrow(
-      "NEXT_PUBLIC_SUPABASE_URL is not set"
+      "NEXT_PUBLIC_SUPABASE_URL is not set",
     );
   });
 });

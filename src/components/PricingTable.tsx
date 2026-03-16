@@ -113,7 +113,7 @@ export function PricingTable({ currentTier, returnUrl }: PricingTableProps) {
         const data = await response.json();
 
         if (data.success && data.url) {
-          window.location.href = data.url;
+          window.location.assign(data.url);
         } else {
           console.error("Failed to create checkout session:", data.message);
           alert("Failed to start checkout. Please try again.");
@@ -124,7 +124,7 @@ export function PricingTable({ currentTier, returnUrl }: PricingTableProps) {
       }
     } else if (tier.ctaHref) {
       // For free tier or contact sales, navigate normally
-      window.location.href = tier.ctaHref;
+      window.location.assign(tier.ctaHref);
     }
   };
 
@@ -141,7 +141,7 @@ export function PricingTable({ currentTier, returnUrl }: PricingTableProps) {
             className={cn(
               "relative flex flex-col rounded-md border bg-card p-8 shadow-sm",
               tier.highlight && "border-2 border-primary shadow-md",
-              !tier.highlight && "border-border"
+              !tier.highlight && "border-border",
             )}
           >
             {tier.highlight && (
@@ -151,8 +151,12 @@ export function PricingTable({ currentTier, returnUrl }: PricingTableProps) {
             )}
 
             <div className="mb-6">
-              <h3 className="text-2xl font-bold text-card-foreground">{tier.name}</h3>
-              <p className="mt-2 text-sm text-muted-foreground">{tier.description}</p>
+              <h3 className="text-2xl font-bold text-card-foreground">
+                {tier.name}
+              </h3>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {tier.description}
+              </p>
             </div>
 
             <div className="mb-6">
@@ -161,7 +165,9 @@ export function PricingTable({ currentTier, returnUrl }: PricingTableProps) {
                   {tier.price}
                 </span>
               </div>
-              <p className="mt-1 text-sm text-muted-foreground">{tier.period}</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {tier.period}
+              </p>
             </div>
 
             <ul className="mb-8 flex-1 space-y-3">
@@ -181,7 +187,7 @@ export function PricingTable({ currentTier, returnUrl }: PricingTableProps) {
                 "w-full",
                 tier.highlight &&
                   "bg-primary text-primary-foreground hover:bg-primary/90",
-                isDisabled && "cursor-not-allowed opacity-50"
+                isDisabled && "cursor-not-allowed opacity-50",
               )}
             >
               {isCurrentTier ? "Current Plan" : tier.cta}
