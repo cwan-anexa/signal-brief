@@ -35,6 +35,11 @@ const mockFindByToken = shareRepo.findByToken as jest.MockedFunction<
   typeof shareRepo.findByToken
 >;
 
+// Mock Breadcrumbs component to avoid duplicate text in DOM
+jest.mock("@/components/seo/Breadcrumbs", () => ({
+  Breadcrumbs: () => <nav data-testid="breadcrumbs" />,
+}));
+
 // Mock Next.js Link component
 jest.mock("next/link", () => {
   return function MockLink({

@@ -6,11 +6,29 @@
  */
 
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { ExploreContent } from "./ExploreContent";
 
-export const metadata = {
-  title: "Explore Intelligence Briefs",
-  description: "Browse curated news trackers and clone templates to create your own",
+export const metadata: Metadata = {
+  title: "Explore Briefs — SignalBrief",
+  description:
+    "Browse 50+ curated intelligence briefs on competitive moves, regulation changes, and market signals. Free to follow. Updated weekly.",
+  openGraph: {
+    title: "Explore Briefs — SignalBrief",
+    description:
+      "Browse 50+ curated intelligence briefs on competitive moves, regulation changes, and market signals. Free to follow. Updated weekly.",
+    type: "website",
+    siteName: "SignalBrief",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Explore Briefs — SignalBrief",
+    description:
+      "Browse 50+ curated intelligence briefs on competitive moves, regulation changes, and market signals. Free to follow. Updated weekly.",
+  },
+  alternates: {
+    canonical: "https://signalbrief.com/explore",
+  },
 };
 
 export default function ExplorePage() {

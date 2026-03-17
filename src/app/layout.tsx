@@ -8,6 +8,7 @@ import { CookieConsentBanner } from "@/components/cookie-consent-banner";
 import { ThemeHydration } from "@/components/theme/ThemeHydration";
 import { ThemeProvider } from "@/lib/theme/theme-context";
 import { Toaster } from "sonner";
+import { JsonLd } from "@/components/seo/JsonLd";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -21,6 +22,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://signalbrief.com"),
   title: "SignalBrief",
   description: "Clarity on what matters. Before the chase.",
   openGraph: {
@@ -30,7 +32,7 @@ export const metadata: Metadata = {
     siteName: "SignalBrief",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "SignalBrief",
     description: "Clarity on what matters. Before the chase.",
   },
@@ -46,6 +48,13 @@ export default function RootLayout({
       <html lang="en">
         <head>
           <ThemeHydration />
+          <link rel="preconnect" href="https://fonts.googleapis.com" />
+          <link
+            rel="preconnect"
+            href="https://fonts.gstatic.com"
+            crossOrigin=""
+          />
+          <link rel="dns-prefetch" href="https://us.i.posthog.com" />
         </head>
         <body className={`${inter.variable} ${geistMono.variable} antialiased`}>
           <ThemeProvider>
@@ -55,6 +64,24 @@ export default function RootLayout({
             <PreviewToolbar />
             <Toaster position="top-center" />
           </ThemeProvider>
+          <JsonLd
+            data={{
+              "@context": "https://schema.org",
+              "@type": "Organization",
+              name: "SignalBrief",
+              url: "https://signalbrief.com",
+              description:
+                "SignalBrief is a briefing platform for business professionals. Users describe what matters to their business and receive structured daily or weekly briefs with cited sources, impact analysis, and recommended actions. 50+ curated briefs are free to follow.",
+            }}
+          />
+          <JsonLd
+            data={{
+              "@context": "https://schema.org",
+              "@type": "WebSite",
+              name: "SignalBrief",
+              url: "https://signalbrief.com",
+            }}
+          />
         </body>
       </html>
     </ClerkProvider>
