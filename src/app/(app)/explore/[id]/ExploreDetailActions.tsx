@@ -108,7 +108,7 @@ export function ExploreDetailActions({
         </div>
       ) : (
         <Button asChild>
-          <Link href="/auth/sign-in">Sign in to Clone</Link>
+          <Link href="/sign-in">Sign in to Clone</Link>
         </Button>
       )}
     </div>

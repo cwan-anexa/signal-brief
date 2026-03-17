@@ -8,6 +8,7 @@
  * isolated in ExploreDetailActions ("use client").
  */
 
+import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -21,6 +22,12 @@ import { getSupabaseServerClient } from "@/lib/db/client";
 import { getCuratedTrackerWithDigest } from "@/lib/db/repositories/curated-tracker-repository";
 import { buildDigestResponse } from "@/lib/services/digest-response-factory";
 import { ExploreDetailActions } from "./ExploreDetailActions";
+
+// Deduplicate DB call between generateMetadata and page component
+const getTracker = cache(async (id: string) => {
+  const supabase = getSupabaseServerClient();
+  return getCuratedTrackerWithDigest(supabase, id);
+});
 
 export const revalidate = 21600; // 6 hours ISR
 
@@ -37,8 +44,7 @@ export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
   const { id } = await params;
-  const supabase = getSupabaseServerClient();
-  const tracker = await getCuratedTrackerWithDigest(supabase, id);
+  const tracker = await getTracker(id);
 
   if (!tracker) {
     return { title: "Brief — SignalBrief" };
@@ -83,8 +89,7 @@ export async function generateMetadata({
 
 export default async function CuratedTrackerPage({ params }: PageProps) {
   const { id } = await params;
-  const supabase = getSupabaseServerClient();
-  const result = await getCuratedTrackerWithDigest(supabase, id);
+  const result = await getTracker(id);
 
   if (!result) {
     notFound();
