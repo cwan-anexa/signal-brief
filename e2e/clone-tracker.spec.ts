@@ -6,7 +6,11 @@
  */
 
 import { test, expect } from "./fixtures";
-import { waitForDialog, waitForNavigation, waitForComponentLoad } from "./helpers/wait";
+import {
+  waitForDialog,
+  waitForNavigation,
+  waitForComponentLoad,
+} from "./helpers/wait";
 
 test.describe("Tracker Cloning - Clone from Explore [F3]", () => {
   // Flow: F3 — Clone flow from explore (basic clone)
@@ -33,7 +37,9 @@ test.describe("Tracker Cloning - Clone from Explore [F3]", () => {
     await page.goto(`/explore/${tracker.id}`);
     await waitForComponentLoad(page, "curated-brief-detail");
 
-    await expect(page.getByText("AI Industry Tracker")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "AI Industry Tracker" }),
+    ).toBeVisible();
 
     const cloneButton = page.getByRole("button", { name: "Clone Tracker" });
     await cloneButton.click();
@@ -82,7 +88,9 @@ test.describe("Tracker Cloning - Clone from Explore [F3]", () => {
 
     await page.goto(`/explore/${tracker.id}`);
     await waitForComponentLoad(page, "curated-brief-detail");
-    await expect(page.getByText("New Tech Tracker")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "New Tech Tracker" }),
+    ).toBeVisible();
 
     await page.getByRole("button", { name: "Clone Tracker" }).click();
     await waitForDialog(page, "visible");

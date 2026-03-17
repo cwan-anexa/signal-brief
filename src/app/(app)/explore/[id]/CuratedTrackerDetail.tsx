@@ -3,8 +3,14 @@
 /**
  * CuratedTrackerDetail Component
  *
- * Client component for curated tracker detail page.
- * Fetches and displays tracker details with latest digest.
+ * @deprecated This client component is no longer used by the page route.
+ * The explore/[id]/page.tsx now server-renders all content directly.
+ * This file is retained only because existing tests cover it.
+ * Interactive elements have been extracted to ExploreDetailActions.tsx.
+ *
+ * Original client component — fetches data via useEffect.
+ * Crawlers saw "Loading tracker..." with this approach, which is why
+ * the page was refactored to server-render.
  */
 
 import { useEffect, useState } from "react";

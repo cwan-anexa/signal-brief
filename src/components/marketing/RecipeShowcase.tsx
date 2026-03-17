@@ -24,14 +24,14 @@ export async function RecipeShowcase() {
             className="text-2xl sm:text-3xl font-bold mb-3"
             data-testid="recipe-showcase-headline"
           >
-            Intelligence Recipes
+            Featured Briefs
           </h2>
           <p
             className="text-muted-foreground max-w-2xl mx-auto"
             data-testid="recipe-showcase-subheadline"
           >
-            Pre-configured briefs that combine the right sources, timing, and
-            framing to deliver clarity on what matters most.
+            Briefs our users follow most. Follow any for free, or use one as a
+            starting point for your own.
           </p>
         </div>
 
@@ -42,10 +42,11 @@ export async function RecipeShowcase() {
             data-testid="recipe-showcase-empty"
           >
             <p className="text-muted-foreground text-lg mb-4">
-              Featured intelligence recipes are being prepared.
+              Featured briefs are being prepared.
             </p>
             <p className="text-muted-foreground text-sm">
-              In the meantime, describe your own custom brief below to get started.
+              In the meantime, describe your own custom brief below to get
+              started.
             </p>
           </div>
         ) : (
@@ -72,8 +73,8 @@ export async function RecipeShowcase() {
               className="text-sm text-muted-foreground mb-4"
               data-testid="recipe-showcase-custom-subheadline"
             >
-              Tell us what you need to track, and we&apos;ll help you configure the
-              perfect intelligence brief.
+              Tell us what you need to track, and we&apos;ll help you configure
+              the perfect intelligence brief.
             </p>
             <RecipeShowcaseInput />
           </div>

@@ -2,8 +2,13 @@ import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
 import { DigestContent } from "@/components/brief-delivery";
+import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import * as shareRepo from "@/lib/db/repositories/share-repository";
-import { KeyDevelopmentSchema, DigestResponse, ExecutiveSummarySchema } from "@/contracts/digest";
+import {
+  KeyDevelopmentSchema,
+  DigestResponse,
+  ExecutiveSummarySchema,
+} from "@/contracts/digest";
 import { z } from "zod";
 import type { Metadata } from "next";
 
@@ -37,7 +42,7 @@ type DigestContent = z.infer<typeof DigestContentSchema>;
  * Generate metadata for OpenGraph sharing preview
  */
 export async function generateMetadata(
-  props: SharePageProps
+  props: SharePageProps,
 ): Promise<Metadata> {
   const params = await props.params;
   const { token } = params;
@@ -49,6 +54,14 @@ export async function generateMetadata(
     return {
       title: "Shared Brief",
       description: "View shared brief",
+      twitter: {
+        card: "summary_large_image",
+        title: "Shared Brief",
+        description: "View shared brief",
+      },
+      alternates: {
+        canonical: `https://signalbrief.com/share/${token}`,
+      },
     };
   }
 
@@ -59,6 +72,14 @@ export async function generateMetadata(
     return {
       title: "Shared Brief",
       description: "View shared brief",
+      twitter: {
+        card: "summary_large_image",
+        title: "Shared Brief",
+        description: "View shared brief",
+      },
+      alternates: {
+        canonical: `https://signalbrief.com/share/${token}`,
+      },
     };
   }
 
@@ -72,6 +93,14 @@ export async function generateMetadata(
       title: trackerTitle,
       description: firstDevelopment.title,
       type: "article",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: trackerTitle,
+      description: firstDevelopment.title,
+    },
+    alternates: {
+      canonical: `https://signalbrief.com/share/${token}`,
     },
   };
 }
@@ -157,10 +186,15 @@ export default async function SharePage(props: SharePageProps) {
 
   // Authenticated user — redirect to full app view
   // Validate IDs are safe UUID format before redirecting
-  const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const UUID_REGEX =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const { userId } = await auth();
   if (userId) {
-    if (share.signal_id && UUID_REGEX.test(share.signal_id) && UUID_REGEX.test(share.digest.id)) {
+    if (
+      share.signal_id &&
+      UUID_REGEX.test(share.signal_id) &&
+      UUID_REGEX.test(share.digest.id)
+    ) {
       redirect(`/signal/${share.signal_id}?digestId=${share.digest.id}`);
     } else if (UUID_REGEX.test(share.digest.brief_id)) {
       redirect(`/brief/${share.digest.brief_id}`);
@@ -218,7 +252,7 @@ export default async function SharePage(props: SharePageProps) {
     cadence: "Manual" as const,
     totalSources: digestContent.signals.reduce(
       (acc, dev) => acc + dev.sources.length,
-      0
+      0,
     ),
   };
 
@@ -249,6 +283,13 @@ export default async function SharePage(props: SharePageProps) {
 
       {/* Main content */}
       <main className="container mx-auto py-8">
+        <Breadcrumbs
+          items={[
+            { name: "Home", href: "/" },
+            { name: "Shared Brief" },
+            { name: data.trackerTitle },
+          ]}
+        />
         <DigestContent viewContext={{ mode: "anonymous" }} data={data} />
       </main>
     </div>

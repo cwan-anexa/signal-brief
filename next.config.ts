@@ -8,6 +8,10 @@ const withAnalyzer = withBundleAnalyzer({
 
 const nextConfig: NextConfig = {
   /* config options here */
+  // Wildcard required: DevelopmentCard displays images from arbitrary news sources
+  images: {
+    remotePatterns: [{ protocol: "https" as const, hostname: "**" }],
+  },
   async headers() {
     const isProduction = process.env.NODE_ENV === "production";
 
