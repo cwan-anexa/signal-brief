@@ -28,30 +28,28 @@ test.describe("Sign-In Page Rendering [A4]", () => {
 
     // Verify heading and subtitle
     await expect(
-      page.getByRole("heading", { name: "Welcome back" })
+      page.getByRole("heading", { name: "Welcome back" }),
     ).toBeVisible();
     await expect(
-      page.getByText("Sign in to your intelligence briefs")
+      page.getByText("Sign in to your intelligence briefs"),
     ).toBeVisible();
 
     // Verify Google OAuth button
     await expect(
-      page.getByRole("button", { name: /continue with google/i })
+      page.getByRole("button", { name: /continue with google/i }),
     ).toBeVisible();
 
     // Verify email field
     await expect(page.getByText("Email address")).toBeVisible();
 
     // Verify password field
-    await expect(page.getByText("Password")).toBeVisible();
+    await expect(page.getByText("Password", { exact: true })).toBeVisible();
 
     // Verify forgot password link
     await expect(page.getByText("Forgot password?")).toBeVisible();
 
     // Verify submit button
-    await expect(
-      page.getByRole("button", { name: "Sign in" })
-    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
   });
 
   test("should navigate to sign-up page via cross-link [A4]", async ({
@@ -107,33 +105,35 @@ test.describe("Sign-Up Page Rendering [A2]", () => {
 
     // Verify heading and subtitle
     await expect(
-      page.getByRole("heading", { name: "Create your account" })
+      page.getByRole("heading", { name: "Create your account" }),
     ).toBeVisible();
     await expect(
-      page.getByText("Start receiving curated intelligence briefs")
+      page.getByText("Start receiving curated intelligence briefs"),
     ).toBeVisible();
 
     // Verify Google OAuth button
     await expect(
-      page.getByRole("button", { name: /continue with google/i })
+      page.getByRole("button", { name: /continue with google/i }),
     ).toBeVisible();
 
     // Verify email field
     await expect(page.getByText("Email address")).toBeVisible();
 
     // Verify password field
-    await expect(page.getByText("Password")).toBeVisible();
+    await expect(page.getByText("Password", { exact: true })).toBeVisible();
 
     // Verify submit button
     await expect(
-      page.getByRole("button", { name: "Get Started Free" })
+      page.getByRole("button", { name: "Get Started Free" }),
     ).toBeVisible();
 
     // Verify legal line
-    await expect(page.getByText("By continuing, you agree to our")).toBeVisible();
+    await expect(
+      page.getByText("By continuing, you agree to our"),
+    ).toBeVisible();
     await expect(page.getByRole("link", { name: "Terms" })).toBeVisible();
     await expect(
-      page.getByRole("link", { name: "Privacy Policy" })
+      page.getByRole("link", { name: "Privacy Policy" }),
     ).toBeVisible();
   });
 
@@ -178,9 +178,7 @@ test.describe("Auth Pages — Responsive Layout", () => {
   // Free tier: N/A — authenticated users redirected
   // Paid tier: N/A — authenticated users redirected
 
-  test("should show brand panel on desktop viewport [A4]", async ({
-    page,
-  }) => {
+  test("should show brand panel on desktop viewport [A4]", async ({ page }) => {
     // Flow: A4 — Sign-in brand panel visibility on desktop
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/sign-in");
@@ -191,13 +189,11 @@ test.describe("Auth Pages — Responsive Layout", () => {
 
     // Verify brand panel content
     await expect(
-      page.getByText("Clarity on what matters. Before the chase.")
+      page.getByText("Clarity on what matters. Before the chase."),
     ).toBeVisible();
   });
 
-  test("should hide brand panel on mobile viewport [A4]", async ({
-    page,
-  }) => {
+  test("should hide brand panel on mobile viewport [A4]", async ({ page }) => {
     // Flow: A4 — Sign-in brand panel hidden on mobile
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/sign-in");
@@ -207,7 +203,9 @@ test.describe("Auth Pages — Responsive Layout", () => {
     await expect(page.getByTestId("auth-brand-panel")).not.toBeVisible();
 
     // Mobile logo should be visible instead (in AuthFormCard)
-    await expect(page.getByText("SignalBrief")).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "SignalBrief" }).first(),
+    ).toBeVisible();
   });
 
   test("should show brand panel on desktop for sign-up [A2]", async ({
