@@ -11,9 +11,19 @@ import { LegalPageLayout } from "../LegalPageLayout";
 
 // Mock Next.js Link component
 jest.mock("next/link", () => {
-  return jest.fn(({ children, href, ...props }: React.PropsWithChildren<{ href: string }>) => {
-    return <a href={href} {...props}>{children}</a>;
-  });
+  return jest.fn(
+    ({
+      children,
+      href,
+      ...props
+    }: React.PropsWithChildren<{ href: string }>) => {
+      return (
+        <a href={href} {...props}>
+          {children}
+        </a>
+      );
+    },
+  );
 });
 
 const mockSections = [
@@ -54,22 +64,24 @@ describe("LegalPageLayout", () => {
   it("renders title as h1", () => {
     render(<LegalPageLayout {...defaultProps} />);
 
-    const title = screen.getByRole("heading", { level: 1, name: "Privacy Policy" });
+    const title = screen.getByRole("heading", {
+      level: 1,
+      name: "Privacy Policy",
+    });
     expect(title).toBeInTheDocument();
   });
 
   it("renders lastUpdated date", () => {
     render(<LegalPageLayout {...defaultProps} />);
 
-    expect(screen.getByText(/Last updated: February 15, 2026/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Last updated: February 15, 2026/i),
+    ).toBeInTheDocument();
   });
 
   it("renders effectiveDate when provided", () => {
     render(
-      <LegalPageLayout
-        {...defaultProps}
-        effectiveDate="January 1, 2026"
-      />
+      <LegalPageLayout {...defaultProps} effectiveDate="January 1, 2026" />,
     );
 
     expect(screen.getByText(/Effective: January 1, 2026/i)).toBeInTheDocument();
@@ -81,22 +93,12 @@ describe("LegalPageLayout", () => {
     expect(screen.queryByText(/Effective:/i)).not.toBeInTheDocument();
   });
 
-  it("renders disclaimer banner with contact email", () => {
+  it("renders contact email in footer", () => {
     render(<LegalPageLayout {...defaultProps} />);
 
-    const banner = screen.getByText(/This Privacy Policy contains placeholder content/i);
-    expect(banner).toBeInTheDocument();
-    expect(banner).toHaveTextContent("support@anexalabs.ai");
-
-    // Check banner styling
-    const bannerContainer = banner.closest("div");
-    expect(bannerContainer).toHaveClass(
-      "bg-yellow-50",
-      "border",
-      "border-yellow-200",
-      "text-yellow-800",
-      "rounded-lg"
-    );
+    const emailLink = screen.getByText("support@anexalabs.ai");
+    expect(emailLink).toBeInTheDocument();
+    expect(emailLink).toHaveAttribute("href", "mailto:support@anexalabs.ai");
   });
 
   it('renders TOC with "ON THIS PAGE" heading', () => {
@@ -113,42 +115,65 @@ describe("LegalPageLayout", () => {
     const link1 = screen.getByRole("link", { name: "Information We Collect" });
     expect(link1).toHaveAttribute("href", "#information-we-collect");
 
-    const link2 = screen.getByRole("link", { name: "How We Use Your Information" });
+    const link2 = screen.getByRole("link", {
+      name: "How We Use Your Information",
+    });
     expect(link2).toHaveAttribute("href", "#how-we-use-information");
 
-    const link3 = screen.getByRole("link", { name: "Data Sharing and Disclosure" });
+    const link3 = screen.getByRole("link", {
+      name: "Data Sharing and Disclosure",
+    });
     expect(link3).toHaveAttribute("href", "#data-sharing");
   });
 
   it("renders all section headings as h2 with correct IDs", () => {
     render(<LegalPageLayout {...defaultProps} />);
 
-    const section1 = screen.getByRole("heading", { level: 2, name: "Information We Collect" });
+    const section1 = screen.getByRole("heading", {
+      level: 2,
+      name: "Information We Collect",
+    });
     expect(section1).toHaveAttribute("id", "information-we-collect");
 
-    const section2 = screen.getByRole("heading", { level: 2, name: "How We Use Your Information" });
+    const section2 = screen.getByRole("heading", {
+      level: 2,
+      name: "How We Use Your Information",
+    });
     expect(section2).toHaveAttribute("id", "how-we-use-information");
 
-    const section3 = screen.getByRole("heading", { level: 2, name: "Data Sharing and Disclosure" });
+    const section3 = screen.getByRole("heading", {
+      level: 2,
+      name: "Data Sharing and Disclosure",
+    });
     expect(section3).toHaveAttribute("id", "data-sharing");
   });
 
   it("section h2 elements have scroll-mt-20 class", () => {
     render(<LegalPageLayout {...defaultProps} />);
 
-    const section1 = screen.getByRole("heading", { level: 2, name: "Information We Collect" });
+    const section1 = screen.getByRole("heading", {
+      level: 2,
+      name: "Information We Collect",
+    });
     expect(section1).toHaveClass("scroll-mt-20");
 
-    const section2 = screen.getByRole("heading", { level: 2, name: "How We Use Your Information" });
+    const section2 = screen.getByRole("heading", {
+      level: 2,
+      name: "How We Use Your Information",
+    });
     expect(section2).toHaveClass("scroll-mt-20");
   });
 
   it("renders contact footer with email", () => {
     render(<LegalPageLayout {...defaultProps} />);
 
-    expect(screen.getByText(/Questions about this Privacy Policy?/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Questions about this Privacy Policy?/i),
+    ).toBeInTheDocument();
 
-    const emailLink = screen.getByRole("link", { name: "support@anexalabs.ai" });
+    const emailLink = screen.getByRole("link", {
+      name: "support@anexalabs.ai",
+    });
     expect(emailLink).toHaveAttribute("href", "mailto:support@anexalabs.ai");
   });
 
@@ -156,11 +181,10 @@ describe("LegalPageLayout", () => {
     render(
       <LegalPageLayout {...defaultProps}>
         <div data-testid="custom-child">Custom child content</div>
-      </LegalPageLayout>
+      </LegalPageLayout>,
     );
 
     expect(screen.getByTestId("custom-child")).toBeInTheDocument();
     expect(screen.getByText("Custom child content")).toBeInTheDocument();
   });
-
 });
