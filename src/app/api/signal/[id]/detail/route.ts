@@ -3,10 +3,12 @@ import { auth } from "@clerk/nextjs/server";
 import { getOrGenerateDetail } from "@/lib/services/detail-service";
 import * as digestRepo from "@/lib/db/repositories/digest-repository";
 import * as pipelineRepo from "@/lib/db/repositories/pipeline-repository";
+import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
 import { DatabaseError } from "@/lib/db/repositories/tracker-repository";
 import { createLogger } from "@/lib/logging/logger";
 import { generateRequestId, createErrorResponse } from "@/lib/api-response";
 import { captureException } from "@/lib/monitoring/sentry";
+import { createServerClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
@@ -99,6 +101,20 @@ export async function POST(
       );
     }
 
+    // 3a. Authorization: verify the user owns the brief this delivery belongs to
+    const supabase = await createServerClient();
+    const tracker = await trackerRepo.findById(supabase, delivery.brief_id);
+    if (!tracker || tracker.owner_user_id !== userId) {
+      log.warn(
+        { deliveryId, briefId: delivery.brief_id },
+        "ownership_check_failed",
+      );
+      return NextResponse.json(
+        createErrorResponse("NOT_FOUND", "Brief delivery not found", requestId),
+        { status: 404 },
+      );
+    }
+
     // 4. Find pipeline run for this brief + date
     const run = await pipelineRepo.findRunByBriefAndDate(
       delivery.brief_id,
@@ -155,7 +171,7 @@ export async function POST(
     return NextResponse.json(
       createErrorResponse(
         "INTERNAL_ERROR",
-        error instanceof Error ? error.message : "Failed to generate detail",
+        "Failed to generate detail",
         requestId,
       ),
       { status: 500 },

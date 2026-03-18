@@ -50,7 +50,17 @@ export class DevelopmentDetailStage {
         { runId, developmentId, cached: true },
         "development_detail_cache_hit",
       );
-      return cached.detail as unknown as DevelopmentDetailOutput;
+      const parseResult = DevelopmentDetailOutputSchema.safeParse(
+        cached.detail,
+      );
+      if (parseResult.success) {
+        return parseResult.data;
+      }
+      // Stale/schema-mismatched cache — fall through to regenerate
+      log.info(
+        { runId, developmentId },
+        "development_detail_cache_schema_mismatch_regenerating",
+      );
     }
 
     log.info({ runId, developmentId }, "development_detail_started");

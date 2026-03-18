@@ -16,12 +16,26 @@ ALTER TABLE development_details ENABLE ROW LEVEL SECURITY;
 ALTER TABLE qa_cache ENABLE ROW LEVEL SECURITY;
 
 -- Service role can do everything (these tables are server-only)
-CREATE POLICY "service_role_all" ON pipeline_runs FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "service_role_all" ON evidence_sources FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "service_role_all" ON evidence_facts FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "service_role_all" ON developments_core FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "service_role_all" ON digest_outputs FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "service_role_all" ON development_details FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "service_role_all" ON qa_cache FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "service_role_all" ON pipeline_runs FOR ALL
+  USING (auth.role() = 'service_role')
+  WITH CHECK (auth.role() = 'service_role');
+CREATE POLICY "service_role_all" ON evidence_sources FOR ALL
+  USING (auth.role() = 'service_role')
+  WITH CHECK (auth.role() = 'service_role');
+CREATE POLICY "service_role_all" ON evidence_facts FOR ALL
+  USING (auth.role() = 'service_role')
+  WITH CHECK (auth.role() = 'service_role');
+CREATE POLICY "service_role_all" ON developments_core FOR ALL
+  USING (auth.role() = 'service_role')
+  WITH CHECK (auth.role() = 'service_role');
+CREATE POLICY "service_role_all" ON digest_outputs FOR ALL
+  USING (auth.role() = 'service_role')
+  WITH CHECK (auth.role() = 'service_role');
+CREATE POLICY "service_role_all" ON development_details FOR ALL
+  USING (auth.role() = 'service_role')
+  WITH CHECK (auth.role() = 'service_role');
+CREATE POLICY "service_role_all" ON qa_cache FOR ALL
+  USING (auth.role() = 'service_role')
+  WITH CHECK (auth.role() = 'service_role');
 
 COMMIT;

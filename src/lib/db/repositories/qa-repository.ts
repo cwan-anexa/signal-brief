@@ -16,6 +16,8 @@ import { getSupabaseServerClient } from "@/lib/db/client";
 import { DatabaseError } from "./tracker-repository";
 import type { QaCacheRow } from "@/lib/ai/pipelines/brief/v2/types";
 
+// TODO: Remove `as any` casts once Supabase types are regenerated with pipeline tables
+
 /**
  * Insert a Q&A cache entry
  *

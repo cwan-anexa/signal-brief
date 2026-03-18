@@ -18,6 +18,8 @@ import type {
   EvidenceFactRow,
 } from "@/lib/ai/pipelines/brief/v2/types";
 
+// TODO: Remove `as any` casts once Supabase types are regenerated with pipeline tables
+
 /** Embedding batch size to avoid excessively large single queries */
 const EMBEDDING_BATCH_SIZE = 50;
 
@@ -127,28 +129,26 @@ export async function updateFactEmbeddings(
 
   const supabase = getSupabaseServerClient();
 
-  // Process in batches to avoid oversized queries
+  // Process in batches of 50, sequentially within each batch
+  // Avoids N+1 concurrent connections; each batch is an ordered sequence of awaits
   for (let i = 0; i < updates.length; i += EMBEDDING_BATCH_SIZE) {
     const batch = updates.slice(i, i + EMBEDDING_BATCH_SIZE);
 
-    // Sequential updates per fact — Supabase JS client doesn't support bulk UPDATE with different values per row
-    await Promise.all(
-      batch.map(async ({ id, embedding }) => {
-        const { error } = await (supabase as any)
-          .from("evidence_facts")
-          .update({ embedding })
-          .eq("id", id);
+    for (const { id, embedding } of batch) {
+      const { error } = await (supabase as any)
+        .from("evidence_facts")
+        .update({ embedding })
+        .eq("id", id);
 
-        if (error) {
-          throw new DatabaseError(
-            `Failed to update embedding for fact ${id}: ${error.message}`,
-            error.code,
-            error.details,
-            error.hint,
-          );
-        }
-      }),
-    );
+      if (error) {
+        throw new DatabaseError(
+          `Failed to update embedding for fact ${id}: ${error.message}`,
+          error.code,
+          error.details,
+          error.hint,
+        );
+      }
+    }
   }
 }
 

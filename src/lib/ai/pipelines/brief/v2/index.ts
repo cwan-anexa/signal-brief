@@ -5,7 +5,6 @@
  * Produces identical output shape to V1 via assembly bridge.
  */
 
-import { createHash } from "crypto";
 import { createLogger } from "@/lib/logging/logger";
 import type { BriefPipeline } from "../../types";
 import type {
@@ -33,10 +32,13 @@ export class BriefPipelineV2 implements BriefPipeline {
       enrichedContext,
     } = input;
 
-    // briefId must be injected by the caller; fall back to a deterministic hash
-    const briefId =
-      (input as BriefGenerationInput & { briefId?: string }).briefId ??
-      generateBriefIdFromInput(input);
+    // briefId must be injected by the caller (pipeline_runs.brief_id is a UUID FK)
+    const briefId = (input as any).briefId;
+    if (!briefId) {
+      throw new Error(
+        "BriefPipelineV2 requires briefId in input. Pass it via the gateway caller.",
+      );
+    }
 
     const log = createLogger({
       requestId,
@@ -69,8 +71,9 @@ export class BriefPipelineV2 implements BriefPipeline {
       });
 
       // =========== Embed facts (parallel with B1 — B1 doesn't need embeddings) ===========
+      // Q&A will be degraded if embedding fails — log as error
       const embedPromise = embedFactsForRun(runId, requestId).catch((err) => {
-        log.warn({ error: err }, "embedding_failed_non_blocking");
+        log.error(err, { runId }, "embedding_failed_qa_degraded");
         return { embeddedCount: 0 };
       });
 
@@ -160,13 +163,4 @@ export class BriefPipelineV2 implements BriefPipeline {
       throw error;
     }
   }
-}
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-function generateBriefIdFromInput(input: BriefGenerationInput): string {
-  const key = `${input.trackerDescription}:${input.geographicFocus}:${input.timeframe}`;
-  return createHash("sha256").update(key).digest("hex").slice(0, 36);
 }

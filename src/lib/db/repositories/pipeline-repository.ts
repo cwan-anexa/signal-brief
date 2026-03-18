@@ -17,38 +17,48 @@ import type {
   PipelineStatus,
 } from "@/lib/ai/pipelines/brief/v2/types";
 
+// TODO: Remove `as any` casts once Supabase types are regenerated with pipeline tables
+
 /**
  * Find or create a pipeline run for a brief + date (idempotent)
+ *
+ * Uses SELECT-first pattern to avoid resetting status on conflict.
+ * If a run already exists (any status), it is returned as-is.
+ * Only inserts when no run exists for the given brief + date.
  *
  * @param briefId - Brief UUID
  * @param runDate - Date in YYYY-MM-DD format
  * @returns Existing or newly created pipeline run
- * @throws {DatabaseError} If upsert fails
+ * @throws {DatabaseError} If select or insert fails
  *
  * @example
  * ```ts
  * const run = await findOrCreateRun("brief-uuid", "2026-03-17");
- * console.log(run.status); // "pending"
+ * console.log(run.status); // preserves existing status, or "pending" if new
  * ```
  */
 export async function findOrCreateRun(
   briefId: string,
   runDate: string,
 ): Promise<PipelineRunRow> {
+  // SELECT first — avoids resetting status on conflict
+  const existing = await findRunByBriefAndDate(briefId, runDate);
+  if (existing) {
+    return existing;
+  }
+
+  // No existing run — insert a fresh one
   const supabase = getSupabaseServerClient();
 
   const { data, error } = await (supabase as any)
     .from("pipeline_runs")
-    .upsert(
-      { brief_id: briefId, run_date: runDate, status: "pending" },
-      { onConflict: "brief_id,run_date", ignoreDuplicates: false },
-    )
+    .insert({ brief_id: briefId, run_date: runDate, status: "pending" })
     .select()
     .single();
 
   if (error) {
     throw new DatabaseError(
-      `Failed to find or create pipeline run: ${error.message}`,
+      `Failed to create pipeline run: ${error.message}`,
       error.code,
       error.details,
       error.hint,
@@ -56,7 +66,7 @@ export async function findOrCreateRun(
   }
 
   if (!data) {
-    throw new DatabaseError("No data returned after pipeline run upsert");
+    throw new DatabaseError("No data returned after pipeline run insert");
   }
 
   return data as PipelineRunRow;

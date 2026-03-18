@@ -32,13 +32,27 @@ export class QAResponseStage implements QAPipeline {
 
     // Check cache first
     const questionHash = createHash("sha256")
-      .update(question)
+      .update(`${scopeType}:${scopeId ?? ""}:${question}`)
       .digest("hex")
       .slice(0, 32);
     const cached = await qaRepo.findCachedAnswer(runId, questionHash);
     if (cached) {
       log.info({ runId, cached: true }, "qa_cache_hit");
-      return cached.answer as unknown as QAResult;
+      const parseResult = QAResponseSchema.safeParse(cached.answer);
+      if (parseResult.success) {
+        const p = parseResult.data;
+        return {
+          analysis: p.analysis,
+          implications: p.implications ?? undefined,
+          bottomLine: p.bottomLine,
+          usedFactIds: p.usedFactIds,
+          needsWeb: p.needsWeb,
+          suggestedWebQueries: p.suggestedWebQueries ?? undefined,
+          followUps: p.followUps,
+        };
+      }
+      // Stale/schema-mismatched cache — fall through to regenerate
+      log.info({ runId }, "qa_cache_schema_mismatch_regenerating");
     }
 
     log.info({ runId, scopeType, scopeId }, "qa_started");

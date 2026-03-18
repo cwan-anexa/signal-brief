@@ -46,14 +46,6 @@ export async function batchEmbed(texts: string[]): Promise<EmbeddingResult[]> {
     }
   }
 
-  console.log(
-    JSON.stringify({
-      msg: "embeddings_generated",
-      textCount: texts.length,
-      batchCount: Math.ceil(texts.length / BATCH_SIZE),
-    }),
-  );
-
   return results;
 }
 
