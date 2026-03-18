@@ -27,6 +27,9 @@ import { generateRequestId } from "@/lib/api-response";
 import { createLogger } from "@/lib/logging/logger";
 import { setSentryRequestContext } from "@/lib/monitoring/sentry";
 import { CREDIT_COSTS } from "@/lib/tier/limits";
+import { AI_PIPELINE_VERSION } from "@/lib/ai/config";
+import { QAResponseStage } from "@/lib/ai/pipelines/brief/v2/stages/qa-response";
+import { findRunByBriefAndDate } from "@/lib/db/repositories/pipeline-repository";
 
 /**
  * Result type for intelligence assist action
@@ -302,7 +305,51 @@ export async function generateIntelligentResponse(params: {
 
       deductTransactionId = deductResult.transaction_id ?? undefined;
 
-      // 8-9. Call AI via gateway
+      // 8. V2 path: fact-retrieval Q&A if a completed pipeline run exists
+      if (AI_PIPELINE_VERSION === "v2") {
+        const runDate = new Date().toISOString().slice(0, 10);
+        const run = await findRunByBriefAndDate(digest.brief_id, runDate);
+        if (run && run.status !== "error") {
+          const qaStage = new QAResponseStage();
+          const qaResult = await qaStage.execute({
+            question: query,
+            runId: run.id,
+            scopeType: developmentId ? "development" : "digest",
+            scopeId: developmentId,
+            userProfile,
+            conversationHistory,
+          });
+
+          const responseData: IntelligenceAssistResponse = {
+            analysis: qaResult.analysis,
+            implications: qaResult.implications,
+            bottomLine: qaResult.bottomLine,
+            webSources: undefined,
+            followUps: qaResult.followUps,
+            creditsUsed: CREDIT_COSTS[creditAction],
+            creditsRemaining: deductResult.new_balance,
+          };
+
+          log.info(
+            {
+              tier,
+              v2: true,
+              runId: run.id,
+              creditsUsed: CREDIT_COSTS[creditAction],
+              creditsRemaining: deductResult.new_balance,
+            },
+            "action_succeeded",
+          );
+
+          return {
+            success: true,
+            data: responseData,
+            requestId,
+          };
+        }
+      }
+
+      // 9. Fall through to V1 analysis pipeline
       const ai = createAIGateway();
       const analysisResult = await ai.generateAnalysis({
         development: {

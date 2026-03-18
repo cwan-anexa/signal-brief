@@ -107,3 +107,33 @@ export interface AnalysisResult {
   webSources?: Array<{ url: string; title: string; publisher?: string }>;
   followUps?: Array<{ question: string; contextAnswerable: boolean }>;
 }
+
+// ============================================================================
+// V2 Pipeline Q&A (fact-retrieval based)
+// ============================================================================
+
+export interface QAInput {
+  question: string;
+  runId: string;
+  scopeType: "digest" | "development";
+  scopeId?: string;
+  userProfile?: {
+    industry?: string;
+    role?: string;
+    companySize?: string;
+  };
+  conversationHistory?: Array<{
+    role: "user" | "assistant";
+    content: string;
+  }>;
+}
+
+export interface QAResult {
+  analysis: string;
+  implications?: string[];
+  bottomLine: string;
+  usedFactIds: string[];
+  needsWeb: boolean;
+  suggestedWebQueries?: string[];
+  followUps: Array<{ question: string; contextAnswerable: boolean }>;
+}

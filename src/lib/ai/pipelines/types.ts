@@ -13,6 +13,8 @@ import type {
   TitleGenerationInput,
   AnalysisInput,
   AnalysisResult,
+  QAInput,
+  QAResult,
 } from "../gateway-types";
 
 export interface BriefPipeline {
@@ -29,4 +31,8 @@ export interface TitlePipeline {
 
 export interface AnalysisPipeline {
   execute(input: AnalysisInput): Promise<AnalysisResult>;
+}
+
+export interface QAPipeline {
+  execute(input: QAInput): Promise<QAResult>;
 }
