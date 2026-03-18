@@ -4,371 +4,1098 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Terms of Service | SignalBrief",
   description:
-    "Terms of Service for SignalBrief - intelligence briefing platform. Learn about account usage, billing, free tier, and acceptable use policies.",
+    "Terms of Service for SignalBrief - AI-powered briefing and monitoring platform by Anexa AI. Updated March 16, 2026.",
   openGraph: {
     title: "Terms of Service | SignalBrief",
     description:
-      "Terms of Service for SignalBrief - intelligence briefing platform.",
+      "Terms of Service for SignalBrief - AI-powered briefing and monitoring platform by Anexa AI.",
     type: "website",
   },
   twitter: {
     card: "summary",
     title: "Terms of Service | SignalBrief",
     description:
-      "Terms of Service for SignalBrief - intelligence briefing platform.",
+      "Terms of Service for SignalBrief - AI-powered briefing and monitoring platform by Anexa AI.",
   },
 };
 
 export default function TermsPage() {
   const sections = [
     {
-      id: "acceptance",
-      title: "Acceptance of Terms",
+      id: "agreement",
+      title: "Agreement to Our Legal Terms",
       content: (
         <div className="space-y-4">
           <p className="text-muted-foreground">
-            By accessing or using SignalBrief, you agree to be bound by these
-            Terms of Service. If you do not agree to these terms, you may not
-            use our service.
+            We are Anexa AI (&quot;Company,&quot; &quot;we,&quot;
+            &quot;us,&quot; &quot;our&quot;). We operate the SignalBrief
+            platform (the &quot;Platform&quot;), as well as any other related
+            products and services (collectively, the &quot;Services&quot;) that
+            refer or link to these legal terms (the &quot;Terms&quot;).
           </p>
           <p className="text-muted-foreground">
-            These terms constitute a legally binding agreement between you and
-            Anexa Labs AI regarding your use of SignalBrief. Your continued use
-            of the service constitutes acceptance of any updates to these terms.
+            The Platform is an AI-powered briefing and monitoring service that
+            helps users track topics they care about and receive scheduled
+            briefs. Users configure what they want to follow, and the Service
+            generates summaries and updates based on user settings and activity.
+            The Service is intended for informational purposes only and does not
+            guarantee accuracy, completeness, or timeliness.
           </p>
           <p className="text-muted-foreground">
-            If you are using SignalBrief on behalf of an organization, you
-            represent that you have the authority to bind that organization to
-            these terms.
+            These Terms constitute a legally binding agreement made between you,
+            whether on behalf of yourself or the business entity you represent
+            (the &quot;Customer&quot;), and Anexa AI, concerning your access to
+            and use of the Services. By accessing or using the Services you
+            represent and warrant that a) you have read and understood these
+            Terms, and b) you have legal capacity and authority to bind the
+            Customer to these Terms.
+          </p>
+          <p className="text-muted-foreground">
+            We will provide you with prior notice of any scheduled changes to
+            the Services you are using. The modified Terms will become effective
+            upon posting or notifying you via email. By continuing to use the
+            Services after the effective date of any changes, you agree to be
+            bound by the modified terms.
+          </p>
+          <p className="text-muted-foreground">
+            The Services are intended for users who are at least 18 years old.
+            Persons under the age of 18 are not permitted to use or register for
+            the Services.
+          </p>
+          <p className="text-muted-foreground">
+            We recommend that you print a copy of these Terms for your records.
+            You can contact us by email at{" "}
+            <a
+              href="mailto:support@signalbrief.anexalabs.ai"
+              className="text-foreground hover:underline"
+            >
+              support@signalbrief.anexalabs.ai
+            </a>
           </p>
         </div>
       ),
     },
     {
-      id: "description",
-      title: "Description of Service",
+      id: "definitions",
+      title: "Definitions",
       content: (
         <div className="space-y-4">
           <p className="text-muted-foreground">
-            SignalBrief is an intelligence briefing platform that monitors,
-            analyzes, and delivers personalized briefs on topics you care about.
-          </p>
-          <p className="text-muted-foreground">
-            The service includes features such as customizable briefs, automated
-            summaries, email delivery, and interactive Q&amp;A capabilities. We
-            reserve the right to modify, suspend, or discontinue any feature at
-            any time without notice.
-          </p>
-          <p className="text-muted-foreground">
-            SignalBrief is provided &quot;as is&quot; and we make no guarantees
-            about the accuracy, completeness, or timeliness of the information
-            delivered through the service. Users are responsible for verifying
-            information before making decisions based on it.
-          </p>
-        </div>
-      ),
-    },
-    {
-      id: "registration",
-      title: "Account Registration",
-      content: (
-        <div className="space-y-4">
-          <p className="text-muted-foreground">
-            To use SignalBrief, you must create an account by providing accurate
-            and complete registration information. You are responsible for
-            maintaining the security of your account credentials.
-          </p>
-          <p className="text-muted-foreground">
-            You must be at least 18 years old to create an account. By
-            registering, you represent that all information you provide is
-            accurate, current, and complete. You agree to update your
-            information as needed to maintain its accuracy.
-          </p>
-          <p className="text-muted-foreground">
-            You are solely responsible for all activity that occurs under your
-            account. You must immediately notify us of any unauthorized use of
-            your account or any other security breach. We are not liable for any
-            loss or damage arising from your failure to protect your account
-            credentials.
-          </p>
-        </div>
-      ),
-    },
-    {
-      id: "billing",
-      title: "Billing & Payments",
-      content: (
-        <div className="space-y-4">
-          <p className="text-muted-foreground">
-            Paid subscriptions (Pro tier and above) are billed through Stripe,
-            our payment processor. By subscribing to a paid plan, you authorize
-            us to charge your payment method on a recurring basis.
-          </p>
-          <p className="text-muted-foreground">
-            Subscription fees are charged in advance on a monthly or annual
-            basis (depending on your plan). All fees are non-refundable except
-            as required by law or as explicitly stated in our refund policy.
-          </p>
-          <p className="text-muted-foreground">
-            We reserve the right to change our pricing at any time. Price
-            changes will be communicated at least 30 days in advance and will
-            apply to subsequent billing cycles. If you do not agree to a price
-            increase, you may cancel your subscription before the new price
-            takes effect.
-          </p>
-          <p className="text-muted-foreground">
-            Failed payments may result in suspension or termination of your
-            account. You are responsible for ensuring your payment information
-            is current and valid.
-          </p>
-        </div>
-      ),
-    },
-    {
-      id: "free-tier",
-      title: "Free Tier",
-      content: (
-        <div className="space-y-4">
-          <p className="text-muted-foreground">
-            SignalBrief offers a free tier that provides access to approximately
-            50 curated briefs. Free tier users can follow and view briefs but
-            cannot create custom briefs or receive email delivery.
-          </p>
-          <p className="text-muted-foreground">
-            Free tier access is provided at our discretion and may be modified
-            or discontinued at any time. We reserve the right to impose
-            additional usage limits on free tier accounts, including but not
-            limited to rate limits, feature restrictions, and data retention
-            policies.
-          </p>
-          <p className="text-muted-foreground">
-            Free tier users may not use automated tools or scripts to access the
-            service. Excessive usage that impacts service performance for other
-            users may result in account suspension.
-          </p>
-        </div>
-      ),
-    },
-    {
-      id: "acceptable-use",
-      title: "Acceptable Use",
-      content: (
-        <div className="space-y-4">
-          <p className="text-muted-foreground">
-            You agree to use SignalBrief only for lawful purposes and in
-            accordance with these Terms. You are prohibited from using the
-            service to:
+            For the purposes of these Terms, the following terms have the
+            meanings set out below:
           </p>
           <ul className="list-disc pl-6 space-y-2 text-muted-foreground">
-            <li>Violate any applicable laws or regulations</li>
             <li>
-              Infringe on intellectual property rights of SignalBrief or third
-              parties
+              <strong>&quot;Authorized User&quot;</strong> means an individual
+              employee, contractor, or agent of a Customer who is authorized by
+              the Customer to access and use the Platform.
             </li>
-            <li>Transmit malicious code, viruses, or harmful software</li>
             <li>
-              Attempt to gain unauthorized access to our systems or other
-              users&apos; accounts
+              <strong>&quot;AI-Generated Content&quot;</strong> means any
+              output, response, summary, trend analysis, benchmark, or other
+              content generated by the Platform&apos;s AI systems in response to
+              a Query.
             </li>
-            <li>Interfere with or disrupt the service or servers</li>
             <li>
-              Use the service for competitive analysis or to build a competing
-              product
+              <strong>&quot;Company&quot;</strong> means Anexa AI and its
+              successors and permitted assignees.
             </li>
-            <li>Scrape, harvest, or collect user data without authorization</li>
-            <li>Resell or redistribute content from the service</li>
+            <li>
+              <strong>&quot;Customer&quot;</strong> means the business entity
+              that has registered for access to the Platform and accepted these
+              Terms.
+            </li>
+            <li>
+              <strong>&quot;Output&quot;</strong> means AI-Generated Content
+              returned to an Authorized User in response to a Query.
+            </li>
+            <li>
+              <strong>&quot;Platform&quot;</strong> means the SignalBrief
+              AI-service platform operated by the Company, including all
+              associated features, interfaces, and functionality.
+            </li>
+            <li>
+              <strong>&quot;Prohibited Input&quot;</strong> means any
+              information that an Authorized User is prohibited from submitting
+              as part of a Query, as described in Section 6.
+            </li>
+            <li>
+              <strong>&quot;Query&quot;</strong> means a natural-language
+              request submitted by an Authorized User to the Platform seeking
+              aggregated industry information, benchmarks, trends, or market
+              data.
+            </li>
+            <li>
+              <strong>&quot;Services&quot;</strong> means the Platform and all
+              related services, features, and functionality provided by the
+              Company under these Terms.
+            </li>
+          </ul>
+        </div>
+      ),
+    },
+    {
+      id: "platform-services",
+      title: "1. The Platform and Services",
+      content: (
+        <div className="space-y-4">
+          <p className="text-muted-foreground">
+            SignalBrief accepts natural-language Queries from Authorized Users
+            and returns AI-Generated Content consisting of aggregated, publicly
+            sourced industry data, benchmarks, trends, and market information.
+            Our Services are designed for businesses seeking general industry
+            intelligence, not for the analysis of Customer-specific information
+            or proprietary data. Outputs are AI-generated summaries of
+            aggregated, publicly sourced information. They reflect general
+            industry patterns and are not tailored to any Customer&apos;s
+            specific circumstances. The Company does not warrant that any Output
+            is accurate, current, complete, or suitable for any particular
+            purpose. See Section 8 for further information.
+          </p>
+        </div>
+      ),
+    },
+    {
+      id: "account-registration",
+      title: "2. Account Registration and Access",
+      content: (
+        <div className="space-y-4">
+          <p className="text-muted-foreground">
+            You are required to register and create an account to use the
+            Services. All registration information must be accurate and
+            complete. You agree to keep your password confidential and will be
+            responsible for all use of your account and password. You are
+            responsible for maintaining accuracy of your registration
+            information and updating it as necessary. We reserve the right to
+            remove, reclaim, or change a username you select if we determine, in
+            our sole discretion, that such username is inappropriate, obscene,
+            or otherwise objectionable.
+          </p>
+          <p className="text-muted-foreground">
+            The Company must be notified immediately at{" "}
+            <a
+              href="mailto:support@signalbrief.anexalabs.ai"
+              className="text-foreground hover:underline"
+            >
+              support@signalbrief.anexalabs.ai
+            </a>{" "}
+            upon discovery of any unauthorized access to or use of an account.
+          </p>
+          <p className="text-muted-foreground font-medium">Authorized Users</p>
+          <p className="text-muted-foreground">
+            Customers may designate Authorized Users to access the Platform.
+            Customers are responsible for ensuring that only designated
+            Authorized Users access the Platform and for promptly revoking
+            access when an individual is no longer authorized.
+          </p>
+          <p className="text-muted-foreground font-medium">
+            No Sharing of Access
+          </p>
+          <p className="text-muted-foreground">
+            Account credentials may not be shared between individuals. Each
+            Authorized User must have their own credentials. Access to the
+            Platform may not be sublicenced, transferred, or provided to third
+            parties without the Company&apos;s prior written consent.
+          </p>
+        </div>
+      ),
+    },
+    {
+      id: "subscription-fees",
+      title: "3. Subscription, Fees, Purchases and Payment",
+      content: (
+        <div className="space-y-4">
+          <p className="text-muted-foreground">
+            Access to the Platform is provided on a subscription basis in
+            accordance with the plan selected by the Customer. Details of
+            available plans, features, and pricing are available on the
+            Platform.
+          </p>
+          <p className="text-muted-foreground">
+            We reserve the right to refuse Services. We may, in our sole
+            discretion, limit or cancel Services purchased per Customer. These
+            restrictions may include Services under the same customer account,
+            the same payment method, and/or orders that use the same billing or
+            shipping address. We reserve the right to limit or prohibit Services
+            to anyone that, in our sole judgment, appears to be dealers,
+            resellers, or distributors.
+          </p>
+          <p className="text-muted-foreground font-medium">Fees and Payment</p>
+          <p className="text-muted-foreground">
+            Subscription fees are as set out or displayed on the Platform. All
+            fees are stated in US Dollars, unless otherwise specified. Fees are
+            due and payable in advance of each billing period.
+          </p>
+          <p className="text-muted-foreground font-medium">Taxes</p>
+          <p className="text-muted-foreground">
+            All fees are exclusive of applicable taxes, and any applicable
+            provincial or state taxes. The Customer is responsible for all
+            applicable taxes arising from its use of the Platform.
+          </p>
+          <p className="text-muted-foreground font-medium">
+            Late Payment and Suspension
+          </p>
+          <p className="text-muted-foreground">
+            If payment is not received by the due date, the Company reserves the
+            right to suspend access to the Platform upon written notice.
+          </p>
+          <p className="text-muted-foreground font-medium">Renewals</p>
+          <p className="text-muted-foreground">
+            Your subscription will continue and automatically renew unless
+            cancelled before the end of the current period. Fees paid for a
+            subscription period are non-refundable. You consent to our charging
+            your payment method on a recurring basis without requiring your
+            prior approval for each recurring charge.
+          </p>
+          <p className="text-muted-foreground font-medium">Cancellation</p>
+          <p className="text-muted-foreground">
+            You can cancel your subscription at any time by logging into your
+            account. Your cancellation will take effect at the end of the
+            current period.
+          </p>
+        </div>
+      ),
+    },
+    {
+      id: "user-representations",
+      title: "4. User Representations",
+      content: (
+        <div className="space-y-4">
+          <p className="text-muted-foreground">
+            By using the Services, you represent and warrant that:
+          </p>
+          <ol className="list-decimal pl-6 space-y-2 text-muted-foreground">
+            <li>
+              All information you submitted at registration is true, accurate,
+              current, and complete;
+            </li>
+            <li>
+              You will maintain the accuracy of such information and promptly
+              update such registration information as necessary;
+            </li>
+            <li>
+              You are not under the age of 18, or a minor in the jurisdiction in
+              which you reside;
+            </li>
+            <li>
+              You will not use the Services for any illegal or unauthorized
+              purpose; and
+            </li>
+            <li>
+              Your use of the Services will not violate any applicable law or
+              regulation.
+            </li>
+          </ol>
+          <p className="text-muted-foreground">
+            If you provide any information that is untrue, inaccurate, not
+            current, or incomplete, we have the right to suspend or terminate
+            your account and refuse any and all current or future use of the
+            Services (or any portion thereof) for the current paid term.
+          </p>
+        </div>
+      ),
+    },
+    {
+      id: "permitted-use",
+      title: "5. Permitted Use of the Platform",
+      content: (
+        <div className="space-y-4">
+          <p className="text-muted-foreground">
+            Subject to these Terms and payment of applicable fees, the Company
+            grants each Customer a limited, non-exclusive, non-transferable,
+            revocable licence for its Authorized Users to:
+          </p>
+          <ul className="list-disc pl-6 space-y-2 text-muted-foreground">
+            <li>
+              Access the Platform, and submit Queries requesting aggregated
+              industry data, benchmarks, trends, and market information
+            </li>
+            <li>Receive and review Outputs returned in response to Queries</li>
+            <li>
+              Use Outputs for the Customer&apos;s internal business purposes
+            </li>
           </ul>
           <p className="text-muted-foreground">
-            We reserve the right to investigate and take appropriate action
-            against anyone who violates these policies, including terminating
-            accounts and reporting violations to law enforcement.
+            This licence does not include the right to sublicence the Platform,
+            provide access to third parties, reproduce Outputs for commercial
+            redistribution, or use the Platform in any manner not expressly
+            permitted by these Terms.
+          </p>
+        </div>
+      ),
+    },
+    {
+      id: "prohibited-inputs",
+      title: "6. Prohibited Inputs and Restricted Activities",
+      content: (
+        <div className="space-y-4">
+          <p className="text-muted-foreground">
+            The Platform is a query-based information service. The Platform is
+            not designed, intended, or licenced for use as a tool to analyze,
+            process, or derive insights from any information submitted by users
+            beyond the Query itself. You may not access or use the Services for
+            any purpose other than that for which we make the Services
+            available. The Services may not be used in connection with any
+            commercial endeavours except those that are specifically endorsed or
+            approved by us.
+          </p>
+          <p className="text-muted-foreground font-medium">Prohibited Inputs</p>
+          <p className="text-muted-foreground">
+            Authorized users must not include in any query, or otherwise submit
+            to the Platform, any of the following:
+          </p>
+          <ul className="list-disc pl-6 space-y-2 text-muted-foreground">
+            <li>
+              Personal information of any individual, including but not limited
+              to names, contact details, identification numbers, financial
+              account information, or any information that identifies or could
+              reasonably identify a specific individual.
+            </li>
+            <li>
+              Personal information of any third-party, including the
+              Customer&apos;s employees, contractors, customers, clients,
+              patients, or any other identifiable individual.
+            </li>
+            <li>
+              Proprietary, confidential, or non-public business information
+              belonging to the Customer or any third-party, including without
+              limitation financial records, customer or client lists, internal
+              reports, business plans, strategic plans, trade secrets, or
+              operational data.
+            </li>
+            <li>
+              Health information, government-issued identification numbers,
+              financial account data, payment card data, or other sensitive
+              data.
+            </li>
+            <li>
+              Information that is subject to confidentiality obligations,
+              professional privilege, regulatory restrictions, or third-party
+              intellectual property rights.
+            </li>
+            <li>
+              Any information the Authorized User is not authorized to disclose,
+              or that would, if transmitted to a third-party AI provider,
+              violate any applicable law or the rights of any person or entity.
+            </li>
+            <li>
+              Submissions that are illegal, harassing, hateful, harmful,
+              defamatory, obscene, bullying, abusive, discriminatory,
+              threatening to any person or group, sexually explicit, false,
+              inaccurate, deceitful, or misleading.
+            </li>
+          </ul>
+          <p className="text-muted-foreground font-medium">
+            Restricted Platform Uses
+          </p>
+          <p className="text-muted-foreground">
+            In addition to the prohibited inputs restrictions above, Authorized
+            Users must not:
+          </p>
+          <ul className="list-disc pl-6 space-y-2 text-muted-foreground">
+            <li>
+              Use the Services or any Output to profile, target, score, or make
+              decisions about identifiable individuals.
+            </li>
+            <li>
+              Use the Services or any Output for any unlawful purpose or in
+              violation of any applicable law, regulation, or third-party right.
+            </li>
+            <li>
+              Represent or present Outputs as human-generated analysis,
+              independent research, or professional advice of any kind.
+            </li>
+            <li>
+              Systematically retrieve data or other content from the Services to
+              create or compile, directly or indirectly, a collection,
+              compilation, database, or directory without written permission
+              from the Company.
+            </li>
+            <li>
+              Circumvent, disable, or otherwise interfere with security-related
+              features of the Services, including features that prevent or
+              restrict the use or copying of any Content or enforce limitations
+              on the use of the Services and/or the Content contained therein.
+            </li>
+            <li>
+              Upload or transmit (or attempt to upload or to transmit) viruses,
+              Trojan horses, or other material, including excessive use of
+              capital letters and spamming (continuous posting of repetitive
+              text), that interferes with any party&apos;s uninterrupted use and
+              enjoyment of the Services or modifies, impairs, disrupts, alters,
+              or interferes with the use, features, functions, operation, or
+              maintenance of the Services.
+            </li>
+            <li>
+              Engage in any automated use of the system, such as using scripts,
+              or using any data mining, robots, or similar data gathering and
+              extraction tools.
+            </li>
+            <li>
+              Upload or transmit (or attempt to upload or to transmit) any
+              material that acts as a passive or active information collection
+              or transmission mechanism, including without limitation, clear
+              graphics interchange formats (&quot;gifs&quot;), 1×1 pixels, web
+              bugs, cookies, or other similar devices (sometimes referred to as
+              &quot;spyware&quot; or &quot;passive collection mechanisms&quot;
+              or &quot;pcms&quot;).
+            </li>
+            <li>
+              Interfere with, disrupt, or create an undue burden on the Services
+              or the networks or services connected to the Services.
+            </li>
+            <li>
+              Interfere with the operation of the Services, attempt to bypass
+              any measures of the Services designed to prevent or restrict
+              access to the Services, or any portion of the Services.
+            </li>
+            <li>
+              Copy or adapt the Services&apos; software, including but not
+              limited to Flash, PHP, HTML, JavaScript, or other code.
+            </li>
+            <li>
+              Decipher, decompile, disassemble, or reverse engineer any of the
+              software comprising or in any way making up a part of the
+              Services.
+            </li>
+            <li>
+              Except as may be the result of standard search engine or Internet
+              browser usage, use, launch, develop, or distribute any automated
+              system, including without limitation, any spider, robot, cheat
+              utility, scraper, or offline reader that accesses the Services, or
+              use or launch any unauthorized script or other software.
+            </li>
+            <li>
+              Use the Services as part of any effort to compete with us or
+              otherwise use the Services and/or the Content for any
+              revenue-generating endeavor or commercial enterprise.
+            </li>
+            <li>Sell or otherwise transfer your account.</li>
+            <li>
+              Use the Services to advertise or offer to sell goods and services.
+            </li>
+          </ul>
+          <p className="text-muted-foreground">
+            If an Authorized User submits a Prohibited Input, that submission is
+            made at the Customer&apos;s sole risk. The Company has no obligation
+            to detect, remediate, or take any action with respect to Prohibited
+            Inputs. The Customer&apos;s indemnification obligations under
+            Section 17 apply in full to any claim arising from a Prohibited
+            Input.
+          </p>
+        </div>
+      ),
+    },
+    {
+      id: "third-party",
+      title: "7. Third-Party Websites and Content",
+      content: (
+        <div className="space-y-4">
+          <p className="text-muted-foreground">
+            The Services may contain (or you may be sent via the Site) links to
+            other websites (&quot;Third-Party Websites&quot;) as well as
+            articles, photographs, text, graphics, pictures, designs, music,
+            sound, video, information, applications, software, and other content
+            or items belonging to or originating from third parties
+            (&quot;Third-Party Content&quot;). Such Third-Party Websites and
+            Third-Party Content are not investigated, monitored, or checked for
+            accuracy, appropriateness, or completeness by us, and we are not
+            responsible for any Third-Party Websites accessed through the
+            Services or any Third-Party Content posted on, available through, or
+            installed from the Services, including the content, accuracy,
+            offensiveness, opinions, reliability, privacy practices, or other
+            policies of or contained in the Third-Party Websites or the
+            Third-Party Content. Inclusion of, linking to, or permitting the use
+            or installation of any Third-Party Websites or any Third-Party
+            Content does not imply approval or endorsement thereof by us.
+            Customers who decide to leave the Services and access the
+            Third-Party Websites or to use or install any Third-Party Content,
+            do so at their own risk, and you should be aware these Terms no
+            longer govern.
+          </p>
+        </div>
+      ),
+    },
+    {
+      id: "services-management",
+      title: "8. Services Management",
+      content: (
+        <div className="space-y-4">
+          <p className="text-muted-foreground">
+            We reserve the right, but not the obligation, to: (1) monitor the
+            Services for violations of these Terms; (2) take appropriate legal
+            action against anyone who, in our sole discretion, violates the law
+            or these Terms, including without limitation, reporting such user to
+            law enforcement authorities; (3) in our sole discretion and without
+            limitation, refuse, restrict access to, limit the availability of
+            our Services or any portion thereof; (4) in our sole discretion and
+            without limitation, notice, or liability, to remove from the
+            Services or otherwise disable all files and content that are
+            excessive in size or are in any way burdensome to our systems; and
+            (5) otherwise manage the Services in a manner designed to protect
+            our rights and property and to facilitate the proper functioning of
+            the Services.
+          </p>
+        </div>
+      ),
+    },
+    {
+      id: "privacy-data",
+      title: "9. Privacy and Data Processing",
+      content: (
+        <div className="space-y-4">
+          <p className="text-muted-foreground">
+            We care about data privacy and security. Please review our{" "}
+            <a href="/privacy" className="text-foreground hover:underline">
+              Privacy Policy
+            </a>
+            .
+          </p>
+          <p className="text-muted-foreground">
+            <strong>Roles.</strong> As between the parties, the Customer is the
+            controller of personal information about its Authorized Users and
+            any personal information that may be included in a Query. The
+            Company processes such personal information as a service provider on
+            behalf of the Customer for the purpose of operating the Platform.
+          </p>
+          <p className="text-muted-foreground font-medium">
+            Company Obligations
+          </p>
+          <p className="text-muted-foreground">
+            In processing personal information on behalf of the Customer, the
+            Company will: (a) process the personal information only for the
+            purposes of providing the Services and in accordance with the
+            Customer&apos;s instructions as reflected in these Terms; (b)
+            implement and maintain appropriate technical and organizational
+            security measures; (c) notify the Customer of any security incident
+            involving the Customer&apos;s personal information as required by
+            applicable law; (d) assist the Customer in responding to data
+            subject rights requests to the extent reasonably practicable; and
+            (e) delete or return personal information upon termination of the
+            Customer&apos;s subscription, subject to retention obligations under
+            applicable law.
+          </p>
+          <p className="text-muted-foreground">
+            <strong>Subprocessors.</strong> The Company engages subprocessors,
+            including its AI service providers, to assist in providing the
+            Services. The current subprocessors include OpenAI, Anthropic, and
+            Google Cloud AI.
+          </p>
+        </div>
+      ),
+    },
+    {
+      id: "ai-limitations",
+      title: "10. Limitations of AI-Generated Outputs",
+      content: (
+        <div className="space-y-4">
+          <p className="text-muted-foreground">
+            All Outputs are provided for general informational purposes only.
+            Outputs are AI-generated summaries of aggregated information and do
+            not reflect the specific circumstances, needs, or situation of any
+            particular Customer or business.
+          </p>
+          <p className="text-muted-foreground font-medium">
+            No Warranty of Accuracy
+          </p>
+          <p className="text-muted-foreground">
+            The Company does not warrant that any Output is accurate, current,
+            complete, error-free, or suitable for any purpose. AI systems,
+            including those used by the Platform, may generate content that is
+            inaccurate, incomplete, outdated, misleading, or internally
+            inconsistent. This limitation is sometimes referred to as an AI
+            &quot;hallucination.&quot; Outputs may not reflect recent market
+            developments, regulatory changes, or other time-sensitive
+            information.
+          </p>
+          <p className="text-muted-foreground font-medium">
+            Customer Responsibility
+          </p>
+          <p className="text-muted-foreground">
+            The Customer is solely responsible for independently verifying the
+            accuracy and suitability of any Output before relying on it or
+            taking any action based on it. The Company is not responsible for
+            any decision made, action taken, or loss incurred in reliance on an
+            Output.
+          </p>
+          <p className="text-muted-foreground">
+            Authorized Users acknowledge that AI systems have inherent
+            limitations. The use of AI-generated information for business
+            purposes carries risks that the Customer accepts by using the
+            Platform. Outputs are a starting point for research and analysis,
+            not a substitute for it.
+          </p>
+          <p className="text-muted-foreground">
+            Nothing on the Platform, in any Output, or in any communication from
+            the Company constitutes legal, financial, accounting, tax,
+            investment, strategic, or other professional advice. The Platform is
+            an information service and is not a substitute for qualified
+            professional advice tailored to the Customer&apos;s specific
+            circumstances.
+          </p>
+          <p className="text-muted-foreground">
+            Customers should consult qualified legal, financial, or other
+            professional advisors before making decisions based on Platform
+            Outputs or any information obtained through the Platform. The
+            Company expressly disclaims any liability arising from
+            Customers&apos; reliance on any Output as professional advice of any
+            kind.
           </p>
         </div>
       ),
     },
     {
       id: "intellectual-property",
-      title: "Intellectual Property",
+      title: "11. Intellectual Property Rights",
       content: (
         <div className="space-y-4">
+          <p className="text-muted-foreground font-medium">Company IP</p>
           <p className="text-muted-foreground">
-            SignalBrief and all its original content, features, and
-            functionality are owned by Anexa Labs AI and are protected by
-            international copyright, trademark, and other intellectual property
-            laws.
+            The Platform and Services, including all underlying technology,
+            models, source code, databases, functionality, software, website
+            designs, audio, video, text, photographs, graphics, and derivatives
+            thereof (collectively, the &quot;Content&quot;), is the exclusive
+            property of the Company and its licensors. This Content also
+            includes the trademarks, service marks, and logos contained therein
+            (the &quot;Marks&quot;). All rights not expressly granted in these
+            Terms are reserved. Nothing in these Terms transfers any ownership
+            interest in the Platform or its underlying technology to the
+            Customer.
           </p>
           <p className="text-muted-foreground">
-            You are granted a limited, non-exclusive, non-transferable license
-            to access and use SignalBrief for your personal or internal business
-            purposes. This license does not include the right to modify, copy,
-            distribute, or create derivative works based on the service.
+            Aggregated, de-identified and anonymized data derived from the
+            Platform usage, including de-identified query trends and usage
+            patterns are property of the Company and may be used by the Company
+            for service improvement, research, and analytics purposes.
+          </p>
+          <p className="text-muted-foreground font-medium">Limited Licence</p>
+          <p className="text-muted-foreground">
+            The Content and Marks are provided in or through the Services
+            &quot;AS IS&quot; for the Customer&apos;s personal, non-commercial
+            use or internal business purpose only.
           </p>
           <p className="text-muted-foreground">
-            Content aggregated and displayed through SignalBrief remains the
-            property of its original creators and publishers. We provide links
-            and attributions to original sources. You are responsible for
-            respecting the intellectual property rights of content creators when
-            using information from digests.
+            Subject to your compliance with these Terms, including the
+            &quot;Prohibited Inputs and Restricted Activities&quot; section, we
+            grant you, the Customer, a non-exclusive, non-transferable,
+            revocable license to:
+          </p>
+          <ul className="list-disc pl-6 space-y-2 text-muted-foreground">
+            <li>Access the Services; and</li>
+            <li>
+              Download or print a copy of any portion of the Content to which
+              you have properly gained access
+            </li>
+          </ul>
+          <p className="text-muted-foreground">
+            solely for your personal, non-commercial use or internal business
+            purpose.
           </p>
           <p className="text-muted-foreground">
-            Any feedback, suggestions, or ideas you provide about SignalBrief
-            may be used by us without any obligation to compensate you.
+            Except as set out in this section or elsewhere in these Terms, no
+            part of the Services and no Content or Marks may be copied,
+            reproduced, aggregated, republished, uploaded, posted, publicly
+            displayed, encoded, translated, transmitted, distributed, sold,
+            licensed, or otherwise exploited for any commercial purpose
+            whatsoever, without our express prior written permission.
+          </p>
+          <p className="text-muted-foreground">
+            If you wish to make any use of the Services, Content, or Marks other
+            than as set out in this section or elsewhere in our Terms, please
+            address your request to:{" "}
+            <a
+              href="mailto:support@signalbrief.anexalabs.ai"
+              className="text-foreground hover:underline"
+            >
+              support@signalbrief.anexalabs.ai
+            </a>
+            . If we ever grant you the permission to post, reproduce, or
+            publicly display any part of our Services or Content, you must
+            identify us as the owners or licensors of the Services, Content, or
+            Marks and ensure that any copyright or proprietary notice appears or
+            is visible on posting, reproducing, or displaying our Content.
+          </p>
+          <p className="text-muted-foreground">
+            Any breach of these Intellectual Property Rights will constitute a
+            material breach of these Terms and your right to use our Services
+            will terminate immediately.
+          </p>
+          <p className="text-muted-foreground font-medium">Customer Data</p>
+          <p className="text-muted-foreground">
+            The Customer retains ownership of all information submitted by its
+            Authorized Users, including Query content. By submitting a Query,
+            the Customer grants the Company a limited, non-exclusive,
+            royalty-free licence to process and transmit that Query for the
+            purpose of operating the Platform and providing the Services.
+          </p>
+          <p className="text-muted-foreground">
+            Please review this section and the &quot;Prohibited Inputs and
+            Restricted Activities&quot; section carefully prior to using our
+            Services to understand the obligations you have when you post or
+            upload any content through the Services.
+          </p>
+          <p className="text-muted-foreground font-medium">Outputs</p>
+          <p className="text-muted-foreground">
+            AI-generated Content produced in response to a Customer&apos;s
+            Queries may be used by the Customer for its internal business
+            purposes, subject to these Terms. The Customer acknowledges that
+            similar or identical Outputs may be generated for other Customers,
+            and that no exclusive rights attach to any Output.
+          </p>
+          <p className="text-muted-foreground font-medium">Feedback</p>
+          <p className="text-muted-foreground">
+            If the Customer or any Authorized User provides the Company with
+            feedback, suggestions, or ideas regarding the Platform, the Company
+            may use such feedback without restrictions or without any obligation
+            or compensation to the Customer.
           </p>
         </div>
       ),
     },
     {
-      id: "disclaimers",
-      title: "Disclaimers",
+      id: "term-termination",
+      title: "12. Term and Termination",
       content: (
         <div className="space-y-4">
           <p className="text-muted-foreground">
-            SIGNALBRIEF IS PROVIDED &quot;AS IS&quot; AND &quot;AS
-            AVAILABLE&quot; WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR
-            IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY,
-            FITNESS FOR A PARTICULAR PURPOSE, OR NON-INFRINGEMENT.
+            These Terms shall commence on the date the Customer creates an
+            account or accesses our Services and remain in full force and effect
+            until the Customer&apos;s subscription expires or until terminated
+            in accordance with these Terms.
           </p>
           <p className="text-muted-foreground">
-            We do not warrant that the service will be uninterrupted, secure, or
-            error-free. We do not guarantee the accuracy, completeness, or
-            usefulness of any information provided through the service.
+            We reserve the right to suspend, deny or terminate your access to
+            our Services, without notice or liability, if we determine:
+          </p>
+          <ul className="list-disc pl-6 space-y-2 text-muted-foreground">
+            <li>You breached these Terms</li>
+            <li>It is required by law</li>
+            <li>
+              Your use of our Services could cause harm or risk to the Company,
+              other users or anyone else
+            </li>
+          </ul>
+          <p className="text-muted-foreground">
+            If we terminate or suspend your account for any reason, you are
+            prohibited from registering and creating a new account under your
+            name, a fake or borrowed name, or the name of any third party, even
+            if you may be acting on behalf of the third party. In addition to
+            terminating or suspending your account, we reserve the right to take
+            appropriate legal action, including without limitation pursuing
+            civil, criminal, and injunctive redress.
+          </p>
+          <p className="text-muted-foreground font-medium">
+            Effect of Termination
           </p>
           <p className="text-muted-foreground">
-            AI-generated summaries and analyses are provided for informational
-            purposes only and should not be relied upon as professional advice.
-            You are responsible for verifying information and consulting
-            appropriate professionals before making decisions.
+            Upon termination or expiry: (a) all licences granted to the Customer
+            under these Terms cease immediately; (b) the Customer&apos;s access
+            to the Platform will be discontinued; (c) the Company will delete or
+            de-identify Customer account data in accordance with our Privacy
+            Policy, subject to legal retention requirements; and (d) all payment
+            obligations accrued prior to termination survive.
           </p>
           <p className="text-muted-foreground">
-            We are not responsible for content from third-party sources,
-            including news articles, websites, and other external content
-            aggregated by the service.
+            <strong>Survival.</strong> Sections 6, 10, 11, 12, 15, 16, and 18
+            survive the termination or expiry of these Terms.
           </p>
         </div>
       ),
     },
     {
-      id: "limitation-of-liability",
-      title: "Limitation of Liability",
+      id: "modifications",
+      title: "13. Modifications and Interruptions",
       content: (
         <div className="space-y-4">
           <p className="text-muted-foreground">
-            TO THE MAXIMUM EXTENT PERMITTED BY LAW, ANEXA LABS AI SHALL NOT BE
-            LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR
-            PUNITIVE DAMAGES, OR ANY LOSS OF PROFITS OR REVENUES, WHETHER
-            INCURRED DIRECTLY OR INDIRECTLY, OR ANY LOSS OF DATA, USE, GOODWILL,
-            OR OTHER INTANGIBLE LOSSES.
+            We reserve the right to change, modify, or remove the contents of
+            the Services at any time or for any reason at our sole discretion
+            without notice. However, we have no obligation to update any
+            information on our Services. We will not be liable to you or any
+            third party for any modification, price change, suspension, or
+            discontinuance of the Services.
           </p>
           <p className="text-muted-foreground">
-            IN NO EVENT SHALL OUR TOTAL LIABILITY TO YOU FOR ALL DAMAGES EXCEED
-            THE AMOUNT YOU PAID TO US IN THE TWELVE (12) MONTHS PRECEDING THE
-            EVENT GIVING RISE TO LIABILITY, OR ONE HUNDRED DOLLARS ($100) IF YOU
-            HAVE NOT PAID US ANYTHING.
-          </p>
-          <p className="text-muted-foreground">
-            Some jurisdictions do not allow the exclusion or limitation of
-            certain damages, so some of the above limitations may not apply to
-            you.
-          </p>
-        </div>
-      ),
-    },
-    {
-      id: "termination",
-      title: "Termination",
-      content: (
-        <div className="space-y-4">
-          <p className="text-muted-foreground">
-            You may terminate your account at any time by contacting us or using
-            the account deletion feature in your settings. Upon termination,
-            your right to use SignalBrief will immediately cease.
-          </p>
-          <p className="text-muted-foreground">
-            We reserve the right to suspend or terminate your account at any
-            time, with or without notice, for any reason, including violation of
-            these Terms, suspected fraudulent or illegal activity, or extended
-            periods of inactivity.
-          </p>
-          <p className="text-muted-foreground">
-            Upon termination, we may delete your account data in accordance with
-            our data retention policies. Some information may be retained as
-            required by law or for legitimate business purposes.
-          </p>
-          <p className="text-muted-foreground">
-            Paid subscriptions terminated by you will not be refunded for the
-            current billing period unless required by law. You will retain
-            access to paid features until the end of your current billing cycle.
+            We cannot guarantee the Services will be available at all times. We
+            may experience hardware, software, or other problems or need to
+            perform maintenance related to the Services, resulting in
+            interruptions, delays, or errors. We reserve the right to change,
+            revise, update, suspend, discontinue, or otherwise modify the
+            Services at any time or for any reason without notice to you. You
+            agree that we have no liability whatsoever for any loss, damage, or
+            inconvenience caused by your inability to access or use the Services
+            during any downtime or discontinuance of the Services. Nothing in
+            these Terms will be construed to obligate us to maintain and support
+            the Services or to supply any corrections, updates, or releases in
+            connection therewith.
           </p>
         </div>
       ),
     },
     {
       id: "governing-law",
-      title: "Governing Law",
+      title: "14. Governing Law and Dispute Resolution",
       content: (
         <div className="space-y-4">
           <p className="text-muted-foreground">
-            These Terms shall be governed by and construed in accordance with
-            the laws of the State of California, United States, without regard
-            to its conflict of law provisions.
+            These Terms and any dispute arising out of or in connection with
+            them shall be governed by and construed in accordance with the laws
+            of the Province of British Columbia and the applicable federal laws
+            of Canada, without regard for conflict of law principles.
           </p>
           <p className="text-muted-foreground">
-            Any disputes arising from these Terms or your use of SignalBrief
-            shall be resolved through binding arbitration in accordance with the
-            rules of the American Arbitration Association, except where
-            prohibited by law.
+            <strong>Jurisdiction.</strong> The parties irrevocably submit to the
+            exclusive jurisdiction of the courts of British Columbia, for the
+            resolution of any dispute arising out of or related to these Terms.
+          </p>
+          <p className="text-muted-foreground font-medium">
+            Dispute Resolution Process
           </p>
           <p className="text-muted-foreground">
-            You agree to waive any right to a jury trial or to participate in a
-            class action lawsuit. However, you may pursue claims in small claims
-            court if they qualify.
+            Before commencing any legal proceedings, the parties agree to
+            attempt to resolve any dispute through good-faith negotiation for a
+            period of thirty (30) days following written notice from one party
+            to the other identifying the dispute in reasonable detail. If the
+            dispute is not resolved through negotiation, either party may pursue
+            its legal remedies in the courts of British Columbia.
           </p>
         </div>
       ),
     },
     {
-      id: "changes",
-      title: "Changes to Terms",
+      id: "disclaimers",
+      title: "15. Disclaimer of Warranties",
+      content: (
+        <div className="space-y-4">
+          <p className="text-muted-foreground uppercase text-sm">
+            TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE PLATFORM AND
+            ALL SERVICES ARE PROVIDED ON AN AS-IS AND AS-AVAILABLE BASIS,
+            WITHOUT WARRANTY OF ANY KIND. YOU AGREE THAT YOUR USE OF THE
+            SERVICES WILL BE AT YOUR SOLE RISK. TO THE FULLEST EXTENT PERMITTED
+            BY LAW, WE DISCLAIM ALL WARRANTIES, EXPRESS, IMPLIED, OR STATUTORY
+            IN CONNECTION WITH THE SERVICES AND YOUR USE THEREOF, INCLUDING,
+            WITHOUT LIMITATION, THE IMPLIED WARRANTIES OF MERCHANTABILITY,
+            TITLE, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT. WE
+            MAKE NO WARRANTIES OR REPRESENTATIONS ABOUT THE ACCURACY OR
+            COMPLETENESS OF THE SERVICES AND WE WILL ASSUME NO LIABILITY OR
+            RESPONSIBILITY FOR ANY (1) ERRORS, MISTAKES, OR INACCURACIES, (2)
+            PERSONAL INJURY OR PROPERTY DAMAGE, OF ANY NATURE WHATSOEVER,
+            RESULTING FROM YOUR ACCESS TO AND USE OF THE SERVICES, (3) ANY
+            UNAUTHORIZED ACCESS TO OR USE OF OUR SECURE SERVERS AND/OR ANY AND
+            ALL PERSONAL INFORMATION AND/OR FINANCIAL INFORMATION STORED
+            THEREIN, (4) ANY INTERRUPTION OR CESSATION OF TRANSMISSION TO OR
+            FROM THE SERVICES, (5) ANY BUGS, VIRUSES, TROJAN HORSES, OR THE LIKE
+            WHICH MAY BE TRANSMITTED TO OR THROUGH THE SERVICES BY ANY THIRD
+            PARTY, (6) ANY ERRORS OR OMISSIONS IN ANY CONTENT AND MATERIALS
+            AND/OR (7) FOR ANY LOSS OR DAMAGE OF ANY KIND INCURRED AS A RESULT
+            OF THE USE OF ANY CONTENT POSTED, TRANSMITTED, OR OTHERWISE MADE
+            AVAILABLE VIA THE SERVICES.
+          </p>
+          <p className="text-muted-foreground uppercase text-sm">
+            WE DO NOT WARRANT, ENDORSE, GUARANTEE, OR ASSUME RESPONSIBILITY FOR
+            ANY PRODUCT OR SERVICE ADVERTISED OR OFFERED BY A THIRD PARTY
+            THROUGH THE SERVICES, ANY HYPERLINKED WEBSITE, OR ANY WEBSITE OR
+            MOBILE APPLICATION FEATURED IN ANY BANNER OR OTHER ADVERTISING, AND
+            WE WILL NOT BE A PARTY TO OR IN ANY WAY BE RESPONSIBLE FOR
+            MONITORING ANY TRANSACTION BETWEEN YOU AND ANY THIRD-PARTY PROVIDERS
+            OF PRODUCTS OR SERVICES. AS WITH THE PURCHASE OF A PRODUCT OR
+            SERVICE THROUGH ANY MEDIUM OR IN ANY ENVIRONMENT, YOU SHOULD USE
+            YOUR BEST JUDGMENT AND EXERCISE CAUTION WHERE APPROPRIATE.
+          </p>
+          <p className="text-muted-foreground uppercase text-sm">
+            THE COMPANY MAKES NO WARRANTY THAT AI-GENERATED OUTPUTS WILL BE
+            ACCURATE, COMPLETE, CURRENT, RELIABLE, OR SUITABLE FOR ANY
+            PARTICULAR PURPOSE. THE CUSTOMER ASSUMES ALL RISK ARISING FROM ITS
+            USE OF OR RELIANCE ON OUTPUTS.
+          </p>
+        </div>
+      ),
+    },
+    {
+      id: "limitation-of-liability",
+      title: "16. Limitations of Liability",
+      content: (
+        <div className="space-y-4">
+          <p className="text-muted-foreground uppercase text-sm">
+            TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL
+            THE COMPANY OR OUR DIRECTORS, EMPLOYEES, OFFICERS, LICENSORS OR
+            AGENTS BE LIABLE TO ANY CUSTOMER OR ANY THIRD PARTY FOR ANY DIRECT,
+            INDIRECT, CONSEQUENTIAL, EXEMPLARY, INCIDENTAL, SPECIAL, OR PUNITIVE
+            DAMAGES, INCLUDING WITHOUT LIMITATION LOST PROFIT, LOSS OF REVENUE,
+            LOSS OF DATA, LOSS OF BUSINESS OPPORTUNITY, OR COST OF SUBSTITUTE
+            SERVICES, ARISING OUT OF OR RELATED TO THESE TERMS OR THE
+            CUSTOMER&apos;S USE OF OR INABILITY TO USE THE PLATFORM, REGARDLESS
+            OF THE CAUSE OF ACTION OR THEORY OF LIABILITY, AND EVEN IF THE
+            COMPANY HAD BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
+          </p>
+          <p className="text-muted-foreground font-medium">
+            Aggregate Cap on Liability
+          </p>
+          <p className="text-muted-foreground uppercase text-sm">
+            TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE
+            COMPANY&apos;S TOTAL AGGREGATE LIABILITY TO THE CUSTOMER FOR ALL
+            CLAIMS ARISING OUT OF OR RELATED TO THESE TERMS OR THE PLATFORM,
+            REGARDLESS OF THE FORM OF ACTION OR THEORY OF LIABILITY SHALL NOT
+            EXCEED THE TOTAL FEES PAID BY THE CUSTOMER TO THE COMPANY IN THE SIX
+            (6) MONTHS IMMEDIATELY PRECEDING THE EVENT GIVING RISE TO THE CLAIM.
+          </p>
+          <p className="text-muted-foreground">
+            Without limiting the foregoing, the Company shall have no liability
+            whatsoever for any loss, damage, or claim arising from or related to
+            the Customer&apos;s reliance on any AI-Generated Output, including
+            any decision made or action taken based on an Output.
+          </p>
+          <p className="text-muted-foreground">
+            The Customer acknowledges that the limitations of liability set out
+            in this Section reflect a reasonable allocation of risk between the
+            parties, are an essential element of the basis of the bargain
+            between the parties, and that the Platform would not be provided to
+            the Customer absent these limitations.
+          </p>
+        </div>
+      ),
+    },
+    {
+      id: "indemnification",
+      title: "17. Indemnification",
       content: (
         <div className="space-y-4">
           <p className="text-muted-foreground">
-            We reserve the right to modify these Terms at any time. We will
-            provide notice of material changes by posting the updated Terms on
-            this page and updating the &quot;Last updated&quot; date at the top.
+            The Customer shall defend, indemnify, and hold harmless the Company
+            and its directors, officers, employees, agents, and licensors from
+            and against any and all claims, damages, losses, and expenses
+            (including reasonable legal fees), arising out of or related to:
+          </p>
+          <ol className="list-decimal pl-6 space-y-2 text-muted-foreground">
+            <li>
+              The Customer&apos;s or any Authorized User&apos;s use of any
+              Output in contravention of these Terms or applicable law;
+            </li>
+            <li>
+              The Customer&apos;s or any Authorized User&apos;s breach of these
+              Terms;
+            </li>
+            <li>
+              The Customer&apos;s or any Authorized User&apos;s breach of
+              representations and warranties set forth in these Terms;
+            </li>
+            <li>
+              The Customer&apos;s or any Authorized User&apos;s submission of
+              Prohibited Inputs or use of the Platform in violation of Section
+              6;
+            </li>
+            <li>
+              Any claim by a third party arising from the Customer&apos;s use or
+              misuse of the Platform or any Output; or
+            </li>
+            <li>
+              The Customer&apos;s violation of any applicable law in connection
+              with its use of the Platform.
+            </li>
+          </ol>
+        </div>
+      ),
+    },
+    {
+      id: "electronic-communications",
+      title: "18. Electronic Communications, Transactions, and Signatures",
+      content: (
+        <div className="space-y-4">
+          <p className="text-muted-foreground">
+            Using the Services, sending us emails, and completing online forms
+            constitute electronic communications. You consent to receive
+            electronic communications, and you agree that all agreements,
+            notices, disclosures, and other communications we provide to you
+            electronically, via email and on the Services, satisfy any legal
+            requirement that such communication be in writing.
+          </p>
+          <p className="text-muted-foreground uppercase text-sm">
+            YOU HEREBY AGREE TO THE USE OF ELECTRONIC SIGNATURES, CONTRACTS,
+            ORDERS, AND OTHER RECORDS, AND TO ELECTRONIC DELIVERY OF NOTICES,
+            POLICIES, AND RECORDS OF TRANSACTIONS INITIATED OR COMPLETED BY US
+            OR VIA THE SERVICES.
           </p>
           <p className="text-muted-foreground">
-            For significant changes, we may also notify you via email or through
-            a prominent notice in the service. Your continued use of SignalBrief
-            after changes take effect constitutes acceptance of the updated
+            You hereby waive any rights or requirements under any statutes,
+            regulations, rules, ordinances, or other laws in any jurisdiction
+            which require an original signature or delivery or retention of
+            non-electronic records, or to payments or the granting of credits by
+            any means other than electronic means.
+          </p>
+        </div>
+      ),
+    },
+    {
+      id: "general-provisions",
+      title: "19. General Provisions",
+      content: (
+        <div className="space-y-4">
+          <p className="text-muted-foreground">
+            These Terms, together with any applicable subscription agreement and
+            the Privacy Policy, constitute the entire agreement between the
+            parties with respect to the Platform and supersede all prior and
+            contemporaneous agreements, representations, and understandings
+            relating to the subject matter hereof.
+          </p>
+          <p className="text-muted-foreground">
+            <strong>Severability.</strong> If any provision of these Terms is
+            found to be unenforceable or invalid under applicable law, that
+            provision shall be modified to the minimum extent necessary to make
+            it enforceable, or severed if modification is not possible, and the
+            remaining provisions shall continue in full force and effect.
+          </p>
+          <p className="text-muted-foreground">
+            <strong>Waiver.</strong> No waiver of any provision of these Terms
+            shall be effective unless in writing. The failure of either party to
+            enforce any provision of these Terms shall not constitute a waiver
+            of that party&apos;s right to enforce such provision in the future.
+          </p>
+          <p className="text-muted-foreground">
+            <strong>Assignment.</strong> The Company may assign these Terms and
+            any rights hereunder without the Customer&apos;s consent in
+            connection with a merger, acquisition, or sale of all or
+            substantially all of its business or assets. The Customer may not
+            assign these Terms or any of its rights or obligations hereunder
+            without the Company&apos;s prior written consent. Any purported
+            assignment in violation of this Section is void.
+          </p>
+          <p className="text-muted-foreground">
+            <strong>Notices.</strong> Notices under these Terms shall be in
+            writing and delivered by email to the addresses on file for each
+            party, or as otherwise specified by a party in writing. Notices are
+            effective upon confirmation of receipt.
+          </p>
+          <p className="text-muted-foreground">
+            <strong>Changes to the Terms.</strong> The Company may update these
+            Terms from time to time. When material changes are made, we will
+            notify Customers by email to the address on file or by posting a
+            notice on the Platform, and we will update the &quot;Effective
+            Date&quot; at the top of these Terms. If a Customer objects to any
+            change, its sole remedy is to terminate its subscription before the
+            change takes effect. Continued use of the Platform after the
+            effective date of any change constitutes acceptance of the revised
             Terms.
-          </p>
-          <p className="text-muted-foreground">
-            If you do not agree to the modified Terms, you must stop using
-            SignalBrief and may terminate your account.
           </p>
         </div>
       ),
     },
     {
       id: "contact",
-      title: "Contact Us",
+      title: "20. Contact Us",
       content: (
         <div className="space-y-4">
           <p className="text-muted-foreground">
-            If you have questions about these Terms of Service, please contact
-            us at support@anexalabs.ai. We will respond to inquiries within 5
-            business days.
-          </p>
-          <p className="text-muted-foreground">
-            For legal notices or formal communications, please send written
-            correspondence to:
+            Questions regarding these Terms should be directed to:
           </p>
           <address className="text-muted-foreground not-italic">
-            Anexa Labs AI
+            Anexa AI
             <br />
-            Attn: Legal Department
-            <br />
-            [Address to be provided by legal counsel]
+            <a
+              href="mailto:support@signalbrief.anexalabs.ai"
+              className="text-foreground hover:underline"
+            >
+              support@signalbrief.anexalabs.ai
+            </a>
           </address>
         </div>
       ),
@@ -380,10 +1107,10 @@ export default function TermsPage() {
       <LegalPageLayout
         structuralLabel="TERMS OF SERVICE"
         title="Terms of Service"
-        lastUpdated="February 15, 2026"
-        effectiveDate="February 15, 2026"
+        lastUpdated="March 16, 2026"
+        effectiveDate="March 16, 2026"
         sections={sections}
-        contactEmail="support@anexalabs.ai"
+        contactEmail="support@signalbrief.anexalabs.ai"
       />
     </div>
   );

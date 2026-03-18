@@ -41,15 +41,6 @@ export function LegalPageLayout({
         {effectiveDate && <p>Effective: {effectiveDate}</p>}
       </div>
 
-      {/* Disclaimer banner */}
-      <div className="bg-yellow-50 border border-yellow-200 text-yellow-800 rounded-lg p-4 mb-8">
-        <p className="text-sm">
-          This {title} contains placeholder content for development purposes.
-          Final legal content will be provided by legal counsel before public
-          launch. For questions, contact: {contactEmail}
-        </p>
-      </div>
-
       {/* Table of Contents */}
       <div className="bg-muted/30 rounded-lg p-6 mb-12">
         <h2 className="text-sm font-semibold text-foreground uppercase mb-4">
@@ -76,7 +67,9 @@ export function LegalPageLayout({
         <section key={section.id} className="mb-12">
           <h2
             id={section.id}
-            className={cn("text-2xl font-semibold text-foreground mb-4 scroll-mt-20")}
+            className={cn(
+              "text-2xl font-semibold text-foreground mb-4 scroll-mt-20",
+            )}
           >
             {section.title}
           </h2>
