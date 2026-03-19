@@ -31,6 +31,7 @@ import {
   AI_RETRY_ATTEMPTS,
   AI_RETRY_BASE_DELAY_MS,
 } from "../config";
+import { writeTrace, isTraceEnabled } from "./trace";
 
 export interface ResponsesConfig {
   model: string;
@@ -39,6 +40,8 @@ export interface ResponsesConfig {
   include?: ResponseIncludable[];
   timeoutMs?: number;
   maxAttempts?: number;
+  /** Groups trace files under this ID (e.g. runId). Falls back to timestamp. */
+  traceId?: string;
 }
 
 /**
@@ -67,21 +70,29 @@ export async function structuredOutput<T extends z.ZodType>(
     include,
     timeoutMs = AI_TIMEOUT_MS,
     maxAttempts = AI_RETRY_ATTEMPTS + 1,
+    traceId,
   } = config;
+
+  const textFormat = zodTextFormat(schema, schemaName);
+
+  const apiParams = {
+    model,
+    max_output_tokens: maxOutputTokens,
+    input: messages,
+    tools,
+    text: { format: textFormat },
+    include,
+  };
+
+  const shouldTrace = isTraceEnabled();
 
   const response = await withRetryAndTimeout(
     () =>
       openai.responses.parse({
-        model,
-        max_output_tokens: maxOutputTokens,
+        ...apiParams,
         input: messages as Parameters<
           typeof openai.responses.parse
         >[0]["input"],
-        tools,
-        text: {
-          format: zodTextFormat(schema, schemaName),
-        },
-        include,
       }),
     { maxAttempts, timeoutMs },
   );
@@ -93,6 +104,13 @@ export async function structuredOutput<T extends z.ZodType>(
       code: AiErrorCode.UPSTREAM_5XX,
       retryable: false,
     });
+  }
+
+  // Trace request + response to disk (best-effort, won't block)
+  if (shouldTrace) {
+    writeTrace(schemaName, apiParams, parsed, response, traceId).catch(
+      () => {},
+    );
   }
 
   return { parsed, raw: response };

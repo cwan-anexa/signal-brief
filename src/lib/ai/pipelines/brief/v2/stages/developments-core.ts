@@ -53,6 +53,7 @@ export class DevelopmentsCoreStage {
       {
         model: "gpt-4o-mini",
         maxOutputTokens: 3000,
+        traceId: runId,
       },
       DevelopmentsCoreOutputSchema,
       "developments_core",

@@ -61,6 +61,7 @@ export class DigestOutputStage {
       {
         model: "gpt-4o-mini",
         maxOutputTokens: 5000,
+        traceId: runId,
       },
       DigestOutputSchemaV2,
       "digest_output",

@@ -69,6 +69,7 @@ export class EvidencePackStage {
         maxOutputTokens: 6000,
         tools: [{ type: "web_search" }],
         include: ["web_search_call.action.sources"],
+        traceId: runId,
       },
       EvidencePackOutputSchema,
       "evidence_pack",

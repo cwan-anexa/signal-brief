@@ -93,6 +93,7 @@ export class QAResponseStage implements QAPipeline {
       {
         model: "gpt-4o-mini",
         maxOutputTokens: 2000,
+        traceId: runId,
       },
       QAResponseSchema,
       "qa_response",

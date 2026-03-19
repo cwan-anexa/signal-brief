@@ -120,6 +120,7 @@ export class DevelopmentDetailStage {
       {
         model: "gpt-4o-mini",
         maxOutputTokens: 2500,
+        traceId: runId,
       },
       DevelopmentDetailOutputSchema,
       "development_detail",
