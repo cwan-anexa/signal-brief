@@ -28,8 +28,10 @@ import type {
   AnalysisPipeline,
 } from "./pipelines/types";
 import { BriefPipelineV1 } from "./pipelines/brief/v1";
+import { BriefPipelineV2 } from "./pipelines/brief/v2";
 import { TitlePipelineV1 } from "./pipelines/title/v1";
 import { AnalysisPipelineV1 } from "./pipelines/intelligence-assist/v1";
+import { AI_PIPELINE_VERSION } from "./config";
 
 // ============================================================================
 // Gateway interface
@@ -65,7 +67,11 @@ export function createAIGateway(
   pipelines?: Partial<PipelineConfig>,
 ): AIGateway {
   const config: PipelineConfig = {
-    brief: pipelines?.brief ?? new BriefPipelineV1(),
+    brief:
+      pipelines?.brief ??
+      (AI_PIPELINE_VERSION === "v2"
+        ? new BriefPipelineV2()
+        : new BriefPipelineV1()),
     developmentDetail:
       pipelines?.developmentDetail ??
       notConfiguredPipeline("developmentDetail"),

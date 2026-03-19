@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { type KeyDevelopment, type DigestResponse } from "@/contracts/digest";
+import type { DevelopmentDetailOutput } from "@/lib/ai/pipelines/brief/v2/types";
 import { BackNavigation } from "@/components/signal/BackNavigation";
 import { TitleMetadata } from "@/components/signal/TitleMetadata";
 import { SignificanceBlock } from "@/components/signal/SignificanceBlock";
@@ -17,6 +18,22 @@ interface SignalDetailContentProps {
   digestId?: string;
 }
 
+/** Skeleton row shown while detail is loading */
+function DetailSkeleton() {
+  return (
+    <div
+      data-testid="signal-detail-skeleton"
+      className="space-y-2 animate-pulse"
+      aria-busy="true"
+      aria-label="Loading additional detail"
+    >
+      <div className="h-4 bg-muted rounded w-3/4" />
+      <div className="h-4 bg-muted rounded w-5/6" />
+      <div className="h-4 bg-muted rounded w-2/3" />
+    </div>
+  );
+}
+
 export function SignalDetailContent({
   signalId,
   digestId,
@@ -29,6 +46,12 @@ export function SignalDetailContent({
   const [isCuratedTracker, setIsCuratedTracker] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Progressive detail state (ACTION / OUTLOOK / FOLLOW-UPS — Call C)
+  const [detail, setDetail] = useState<DevelopmentDetailOutput | null>(null);
+  const [isDetailLoading, setIsDetailLoading] = useState(false);
+  const isDetailRequestInFlightRef = useRef(false);
+
   const { userId } = useAuth();
   const isAuthenticated = !!userId;
   const isRequestInFlightRef = useRef(false);
@@ -68,7 +91,7 @@ export function SignalDetailContent({
 
         // Find the development in the digest
         const foundDevelopment = digest.signals?.find(
-          (d: KeyDevelopment) => d.id === signalId
+          (d: KeyDevelopment) => d.id === signalId,
         );
 
         if (!foundDevelopment) {
@@ -89,6 +112,52 @@ export function SignalDetailContent({
 
     loadSignal();
   }, [signalId, digestId]);
+
+  // Once the B2 development is loaded, fetch Call C detail if action fields are absent
+  useEffect(() => {
+    if (!development || !digestId || !isAuthenticated) {
+      return;
+    }
+
+    // Skip if the B2 data already includes Call C fields
+    if (development.actionItems && development.actionItems.length > 0) {
+      return;
+    }
+
+    // Prevent duplicate in-flight requests (React 19 Strict Mode double-mount)
+    if (isDetailRequestInFlightRef.current) {
+      return;
+    }
+    isDetailRequestInFlightRef.current = true;
+
+    async function fetchDetail() {
+      setIsDetailLoading(true);
+      try {
+        const response = await fetch(`/api/signal/${digestId}/detail`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ developmentId: signalId }),
+        });
+
+        if (!response.ok) {
+          // Non-blocking: silently fail — sections just stay hidden
+          return;
+        }
+
+        const result = await response.json();
+        if (result.success && result.data) {
+          setDetail(result.data as DevelopmentDetailOutput);
+        }
+      } catch {
+        // Non-blocking: progressive enhancement — core content already shown
+      } finally {
+        setIsDetailLoading(false);
+        isDetailRequestInFlightRef.current = false;
+      }
+    }
+
+    fetchDetail();
+  }, [development, digestId, signalId, isAuthenticated]);
 
   if (isLoading) {
     return (
@@ -163,21 +232,49 @@ export function SignalDetailContent({
         <BulletList items={development.whyItMatters} />
       </section>
 
-      {/* ACTION Section - Conditional on field presence */}
-      {development.actionItems && development.actionItems.length > 0 && (
-        <section className="mt-8">
-          <SectionLabel label="ACTION" variant="action" className="mb-3" />
-          <BulletList items={development.actionItems} />
-        </section>
-      )}
+      {/* ACTION Section - uses Call C detail if B2 field absent */}
+      {(() => {
+        const actionItems = development.actionItems ?? detail?.actionItems;
+        if (actionItems && actionItems.length > 0) {
+          return (
+            <section className="mt-8">
+              <SectionLabel label="ACTION" variant="action" className="mb-3" />
+              <BulletList items={actionItems} />
+            </section>
+          );
+        }
+        if (isDetailLoading) {
+          return (
+            <section className="mt-8">
+              <SectionLabel label="ACTION" variant="action" className="mb-3" />
+              <DetailSkeleton />
+            </section>
+          );
+        }
+        return null;
+      })()}
 
-      {/* OUTLOOK Section - Conditional on field presence */}
-      {development.outlook && development.outlook.length > 0 && (
-        <section className="mt-8">
-          <SectionLabel label="OUTLOOK" className="mb-3" />
-          <BulletList items={development.outlook} />
-        </section>
-      )}
+      {/* OUTLOOK Section - uses Call C detail if B2 field absent */}
+      {(() => {
+        const outlook = development.outlook ?? detail?.outlook;
+        if (outlook && outlook.length > 0) {
+          return (
+            <section className="mt-8">
+              <SectionLabel label="OUTLOOK" className="mb-3" />
+              <BulletList items={outlook} />
+            </section>
+          );
+        }
+        if (isDetailLoading) {
+          return (
+            <section className="mt-8">
+              <SectionLabel label="OUTLOOK" className="mb-3" />
+              <DetailSkeleton />
+            </section>
+          );
+        }
+        return null;
+      })()}
 
       {/* Sources Section */}
       <SourcesSection
@@ -189,14 +286,18 @@ export function SignalDetailContent({
         sourceCount={development.sourceCount}
       />
 
-      {/* Intelligence Assist */}
+      {/* Intelligence Assist — merges B2 + Call C suggested follow-ups */}
       {digestId && (
         <IntelligenceAssist
           developmentId={signalId}
           digestId={digestId}
           isCuratedTracker={isCuratedTracker}
-          suggestedFollowUps={development.suggestedFollowUps}
-          freeFormExample={development.freeFormExample}
+          suggestedFollowUps={
+            development.suggestedFollowUps ?? detail?.suggestedFollowUps
+          }
+          freeFormExample={
+            development.freeFormExample ?? detail?.freeFormExample
+          }
           isAuthenticated={isAuthenticated}
         />
       )}
