@@ -20,6 +20,7 @@ import { computeNextScheduledTime } from "@/lib/scheduling/compute-next-schedule
 import type { BriefsPageData, BriefStatus } from "@/app/(app)/briefs/types";
 import { TIER_LIMITS } from "@/lib/tier/limits";
 import type { SubscriptionTier } from "@/lib/tier/limits";
+import * as profileRepo from "@/lib/db/repositories/profile-repository";
 
 /**
  * GET /api/briefs/status
@@ -98,12 +99,16 @@ export async function GET() {
           .eq("user_id", userId),
       ]);
 
-    // Handle profile errors
-    if (profileResult.error || !profileResult.data) {
-      return NextResponse.json(
-        { success: false, error: "Profile not found" },
-        { status: 404 },
-      );
+    // JIT profile provisioning — create profile on first authenticated access
+    // Replaces webhook-based creation (Clerk user.created) for resilience
+    let profileData = profileResult.data;
+    if (profileResult.error || !profileData) {
+      const profile = await profileRepo.getOrCreate(userId);
+      profileData = {
+        subscription_tier: profile.subscription_tier,
+        flex_credits_remaining: profile.flex_credits_remaining,
+        flex_credits_monthly_allowance: profile.flex_credits_monthly_allowance,
+      };
     }
 
     if (userBriefsResult.error) {
@@ -118,7 +123,7 @@ export async function GET() {
       );
     }
 
-    const profile = profileResult.data;
+    const profile = profileData;
     const userBriefs = userBriefsResult.data ?? [];
     const subscriptions = subscriptionsResult.data ?? [];
     const followedBriefIds = subscriptions.map((s) => s.brief_id);

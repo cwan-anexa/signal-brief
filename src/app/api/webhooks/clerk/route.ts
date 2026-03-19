@@ -67,19 +67,14 @@ export async function POST(req: Request) {
 
   try {
     switch (eventType) {
-      case "user.created": {
-        await handleUserCreated(evt.data, log);
-        break;
-      }
-      case "user.updated": {
-        await handleUserUpdated(evt.data, log);
-        break;
-      }
       case "user.deleted": {
         await handleUserDeleted(evt.data, log);
         break;
       }
       default: {
+        // user.created and user.updated are intentionally not handled here.
+        // Profile creation uses JIT provisioning (getOrCreate) on first API access.
+        // User identity data (name, email) is fetched from Clerk on demand.
         log.info({ eventType }, "unhandled_event_type");
       }
     }
@@ -90,58 +85,6 @@ export async function POST(req: Request) {
     captureException(error, { context: "clerk-webhook", eventType });
     return new Response("Internal error", { status: 500 });
   }
-}
-
-async function handleUserCreated(
-  data: WebhookEvent["data"],
-  log: ReturnType<typeof createLogger>,
-) {
-  if (!("id" in data) || !data.id) {
-    const err = new Error("user.created: Missing user ID");
-    log.error(err, {}, "user_created_missing_id");
-    captureException(err, { context: "clerk-user-created" });
-    return;
-  }
-
-  const supabase = createServiceRoleClient();
-
-  const { error } = await supabase.from("profiles").insert({
-    user_id: data.id,
-    subscription_tier: "free",
-    flex_credits_remaining: 40,
-    email_delivery_enabled: false,
-    has_completed_onboarding: false,
-    first_brief_used: false,
-  });
-
-  if (error) {
-    // Handle duplicate - idempotent (Clerk may retry)
-    if (error.code === "23505") {
-      log.info({ userId: data.id }, "profile_already_exists");
-      return;
-    }
-    log.error(error, { userId: data.id }, "profile_create_failed");
-    captureException(error, { context: "clerk-user-created", userId: data.id });
-    throw error;
-  }
-
-  log.info({ userId: data.id }, "profile_created");
-}
-
-async function handleUserUpdated(
-  data: WebhookEvent["data"],
-  log: ReturnType<typeof createLogger>,
-) {
-  if (!("id" in data) || !data.id) {
-    const err = new Error("user.updated: Missing user ID");
-    log.error(err, {}, "user_updated_missing_id");
-    captureException(err, { context: "clerk-user-updated" });
-    return;
-  }
-
-  // Currently we don't sync any Clerk user fields to profiles
-  // This handler is here for future use (e.g., syncing email, name)
-  log.info({ userId: data.id }, "user_updated");
 }
 
 async function handleUserDeleted(

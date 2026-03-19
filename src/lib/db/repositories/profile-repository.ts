@@ -33,7 +33,7 @@ export class DatabaseError extends Error {
     message: string,
     public code?: string,
     public details?: string,
-    public hint?: string
+    public hint?: string,
   ) {
     super(message);
     this.name = "DatabaseError";
@@ -66,7 +66,7 @@ export async function findByUserId(userId: string): Promise<Profile | null> {
       `Failed to find profile by user ID: ${error.message}`,
       error.code,
       error.details,
-      error.hint
+      error.hint,
     );
   }
 
@@ -86,7 +86,7 @@ export async function findByUserId(userId: string): Promise<Profile | null> {
  * @throws {DatabaseError} If query fails
  */
 export async function findProUsersEligibleForEmail(
-  todayDate: string
+  todayDate: string,
 ): Promise<Profile[]> {
   const supabase = getSupabaseServerClient();
 
@@ -95,14 +95,16 @@ export async function findProUsersEligibleForEmail(
     .select("*")
     .eq("subscription_tier", "pro")
     .eq("email_delivery_enabled", true)
-    .or(`last_daily_email_sent_date.is.null,last_daily_email_sent_date.neq.${todayDate}`);
+    .or(
+      `last_daily_email_sent_date.is.null,last_daily_email_sent_date.neq.${todayDate}`,
+    );
 
   if (error) {
     throw new DatabaseError(
       `Failed to find eligible users for email: ${error.message}`,
       error.code,
       error.details,
-      error.hint
+      error.hint,
     );
   }
 
@@ -119,7 +121,7 @@ export async function findProUsersEligibleForEmail(
  */
 export async function updateLastEmailSentDate(
   userId: string,
-  sentDate: string
+  sentDate: string,
 ): Promise<Profile> {
   const supabase = getSupabaseServerClient();
 
@@ -137,7 +139,7 @@ export async function updateLastEmailSentDate(
       `Failed to update last email sent date: ${error.message}`,
       error.code,
       error.details,
-      error.hint
+      error.hint,
     );
   }
 
@@ -154,7 +156,7 @@ export async function updateLastEmailSentDate(
  */
 export async function updateEmailDeliveryEnabled(
   userId: string,
-  enabled: boolean
+  enabled: boolean,
 ): Promise<Profile> {
   const supabase = getSupabaseServerClient();
 
@@ -172,7 +174,7 @@ export async function updateEmailDeliveryEnabled(
       `Failed to update email delivery preference: ${error.message}`,
       error.code,
       error.details,
-      error.hint
+      error.hint,
     );
   }
 
@@ -189,7 +191,7 @@ export async function updateEmailDeliveryEnabled(
  */
 export async function create(
   userId: string,
-  subscriptionTier: "free" | "pro" = "free"
+  subscriptionTier: "free" | "pro" = "free",
 ): Promise<Profile> {
   const supabase = getSupabaseServerClient();
 
@@ -210,7 +212,7 @@ export async function create(
       `Failed to create profile: ${error.message}`,
       error.code,
       error.details,
-      error.hint
+      error.hint,
     );
   }
 
@@ -218,24 +220,38 @@ export async function create(
 }
 
 /**
- * Get or create a profile for a user
+ * Get or create a profile for a user (JIT provisioning)
  *
- * If profile doesn't exist, creates it with free tier.
- * This is the standard pattern for Clerk integrations.
+ * Uses upsert for atomic profile creation — avoids race conditions
+ * when multiple requests arrive before the profile exists.
+ * This replaces webhook-based profile creation (user.created).
  *
  * @param userId - Clerk user ID
  * @returns Existing or newly created profile
- * @throws {DatabaseError} If creation fails
+ * @throws {DatabaseError} If upsert fails
  */
 export async function getOrCreate(userId: string): Promise<Profile> {
-  // Try to find existing profile
-  const existing = await findByUserId(userId);
-  if (existing) {
-    return existing;
+  const supabase = getSupabaseServerClient();
+
+  const { data, error } = await supabase
+    .from("profiles")
+    .upsert(
+      { user_id: userId, subscription_tier: "free" },
+      { onConflict: "user_id", ignoreDuplicates: true },
+    )
+    .select("*")
+    .single();
+
+  if (error) {
+    throw new DatabaseError(
+      `Failed to get or create profile: ${error.message}`,
+      error.code,
+      error.details,
+      error.hint,
+    );
   }
 
-  // Profile doesn't exist, create it
-  return await create(userId, "free");
+  return data;
 }
 
 /**
@@ -244,7 +260,9 @@ export async function getOrCreate(userId: string): Promise<Profile> {
  * @param userId - Supabase auth user ID
  * @returns Subscription tier ('free' or 'pro'), defaults to 'free' if profile doesn't exist
  */
-export async function getSubscriptionTier(userId: string): Promise<"free" | "pro"> {
+export async function getSubscriptionTier(
+  userId: string,
+): Promise<"free" | "pro"> {
   const profile = await findByUserId(userId);
   const tier = profile?.subscription_tier ?? "free";
   if (tier === "free" || tier === "pro") {

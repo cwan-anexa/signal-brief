@@ -8,10 +8,12 @@ import { GET } from "../route";
 import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import * as schedulingUtils from "@/lib/scheduling/compute-next-scheduled-time";
+import * as profileRepo from "@/lib/db/repositories/profile-repository";
 
 // Mock dependencies
 jest.mock("@/lib/supabase/server");
 jest.mock("@/lib/scheduling/compute-next-scheduled-time");
+jest.mock("@/lib/db/repositories/profile-repository");
 
 const mockCreateServerClient = createServerClient as jest.MockedFunction<
   typeof createServerClient
@@ -151,21 +153,32 @@ describe("GET /api/briefs/status", () => {
     expect(data.error).toBe("Unauthorized");
   });
 
-  it("should return 404 when profile not found", async () => {
+  it("should JIT create profile when not found", async () => {
     // Mock Clerk auth
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
+    // Profile query returns null (not found)
     const mockSupabase = createMockSupabase({
       profile: null,
     });
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
+    // JIT creation returns a new free-tier profile
+    jest.mocked(profileRepo.getOrCreate).mockResolvedValue({
+      id: "profile-1",
+      user_id: "user-123",
+      subscription_tier: "free",
+      flex_credits_remaining: 40,
+      flex_credits_monthly_allowance: 0,
+    } as any);
+
     const response = await GET();
     const data = await response.json();
 
-    expect(response.status).toBe(404);
-    expect(data.success).toBe(false);
-    expect(data.error).toBe("Profile not found");
+    expect(response.status).toBe(200);
+    expect(data.success).toBe(true);
+    expect(data.data.subscription_tier).toBe("free");
+    expect(profileRepo.getOrCreate).toHaveBeenCalledWith("user-123");
   });
 
   it("should handle 0 briefs correctly", async () => {

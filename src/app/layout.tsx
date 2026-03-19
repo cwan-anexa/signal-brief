@@ -7,6 +7,7 @@ import { PreviewToolbar } from "@/components/preview/PreviewToolbar";
 import { CookieConsentBanner } from "@/components/cookie-consent-banner";
 import { ThemeHydration } from "@/components/theme/ThemeHydration";
 import { ThemeProvider } from "@/lib/theme/theme-context";
+import { getConfiguredPalette, PALETTES } from "@/lib/theme/palettes";
 import { Toaster } from "sonner";
 import { JsonLd } from "@/components/seo/JsonLd";
 
@@ -43,9 +44,15 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const palette = getConfiguredPalette();
+  const paletteDataAttr = PALETTES.find((p) => p.id === palette)?.dataAttr;
+
   return (
     <ClerkProvider>
-      <html lang="en">
+      <html
+        lang="en"
+        {...(paletteDataAttr ? { "data-palette": paletteDataAttr } : {})}
+      >
         <head>
           <ThemeHydration />
           <link rel="preconnect" href="https://fonts.googleapis.com" />
