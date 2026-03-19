@@ -233,25 +233,48 @@ export async function create(
 export async function getOrCreate(userId: string): Promise<Profile> {
   const supabase = getSupabaseServerClient();
 
-  const { data, error } = await supabase
+  // ignoreDuplicates: true means existing profiles are not updated (preserves tier),
+  // but also returns zero rows when the profile already exists.
+  // So we try upsert first, then fall back to a select.
+  const { data: upsertData, error: upsertError } = await supabase
     .from("profiles")
     .upsert(
       { user_id: userId, subscription_tier: "free" },
       { onConflict: "user_id", ignoreDuplicates: true },
     )
     .select("*")
-    .single();
+    .maybeSingle();
 
-  if (error) {
+  if (upsertError) {
     throw new DatabaseError(
-      `Failed to get or create profile: ${error.message}`,
-      error.code,
-      error.details,
-      error.hint,
+      `Failed to get or create profile: ${upsertError.message}`,
+      upsertError.code,
+      upsertError.details,
+      upsertError.hint,
     );
   }
 
-  return data;
+  // Profile already existed — upsert returned nothing, fetch it
+  if (!upsertData) {
+    const { data: existing, error: selectError } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("user_id", userId)
+      .single();
+
+    if (selectError || !existing) {
+      throw new DatabaseError(
+        `Failed to fetch existing profile: ${selectError?.message ?? "not found"}`,
+        selectError?.code,
+        selectError?.details,
+        selectError?.hint,
+      );
+    }
+
+    return existing;
+  }
+
+  return upsertData;
 }
 
 /**

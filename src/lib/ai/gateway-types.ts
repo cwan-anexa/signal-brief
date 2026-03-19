@@ -22,6 +22,8 @@ export interface BriefGenerationInput {
   maxStories?: number;
   /** Request ID for logging/tracing */
   requestId: string;
+  /** Brief UUID — required by V2 pipeline for pipeline_runs tracking */
+  briefId?: string;
   /** Optional enriched context for AI-enhanced generation */
   enrichedContext?: {
     whyItMatters: string;

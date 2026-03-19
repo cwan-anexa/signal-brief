@@ -26,6 +26,7 @@ import { createLogger } from "@/lib/logging/logger";
 import { AiError } from "@/lib/ai/errors";
 import { getSupabaseServerClient } from "@/lib/db/client";
 import { extractDigestSettings } from "@/lib/services/settings-extractor";
+import { AI_PIPELINE_VERSION } from "@/lib/ai/config";
 
 /**
  * Input parameters for getOrGenerateDigest
@@ -216,6 +217,7 @@ export async function getOrGenerateDigest(
       timeframe,
       maxStories,
       requestId,
+      briefId: trackerId,
       enrichedContext: normalized.enrichedContext,
     });
 
@@ -265,26 +267,44 @@ export async function getOrGenerateDigest(
   }
 
   // Step 7 (success path): Save completed digest
-  const savedDigest = await digestRepo.upsert({
-    brief_id: trackerId,
-    run_date: normalizedDate,
-    status: "completed",
-    content: {
-      signals: aiContent.developments,
-      summary: aiContent.summary,
-      generatedAt: aiContent.generatedAt,
-      trackerTitle: tracker.title,
-      trackerDescription: tracker.description ?? undefined,
-    },
-    sources: aiContent.developments.flatMap((development) =>
-      development.sources.map((source) => ({
-        url: source.url,
-        title: source.title,
-        publisher: source.publisher,
-      })),
-    ),
-    token_usage: tokenUsage,
-  });
+  // V2 pipeline already persists to brief_deliveries with richer content —
+  // only save here for V1 to avoid clobbering V2's assembled output.
+  let savedDigest: digestRepo.Digest;
+
+  if (AI_PIPELINE_VERSION === "v2") {
+    // V2 saved during pipeline execution; fetch the persisted delivery
+    const existing = await digestRepo.findByTrackerAndDate(
+      trackerId,
+      normalizedDate,
+    );
+    if (!existing) {
+      throw new Error(
+        "V2 pipeline completed but brief delivery not found in database",
+      );
+    }
+    savedDigest = existing;
+  } else {
+    savedDigest = await digestRepo.upsert({
+      brief_id: trackerId,
+      run_date: normalizedDate,
+      status: "completed",
+      content: {
+        signals: aiContent.developments,
+        summary: aiContent.summary,
+        generatedAt: aiContent.generatedAt,
+        trackerTitle: tracker.title,
+        trackerDescription: tracker.description ?? undefined,
+      },
+      sources: aiContent.developments.flatMap((development) =>
+        development.sources.map((source) => ({
+          url: source.url,
+          title: source.title,
+          publisher: source.publisher,
+        })),
+      ),
+      token_usage: tokenUsage,
+    });
+  }
 
   log.info(
     {

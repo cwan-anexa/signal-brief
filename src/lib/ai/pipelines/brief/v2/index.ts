@@ -32,8 +32,7 @@ export class BriefPipelineV2 implements BriefPipeline {
       enrichedContext,
     } = input;
 
-    // briefId must be injected by the caller (pipeline_runs.brief_id is a UUID FK)
-    const briefId = (input as any).briefId;
+    const { briefId } = input;
     if (!briefId) {
       throw new Error(
         "BriefPipelineV2 requires briefId in input. Pass it via the gateway caller.",
