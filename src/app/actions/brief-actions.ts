@@ -400,22 +400,22 @@ export async function generateBriefAction(
       // Handle BriefGenerationError from core service
       if (genError instanceof BriefGenerationError) {
         switch (genError.code) {
-          case GenerationErrorCode.TRACKER_NOT_FOUND:
+          case GenerationErrorCode.BRIEF_NOT_FOUND:
             return {
               success: false,
               error: genError.message,
               code: "NOT_FOUND",
               requestId,
             };
-          case GenerationErrorCode.TRACKER_FORBIDDEN:
+          case GenerationErrorCode.BRIEF_FORBIDDEN:
             return {
               success: false,
               error: genError.message,
               code: "FORBIDDEN",
               requestId,
             };
-          case GenerationErrorCode.TRACKER_INACTIVE:
-          case GenerationErrorCode.TRACKER_MISSING_DESCRIPTION:
+          case GenerationErrorCode.BRIEF_INACTIVE:
+          case GenerationErrorCode.BRIEF_MISSING_DESCRIPTION:
             return {
               success: false,
               error: genError.message,

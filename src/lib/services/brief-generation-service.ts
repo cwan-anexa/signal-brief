@@ -106,29 +106,13 @@ export enum GenerationErrorCode {
   BRIEF_MISSING_DESCRIPTION = "BRIEF_MISSING_DESCRIPTION",
 
   /** Enriched brief config is missing required watchFor topic configuration */
-  TRACKER_MISSING_TOPICS = "TRACKER_MISSING_TOPICS",
+  BRIEF_MISSING_TOPICS = "BRIEF_MISSING_TOPICS",
 
   /** AI generation failed */
   AI_ERROR = "AI_ERROR",
 
   /** Database operation failed */
   DATABASE_ERROR = "DATABASE_ERROR",
-
-  // ---------------------------------------------------------------------------
-  // Backward-compat aliases (kept so existing switch/case callers don't break)
-  // ---------------------------------------------------------------------------
-
-  /** @deprecated Use BRIEF_NOT_FOUND instead */
-  TRACKER_NOT_FOUND = "TRACKER_NOT_FOUND",
-
-  /** @deprecated Use BRIEF_INACTIVE instead */
-  TRACKER_INACTIVE = "TRACKER_INACTIVE",
-
-  /** @deprecated Use BRIEF_FORBIDDEN instead */
-  TRACKER_FORBIDDEN = "TRACKER_FORBIDDEN",
-
-  /** @deprecated Use BRIEF_MISSING_DESCRIPTION instead */
-  TRACKER_MISSING_DESCRIPTION = "TRACKER_MISSING_DESCRIPTION",
 }
 
 /**
@@ -224,7 +208,7 @@ export class BriefGenerationError extends Error {
  *       if ([
  *         GenerationErrorCode.BRIEF_NOT_FOUND,
  *         GenerationErrorCode.BRIEF_INACTIVE,
- *         GenerationErrorCode.TRACKER_MISSING_TOPICS,
+ *         GenerationErrorCode.BRIEF_MISSING_TOPICS,
  *       ].includes(error.code)) {
  *         throw new NonRetriableError(error.message);
  *       }
@@ -384,7 +368,7 @@ export async function generateBriefWithContext(
     );
 
     throw new BriefGenerationError(
-      GenerationErrorCode.TRACKER_MISSING_TOPICS,
+      GenerationErrorCode.BRIEF_MISSING_TOPICS,
       `BriefConfig is missing required watchFor topic configuration: ${briefConfig.title}`,
     );
   }

@@ -29,8 +29,8 @@ import { type GetFunctionInput } from "inngest";
 import { serverEnv } from "@/lib/env";
 import * as profileRepo from "@/lib/db/repositories/profile-repository";
 import * as subscriptionRepo from "@/lib/db/repositories/user-brief-config-subscription-repository";
-import * as trackerRepo from "@/lib/db/repositories/brief-config-repository";
-import * as digestRepo from "@/lib/db/repositories/brief-repository";
+import * as briefConfigRepo from "@/lib/db/repositories/brief-config-repository";
+import * as briefRepo from "@/lib/db/repositories/brief-repository";
 import * as shareRepo from "@/lib/db/repositories/share-repository";
 import { getSupabaseServerClient } from "@/lib/db/client";
 import { resend, getFromEmail } from "@/lib/email/client";
@@ -173,7 +173,7 @@ export async function sendDailyUserEmailsHandler({
       .filter((r) => r.success && r.digestIds && r.digestIds.length > 0)
       .flatMap((r) =>
         (r.digestIds ?? []).map((digestId: string) =>
-          digestRepo.updateEmailSentAt(digestId).catch((err: unknown) => {
+          briefRepo.updateEmailSentAt(digestId).catch((err: unknown) => {
             log.error(
               err,
               { digestId, userId: r.userId },
@@ -281,7 +281,7 @@ async function sendEmailToUser(
     // Step 2: Find user's active trackers
     // Custom trackers (owner_user_id = userId) + followed curated trackers
     const supabase = getSupabaseServerClient();
-    const customTrackers = await trackerRepo.findActive(supabase, userId);
+    const customTrackers = await briefConfigRepo.findActive(supabase, userId);
     const followedTrackerIds =
       await subscriptionRepo.findSubscribedBriefConfigIds(userId);
 
@@ -309,12 +309,12 @@ async function sendEmailToUser(
     ];
 
     // Batch queries: 2 queries instead of 2N
-    const completedDigests = await digestRepo.findCompletedByBriefIdsAndDate(
+    const completedDigests = await briefRepo.findCompletedByBriefIdsAndDate(
       allTrackerIds,
       todayDate,
     );
     const trackerIdsWithDigests = completedDigests.map((d) => d.brief_id);
-    const trackers = await trackerRepo.findByIds(
+    const trackers = await briefConfigRepo.findByIds(
       supabase,
       trackerIdsWithDigests,
     );

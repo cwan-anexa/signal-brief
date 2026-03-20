@@ -102,9 +102,9 @@ export async function generateBriefHandler({
       // Convert configuration errors to NonRetriableError
       if (error instanceof BriefGenerationError) {
         const configErrors = [
-          GenerationErrorCode.TRACKER_NOT_FOUND,
-          GenerationErrorCode.TRACKER_INACTIVE,
-          GenerationErrorCode.TRACKER_MISSING_DESCRIPTION,
+          GenerationErrorCode.BRIEF_NOT_FOUND,
+          GenerationErrorCode.BRIEF_INACTIVE,
+          GenerationErrorCode.BRIEF_MISSING_DESCRIPTION,
         ];
 
         if (configErrors.includes(error.code)) {

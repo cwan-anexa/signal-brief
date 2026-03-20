@@ -597,7 +597,7 @@ describe("Brief Generation Service", () => {
           requestId: "req-enriched-002",
         }),
       ).rejects.toMatchObject({
-        code: GenerationErrorCode.TRACKER_MISSING_TOPICS,
+        code: GenerationErrorCode.BRIEF_MISSING_TOPICS,
       });
     });
 
