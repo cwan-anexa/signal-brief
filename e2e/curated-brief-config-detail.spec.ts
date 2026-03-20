@@ -1,5 +1,5 @@
 /**
- * Curated Tracker Detail Page E2E Tests
+ * Curated Brief Config Detail Page E2E Tests
  *
  * Tests mapped to user-flow-map.md:
  * F10: Explore → Brief → Signal Detail
@@ -11,15 +11,15 @@ import { waitForComponentLoad } from "./helpers/wait";
 
 test.setTimeout(90000);
 
-test.describe("Curated Tracker Detail - Full Flow [F10]", () => {
-  // Flow: F10 — Explore → Brief → Signal Detail (display tracker details)
-  test("should display tracker details with digest [F10]", async ({
+test.describe("Curated Brief Config Detail - Full Flow [F10]", () => {
+  // Flow: F10 — Explore → Brief → Signal Detail (display brief config details)
+  test("should display brief config details with brief [F10]", async ({
     page,
     db,
   }) => {
-    const { tracker, digest: _digest } = await db.createCuratedTracker({
+    const { briefConfig, brief: _brief } = await db.createCuratedBriefConfig({
       title: "AI Policy Updates",
-      description: "Track the latest AI policy developments worldwide",
+      description: "Track the latest AI policy signals worldwide",
       settings: {
         topics: ["AI Policy", "Regulation", "Government"],
       },
@@ -31,18 +31,18 @@ test.describe("Curated Tracker Detail - Full Flow [F10]", () => {
     });
 
     try {
-      await page.goto(`/explore/${tracker.id}`);
+      await page.goto(`/explore/${briefConfig.id}`);
       await waitForComponentLoad(page, "curated-brief-detail");
 
       await expect(
-        page.getByRole("heading", { name: tracker.title }),
+        page.getByRole("heading", { name: briefConfig.title }),
       ).toBeVisible();
       await expect(
-        page.getByText(tracker.template_outcome!).first(),
+        page.getByText(briefConfig.template_outcome!).first(),
       ).toBeVisible();
 
       await expect(
-        page.getByText(tracker.template_category!).first(),
+        page.getByText(briefConfig.template_category!).first(),
       ).toBeVisible();
 
       // ExecutiveSummary component renders data-testid="digest-executive-summary"
@@ -59,17 +59,17 @@ test.describe("Curated Tracker Detail - Full Flow [F10]", () => {
         page.getByRole("link", { name: /back to explore/i }),
       ).toBeVisible();
     } finally {
-      await db.deleteTracker(tracker.id);
+      await db.deleteBriefConfig(briefConfig.id);
     }
   });
 
-  // Flow: F10 — Explore → Brief → Signal Detail (navigate to development)
-  test("should navigate to development detail from digest [F10]", async ({
+  // Flow: F10 — Explore → Brief → Signal Detail (navigate to signal)
+  test("should navigate to signal detail from brief [F10]", async ({
     page,
     authenticatedUser: _authenticatedUser,
     db,
   }) => {
-    const { tracker } = await db.createCuratedTracker({
+    const { briefConfig } = await db.createCuratedBriefConfig({
       title: "Machine Learning Research",
       description: "Latest ML research papers and breakthroughs",
       settings: {
@@ -80,10 +80,10 @@ test.describe("Curated Tracker Detail - Full Flow [F10]", () => {
       createDigest: false,
     });
 
-    await db.createDigestForTracker(tracker.id, {
+    await db.createBriefForConfig(briefConfig.id, {
       status: "completed",
       content: {
-        title: "ML Research Digest",
+        title: "ML Research Brief",
         trackerTitle: "Machine Learning Research",
         trackerDescription: "Latest ML research papers and breakthroughs",
         generatedAt: new Date().toISOString(),
@@ -126,7 +126,7 @@ test.describe("Curated Tracker Detail - Full Flow [F10]", () => {
     });
 
     try {
-      await page.goto(`/explore/${tracker.id}`);
+      await page.goto(`/explore/${briefConfig.id}`);
       await waitForComponentLoad(page, "curated-brief-detail");
 
       // ExecutiveSummary component renders data-testid="digest-executive-summary"
@@ -137,34 +137,35 @@ test.describe("Curated Tracker Detail - Full Flow [F10]", () => {
         page.getByRole("heading", { name: /new transformer architecture/i }),
       ).toBeVisible();
     } finally {
-      await db.deleteTracker(tracker.id);
+      await db.deleteBriefConfig(briefConfig.id);
     }
   });
 
-  // Flow: F10 — Share button visible on detail page with digest
-  test("should show share button when digest exists [F10]", async ({
+  // Flow: F10 — Share button visible on detail page with brief
+  test("should show share button when brief exists [F10]", async ({
     page,
     authenticatedUser: _authenticatedUser,
     db,
   }) => {
-    const { tracker: trackerWithDigest } = await db.createCuratedTracker({
-      title: "E-commerce Trends",
-      description: "Latest trends in online retail",
-      settings: {
-        topics: ["E-commerce", "Retail", "Online Shopping"],
-      },
-      template_type: "news",
-      template_category: "Business",
-      createDigest: true,
-    });
+    const { briefConfig: briefConfigWithBrief } =
+      await db.createCuratedBriefConfig({
+        title: "E-commerce Trends",
+        description: "Latest trends in online retail",
+        settings: {
+          topics: ["E-commerce", "Retail", "Online Shopping"],
+        },
+        template_type: "news",
+        template_category: "Business",
+        createDigest: true,
+      });
 
     try {
-      await page.goto(`/explore/${trackerWithDigest.id}`);
+      await page.goto(`/explore/${briefConfigWithBrief.id}`);
       await waitForComponentLoad(page, "curated-brief-detail");
 
       await expect(page.getByRole("button", { name: /share/i })).toBeVisible();
     } finally {
-      await db.deleteTracker(trackerWithDigest.id);
+      await db.deleteBriefConfig(briefConfigWithBrief.id);
     }
   });
 });

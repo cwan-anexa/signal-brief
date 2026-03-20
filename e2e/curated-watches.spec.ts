@@ -13,13 +13,13 @@ import { test, expect } from "./fixtures";
 import { waitForComponentLoad } from "./helpers/wait";
 
 test.describe("Curated Watches - Explore Follow Path [E4][F3]", () => {
-  // Flow: E4/F3 — Explore → Follow path (followed trackers in following shelf)
-  test("followed curated trackers appear in following shelf [E4][F3]", async ({
+  // Flow: E4/F3 — Explore → Follow path (followed brief configs in following shelf)
+  test("followed curated brief configs appear in following shelf [E4][F3]", async ({
     page,
     authenticatedUser,
     db,
   }) => {
-    const tracker1 = await db.createCuratedTracker({
+    const briefConfig1 = await db.createCuratedBriefConfig({
       title: "E2E Curated Watch - Shelf Test 1",
       description: "Watch for AI policy changes in California",
       settings: {
@@ -35,7 +35,7 @@ test.describe("Curated Watches - Explore Follow Path [E4][F3]", () => {
       createDigest: true,
     });
 
-    const tracker2 = await db.createCuratedTracker({
+    const briefConfig2 = await db.createCuratedBriefConfig({
       title: "E2E Curated Watch - Shelf Test 2",
       description: "Monitor EU GDPR updates and enforcement actions",
       settings: {
@@ -52,8 +52,14 @@ test.describe("Curated Watches - Explore Follow Path [E4][F3]", () => {
     });
 
     try {
-      await db.followTracker(authenticatedUser.id, tracker1.tracker.id);
-      await db.followTracker(authenticatedUser.id, tracker2.tracker.id);
+      await db.followBriefConfig(
+        authenticatedUser.id,
+        briefConfig1.briefConfig.id,
+      );
+      await db.followBriefConfig(
+        authenticatedUser.id,
+        briefConfig2.briefConfig.id,
+      );
 
       await page.goto("/explore");
       await waitForComponentLoad(page, "explore");
@@ -64,22 +70,28 @@ test.describe("Curated Watches - Explore Follow Path [E4][F3]", () => {
       await expect(followingShelf).toContainText("Following (2)");
 
       await expect(
-        followingShelf.getByText("E2E Curated Watch - Shelf Test 1")
+        followingShelf.getByText("E2E Curated Watch - Shelf Test 1"),
       ).toBeVisible();
       await expect(
-        followingShelf.getByText("E2E Curated Watch - Shelf Test 2")
+        followingShelf.getByText("E2E Curated Watch - Shelf Test 2"),
       ).toBeVisible();
 
       const viewAllLink = followingShelf.locator(
-        "[data-testid='following-shelf-view-all']"
+        "[data-testid='following-shelf-view-all']",
       );
       await expect(viewAllLink).toBeVisible();
       await expect(viewAllLink).toHaveAttribute("href", "/briefs");
     } finally {
-      await db.unfollowTracker(authenticatedUser.id, tracker1.tracker.id);
-      await db.unfollowTracker(authenticatedUser.id, tracker2.tracker.id);
-      await db.deleteTracker(tracker1.tracker.id);
-      await db.deleteTracker(tracker2.tracker.id);
+      await db.unfollowBriefConfig(
+        authenticatedUser.id,
+        briefConfig1.briefConfig.id,
+      );
+      await db.unfollowBriefConfig(
+        authenticatedUser.id,
+        briefConfig2.briefConfig.id,
+      );
+      await db.deleteBriefConfig(briefConfig1.briefConfig.id);
+      await db.deleteBriefConfig(briefConfig2.briefConfig.id);
     }
   });
 });

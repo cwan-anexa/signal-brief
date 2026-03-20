@@ -1,5 +1,5 @@
 /**
- * Tracker Limits E2E Tests
+ * Brief Config Limits E2E Tests
  *
  * Tests mapped to user-flow-map.md:
  * P2: Cadence picker (free/paid gating)
@@ -10,9 +10,9 @@ import { waitForComponentLoad } from "./helpers/wait";
 
 test.describe.configure({ mode: "serial" });
 
-test.describe("Tracker Limits - Free/Paid Gating [P2]", () => {
-  // Flow: P2 — Cadence picker (free tier gating - 1 tracker max)
-  test("should enforce free tier limit (1 tracker) [P2]", async ({
+test.describe("Brief Config Limits - Free/Paid Gating [P2]", () => {
+  // Flow: P2 — Cadence picker (free tier gating - 1 brief config max)
+  test("should enforce free tier limit (1 brief config) [P2]", async ({
     page,
     authenticatedUser,
     db,
@@ -26,7 +26,7 @@ test.describe("Tracker Limits - Free/Paid Gating [P2]", () => {
           settings: {
             watchFor:
               "Track regulatory and market developments for free tier test",
-            whyItMatters: "First tracker for free user limit testing",
+            whyItMatters: "First brief config for free user limit testing",
             industry: null,
             actionsFor: null,
             geographicFocus: null,
@@ -44,9 +44,9 @@ test.describe("Tracker Limits - Free/Paid Gating [P2]", () => {
         data: {
           settings: {
             watchFor:
-              "Track regulatory and market developments for second tracker test",
+              "Track regulatory and market developments for second brief config test",
             whyItMatters:
-              "Second tracker should be rejected by free tier limit",
+              "Second brief config should be rejected by free tier limit",
             industry: null,
             actionsFor: null,
             geographicFocus: null,
@@ -63,17 +63,17 @@ test.describe("Tracker Limits - Free/Paid Gating [P2]", () => {
       expect(errorResult.meta.currentTier).toBe("free");
       expect(errorResult.meta.recommendedTier).toBe("starter");
     } finally {
-      await db.deleteAllTrackers(authenticatedUser.id);
+      await db.deleteAllBriefConfigs(authenticatedUser.id);
     }
   });
 
   // Flow: P2 — Cadence picker (free tier UI warning)
-  test("should show tracker limit warning in UI at free tier [P2]", async ({
+  test("should show brief config limit warning in UI at free tier [P2]", async ({
     page,
     authenticatedUser,
     db,
   }) => {
-    const tracker = await db.createTracker(authenticatedUser.id, {
+    const briefConfig = await db.createBriefConfig(authenticatedUser.id, {
       title: "Free Tier UI Test",
       description: "Testing UI at limit",
       settings: { topics: ["test"] },
@@ -95,7 +95,7 @@ test.describe("Tracker Limits - Free/Paid Gating [P2]", () => {
       });
       await expect(upgradeLink).toBeVisible();
     } finally {
-      await db.deleteTracker(tracker.id);
+      await db.deleteBriefConfig(briefConfig.id);
     }
   });
 
@@ -107,9 +107,9 @@ test.describe("Tracker Limits - Free/Paid Gating [P2]", () => {
     stripeHelpers,
     baseURL,
   }) => {
-    const tracker = await db.createTracker(authenticatedUser.id, {
-      title: "Free Tier Tracker",
-      description: "Initial tracker",
+    const briefConfig = await db.createBriefConfig(authenticatedUser.id, {
+      title: "Free Tier Brief Config",
+      description: "Initial brief config",
       settings: { topics: ["test"] },
       template_type: "general_news",
     });
@@ -137,13 +137,13 @@ test.describe("Tracker Limits - Free/Paid Gating [P2]", () => {
       await page.reload();
       await waitForComponentLoad(page, "briefs");
 
-      // After upgrade to starter (5 tracker limit), 1/5 is only 20% — below 80% threshold
+      // After upgrade to starter (5 brief config limit), 1/5 is only 20% — below 80% threshold
       // so WatchesHeader shows "X active" instead of "X of Y briefs"
       await expect(
         page.getByTestId("watches-stats").getByText("1 active"),
       ).toBeVisible();
     } finally {
-      await db.deleteTracker(tracker.id);
+      await db.deleteBriefConfig(briefConfig.id);
     }
   });
 });

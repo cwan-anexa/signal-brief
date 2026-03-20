@@ -27,10 +27,10 @@ import { waitForComponentLoad, waitForApiResponse } from "./helpers/wait";
 test.describe("Paid Tier - Automated Brief Delivery [P1]", () => {
   // Anonymous: N/A — /trackers is a protected route; redirect tested in auth.spec.ts
   // Free tier: N/A — automated delivery requires Pro tier (cron runs on paid cadences)
-  // Paid tier: ✅ Tracker card shows "X new" badge and "View New Updates" button after
+  // Paid tier: ✅ Brief config card shows "X new" badge and "View New Updates" button after
   //            a brief is seeded (simulating cron delivery)
 
-  test("tracker card shows new-signals badge and View New Updates after automated brief [P1]", async ({
+  test("brief config card shows new-signals badge and View New Updates after automated brief [P1]", async ({
     page,
     authenticatedUser,
     db,
@@ -42,17 +42,17 @@ test.describe("Paid Tier - Automated Brief Delivery [P1]", () => {
     await stripeHelpers.simulateCheckoutCompleted(
       baseURL,
       authenticatedUser.id,
-      "pro"
+      "pro",
     );
 
     await db.waitForProfileState(
       authenticatedUser.id,
       (profile) => profile.subscription_tier === "pro",
-      { timeout: 5000 }
+      { timeout: 5000 },
     );
 
-    // Create a user-owned tracker (simulates an automated watch)
-    const tracker = await db.createTracker(authenticatedUser.id, {
+    // Create a user-owned brief config (simulates an automated watch)
+    const briefConfig = await db.createBriefConfig(authenticatedUser.id, {
       title: "AI Disruption Watch",
       description: "Monitoring AI disruption signals",
       settings: { topics: ["AI", "disruption"] },
@@ -60,10 +60,10 @@ test.describe("Paid Tier - Automated Brief Delivery [P1]", () => {
     });
 
     try {
-      // Pre-seed a completed digest (simulates cron-generated brief arriving overnight).
+      // Pre-seed a completed brief (simulates cron-generated brief arriving overnight).
       // The DB trigger on brief_deliveries automatically updates brief.unread_signal_count
       // and brief.last_brief_delivery_id when status = 'completed'.
-      await db.createDigestForTracker(tracker.id, {
+      await db.createBriefForConfig(briefConfig.id, {
         status: "completed",
         content: {
           title: "AI Disruption Brief",
@@ -80,22 +80,33 @@ test.describe("Paid Tier - Automated Brief Delivery [P1]", () => {
             {
               id: randomUUID(),
               title: "OpenAI Launches GPT-5 with Agentic Capabilities",
-              bullets: ["GPT-5 outperforms previous models", "Agentic workflows now native"],
+              bullets: [
+                "GPT-5 outperforms previous models",
+                "Agentic workflows now native",
+              ],
               fullSummary: ["Summary point 1", "Summary point 2"],
               whyItMatters: ["Impact 1", "Impact 2"],
               significance: "This signals a step-change in AI capability.",
-              actionHint: "Assess product roadmap for AI integration opportunities.",
+              actionHint:
+                "Assess product roadmap for AI integration opportunities.",
               importance: "high" as const,
               sourceCount: 4,
               sources: [
-                { url: "https://openai.com/blog/gpt5", title: "GPT-5 Announcement", publisher: "OpenAI" },
+                {
+                  url: "https://openai.com/blog/gpt5",
+                  title: "GPT-5 Announcement",
+                  publisher: "OpenAI",
+                },
               ],
               publishedAt: new Date().toISOString(),
             },
             {
               id: "ai-dev-2",
               title: "Anthropic Raises $2B for Claude 4",
-              bullets: ["Largest AI funding round of 2026", "Claude 4 targets enterprise"],
+              bullets: [
+                "Largest AI funding round of 2026",
+                "Claude 4 targets enterprise",
+              ],
               fullSummary: ["Funding details 1", "Funding details 2"],
               whyItMatters: ["Market signal 1", "Market signal 2"],
               significance: "Enterprise AI spending is accelerating.",
@@ -103,7 +114,11 @@ test.describe("Paid Tier - Automated Brief Delivery [P1]", () => {
               importance: "medium" as const,
               sourceCount: 3,
               sources: [
-                { url: "https://techcrunch.com/anthropic", title: "Anthropic Funding", publisher: "TechCrunch" },
+                {
+                  url: "https://techcrunch.com/anthropic",
+                  title: "Anthropic Funding",
+                  publisher: "TechCrunch",
+                },
               ],
               publishedAt: new Date().toISOString(),
             },
@@ -111,38 +126,42 @@ test.describe("Paid Tier - Automated Brief Delivery [P1]", () => {
         },
       });
 
-      // Navigate to trackers dashboard
+      // Navigate to brief configs dashboard
       await page.goto("/briefs");
       await waitForComponentLoad(page, "briefs");
 
-      // Scope to the specific tracker card by title
-      const trackerCard = page.locator("[data-testid='brief-card']").filter({ hasText: "AI Disruption Watch" });
+      // Scope to the specific brief config card by title
+      const briefConfigCard = page
+        .locator("[data-testid='brief-card']")
+        .filter({ hasText: "AI Disruption Watch" });
 
-      // The tracker card must show the "X new" badge (data-testid added to StatusTrackerCard)
+      // The brief config card must show the "X new" badge
       await expect(
-        trackerCard.locator("[data-testid='brief-card-new-signals-badge']")
+        briefConfigCard.locator("[data-testid='brief-card-new-signals-badge']"),
       ).toBeVisible();
 
       await expect(
-        trackerCard.locator("[data-testid='brief-card-new-signals-badge']")
+        briefConfigCard.locator("[data-testid='brief-card-new-signals-badge']"),
       ).toContainText("new");
 
       // The CTA button must read "View New Updates" (not "View Brief")
       await expect(
-        trackerCard.locator("[data-testid='view-new-updates-button']")
+        briefConfigCard.locator("[data-testid='view-new-updates-button']"),
       ).toBeVisible();
 
       await expect(
-        trackerCard.locator("[data-testid='view-new-updates-button']")
+        briefConfigCard.locator("[data-testid='view-new-updates-button']"),
       ).toContainText("View New Updates");
 
       // Clicking "View New Updates" navigates to the brief page
-      await trackerCard.locator("[data-testid='view-new-updates-button']").click();
+      await briefConfigCard
+        .locator("[data-testid='view-new-updates-button']")
+        .click();
 
-      // Verify navigation to digest page
+      // Verify navigation to brief page
       await expect(page).toHaveURL(/\/brief\//);
     } finally {
-      await db.deleteTracker(tracker.id);
+      await db.deleteBriefConfig(briefConfig.id);
     }
   });
 });
@@ -168,19 +187,21 @@ test.describe("Paid Tier - Create Watch with Cadence [P2]", () => {
     await stripeHelpers.simulateCheckoutCompleted(
       baseURL,
       authenticatedUser.id,
-      "pro"
+      "pro",
     );
 
     await db.waitForProfileState(
       authenticatedUser.id,
       (profile) => profile.subscription_tier === "pro",
-      { timeout: 5000 }
+      { timeout: 5000 },
     );
 
     // Navigate to the watch creation page
     await page.goto("/brief/create");
     const main = page.getByRole("main");
-    await main.locator('[data-testid="createwatch-loaded"]').waitFor({ state: "visible" });
+    await main
+      .locator('[data-testid="createwatch-loaded"]')
+      .waitFor({ state: "visible" });
 
     // The CadencePicker renders for paid users. Verify Daily option is NOT disabled.
     // For paid users with slots available, the button is clickable (no disabled attr).
@@ -194,7 +215,9 @@ test.describe("Paid Tier - Create Watch with Cadence [P2]", () => {
     await expect(weeklyButton).not.toBeDisabled();
 
     // Verify the free-user upgrade banner is NOT shown (it would have Lock icons)
-    await expect(main.locator("[data-testid='cadence-upgrade-banner']")).not.toBeVisible();
+    await expect(
+      main.locator("[data-testid='cadence-upgrade-banner']"),
+    ).not.toBeVisible();
   });
 
   test("paid user can select Daily cadence, create watch, and see success state [P2]", async ({
@@ -208,28 +231,34 @@ test.describe("Paid Tier - Create Watch with Cadence [P2]", () => {
     await stripeHelpers.simulateCheckoutCompleted(
       baseURL,
       authenticatedUser.id,
-      "pro"
+      "pro",
     );
 
     await db.waitForProfileState(
       authenticatedUser.id,
       (profile) => profile.subscription_tier === "pro",
-      { timeout: 5000 }
+      { timeout: 5000 },
     );
 
     await page.goto("/brief/create");
     const main2 = page.getByRole("main");
-    await main2.locator('[data-testid="createwatch-loaded"]').waitFor({ state: "visible" });
+    await main2
+      .locator('[data-testid="createwatch-loaded"]')
+      .waitFor({ state: "visible" });
 
     // Fill in the required watchFor field (≥10 chars) using the known data-testid
-    await main2.locator("[data-testid='watch-for-textarea']").fill(
-      "Monitoring enterprise AI adoption trends across Fortune 500 companies"
-    );
+    await main2
+      .locator("[data-testid='watch-for-textarea']")
+      .fill(
+        "Monitoring enterprise AI adoption trends across Fortune 500 companies",
+      );
 
     // Fill in the whyItMatters field
-    await main2.locator("[data-testid='why-it-matters-textarea']").fill(
-      "AI adoption decisions impact our competitive positioning in the market"
-    );
+    await main2
+      .locator("[data-testid='why-it-matters-textarea']")
+      .fill(
+        "AI adoption decisions impact our competitive positioning in the market",
+      );
 
     // Select Daily cadence (enabled for Pro tier)
     const dailyButton = main2.locator("[data-testid='cadence-daily']");
@@ -243,10 +272,12 @@ test.describe("Paid Tier - Create Watch with Cadence [P2]", () => {
 
     // Verify success state is shown (data-testid="createwatch-success")
     // Wait directly for success state — avoids race condition with waitForApiResponse
-    await expect(main2.getByTestId("createwatch-success")).toBeVisible({ timeout: 15000 });
+    await expect(main2.getByTestId("createwatch-success")).toBeVisible({
+      timeout: 15000,
+    });
 
-    // Cleanup: delete all trackers created for this test user
-    await db.deleteAllTrackers(authenticatedUser.id);
+    // Cleanup: delete all brief configs created for this test user
+    await db.deleteAllBriefConfigs(authenticatedUser.id);
   });
 });
 
@@ -277,18 +308,18 @@ test.describe("Paid Tier - Deep Research in Intelligence Assist [P3]", () => {
     await stripeHelpers.simulateCheckoutCompleted(
       baseURL,
       authenticatedUser.id,
-      "pro"
+      "pro",
     );
 
     await db.waitForProfileState(
       authenticatedUser.id,
       (profile) => profile.subscription_tier === "pro",
-      { timeout: 5000 }
+      { timeout: 5000 },
     );
 
-    // Create a curated tracker with a digest so we have a development to analyze
-    const { tracker, digest } = await db.createCuratedTracker({
-      title: "Deep Research Test Tracker",
+    // Create a curated brief config with a brief so we have a signal to analyze
+    const { briefConfig, brief } = await db.createCuratedBriefConfig({
+      title: "Deep Research Test Brief Config",
       description: "Testing deep research IA flow",
       settings: { topics: ["AI", "Deep Research"] },
       template_type: "general_news",
@@ -296,33 +327,37 @@ test.describe("Paid Tier - Deep Research in Intelligence Assist [P3]", () => {
     });
 
     try {
-      // Get the development ID from the seeded digest
+      // Get the signal ID from the seeded brief
       const { getSupabaseAdmin } = await import("./helpers/auth");
       const supabase = getSupabaseAdmin();
-      const { data: digestData } = await supabase
+      const { data: briefData } = await supabase
         .from("brief_deliveries")
         .select("content")
-        .eq("id", digest!.id)
+        .eq("id", brief!.id)
         .single();
 
-      const developmentId = digestData!.content.signals[0].id;
+      const signalId = briefData!.content.signals[0].id;
 
-      // Navigate to the development detail page
-      await page.goto(`/signal/${developmentId}?digestId=${digest!.id}`);
+      // Navigate to the signal detail page
+      await page.goto(`/signal/${signalId}?digestId=${brief!.id}`);
       await waitForComponentLoad(page, "signal-detail");
 
       // Wait for Clerk auth to fully hydrate — the Share button only renders for authenticated users
-      await expect(page.getByRole("button", { name: /share/i })).toBeVisible({ timeout: 10000 });
+      await expect(page.getByRole("button", { name: /share/i })).toBeVisible({
+        timeout: 10000,
+      });
 
       // Verify Intelligence Assist section is present
       await expect(
-        page.locator("[data-testid='intelligence-assist-section']")
+        page.locator("[data-testid='intelligence-assist-section']"),
       ).toBeVisible();
 
       // Step 1: Click an Instant Analysis prompt button
       // IntelligenceAssist uses a Next.js server action (generateIntelligentResponse),
       // so we wait on component state changes rather than REST API responses.
-      const promptButtons = page.locator("[data-testid='intelligence-prompt-buttons']");
+      const promptButtons = page.locator(
+        "[data-testid='intelligence-prompt-buttons']",
+      );
       await expect(promptButtons).toBeVisible();
 
       const firstPromptButton = promptButtons.locator("button").first();
@@ -331,7 +366,9 @@ test.describe("Paid Tier - Deep Research in Intelligence Assist [P3]", () => {
       // Wait for the Instant Analysis response block to appear
       // (IntelligenceAssist sets loading=true then adds to responses[] on completion)
       // Server action calls OpenAI — allow generous timeout for AI response
-      const responseBlock = page.locator("[data-testid='intelligence-response-block']");
+      const responseBlock = page.locator(
+        "[data-testid='intelligence-response-block']",
+      );
       await expect(responseBlock).toBeVisible({ timeout: 30000 });
 
       // Verify it shows INSTANT ANALYSIS tier label
@@ -342,7 +379,9 @@ test.describe("Paid Tier - Deep Research in Intelligence Assist [P3]", () => {
       await expect(responseBlock).toContainText("BOTTOM LINE");
 
       // Verify the "Deepen with web research" button is visible (only on instant tier responses)
-      const deepenButton = page.locator("[data-testid='deepen-research-button']");
+      const deepenButton = page.locator(
+        "[data-testid='deepen-research-button']",
+      );
       await expect(deepenButton).toBeVisible();
       await expect(deepenButton).toContainText("Deepen with web research");
 
@@ -351,7 +390,7 @@ test.describe("Paid Tier - Deep Research in Intelligence Assist [P3]", () => {
       // analysis flow above validates the full IA pipeline; deep research is deferred
       // until the web_search tool is available.
     } finally {
-      await db.deleteTracker(tracker.id);
+      await db.deleteBriefConfig(briefConfig.id);
     }
   });
 });

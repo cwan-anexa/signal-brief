@@ -1,8 +1,8 @@
 /**
- * Share Curated Tracker E2E Tests
+ * Share Curated Brief Config E2E Tests
  *
  * Tests mapped to user-flow-map.md:
- * F8: Brief sharing (create share link from curated tracker detail)
+ * F8: Brief sharing (create share link from curated brief config detail)
  */
 
 import { test, expect } from "./fixtures";
@@ -10,16 +10,16 @@ import { expect as baseExpect } from "@playwright/test";
 import * as database from "./helpers/database";
 import { waitForDialog, waitForComponentLoad } from "./helpers/wait";
 
-test.describe("Share Curated Tracker [F8]", () => {
+test.describe("Share Curated Brief Config [F8]", () => {
   // Flow: F8 — Brief sharing (create share link)
   test("should create share link from detail page [F8]", async ({
     page,
     authenticatedUser,
     db,
   }) => {
-    const { tracker, digest } = await db.createCuratedTracker({
+    const { briefConfig, brief } = await db.createCuratedBriefConfig({
       title: "AI Industry News",
-      description: "Latest developments in artificial intelligence",
+      description: "Latest signals in artificial intelligence",
       settings: { topics: ["AI", "Machine Learning"] },
       template_type: "news",
       template_category: "Technology",
@@ -28,11 +28,11 @@ test.describe("Share Curated Tracker [F8]", () => {
     });
 
     try {
-      await page.goto(`/explore/${tracker.id}`);
+      await page.goto(`/explore/${briefConfig.id}`);
       await waitForComponentLoad(page, "curated-brief-detail");
 
       await expect(
-        page.getByRole("heading", { name: tracker.title }),
+        page.getByRole("heading", { name: briefConfig.title }),
       ).toBeVisible();
 
       // Wait for FollowButton to finish initializing (idle → not-following) to prevent
@@ -65,32 +65,32 @@ test.describe("Share Curated Tracker [F8]", () => {
       await expect(page.getByRole("button", { name: /open/i })).toBeVisible();
       await expect(page.getByText(/expire in 30 days/i)).toBeVisible();
     } finally {
-      await db.deleteTracker(tracker.id);
+      await db.deleteBriefConfig(briefConfig.id);
     }
   });
 
   // Flow: F8 — Brief sharing (anonymous access to shared brief)
-  test("should access shared tracker without authentication [F8]", async ({
+  test("should access shared brief config without authentication [F8]", async ({
     page,
     authenticatedUser,
     db,
     browser,
   }) => {
-    const { tracker, digest } = await db.createCuratedTracker({
+    const { briefConfig, brief } = await db.createCuratedBriefConfig({
       title: "Blockchain Updates",
-      description: "Latest blockchain developments",
+      description: "Latest blockchain signals",
       settings: { topics: ["Blockchain", "Crypto"] },
       template_type: "news",
       template_category: "Finance",
       createDigest: true,
     });
 
-    if (!digest) {
-      throw new Error("Digest not created");
+    if (!brief) {
+      throw new Error("Brief not created");
     }
 
     const share = await database.createShare(
-      digest.id,
+      brief.id,
       authenticatedUser.id,
       null,
     );
@@ -113,7 +113,7 @@ test.describe("Share Curated Tracker [F8]", () => {
     } finally {
       await incognitoPage.close();
       await incognitoContext.close();
-      await db.deleteTracker(tracker.id);
+      await db.deleteBriefConfig(briefConfig.id);
     }
   });
 });

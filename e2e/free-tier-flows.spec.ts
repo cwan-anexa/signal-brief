@@ -14,7 +14,7 @@
  * F10: Explore → View Brief → Signal Detail (curated path)
  *
  * User type coverage notes (applies to ALL tests in this file):
- * - Anonymous: N/A — all F-series flows require auth; auth redirect tested in trackers.spec.ts [F1]
+ * - Anonymous: N/A — all F-series flows require auth; auth redirect tested in brief-configs.spec.ts [F1]
  * - Free tier: ✅ All tests below cover free tier
  * - Paid tier: N/A — paid-tier-specific flows covered in separate paid flow tests (P1–P3)
  *
@@ -34,7 +34,7 @@ import {
 // ─────────────────────────────────────────────────────────────────────────────
 
 test.describe("F1: Returning User Auto-Redirect to Watches", () => {
-  // Anonymous: N/A — redirect to /sign-in tested in trackers.spec.ts
+  // Anonymous: N/A — redirect to /sign-in tested in brief-configs.spec.ts
   // Free tier: ✅
   // Paid tier: N/A — same redirect logic applies, no tier-specific behaviour
 
@@ -48,7 +48,7 @@ test.describe("F1: Returning User Auto-Redirect to Watches", () => {
     // Proxy should detect auth + onboarding-complete and redirect
     await waitForNavigation(page, /\/(briefs|onboarding)/);
 
-    // Accept either /trackers or /onboarding depending on onboarding state
+    // Accept either /briefs or /onboarding depending on onboarding state
     expect(page.url()).toMatch(/\/(briefs|onboarding)/);
   });
 
@@ -62,7 +62,7 @@ test.describe("F1: Returning User Auto-Redirect to Watches", () => {
 
     await expect(page.locator("[data-testid='briefs-loaded']")).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: /my briefs/i })
+      page.getByRole("heading", { name: /my briefs/i }),
     ).toBeVisible();
   });
 });
@@ -82,26 +82,26 @@ test.describe("F2: Watches → Brief → Signal Detail → Back to Brief", () =>
     db,
   }) => {
     // Flow: F2 — Watches → Brief page → Signal card → Signal Detail → ← Back to Brief
-    // Must use a user-owned (non-curated) tracker so isCuratedTracker=false
+    // Must use a user-owned (non-curated) brief config so isCuratedTracker=false
     // and back nav shows "Back to Brief" (not "Back to Explore").
-    const tracker = await db.createTracker(authenticatedUser.id, {
-      title: "F2 Drill-Down Test Tracker",
+    const briefConfig = await db.createBriefConfig(authenticatedUser.id, {
+      title: "F2 Drill-Down Test Brief Config",
       description: "Full drill-down flow",
       settings: { topics: ["Technology"] },
       template_type: "general_news",
     });
-    const digest = await db.createDigestForTracker(tracker.id, {
+    const brief = await db.createBriefForConfig(briefConfig.id, {
       status: "completed",
     });
 
     try {
-      // Land on the digest (brief) page
-      await page.goto(`/brief/${digest!.id}`);
+      // Land on the brief page
+      await page.goto(`/brief/${brief!.id}`);
       await waitForComponentLoad(page, "brief-delivery-content");
 
-      // Brief page is loaded with development cards
+      // Brief page is loaded with signal cards
       await expect(
-        page.locator("[data-testid='brief-delivery-content-loaded']")
+        page.locator("[data-testid='brief-delivery-content-loaded']"),
       ).toBeVisible();
 
       const firstCard = page
@@ -114,12 +114,12 @@ test.describe("F2: Watches → Brief → Signal Detail → Back to Brief", () =>
       await waitForNavigation(page, /\/signal\/.*\?digestId=/);
 
       expect(page.url()).toContain("/signal/");
-      expect(page.url()).toContain(`digestId=${digest!.id}`);
+      expect(page.url()).toContain(`digestId=${brief!.id}`);
 
       // Signal Detail has loaded
       await waitForComponentLoad(page, "signal-detail");
       await expect(
-        page.locator("[data-testid='signal-detail-loaded']")
+        page.locator("[data-testid='signal-detail-loaded']"),
       ).toBeVisible();
 
       // Back navigation link is present and labeled correctly
@@ -129,21 +129,21 @@ test.describe("F2: Watches → Brief → Signal Detail → Back to Brief", () =>
 
       // Click ← Back to Brief
       await backNav.click();
-      await waitForNavigation(page, new RegExp(`/brief/${digest!.id}`));
+      await waitForNavigation(page, new RegExp(`/brief/${brief!.id}`));
 
-      expect(page.url()).toContain(`/brief/${digest!.id}`);
+      expect(page.url()).toContain(`/brief/${brief!.id}`);
     } finally {
-      await db.deleteTracker(tracker.id);
+      await db.deleteBriefConfig(briefConfig.id);
     }
   });
 
-  test("Brief page shows executive summary and development list [F2]", async ({
+  test("Brief page shows executive summary and signal list [F2]", async ({
     page,
     authenticatedUser: _authenticatedUser,
     db,
   }) => {
     // Flow: F2 — Verify Brief page structure (BOTTOM LINE / WHY IT MATTERS / etc.)
-    const { tracker, digest } = await db.createCuratedTracker({
+    const { briefConfig, brief } = await db.createCuratedBriefConfig({
       title: "F2 Brief Structure Test",
       description: "Test brief page structure",
       settings: { topics: ["AI"] },
@@ -152,29 +152,29 @@ test.describe("F2: Watches → Brief → Signal Detail → Back to Brief", () =>
     });
 
     try {
-      await page.goto(`/brief/${digest!.id}`);
+      await page.goto(`/brief/${brief!.id}`);
       await waitForComponentLoad(page, "brief-delivery-content");
 
       await expect(
-        page.locator("[data-testid='digest-executive-summary']")
+        page.locator("[data-testid='digest-executive-summary']"),
       ).toBeVisible();
 
       await expect(
-        page.locator("[data-testid='brief-signal-list']")
+        page.locator("[data-testid='brief-signal-list']"),
       ).toBeVisible();
 
-      // Authenticated user should see back link to trackers, not sign-up CTAs
+      // Authenticated user should see back link to brief configs, not sign-up CTAs
       await expect(
-        page.locator("[data-testid='brief-header-back-link']")
+        page.locator("[data-testid='brief-header-back-link']"),
       ).toBeVisible();
       await expect(
-        page.locator("[data-testid='brief-inline-cta']")
+        page.locator("[data-testid='brief-inline-cta']"),
       ).not.toBeVisible();
       await expect(
-        page.locator("[data-testid='brief-bottom-cta']")
+        page.locator("[data-testid='brief-bottom-cta']"),
       ).not.toBeVisible();
     } finally {
-      await db.deleteTracker(tracker.id);
+      await db.deleteBriefConfig(briefConfig.id);
     }
   });
 });
@@ -188,15 +188,15 @@ test.describe("F3: Watches → Explore → Follow Curated Watch", () => {
   // Free tier: ✅
   // Paid tier: N/A — same follow path
 
-  test("free user can follow a curated tracker and see it in the Following shelf [F3]", async ({
+  test("free user can follow a curated brief config and see it in the Following shelf [F3]", async ({
     page,
     authenticatedUser,
     db,
   }) => {
-    // Flow: F3 — Watches → Explore → Follow → followed tracker appears in shelf
-    const { tracker } = await db.createCuratedTracker({
+    // Flow: F3 — Watches → Explore → Follow → followed brief config appears in shelf
+    const { briefConfig } = await db.createCuratedBriefConfig({
       title: "F3 Curated Follow Test",
-      description: "Follow test tracker",
+      description: "Follow test brief config",
       settings: { topics: ["Finance"] },
       template_type: "general_news",
       template_category: "Finance",
@@ -207,21 +207,27 @@ test.describe("F3: Watches → Explore → Follow Curated Watch", () => {
       await page.goto("/explore");
       await waitForComponentLoad(page, "explore");
 
-      // Find the tracker card and click the Follow button
-      const trackerCard = page
+      // Find the brief config card and click the Follow button
+      const briefConfigCard = page
         .locator("[data-testid='explore-brief-card']")
         .filter({ hasText: "F3 Curated Follow Test" })
         .first();
-      await expect(trackerCard).toBeVisible();
+      await expect(briefConfigCard).toBeVisible();
 
       // Wait for FollowButton to initialise (idle → not-following)
-      const followButton = trackerCard.getByRole("button", { name: /^follow$/i });
+      const followButton = briefConfigCard.getByRole("button", {
+        name: /^follow$/i,
+      });
       await expect(followButton).toBeEnabled({ timeout: 10000 });
 
       // Set up response listener BEFORE clicking to avoid race condition
-      const followResponsePromise = waitForApiResponse(page, /\/api\/explore\/.*\/follow/, {
-        method: "POST",
-      });
+      const followResponsePromise = waitForApiResponse(
+        page,
+        /\/api\/explore\/.*\/follow/,
+        {
+          method: "POST",
+        },
+      );
       await followButton.click();
       await followResponsePromise;
 
@@ -230,21 +236,23 @@ test.describe("F3: Watches → Explore → Follow Curated Watch", () => {
       await expect(followingShelf).toBeVisible();
       await expect(followingShelf).toContainText("F3 Curated Follow Test");
 
-      // "View All" link should point to /trackers
+      // "View All" link should point to /briefs
       const viewAllLink = followingShelf.locator(
-        "[data-testid='following-shelf-view-all']"
+        "[data-testid='following-shelf-view-all']",
       );
       await expect(viewAllLink).toHaveAttribute("href", "/briefs");
 
       // Verify in DB that subscription was created
       const subscription = await db.getSubscription(
         authenticatedUser.id,
-        tracker.id
+        briefConfig.id,
       );
       expect(subscription).not.toBeNull();
     } finally {
-      await db.unfollowTracker(authenticatedUser.id, tracker.id).catch(() => {});
-      await db.deleteTracker(tracker.id);
+      await db
+        .unfollowBriefConfig(authenticatedUser.id, briefConfig.id)
+        .catch(() => {});
+      await db.deleteBriefConfig(briefConfig.id);
     }
   });
 
@@ -256,8 +264,12 @@ test.describe("F3: Watches → Explore → Follow Curated Watch", () => {
     await page.goto("/briefs");
     await waitForComponentLoad(page, "briefs");
 
-    const followedSectionHeader = page.getByTestId("followed-briefs-section-header");
-    const browseLink = followedSectionHeader.getByRole("link", { name: /browse briefs/i });
+    const followedSectionHeader = page.getByTestId(
+      "followed-briefs-section-header",
+    );
+    const browseLink = followedSectionHeader.getByRole("link", {
+      name: /browse briefs/i,
+    });
     await expect(browseLink).toBeVisible();
     await browseLink.click();
 
@@ -283,8 +295,12 @@ test.describe("F4: Watches → Create Watch", () => {
     await page.goto("/briefs");
     await waitForComponentLoad(page, "briefs");
 
-    const customSectionHeader = page.getByTestId("custom-briefs-section-header");
-    const createLink = customSectionHeader.getByRole("link", { name: /create brief/i });
+    const customSectionHeader = page.getByTestId(
+      "custom-briefs-section-header",
+    );
+    const createLink = customSectionHeader.getByRole("link", {
+      name: /create brief/i,
+    });
     await expect(createLink).toBeVisible();
     await createLink.click();
 
@@ -305,12 +321,14 @@ test.describe("F4: Watches → Create Watch", () => {
     await expect(main.getByTestId("createwatch-loaded")).toBeVisible();
 
     // Fill mandatory watch fields
-    await main.getByTestId("watch-for-textarea").fill(
-      "Regulatory changes in fintech and open banking APIs"
-    );
-    await main.getByTestId("why-it-matters-textarea").fill(
-      "Our compliance team needs early warning of rule changes affecting our API integrations"
-    );
+    await main
+      .getByTestId("watch-for-textarea")
+      .fill("Regulatory changes in fintech and open banking APIs");
+    await main
+      .getByTestId("why-it-matters-textarea")
+      .fill(
+        "Our compliance team needs early warning of rule changes affecting our API integrations",
+      );
 
     // Submit the form
     await main.getByTestId("submit-button").click();
@@ -321,7 +339,7 @@ test.describe("F4: Watches → Create Watch", () => {
     // Success state should have a title and "Go to My Watches" button
     await expect(main.getByTestId("go-to-watches-button")).toBeVisible();
 
-    // Navigate back to /trackers
+    // Navigate back to /briefs
     await main.getByTestId("go-to-watches-button").click();
 
     await waitForNavigation(page, /\/briefs/);
@@ -339,9 +357,15 @@ test.describe("F4: Watches → Create Watch", () => {
     await expect(main.getByTestId("createwatch-loaded")).toBeVisible();
 
     // Free tier: cadence picker is not rendered at all (showCadencePicker=false)
-    await expect(main.locator("[data-testid='cadence-manual']")).not.toBeVisible();
-    await expect(main.locator("[data-testid='cadence-daily']")).not.toBeVisible();
-    await expect(main.locator("[data-testid='cadence-weekly']")).not.toBeVisible();
+    await expect(
+      main.locator("[data-testid='cadence-manual']"),
+    ).not.toBeVisible();
+    await expect(
+      main.locator("[data-testid='cadence-daily']"),
+    ).not.toBeVisible();
+    await expect(
+      main.locator("[data-testid='cadence-weekly']"),
+    ).not.toBeVisible();
   });
 });
 
@@ -360,7 +384,7 @@ test.describe("F5: Watches → Generate Brief (Manual)", () => {
     db,
   }) => {
     // Flow: F5 — Card dropdown "Generate Now" → POST to generation API
-    const tracker = await db.createTracker(authenticatedUser.id, {
+    const briefConfig = await db.createBriefConfig(authenticatedUser.id, {
       title: "F5 Generate Now Test",
       description: "Test manual generation trigger",
       settings: { topics: ["Technology"] },
@@ -373,14 +397,14 @@ test.describe("F5: Watches → Generate Brief (Manual)", () => {
 
       await expect(page.getByText("F5 Generate Now Test")).toBeVisible();
 
-      // Scope to the specific tracker card
-      const trackerCard = page
+      // Scope to the specific brief config card
+      const briefConfigCard = page
         .locator("[data-testid='brief-card']")
         .filter({ hasText: "F5 Generate Now Test" });
-      await expect(trackerCard).toBeVisible();
+      await expect(briefConfigCard).toBeVisible();
 
-      // For a manual tracker without a digest, a "Generate Now" button renders directly on the card
-      const generateButton = trackerCard.getByRole("button", {
+      // For a manual brief config without a brief, a "Generate Now" button renders directly on the card
+      const generateButton = briefConfigCard.getByRole("button", {
         name: /generate now/i,
       });
       await expect(generateButton).toBeVisible();
@@ -388,15 +412,15 @@ test.describe("F5: Watches → Generate Brief (Manual)", () => {
 
       // Button text changes to "Generating..." while disabled
       await expect(
-        trackerCard.getByRole("button", { name: /generating/i })
+        briefConfigCard.getByRole("button", { name: /generating/i }),
       ).toBeVisible();
 
       // Wait for generation to complete (success or error) — page remains on briefs view
-      await expect(
-        page.locator("[data-testid='briefs-loaded']")
-      ).toBeVisible({ timeout: 30000 });
+      await expect(page.locator("[data-testid='briefs-loaded']")).toBeVisible({
+        timeout: 30000,
+      });
     } finally {
-      await db.deleteTracker(tracker.id);
+      await db.deleteBriefConfig(briefConfig.id);
     }
   });
 });
@@ -415,8 +439,8 @@ test.describe("F6: Signal Detail → Intelligence Assist → Profile Collection"
     authenticatedUser: _authenticatedUser,
     db,
   }) => {
-    // Flow: F6 — /development/[id] has Intelligence Assist section
-    const { tracker, digest } = await db.createCuratedTracker({
+    // Flow: F6 — /signal/[id] has Intelligence Assist section
+    const { briefConfig, brief } = await db.createCuratedBriefConfig({
       title: "F6 Intelligence Assist Test",
       description: "Test IA section visibility",
       settings: { topics: ["Tech"] },
@@ -427,28 +451,28 @@ test.describe("F6: Signal Detail → Intelligence Assist → Profile Collection"
     try {
       const { getSupabaseAdmin } = await import("./helpers/auth");
       const supabase = getSupabaseAdmin();
-      const { data: digestData } = await supabase
+      const { data: briefData } = await supabase
         .from("brief_deliveries")
         .select("content")
-        .eq("id", digest!.id)
+        .eq("id", brief!.id)
         .single();
 
-      const developmentId = (digestData!.content as any).signals[0].id;
+      const signalId = (briefData!.content as any).signals[0].id;
 
-      await page.goto(`/signal/${developmentId}?digestId=${digest!.id}`);
+      await page.goto(`/signal/${signalId}?digestId=${brief!.id}`);
       await waitForComponentLoad(page, "signal-detail");
 
       // Intelligence Assist section is present
       await expect(
-        page.locator("[data-testid='intelligence-assist-section']")
+        page.locator("[data-testid='intelligence-assist-section']"),
       ).toBeVisible();
 
       // Prompt buttons are rendered
       await expect(
-        page.locator("[data-testid='intelligence-prompt-buttons']")
+        page.locator("[data-testid='intelligence-prompt-buttons']"),
       ).toBeVisible();
     } finally {
-      await db.deleteTracker(tracker.id);
+      await db.deleteBriefConfig(briefConfig.id);
     }
   });
 
@@ -463,19 +487,19 @@ test.describe("F6: Signal Detail → Intelligence Assist → Profile Collection"
     await page.goto("/settings?tab=preferences");
 
     const profileSection = page.locator(
-      "[data-testid='settings-profile-section']"
+      "[data-testid='settings-profile-section']",
     );
     await expect(profileSection).toBeVisible();
 
     // All 3 profile dropdowns present
     await expect(
-      page.locator("[data-testid='settings-profile-industry']")
+      page.locator("[data-testid='settings-profile-industry']"),
     ).toBeVisible();
     await expect(
-      page.locator("[data-testid='settings-profile-role']")
+      page.locator("[data-testid='settings-profile-role']"),
     ).toBeVisible();
     await expect(
-      page.locator("[data-testid='settings-profile-company-size']")
+      page.locator("[data-testid='settings-profile-company-size']"),
     ).toBeVisible();
   });
 });
@@ -495,7 +519,7 @@ test.describe("F7: Signal Detail → Share", () => {
     db,
   }) => {
     // Flow: F7 — Signal Detail → Share button → shareable link generated
-    const { tracker, digest } = await db.createCuratedTracker({
+    const { briefConfig, brief } = await db.createCuratedBriefConfig({
       title: "F7 Share Signal Test",
       description: "Test signal share flow",
       settings: { topics: ["Tech"] },
@@ -506,15 +530,15 @@ test.describe("F7: Signal Detail → Share", () => {
     try {
       const { getSupabaseAdmin } = await import("./helpers/auth");
       const supabase = getSupabaseAdmin();
-      const { data: digestData } = await supabase
+      const { data: briefData } = await supabase
         .from("brief_deliveries")
         .select("content")
-        .eq("id", digest!.id)
+        .eq("id", brief!.id)
         .single();
 
-      const developmentId = (digestData!.content as any).signals[0].id;
+      const signalId = (briefData!.content as any).signals[0].id;
 
-      await page.goto(`/signal/${developmentId}?digestId=${digest!.id}`);
+      await page.goto(`/signal/${signalId}?digestId=${brief!.id}`);
       await waitForComponentLoad(page, "signal-detail");
 
       // Locate and click the Share button in the metadata row
@@ -530,10 +554,10 @@ test.describe("F7: Signal Detail → Share", () => {
 
       // Creating state → success state
       await expect(
-        page.locator("[data-testid='share-modal-creating']")
+        page.locator("[data-testid='share-modal-creating']"),
       ).toBeVisible();
       await expect(
-        page.locator("[data-testid='share-modal-success']")
+        page.locator("[data-testid='share-modal-success']"),
       ).toBeVisible();
 
       // Share URL should contain /share/ token
@@ -547,10 +571,10 @@ test.describe("F7: Signal Detail → Share", () => {
 
       // Copy link button is present
       await expect(
-        page.getByRole("button", { name: /copy link/i })
+        page.getByRole("button", { name: /copy link/i }),
       ).toBeVisible();
     } finally {
-      await db.deleteTracker(tracker.id);
+      await db.deleteBriefConfig(briefConfig.id);
     }
   });
 });
@@ -564,13 +588,13 @@ test.describe("F8: Brief → Share", () => {
   // Free tier: ✅
   // Paid tier: N/A — same path
 
-  test("free user can share a brief from the Brief (Digest) page [F8]", async ({
+  test("free user can share a brief from the Brief page [F8]", async ({
     page,
     authenticatedUser: _authenticatedUser,
     db,
   }) => {
-    // Flow: F8 — /digest/[id] → Share button → shareable link generated
-    const { tracker, digest } = await db.createCuratedTracker({
+    // Flow: F8 — /brief/[id] → Share button → shareable link generated
+    const { briefConfig, brief } = await db.createCuratedBriefConfig({
       title: "F8 Share Brief Test",
       description: "Test brief share flow",
       settings: { topics: ["Finance"] },
@@ -579,7 +603,7 @@ test.describe("F8: Brief → Share", () => {
     });
 
     try {
-      await page.goto(`/brief/${digest!.id}`);
+      await page.goto(`/brief/${brief!.id}`);
       await waitForComponentLoad(page, "brief-delivery-content");
 
       // Share button in the metadata bar
@@ -595,7 +619,7 @@ test.describe("F8: Brief → Share", () => {
 
       // Wait for share link to be generated
       await expect(
-        page.locator("[data-testid='share-modal-success']")
+        page.locator("[data-testid='share-modal-success']"),
       ).toBeVisible();
 
       // Share URL format check
@@ -608,10 +632,10 @@ test.describe("F8: Brief → Share", () => {
       expect(shareUrl).toMatch(/\/share\/[A-Za-z0-9_-]{21}/);
 
       await expect(
-        page.getByRole("button", { name: /copy link/i })
+        page.getByRole("button", { name: /copy link/i }),
       ).toBeVisible();
     } finally {
-      await db.deleteTracker(tracker.id);
+      await db.deleteBriefConfig(briefConfig.id);
     }
   });
 });
@@ -647,7 +671,7 @@ test.describe("F9: Onboarding → Escape to Explore", () => {
 
     // Click the escape hatch link
     const browseWatchesLink = page.locator(
-      "[data-testid='browse-watches-link']"
+      "[data-testid='browse-watches-link']",
     );
     await expect(browseWatchesLink).toBeVisible();
     await expect(browseWatchesLink).toHaveText(/browse briefs first/i);
@@ -677,13 +701,13 @@ test.describe("F10: Explore → View Brief → Signal Detail (Curated Path)", ()
   // Free tier: ✅
   // Paid tier: N/A — same curated browse path
 
-  test("free user can click 'View Latest Brief' on explore card and land on brief page [F10]", async ({
+  test("free user can click 'View Latest Brief' on explore card and land on brief config detail page [F10]", async ({
     page,
     authenticatedUser: _authenticatedUser,
     db,
   }) => {
     // Flow: F10 — /explore → "View Latest Brief" on card → /explore/[id] (curated detail page)
-    const { tracker, digest: _digest } = await db.createCuratedTracker({
+    const { briefConfig, brief: _brief } = await db.createCuratedBriefConfig({
       title: "F10 Curated Brief View Test",
       description: "Test curated brief view from explore",
       settings: { topics: ["AI"] },
@@ -696,16 +720,16 @@ test.describe("F10: Explore → View Brief → Signal Detail (Curated Path)", ()
       await page.goto("/explore");
       await waitForComponentLoad(page, "explore");
 
-      // Find the tracker card for our test tracker
-      const trackerCard = page
+      // Find the brief config card for our test brief config
+      const briefConfigCard = page
         .locator("[data-testid='explore-brief-card']")
         .filter({ hasText: "F10 Curated Brief View Test" })
         .first();
-      await expect(trackerCard).toBeVisible();
+      await expect(briefConfigCard).toBeVisible();
 
       // Click the "View Latest Brief" CTA on the card
-      const viewBriefCta = trackerCard.locator(
-        "[data-testid='explore-brief-card-cta']"
+      const viewBriefCta = briefConfigCard.locator(
+        "[data-testid='explore-brief-card-cta']",
       );
       await expect(viewBriefCta).toBeVisible();
 
@@ -715,15 +739,15 @@ test.describe("F10: Explore → View Brief → Signal Detail (Curated Path)", ()
 
       await viewBriefCta.click();
 
-      // Land on the curated tracker detail page
-      await waitForNavigation(page, new RegExp(`/explore/${tracker.id}`));
-      await expect(page).toHaveURL(new RegExp(`/explore/${tracker.id}`));
+      // Land on the curated brief config detail page
+      await waitForNavigation(page, new RegExp(`/explore/${briefConfig.id}`));
+      await expect(page).toHaveURL(new RegExp(`/explore/${briefConfig.id}`));
 
       await expect(
-        page.locator("[data-testid='curated-brief-detail-loaded']")
+        page.locator("[data-testid='curated-brief-detail-loaded']"),
       ).toBeVisible();
     } finally {
-      await db.deleteTracker(tracker.id);
+      await db.deleteBriefConfig(briefConfig.id);
     }
   });
 
@@ -732,8 +756,8 @@ test.describe("F10: Explore → View Brief → Signal Detail (Curated Path)", ()
     authenticatedUser: _authenticatedUser,
     db,
   }) => {
-    // Flow: F10 — /explore/[id] → click signal card → /development/[id]?digestId=[digestId]
-    const { tracker, digest } = await db.createCuratedTracker({
+    // Flow: F10 — /explore/[id] → click signal card → /signal/[id]?digestId=[briefId]
+    const { briefConfig, brief } = await db.createCuratedBriefConfig({
       title: "F10 Signal Drill Test",
       description: "Test curated signal drill",
       settings: { topics: ["Finance"] },
@@ -743,13 +767,13 @@ test.describe("F10: Explore → View Brief → Signal Detail (Curated Path)", ()
     });
 
     try {
-      // Go directly to the curated tracker detail page (has digest inline)
-      await page.goto(`/explore/${tracker.id}`);
+      // Go directly to the curated brief config detail page (has brief inline)
+      await page.goto(`/explore/${briefConfig.id}`);
       await expect(
-        page.locator("[data-testid='curated-brief-detail-loaded']")
+        page.locator("[data-testid='curated-brief-detail-loaded']"),
       ).toBeVisible();
 
-      // Signal (development) cards should be visible
+      // Signal cards should be visible
       const firstCard = page
         .locator("[data-testid='brief-signal-card']")
         .first();
@@ -760,18 +784,18 @@ test.describe("F10: Explore → View Brief → Signal Detail (Curated Path)", ()
       await waitForNavigation(page, /\/signal\/.+\?digestId=/);
 
       expect(page.url()).toContain("/signal/");
-      expect(page.url()).toContain(`digestId=${digest!.id}`);
+      expect(page.url()).toContain(`digestId=${brief!.id}`);
 
       await waitForComponentLoad(page, "signal-detail");
       await expect(
-        page.locator("[data-testid='signal-detail-loaded']")
+        page.locator("[data-testid='signal-detail-loaded']"),
       ).toBeVisible();
 
       // Back navigation returns to the brief
       const backNav = page.locator("[data-testid='signal-back-nav']");
       await expect(backNav).toBeVisible();
     } finally {
-      await db.deleteTracker(tracker.id);
+      await db.deleteBriefConfig(briefConfig.id);
     }
   });
 });

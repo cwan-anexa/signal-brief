@@ -1,5 +1,5 @@
 /**
- * Tracker Creation E2E Tests
+ * Brief Config Creation E2E Tests
  *
  * Tests mapped to user-flow-map.md:
  * F4: Watches → Create Watch
@@ -15,9 +15,9 @@ import {
 
 test.describe.configure({ mode: "serial" });
 
-test.describe("Tracker Creation", () => {
+test.describe("Brief Config Creation", () => {
   // Flow: F4 — Watches → Create Watch
-  test("should create tracker with valid input [F4]", async ({
+  test("should create brief config with valid input [F4]", async ({
     page,
     authenticatedUser,
   }) => {

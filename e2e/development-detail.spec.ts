@@ -1,8 +1,8 @@
 /**
- * Development Detail Page E2E Tests
+ * Signal Detail Page E2E Tests
  *
  * Tests mapped to user-flow-map.md:
- * E3: Signal drill-down (development detail structure)
+ * E3: Signal drill-down (signal detail structure)
  * E12: IA instant (Intelligence Assist)
  * E14: Profile collection (settings profile)
  * E16: Share signal
@@ -15,9 +15,13 @@
 
 import { randomUUID } from "crypto";
 import { test, expect } from "./fixtures";
-import { waitForComponentLoad, waitForNavigation, waitForApiResponse } from "./helpers/wait";
+import {
+  waitForComponentLoad,
+  waitForNavigation,
+  waitForApiResponse,
+} from "./helpers/wait";
 
-test.describe("Development Detail - Signal Drill-Down [E3]", () => {
+test.describe("Signal Detail - Signal Drill-Down [E3]", () => {
   // Flow: E3 — Signal drill-down (page structure)
   test("should display page structure with all sections [E3]", async ({
     page,
@@ -27,50 +31,75 @@ test.describe("Development Detail - Signal Drill-Down [E3]", () => {
     const { getSupabaseAdmin } = await import("./helpers/auth");
     const supabase = getSupabaseAdmin();
 
-    const { tracker } = await db.createCuratedTracker({
-      title: "Development Structure Test",
+    const { briefConfig } = await db.createCuratedBriefConfig({
+      title: "Signal Structure Test",
       description: "Test all sections present",
       settings: { topics: ["Test"] },
       template_type: "general_news",
       createDigest: false,
     });
 
-    const { data: digest, error } = await supabase
+    const { data: brief, error } = await supabase
       .from("brief_deliveries")
       .insert({
-        brief_id: tracker.id,
+        brief_id: briefConfig.id,
         status: "completed",
         run_date: new Date().toISOString().split("T")[0],
         content: {
-          title: "Test Digest",
+          title: "Test Brief",
           summary: {
             bottomLine: "Test bottom line",
             whyItMatters: "Test why it matters",
             actionNeeded: "Test action needed",
             whatToWatch: "Test what to watch",
           },
-          trackerTitle: "Development Structure Test",
+          trackerTitle: "Signal Structure Test",
           trackerDescription: "Test all sections present",
           generatedAt: new Date().toISOString(),
           signals: [
             {
               id: randomUUID(),
-              title: "Complete Development with All Sections",
+              title: "Complete Signal with All Sections",
               bullets: ["Bullet 1", "Bullet 2"],
-              fullSummary: ["Summary point 1", "Summary point 2", "Summary point 3"],
+              fullSummary: [
+                "Summary point 1",
+                "Summary point 2",
+                "Summary point 3",
+              ],
               whyItMatters: ["Impact 1", "Impact 2", "Impact 3"],
               actionItems: ["Action 1", "Action 2", "Action 3"],
               outlook: ["Outlook 1", "Outlook 2", "Outlook 3"],
-              significance: "This is a significant development that impacts the industry.",
+              significance:
+                "This is a significant signal that impacts the industry.",
               actionHint: "Teams should take immediate action.",
               importance: "medium",
               sourceCount: 5,
               sources: [
-                { url: "https://example.com/1", title: "Source 1", publisher: "Publisher 1" },
-                { url: "https://example.com/2", title: "Source 2", publisher: "Publisher 2" },
-                { url: "https://example.com/3", title: "Source 3", publisher: "Publisher 3" },
-                { url: "https://example.com/4", title: "Source 4", publisher: "Publisher 4" },
-                { url: "https://example.com/5", title: "Source 5", publisher: "Publisher 5" },
+                {
+                  url: "https://example.com/1",
+                  title: "Source 1",
+                  publisher: "Publisher 1",
+                },
+                {
+                  url: "https://example.com/2",
+                  title: "Source 2",
+                  publisher: "Publisher 2",
+                },
+                {
+                  url: "https://example.com/3",
+                  title: "Source 3",
+                  publisher: "Publisher 3",
+                },
+                {
+                  url: "https://example.com/4",
+                  title: "Source 4",
+                  publisher: "Publisher 4",
+                },
+                {
+                  url: "https://example.com/5",
+                  title: "Source 5",
+                  publisher: "Publisher 5",
+                },
               ],
               publishedAt: new Date().toISOString(),
             },
@@ -83,73 +112,90 @@ test.describe("Development Detail - Signal Drill-Down [E3]", () => {
       .single();
 
     if (error) {
-      throw new Error(`Failed to create digest: ${error.message}`);
+      throw new Error(`Failed to create brief: ${error.message}`);
     }
 
     try {
-      const signalId = digest.content.signals[0].id;
-      await page.goto(`/signal/${signalId}?digestId=${digest.id}`);
+      const signalId = brief.content.signals[0].id;
+      await page.goto(`/signal/${signalId}?digestId=${brief.id}`);
       await waitForComponentLoad(page, "signal-detail");
 
-      await expect(page.locator("[data-testid='signal-detail-loaded']")).toBeVisible();
+      await expect(
+        page.locator("[data-testid='signal-detail-loaded']"),
+      ).toBeVisible();
 
-      await expect(page.locator("[data-testid='signal-title-metadata']")).toBeVisible();
-      await expect(page.locator("[data-testid='signal-title-metadata']")).toContainText(
-        "Complete Development with All Sections"
+      await expect(
+        page.locator("[data-testid='signal-title-metadata']"),
+      ).toBeVisible();
+      await expect(
+        page.locator("[data-testid='signal-title-metadata']"),
+      ).toContainText("Complete Signal with All Sections");
+
+      await expect(
+        page.locator("[data-testid='signal-significance']"),
+      ).toBeVisible();
+      await expect(
+        page.locator("[data-testid='signal-significance']"),
+      ).toContainText(
+        "This is a significant signal that impacts the industry.",
       );
 
-      await expect(page.locator("[data-testid='signal-significance']")).toBeVisible();
-      await expect(page.locator("[data-testid='signal-significance']")).toContainText(
-        "This is a significant development that impacts the industry."
-      );
-
-      const situationSection = page.locator("section").filter({ hasText: "SITUATION" });
+      const situationSection = page
+        .locator("section")
+        .filter({ hasText: "SITUATION" });
       await expect(situationSection).toBeVisible();
 
-      const impactSection = page.locator("section").filter({ hasText: "IMPACT" }).first();
+      const impactSection = page
+        .locator("section")
+        .filter({ hasText: "IMPACT" })
+        .first();
       await expect(impactSection).toBeVisible();
 
-      const sourcesSection = page.locator("[data-testid='signal-sources-section']");
+      const sourcesSection = page.locator(
+        "[data-testid='signal-sources-section']",
+      );
       await expect(sourcesSection).toBeVisible();
 
-      await expect(page.locator("[data-testid='intelligence-assist-section']")).toBeVisible();
+      await expect(
+        page.locator("[data-testid='intelligence-assist-section']"),
+      ).toBeVisible();
     } finally {
-      await db.deleteTracker(tracker.id);
+      await db.deleteBriefConfig(briefConfig.id);
     }
   });
 
   // Flow: E3 — Signal drill-down (back navigation)
-  // Uses a user-owned (non-curated) tracker so "Back to Brief" link is shown.
-  // Curated trackers show "Back to Explore" instead.
-  test("should navigate back to digest when clicking back link [E3]", async ({
+  // Uses a user-owned (non-curated) brief config so "Back to Brief" link is shown.
+  // Curated brief configs show "Back to Explore" instead.
+  test("should navigate back to brief when clicking back link [E3]", async ({
     page,
     authenticatedUser,
     db,
   }) => {
-    // Create a user-owned (non-curated) tracker so isCuratedTracker = false
-    const tracker = await db.createTracker(authenticatedUser.id, {
+    // Create a user-owned (non-curated) brief config so isCuratedTracker = false
+    const briefConfig = await db.createBriefConfig(authenticatedUser.id, {
       title: "Back Navigation Test",
       description: "Test back navigation",
       settings: { topics: ["Test"] },
       template_type: "general_news",
     });
 
-    const digest = await db.createDigestForTracker(tracker.id, {
+    const brief = await db.createBriefForConfig(briefConfig.id, {
       status: "completed",
     });
 
     try {
       const { getSupabaseAdmin } = await import("./helpers/auth");
       const supabase = getSupabaseAdmin();
-      const { data: digestData } = await supabase
+      const { data: briefData } = await supabase
         .from("brief_deliveries")
         .select("content")
-        .eq("id", digest!.id)
+        .eq("id", brief!.id)
         .single();
 
-      const developmentId = digestData!.content.signals[0].id;
+      const signalId = briefData!.content.signals[0].id;
 
-      await page.goto(`/signal/${developmentId}?digestId=${digest!.id}`);
+      await page.goto(`/signal/${signalId}?digestId=${brief!.id}`);
       await waitForComponentLoad(page, "signal-detail");
 
       const backLink = page.locator("[data-testid='signal-back-nav']");
@@ -158,15 +204,15 @@ test.describe("Development Detail - Signal Drill-Down [E3]", () => {
 
       await backLink.click();
 
-      await waitForNavigation(page, new RegExp(`/brief/${digest!.id}`));
-      expect(page.url()).toContain(`/brief/${digest!.id}`);
+      await waitForNavigation(page, new RegExp(`/brief/${brief!.id}`));
+      expect(page.url()).toContain(`/brief/${brief!.id}`);
     } finally {
-      await db.deleteTracker(tracker.id);
+      await db.deleteBriefConfig(briefConfig.id);
     }
   });
 });
 
-test.describe("Development Detail - Intelligence Assist [E12]", () => {
+test.describe("Signal Detail - Intelligence Assist [E12]", () => {
   // Flow: E12 — IA instant (Intelligence Assist for authenticated users)
   // NOTE: IA uses a Next.js Server Action (not a regular HTTP API endpoint).
   // We intercept the server action POST (Next-Action header) to mock the response.
@@ -175,7 +221,7 @@ test.describe("Development Detail - Intelligence Assist [E12]", () => {
     authenticatedUser: _authenticatedUser,
     db,
   }) => {
-    const { tracker, digest } = await db.createCuratedTracker({
+    const { briefConfig, brief } = await db.createCuratedBriefConfig({
       title: "Intelligence Assist Test",
       description: "Test Intelligence Assist",
       settings: { topics: ["Test"] },
@@ -186,13 +232,13 @@ test.describe("Development Detail - Intelligence Assist [E12]", () => {
     try {
       const { getSupabaseAdmin } = await import("./helpers/auth");
       const supabase = getSupabaseAdmin();
-      const { data: digestData } = await supabase
+      const { data: briefData } = await supabase
         .from("brief_deliveries")
         .select("content")
-        .eq("id", digest!.id)
+        .eq("id", brief!.id)
         .single();
 
-      const developmentId = digestData!.content.signals[0].id;
+      const signalId = briefData!.content.signals[0].id;
 
       // Intercept Next.js Server Action calls (identified by Next-Action header).
       // Server actions POST to the current page URL with a Next-Action header.
@@ -209,12 +255,13 @@ test.describe("Development Detail - Intelligence Assist [E12]", () => {
               {
                 success: true,
                 data: {
-                  analysis: "This is a mock analysis of the development.",
+                  analysis: "This is a mock analysis of the signal.",
                   implications: [
                     "Implication 1: Market shift expected",
                     "Implication 2: Regulatory changes likely",
                   ],
-                  bottomLine: "The development signals a major industry transition.",
+                  bottomLine:
+                    "The signal indicates a major industry transition.",
                   followUps: [],
                   creditsUsed: 1,
                   creditsRemaining: 39,
@@ -228,12 +275,16 @@ test.describe("Development Detail - Intelligence Assist [E12]", () => {
         }
       });
 
-      await page.goto(`/signal/${developmentId}?digestId=${digest!.id}`);
+      await page.goto(`/signal/${signalId}?digestId=${brief!.id}`);
       await waitForComponentLoad(page, "signal-detail");
 
-      await expect(page.locator("[data-testid='intelligence-assist-section']")).toBeVisible();
+      await expect(
+        page.locator("[data-testid='intelligence-assist-section']"),
+      ).toBeVisible();
 
-      const promptButtons = page.locator("[data-testid='intelligence-prompt-buttons']");
+      const promptButtons = page.locator(
+        "[data-testid='intelligence-prompt-buttons']",
+      );
       await expect(promptButtons).toBeVisible();
 
       // Verify prompt buttons are interactive (IA section is functional for authenticated users)
@@ -241,12 +292,12 @@ test.describe("Development Detail - Intelligence Assist [E12]", () => {
       await expect(firstButton).toBeVisible();
       await expect(firstButton).toBeEnabled();
     } finally {
-      await db.deleteTracker(tracker.id);
+      await db.deleteBriefConfig(briefConfig.id);
     }
   });
 });
 
-test.describe("Development Detail - Profile Collection [E14]", () => {
+test.describe("Signal Detail - Profile Collection [E14]", () => {
   // Flow: E14 — Profile collection (settings profile persistence)
   test("should persist profile settings (industry, role, company size) [E14]", async ({
     page,
@@ -279,10 +330,14 @@ test.describe("Development Detail - Profile Collection [E14]", () => {
 
     await page.goto("/settings?tab=preferences");
 
-    const profileSection = page.locator("[data-testid='settings-profile-section']");
+    const profileSection = page.locator(
+      "[data-testid='settings-profile-section']",
+    );
     await expect(profileSection).toBeVisible();
 
-    const industrySelect = page.locator("[data-testid='settings-profile-industry']");
+    const industrySelect = page.locator(
+      "[data-testid='settings-profile-industry']",
+    );
     await expect(industrySelect).toBeVisible();
     await industrySelect.selectOption("Technology");
 
@@ -314,13 +369,13 @@ test.describe("Development Detail - Profile Collection [E14]", () => {
   });
 });
 
-test.describe("Development Detail - Share Signal [E16]", () => {
+test.describe("Signal Detail - Share Signal [E16]", () => {
   // Flow: E16 — Share signal (sign-up overlay for anonymous users)
   test("should show sign-up overlay for anonymous users on Intelligence Assist [E16]", async ({
     page,
     db,
   }) => {
-    const { tracker, digest } = await db.createCuratedTracker({
+    const { briefConfig, brief } = await db.createCuratedBriefConfig({
       title: "Anonymous Intelligence Test",
       description: "Test anonymous overlay",
       settings: { topics: ["Test"] },
@@ -331,27 +386,33 @@ test.describe("Development Detail - Share Signal [E16]", () => {
     try {
       const { getSupabaseAdmin } = await import("./helpers/auth");
       const supabase = getSupabaseAdmin();
-      const { data: digestData } = await supabase
+      const { data: briefData } = await supabase
         .from("brief_deliveries")
         .select("content")
-        .eq("id", digest!.id)
+        .eq("id", brief!.id)
         .single();
 
-      const developmentId = digestData!.content.signals[0].id;
+      const signalId = briefData!.content.signals[0].id;
 
-      await page.goto(`/signal/${developmentId}?digestId=${digest!.id}`);
+      await page.goto(`/signal/${signalId}?digestId=${brief!.id}`);
       await waitForComponentLoad(page, "signal-detail");
 
-      const promptButtons = page.locator("[data-testid='intelligence-prompt-buttons']");
+      const promptButtons = page.locator(
+        "[data-testid='intelligence-prompt-buttons']",
+      );
       const firstButton = promptButtons.locator("button").first();
       await firstButton.click();
 
-      const overlay = page.locator("[data-testid='intelligence-anonymous-overlay']");
+      const overlay = page.locator(
+        "[data-testid='intelligence-anonymous-overlay']",
+      );
       await expect(overlay).toBeVisible();
       await expect(overlay).toContainText("Sign up to get Intelligence Assist");
-      await expect(overlay.locator("button", { hasText: "Sign Up Free" })).toBeVisible();
+      await expect(
+        overlay.locator("button", { hasText: "Sign Up Free" }),
+      ).toBeVisible();
     } finally {
-      await db.deleteTracker(tracker.id);
+      await db.deleteBriefConfig(briefConfig.id);
     }
   });
 });

@@ -1,5 +1,5 @@
 /**
- * Tracker Cloning E2E Tests
+ * Brief Config Cloning E2E Tests
  *
  * Tests mapped to user-flow-map.md:
  * F3: Clone flow from explore
@@ -12,9 +12,9 @@ import {
   waitForComponentLoad,
 } from "./helpers/wait";
 
-test.describe("Tracker Cloning - Clone from Explore [F3]", () => {
+test.describe("Brief Config Cloning - Clone from Explore [F3]", () => {
   // Flow: F3 — Clone flow from explore (basic clone)
-  test("should clone tracker without customization [F3]", async ({
+  test("should clone brief config without customization [F3]", async ({
     page,
     authenticatedUser,
     db,
@@ -24,9 +24,9 @@ test.describe("Tracker Cloning - Clone from Explore [F3]", () => {
       subscription_tier: "starter",
     });
 
-    const { tracker } = await db.createCuratedTracker({
-      title: "AI Industry Tracker",
-      description: "Track AI industry developments",
+    const { briefConfig } = await db.createCuratedBriefConfig({
+      title: "AI Industry Brief Config",
+      description: "Track AI industry signals",
       settings: { topics: ["Artificial Intelligence", "Machine Learning"] },
       template_type: "tech_news",
       template_category: "Technology",
@@ -34,31 +34,33 @@ test.describe("Tracker Cloning - Clone from Explore [F3]", () => {
       createDigest: true,
     });
 
-    await page.goto(`/explore/${tracker.id}`);
+    await page.goto(`/explore/${briefConfig.id}`);
     await waitForComponentLoad(page, "curated-brief-detail");
 
     await expect(
-      page.getByRole("heading", { name: "AI Industry Tracker" }),
+      page.getByRole("heading", { name: "AI Industry Brief Config" }),
     ).toBeVisible();
 
     const cloneButton = page.getByRole("button", { name: "Clone Tracker" });
     await cloneButton.click();
 
     await waitForDialog(page, "visible");
-    await expect(page.getByText("Clone: AI Industry Tracker")).toBeVisible();
+    await expect(
+      page.getByText("Clone: AI Industry Brief Config"),
+    ).toBeVisible();
 
     const confirmButton = page.getByRole("button", { name: "Clone" });
     await confirmButton.click();
 
     await waitForNavigation(page, /\/briefs$/);
 
-    const userTrackers = await db.getTrackers(authenticatedUser.id);
-    expect(userTrackers).toHaveLength(1);
-    expect(userTrackers[0].title).toBe("AI Industry Tracker");
+    const userBriefConfigs = await db.getBriefConfigs(authenticatedUser.id);
+    expect(userBriefConfigs).toHaveLength(1);
+    expect(userBriefConfigs[0].title).toBe("AI Industry Brief Config");
 
     await posthog.assertEvent("brief_cloned", {
-      brief_id: tracker.id,
-      brief_title: "AI Industry Tracker",
+      brief_id: briefConfig.id,
+      brief_title: "AI Industry Brief Config",
       category: "Technology",
       customized_title: false,
       customized_topics: false,
@@ -73,30 +75,33 @@ test.describe("Tracker Cloning - Clone from Explore [F3]", () => {
     db,
     posthog,
   }) => {
-    const existingTracker = await db.createTracker(authenticatedUser.id, {
-      title: "Old Tracker to Replace",
-      settings: { topics: ["old"] },
-      template_type: "general_news",
-    });
+    const existingBriefConfig = await db.createBriefConfig(
+      authenticatedUser.id,
+      {
+        title: "Old Brief Config to Replace",
+        settings: { topics: ["old"] },
+        template_type: "general_news",
+      },
+    );
 
-    const { tracker } = await db.createCuratedTracker({
-      title: "New Tech Tracker",
+    const { briefConfig } = await db.createCuratedBriefConfig({
+      title: "New Tech Brief Config",
       settings: { topics: ["Technology"] },
       template_type: "tech_news",
       createDigest: true,
     });
 
-    await page.goto(`/explore/${tracker.id}`);
+    await page.goto(`/explore/${briefConfig.id}`);
     await waitForComponentLoad(page, "curated-brief-detail");
     await expect(
-      page.getByRole("heading", { name: "New Tech Tracker" }),
+      page.getByRole("heading", { name: "New Tech Brief Config" }),
     ).toBeVisible();
 
     await page.getByRole("button", { name: "Clone Tracker" }).click();
     await waitForDialog(page, "visible");
 
     const dropdown = page.locator("select").first();
-    await dropdown.selectOption({ label: "Old Tracker to Replace" });
+    await dropdown.selectOption({ label: "Old Brief Config to Replace" });
 
     const cloneButton = page.getByRole("button", { name: "Clone" });
     await expect(cloneButton).toBeEnabled();
@@ -104,10 +109,10 @@ test.describe("Tracker Cloning - Clone from Explore [F3]", () => {
 
     await waitForNavigation(page, /\/briefs$/);
 
-    const userTrackers = await db.getTrackers(authenticatedUser.id);
-    expect(userTrackers).toHaveLength(1);
-    expect(userTrackers[0].title).toBe("New Tech Tracker");
-    expect(userTrackers[0].id).not.toBe(existingTracker.id);
+    const userBriefConfigs = await db.getBriefConfigs(authenticatedUser.id);
+    expect(userBriefConfigs).toHaveLength(1);
+    expect(userBriefConfigs[0].title).toBe("New Tech Brief Config");
+    expect(userBriefConfigs[0].id).not.toBe(existingBriefConfig.id);
 
     await posthog.assertEvent("brief_cloned", {
       is_replacement: true,
