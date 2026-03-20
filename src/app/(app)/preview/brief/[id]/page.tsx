@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { type DigestResponse } from "@/contracts/digest";
+import { type BriefDeliveryResponse } from "@/contracts/digest";
 import { DigestContentV2 } from "@/components/preview/digest/DigestContentV2";
 import { routes } from "@/lib/routing";
 
@@ -14,7 +14,7 @@ type PageState =
   | { status: "loading" }
   | { status: "error"; message: string }
   | { status: "not_found" }
-  | { status: "success"; digest: DigestResponse };
+  | { status: "success"; digest: BriefDeliveryResponse };
 
 function LoadingSkeleton() {
   return (
@@ -120,7 +120,7 @@ export default function PreviewBriefPage() {
     cadence: "Manual" as const,
     totalSources: state.digest.signals.reduce(
       (acc, dev) => acc + dev.sources.length,
-      0
+      0,
     ),
   };
 

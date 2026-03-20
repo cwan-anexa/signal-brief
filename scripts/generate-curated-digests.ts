@@ -16,7 +16,9 @@ const args = process.argv.slice(2);
 const forceRegenerate = args.includes("--force");
 
 // IMPORTANT: Load env vars BEFORE importing any src/ modules
-const envResult = dotenv.config({ path: path.join(process.cwd(), ".env.local") });
+const envResult = dotenv.config({
+  path: path.join(process.cwd(), ".env.local"),
+});
 
 if (envResult.error) {
   console.error("❌ Failed to load .env.local:", envResult.error.message);
@@ -32,15 +34,15 @@ if (
   console.error("❌ Required env vars not loaded:");
   console.error(
     "  - NEXT_PUBLIC_SUPABASE_URL:",
-    process.env.NEXT_PUBLIC_SUPABASE_URL ? "✓" : "✗"
+    process.env.NEXT_PUBLIC_SUPABASE_URL ? "✓" : "✗",
   );
   console.error(
     "  - SUPABASE_SECRET_KEY:",
-    process.env.SUPABASE_SECRET_KEY ? "✓" : "✗"
+    process.env.SUPABASE_SECRET_KEY ? "✓" : "✗",
   );
   console.error(
     "  - INTERNAL_API_SECRET:",
-    process.env.INTERNAL_API_SECRET ? "✓" : "✗"
+    process.env.INTERNAL_API_SECRET ? "✓" : "✗",
   );
   console.error("\nMake sure .env.local exists and contains these variables.");
   process.exit(1);
@@ -50,11 +52,12 @@ async function generateDigestForTracker(
   trackerId: string,
   trackerTitle: string,
   runDate: string,
-  force = false
+  force = false,
 ) {
   // Dynamic imports to ensure env vars are loaded first
   const { createClient } = await import("@supabase/supabase-js");
-  const digestRepo = await import("../src/lib/db/repositories/digest-repository");
+  const digestRepo =
+    await import("../src/lib/db/repositories/brief-repository");
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
   const supabaseServiceKey = process.env.SUPABASE_SECRET_KEY!;
@@ -69,9 +72,9 @@ async function generateDigestForTracker(
   try {
     // Check for existing digest (idempotency) - skip if force flag is set
     if (!force) {
-      const existingDigest = await digestRepo.findByTrackerAndDate(
+      const existingDigest = await digestRepo.findByBriefAndDate(
         trackerId,
-        runDate
+        runDate,
       );
 
       if (existingDigest && existingDigest.status === "completed") {
@@ -171,7 +174,9 @@ async function generateCuratedDigests() {
   const runDate = new Date().toISOString().split("T")[0];
   console.log(`📅 Generating digests for: ${runDate}`);
   if (forceRegenerate) {
-    console.log(`🔥 Force mode: Will regenerate all digests (ignoring existing ones)`);
+    console.log(
+      `🔥 Force mode: Will regenerate all digests (ignoring existing ones)`,
+    );
   }
   console.log();
 
@@ -193,7 +198,7 @@ async function generateCuratedDigests() {
       tracker.id,
       tracker.title,
       runDate,
-      forceRegenerate
+      forceRegenerate,
     );
 
     if (result.success && result.skipped) {

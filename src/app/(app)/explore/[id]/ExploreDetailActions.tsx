@@ -12,7 +12,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { CloneTrackerModal } from "@/components/explore/CloneTrackerModal";
+import { CloneBriefConfigModal } from "@/components/explore/CloneBriefConfigModal";
 import { FollowButton } from "@/components/FollowButton";
 import { ShareButton } from "@/components/ShareButton";
 import { trackBriefCloned } from "@/lib/analytics";
@@ -41,7 +41,7 @@ export function ExploreDetailActions({
   const [userTrackers, setUserTrackers] = useState<Tracker[]>([]);
   const [brieFetched, setBriefFetched] = useState(false);
 
-  // Lazy-fetch user brief data only when CloneTrackerModal is about to open
+  // Lazy-fetch user brief data only when CloneBriefConfigModal is about to open
   async function ensureUserBriefData() {
     if (brieFetched || !userId) return;
     const res = await fetch("/api/briefs");
@@ -88,17 +88,17 @@ export function ExploreDetailActions({
   return (
     <div className="flex flex-col gap-2 sm:flex-row">
       <FollowButton
-        trackerId={tracker.id}
+        briefConfigId={tracker.id}
         trackerTitle={tracker.title}
         trackerCategory={tracker.template_category ?? "Uncategorized"}
         source="detail_page"
       />
       {latestDigestId && (
-        <ShareButton digestId={latestDigestId} storyCount={signalCount} />
+        <ShareButton briefId={latestDigestId} storyCount={signalCount} />
       )}
       {userId ? (
         <div onMouseEnter={ensureUserBriefData} onFocus={ensureUserBriefData}>
-          <CloneTrackerModal
+          <CloneBriefConfigModal
             tracker={tracker}
             userTier={userTier}
             currentTrackerCount={currentTrackerCount}

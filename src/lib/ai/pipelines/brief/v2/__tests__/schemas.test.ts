@@ -1,6 +1,6 @@
 import { EvidencePackOutputSchema } from "../schemas/evidence-pack";
 import { DevelopmentsCoreOutputSchema } from "../schemas/developments-core";
-import { DigestOutputSchemaV2 } from "../schemas/digest-output";
+import { BriefOutputSchemaV2 } from "../schemas/brief-output";
 import { DevelopmentDetailOutputSchema } from "../schemas/development-detail";
 import { QAResponseSchema } from "../schemas/qa-response";
 
@@ -189,12 +189,12 @@ describe("DevelopmentsCoreOutputSchema", () => {
 });
 
 // ---------------------------------------------------------------------------
-// DigestOutputSchemaV2
+// BriefOutputSchemaV2
 // ---------------------------------------------------------------------------
 
-describe("DigestOutputSchemaV2", () => {
-  it("should parse valid digest output", () => {
-    const result = DigestOutputSchemaV2.safeParse({
+describe("BriefOutputSchemaV2", () => {
+  it("should parse valid brief output", () => {
+    const result = BriefOutputSchemaV2.safeParse({
       executiveSummary: {
         bottomLine: "Rates unchanged.",
         whyItMatters: "Signals pause in tightening.",
@@ -209,7 +209,7 @@ describe("DigestOutputSchemaV2", () => {
   });
 
   it("should reject fewer than 3 development cards", () => {
-    const result = DigestOutputSchemaV2.safeParse({
+    const result = BriefOutputSchemaV2.safeParse({
       executiveSummary: {
         bottomLine: "B",
         whyItMatters: "W",
@@ -222,7 +222,7 @@ describe("DigestOutputSchemaV2", () => {
   });
 
   it("should reject importanceTier outside the enum", () => {
-    const result = DigestOutputSchemaV2.safeParse({
+    const result = BriefOutputSchemaV2.safeParse({
       executiveSummary: {
         bottomLine: "B",
         whyItMatters: "W",
@@ -240,7 +240,7 @@ describe("DigestOutputSchemaV2", () => {
   });
 
   it("should reject a development card with fewer than 3 fullSummary items", () => {
-    const result = DigestOutputSchemaV2.safeParse({
+    const result = BriefOutputSchemaV2.safeParse({
       executiveSummary: {
         bottomLine: "B",
         whyItMatters: "W",

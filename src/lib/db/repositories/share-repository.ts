@@ -15,7 +15,7 @@
 
 import { getSupabaseServerClient } from "@/lib/db/client";
 import type { Tables, TablesInsert, TablesUpdate } from "@/lib/db/client";
-import { DatabaseError } from "./tracker-repository";
+import { DatabaseError } from "./brief-config-repository";
 import { nanoid } from "nanoid";
 
 /**
@@ -124,7 +124,7 @@ export async function create(
     /** @deprecated Use signalId instead */
     developmentId?: string | null;
   },
-  maxRetries = 2
+  maxRetries = 2,
 ): Promise<Share> {
   const supabase = getSupabaseServerClient();
   // Support legacy callers that still pass digestId / developmentId
@@ -170,14 +170,14 @@ export async function create(
       `Failed to create share: ${error?.message ?? "Unknown error"}`,
       error?.code,
       error?.details,
-      error?.hint
+      error?.hint,
     );
   }
 
   // Should never reach here, but TypeScript needs it
   throw new DatabaseError(
     `Failed to create share after ${maxRetries} retries: ${lastError?.message ?? "Token collision"}`,
-    "SHARE_CREATE_FAILED"
+    "SHARE_CREATE_FAILED",
   );
 }
 
@@ -200,7 +200,7 @@ export async function create(
  * ```
  */
 export async function findByToken(
-  token: string
+  token: string,
 ): Promise<ShareWithDigest | null> {
   const supabase = getSupabaseServerClient();
 
@@ -216,7 +216,7 @@ export async function findByToken(
         content,
         status
       )
-    `
+    `,
     )
     .eq("share_token", token)
     .is("revoked_at", null) // Only non-revoked shares
@@ -231,7 +231,7 @@ export async function findByToken(
       `Failed to find share by token: ${error.message}`,
       error.code,
       error.details,
-      error.hint
+      error.hint,
     );
   }
 
@@ -268,7 +268,7 @@ export async function findById(id: string): Promise<Share | null> {
       `Failed to find share by ID: ${error.message}`,
       error.code,
       error.details,
-      error.hint
+      error.hint,
     );
   }
 
@@ -291,7 +291,7 @@ export async function findById(id: string): Promise<Share | null> {
  */
 export async function findByBriefDelivery(
   briefDeliveryId: string,
-  includeRevoked = false
+  includeRevoked = false,
 ): Promise<Share[]> {
   const supabase = getSupabaseServerClient();
 
@@ -312,7 +312,7 @@ export async function findByBriefDelivery(
       `Failed to find shares by brief delivery: ${error.message}`,
       error.code,
       error.details,
-      error.hint
+      error.hint,
     );
   }
 
@@ -326,7 +326,7 @@ export async function findByBriefDelivery(
  */
 export async function findByDigest(
   digestId: string,
-  includeRevoked = false
+  includeRevoked = false,
 ): Promise<Share[]> {
   return findByBriefDelivery(digestId, includeRevoked);
 }
@@ -346,7 +346,7 @@ export async function findByDigest(
  */
 export async function findByCreator(
   userId: string,
-  includeRevoked = false
+  includeRevoked = false,
 ): Promise<Share[]> {
   const supabase = getSupabaseServerClient();
 
@@ -367,7 +367,7 @@ export async function findByCreator(
       `Failed to find shares by creator: ${error.message}`,
       error.code,
       error.details,
-      error.hint
+      error.hint,
     );
   }
 
@@ -391,7 +391,7 @@ export async function findByCreator(
  */
 export async function update(
   id: string,
-  updates: ShareUpdate
+  updates: ShareUpdate,
 ): Promise<Share | null> {
   const supabase = getSupabaseServerClient();
 
@@ -411,7 +411,7 @@ export async function update(
       `Failed to update share: ${error.message}`,
       error.code,
       error.details,
-      error.hint
+      error.hint,
     );
   }
 
@@ -471,7 +471,7 @@ export async function revokeByToken(token: string): Promise<Share | null> {
       `Failed to revoke share by token: ${error.message}`,
       error.code,
       error.details,
-      error.hint
+      error.hint,
     );
   }
 
@@ -506,7 +506,7 @@ export async function deleteShare(id: string): Promise<boolean> {
       `Failed to delete share: ${error.message}`,
       error.code,
       error.details,
-      error.hint
+      error.hint,
     );
   }
 
@@ -543,7 +543,7 @@ export async function createBatch(
     /** @deprecated Use signalId instead */
     developmentId?: string | null;
   }>,
-  maxRetries = 2
+  maxRetries = 2,
 ): Promise<Share[]> {
   if (items.length === 0) return [];
 
@@ -583,13 +583,13 @@ export async function createBatch(
       `Failed to create share batch: ${error?.message ?? "Unknown error"}`,
       error?.code,
       error?.details,
-      error?.hint
+      error?.hint,
     );
   }
 
   throw new DatabaseError(
     `Failed to create share batch after ${maxRetries} retries: ${lastError?.message ?? "Token collision"}`,
-    "SHARE_BATCH_CREATE_FAILED"
+    "SHARE_BATCH_CREATE_FAILED",
   );
 }
 
@@ -644,7 +644,7 @@ export async function count(filters?: {
       `Failed to count shares: ${error.message ?? "Unknown error"}`,
       error.code,
       error.details,
-      error.hint
+      error.hint,
     );
   }
 

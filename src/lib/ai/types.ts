@@ -1,26 +1,26 @@
-import type { KeyDevelopment } from "@/contracts/digest";
+import type { Signal } from "@/contracts/digest";
 
 /**
- * Minimal AI-generated output from `generateDigest()`.
+ * Minimal AI-generated output from `generateBrief()`.
  *
  * This type represents ONLY the AI-generated fields, NOT the full API response.
- * It contains the raw AI output before being wrapped into a DigestResponse.
+ * It contains the raw AI output before being wrapped into a BriefResponse.
  *
- * To construct the full API response (DigestResponse), use `buildDigestResponse()`
- * from `@/lib/ai/digest-response-factory.ts`.
+ * To construct the full API response (BriefResponse), use `buildBriefResponse()`
+ * from `@/lib/ai/brief-response-factory.ts`.
  *
  * @example
  * ```typescript
- * const generated = await generateDigest(query, locale, timeframe);
- * const response = buildDigestResponse(generated, tracker);
+ * const generated = await generateBrief(query, locale, timeframe);
+ * const response = buildBriefResponse(generated, tracker);
  * ```
  */
-export interface GeneratedDigestContent {
+export interface GeneratedBriefContent {
   /** Unique digest ID */
   id: string;
 
   /** AI-generated key developments */
-  developments: KeyDevelopment[];
+  developments: Signal[];
 
   /** Generation timestamp (ISO 8601 format) */
   generatedAt: string;

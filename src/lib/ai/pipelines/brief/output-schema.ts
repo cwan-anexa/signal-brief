@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const DigestOutputSchema = z.object({
+export const BriefOutputSchema = z.object({
   developments: z.array(
     z.object({
       id: z.string().describe("Unique development identifier (hash-based)"),
@@ -104,4 +104,4 @@ export const DigestOutputSchema = z.object({
     .describe("Structured executive summary"),
 });
 
-export type DigestOutputType = z.infer<typeof DigestOutputSchema>;
+export type BriefOutputType = z.infer<typeof BriefOutputSchema>;

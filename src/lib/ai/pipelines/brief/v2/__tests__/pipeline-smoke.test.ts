@@ -21,7 +21,7 @@ jest.mock("@/lib/logging/logger");
 jest.mock("@/lib/db/repositories/pipeline-repository");
 jest.mock("@/lib/db/repositories/evidence-repository");
 jest.mock("@/lib/db/repositories/development-core-repository");
-jest.mock("@/lib/db/repositories/digest-output-repository");
+jest.mock("@/lib/db/repositories/brief-output-repository");
 jest.mock("@/lib/db/repositories/detail-repository");
 jest.mock("@/lib/db/repositories/qa-repository");
 
@@ -38,27 +38,27 @@ import { wireLoggerMock } from "@/test-utils";
 import * as pipelineRepo from "@/lib/db/repositories/pipeline-repository";
 import * as evidenceRepo from "@/lib/db/repositories/evidence-repository";
 import * as devCoreRepo from "@/lib/db/repositories/development-core-repository";
-import * as digestOutputRepo from "@/lib/db/repositories/digest-output-repository";
+import * as briefOutputRepo from "@/lib/db/repositories/brief-output-repository";
 import * as detailRepo from "@/lib/db/repositories/detail-repository";
 import * as qaRepo from "@/lib/db/repositories/qa-repository";
 
 import { EvidencePackStage } from "../stages/evidence-pack";
 import { DevelopmentsCoreStage } from "../stages/developments-core";
-import { DigestOutputStage } from "../stages/digest-output";
+import { BriefOutputStage } from "../stages/brief-output";
 import { DevelopmentDetailStage } from "../stages/development-detail";
 import { QAResponseStage } from "../stages/qa-response";
 import { assembleV2Output } from "../assembly";
 
 import { EvidencePackOutputSchema } from "../schemas/evidence-pack";
 import { DevelopmentsCoreOutputSchema } from "../schemas/developments-core";
-import { DigestOutputSchemaV2 } from "../schemas/digest-output";
+import { BriefOutputSchemaV2 } from "../schemas/brief-output";
 import { DevelopmentDetailOutputSchema } from "../schemas/development-detail";
 import { QAResponseSchema } from "../schemas/qa-response";
 import { SignalSchema } from "@/contracts/digest";
 
 import type { EvidencePackOutput } from "../schemas/evidence-pack";
 import type { DevelopmentsCoreOutput } from "../schemas/developments-core";
-import type { DigestOutputV2 } from "../schemas/digest-output";
+import type { BriefOutputV2 } from "../schemas/brief-output";
 import type {
   EvidenceFactRow,
   EvidenceSourceRow,
@@ -83,7 +83,7 @@ wireLoggerMock(jest.mocked(createLogger));
 
 let evidenceResult: EvidencePackOutput & { runId: string };
 let developmentsResult: DevelopmentsCoreOutput;
-let digestResult: DigestOutputV2;
+let briefOutputResult: BriefOutputV2;
 
 // In-memory stores simulating database persistence
 let storedSources: EvidenceSourceRow[] = [];
@@ -103,7 +103,7 @@ function wireRepositoryMocks() {
   const mockPipelineRepo = jest.mocked(pipelineRepo);
   const mockEvidenceRepo = jest.mocked(evidenceRepo);
   const mockDevCoreRepo = jest.mocked(devCoreRepo);
-  const mockDigestOutputRepo = jest.mocked(digestOutputRepo);
+  const mockBriefOutputRepo = jest.mocked(briefOutputRepo);
   const mockDetailRepo = jest.mocked(detailRepo);
   const mockQaRepo = jest.mocked(qaRepo);
 
@@ -196,15 +196,15 @@ function wireRepositoryMocks() {
       storedDevCores.find((d) => d.development_id === developmentId) ?? null,
   );
 
-  // digest-output-repository
-  mockDigestOutputRepo.upsertDigestOutput.mockResolvedValue({
-    id: "digest-out-row-id",
+  // brief-output-repository
+  mockBriefOutputRepo.upsertBriefOutput.mockResolvedValue({
+    id: "brief-out-row-id",
     run_id: TEST_RUN_ID,
     executive_summary: {},
     development_cards: [],
     created_at: new Date().toISOString(),
   });
-  mockDigestOutputRepo.findByRunId.mockResolvedValue(null);
+  mockBriefOutputRepo.findByRunId.mockResolvedValue(null);
 
   // detail-repository — no cache (forces real generation)
   mockDetailRepo.findDetail.mockResolvedValue(null);
@@ -335,13 +335,13 @@ function wireRepositoryMocks() {
   }, 30_000);
 
   // --------------------------------------------------------------------------
-  // Call B2: DigestOutputStage
+  // Call B2: BriefOutputStage
   // --------------------------------------------------------------------------
 
   it("Call B2: should generate valid personalized digest", async () => {
     expect(developmentsResult).toBeDefined(); // depends on Call B1
 
-    const stage = new DigestOutputStage();
+    const stage = new BriefOutputStage();
     const result = await stage.execute({
       runId: TEST_RUN_ID,
       developments: developmentsResult,
@@ -354,9 +354,9 @@ function wireRepositoryMocks() {
     });
 
     // Validate against schema
-    const parsed = DigestOutputSchemaV2.safeParse(result);
+    const parsed = BriefOutputSchemaV2.safeParse(result);
     if (!parsed.success) {
-      console.error("DigestOutputV2 schema errors:", parsed.error.issues);
+      console.error("BriefOutputV2 schema errors:", parsed.error.issues);
     }
     expect(parsed.success).toBe(true);
 
@@ -388,19 +388,19 @@ function wireRepositoryMocks() {
     ).length;
     expect(highCount).toBeLessThanOrEqual(2);
 
-    digestResult = result;
+    briefOutputResult = result;
   }, 30_000);
 
   // --------------------------------------------------------------------------
   // Assembly: merge B1 + B2 → Signal[]
   // --------------------------------------------------------------------------
 
-  it("Assembly: should produce valid BriefDeliveryContent with schema-valid signals", () => {
-    expect(digestResult).toBeDefined(); // depends on Call B2
+  it("Assembly: should produce valid BriefContent with schema-valid signals", () => {
+    expect(briefOutputResult).toBeDefined(); // depends on Call B2
 
     const assembled = assembleV2Output({
       developmentsCore: developmentsResult,
-      digestOutput: digestResult,
+      briefOutput: briefOutputResult,
       sources: storedSources,
       trackerTitle: "AI Regulation Tracker",
       trackerDescription: TRACKER_DESCRIPTION,

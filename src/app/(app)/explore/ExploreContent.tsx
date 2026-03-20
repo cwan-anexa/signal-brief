@@ -13,8 +13,8 @@
 
 import { useEffect, useState, useMemo, useCallback } from "react";
 import { useAuth } from "@clerk/nextjs";
-import { ExploreTrackerCard } from "@/components/explore/ExploreTrackerCard";
-import type { ExploreTrackerData } from "@/components/explore/ExploreTrackerCard";
+import { ExploreBriefConfigCard } from "@/components/explore/ExploreBriefConfigCard";
+import type { ExploreBriefConfigData } from "@/components/explore/ExploreBriefConfigCard";
 import { ExploreHeader } from "@/components/explore/ExploreHeader";
 import { CategoryPills } from "@/components/explore/CategoryPills";
 import { FollowingShelf } from "@/components/explore/FollowingShelf";
@@ -24,9 +24,11 @@ import { createBrowserClient } from "@/lib/supabase/browser";
 
 export function ExploreContent() {
   const { userId, isLoaded } = useAuth();
-  const [trackers, setTrackers] = useState<ExploreTrackerData[]>([]);
+  const [trackers, setTrackers] = useState<ExploreBriefConfigData[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
-  const [followedTrackers, setFollowedTrackers] = useState<ExploreTrackerData[]>([]);
+  const [followedTrackers, setFollowedTrackers] = useState<
+    ExploreBriefConfigData[]
+  >([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
   const [loading, setLoading] = useState(true);
@@ -101,8 +103,8 @@ export function ExploreContent() {
           t.title.toLowerCase().includes(q) ||
           t.description?.toLowerCase().includes(q) ||
           (t.settings as { topics?: string[] })?.topics?.some((topic) =>
-            topic.toLowerCase().includes(q)
-          )
+            topic.toLowerCase().includes(q),
+          ),
       );
     }
 
@@ -177,7 +179,11 @@ export function ExploreContent() {
         ) : (
           <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
             {filteredTrackers.map((tracker) => (
-              <ExploreTrackerCard key={tracker.id} tracker={tracker} onFollowChange={handleFollowChange} />
+              <ExploreBriefConfigCard
+                key={tracker.id}
+                tracker={tracker}
+                onFollowChange={handleFollowChange}
+              />
             ))}
           </div>
         )}

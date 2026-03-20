@@ -1,15 +1,15 @@
 "use client";
 
-import { DigestResponse } from "@/contracts/digest";
-import { DigestViewContext } from "@/components/brief-delivery/types";
-import { ExecutiveSummary } from "@/components/brief-delivery/ExecutiveSummary";
+import { BriefDeliveryResponse } from "@/contracts/digest";
+import { BriefViewContext } from "@/components/brief/types";
+import { ExecutiveSummary } from "@/components/brief/ExecutiveSummary";
 import { DigestDevelopmentListV2 } from "./DigestDevelopmentListV2";
-import { DigestBottomCTA } from "@/components/brief-delivery/DigestBottomCTA";
-import { DigestEmptyState } from "@/components/brief-delivery/DigestEmptyState";
+import { BriefBottomCTA } from "@/components/brief/BriefBottomCTA";
+import { BriefEmptyState } from "@/components/brief/BriefEmptyState";
 
 interface DigestContentBodyV2Props {
-  digest: DigestResponse;
-  viewContext: DigestViewContext;
+  digest: BriefDeliveryResponse;
+  viewContext: BriefViewContext;
   trackerDescription?: string;
   totalSources: number;
 }
@@ -23,7 +23,7 @@ export function DigestContentBodyV2({
   const hasDevelopments = digest.signals.length > 0;
 
   if (!hasDevelopments) {
-    return <DigestEmptyState viewContext={viewContext} />;
+    return <BriefEmptyState viewContext={viewContext} />;
   }
 
   return (
@@ -32,13 +32,13 @@ export function DigestContentBodyV2({
 
       <DigestDevelopmentListV2
         developments={digest.signals}
-        digestId={digest.id}
+        briefId={digest.id}
         viewContext={viewContext}
         totalSources={totalSources}
       />
 
       {viewContext.mode === "anonymous" && trackerDescription && (
-        <DigestBottomCTA trackerDescription={trackerDescription} />
+        <BriefBottomCTA trackerDescription={trackerDescription} />
       )}
     </>
   );

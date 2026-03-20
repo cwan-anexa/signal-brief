@@ -17,9 +17,9 @@ import {
 } from "@/lib/monitoring/sentry";
 import { getActor } from "@/lib/auth/get-user";
 import * as shareRepo from "@/lib/db/repositories/share-repository";
-import * as digestRepo from "@/lib/db/repositories/digest-repository";
-import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
-import { DatabaseError } from "@/lib/db/repositories/tracker-repository";
+import * as briefRepo from "@/lib/db/repositories/brief-repository";
+import * as briefConfigRepo from "@/lib/db/repositories/brief-config-repository";
+import { DatabaseError } from "@/lib/db/repositories/brief-config-repository";
 import * as rateLimit from "@/lib/rate-limit";
 import { createServerClient } from "@/lib/supabase/server";
 
@@ -151,7 +151,7 @@ export async function POST(request: NextRequest) {
     const { digestId, storyId } = parsed.data;
 
     // Verify digest exists before creating share
-    const digest = await digestRepo.findById(digestId);
+    const digest = await briefRepo.findById(digestId);
 
     if (!digest) {
       log.warn({ digestId }, "digest_not_found");
@@ -166,7 +166,7 @@ export async function POST(request: NextRequest) {
 
     // Validate ownership: users can only share digests from their own trackers
     const supabase = await createServerClient();
-    const tracker = await trackerRepo.findById(supabase, digest.brief_id);
+    const tracker = await briefConfigRepo.findById(supabase, digest.brief_id);
 
     if (!tracker) {
       log.error(

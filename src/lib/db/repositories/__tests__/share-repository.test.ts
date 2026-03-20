@@ -16,11 +16,12 @@ jest.mock("@/lib/db/client", () => ({
 
 import { getSupabaseServerClient } from "@/lib/db/client";
 import { createBatch, generateShareToken } from "../share-repository";
-import { DatabaseError } from "../tracker-repository";
+import { DatabaseError } from "../brief-config-repository";
 
-const mockGetSupabaseServerClient = getSupabaseServerClient as jest.MockedFunction<
-  typeof getSupabaseServerClient
->;
+const mockGetSupabaseServerClient =
+  getSupabaseServerClient as jest.MockedFunction<
+    typeof getSupabaseServerClient
+  >;
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -41,7 +42,6 @@ function buildShare(overrides: Record<string, unknown> = {}) {
 }
 
 function buildChain(result: { data: unknown; error: unknown }) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const chain: any = {
     insert: jest.fn(),
     select: jest.fn(),
@@ -108,13 +108,20 @@ describe("createBatch", () => {
     expect(result).toEqual(shares);
     expect(result).toHaveLength(2);
 
-    const fromMock = mockGetSupabaseServerClient.mock.results[0].value.from as jest.Mock;
+    const fromMock = mockGetSupabaseServerClient.mock.results[0].value
+      .from as jest.Mock;
     expect(fromMock).toHaveBeenCalledWith("shares");
     expect(chain.insert).toHaveBeenCalledWith(
       expect.arrayContaining([
-        expect.objectContaining({ brief_delivery_id: "digest-1", created_by: "user-1" }),
-        expect.objectContaining({ brief_delivery_id: "digest-2", created_by: "user-1" }),
-      ])
+        expect.objectContaining({
+          brief_delivery_id: "digest-1",
+          created_by: "user-1",
+        }),
+        expect.objectContaining({
+          brief_delivery_id: "digest-2",
+          created_by: "user-1",
+        }),
+      ]),
     );
     expect(chain.select).toHaveBeenCalled();
   });
@@ -127,15 +134,18 @@ describe("createBatch", () => {
     await createBatch([{ ...baseItem, developmentId: "dev-1" }]);
 
     expect(chain.insert).toHaveBeenCalledWith(
-      expect.arrayContaining([
-        expect.objectContaining({ signal_id: "dev-1" }),
-      ])
+      expect.arrayContaining([expect.objectContaining({ signal_id: "dev-1" })]),
     );
   });
 
   it("should retry on unique constraint violation (code 23505) and succeed on retry", async () => {
     const share = buildShare();
-    const collisionError = { code: "23505", message: "unique violation", details: null, hint: null };
+    const collisionError = {
+      code: "23505",
+      message: "unique violation",
+      details: null,
+      hint: null,
+    };
 
     // First attempt: collision. Second: success.
     const chain = buildChain({ data: null, error: null });
@@ -151,16 +161,28 @@ describe("createBatch", () => {
   });
 
   it("should throw DatabaseError on non-collision errors", async () => {
-    const dbError = { code: "500", message: "connection refused", details: null, hint: null };
+    const dbError = {
+      code: "500",
+      message: "connection refused",
+      details: null,
+      hint: null,
+    };
     const chain = buildChain({ data: null, error: dbError });
     mockClient(chain);
 
     await expect(createBatch([baseItem])).rejects.toThrow(DatabaseError);
-    await expect(createBatch([baseItem])).rejects.toThrow("Failed to create share batch");
+    await expect(createBatch([baseItem])).rejects.toThrow(
+      "Failed to create share batch",
+    );
   });
 
   it("should throw DatabaseError after exhausting retries on repeated collisions", async () => {
-    const collisionError = { code: "23505", message: "unique violation", details: null, hint: null };
+    const collisionError = {
+      code: "23505",
+      message: "unique violation",
+      details: null,
+      hint: null,
+    };
     const chain = buildChain({ data: null, error: collisionError });
     mockClient(chain);
 

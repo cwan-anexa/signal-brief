@@ -5,24 +5,25 @@ import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface BackNavigationProps {
-  digestId?: string;
-  trackerId?: string;
+  briefId?: string;
+  briefConfigId?: string;
   isCuratedTracker?: boolean;
   className?: string;
 }
 
 export function BackNavigation({
-  digestId,
-  trackerId,
+  briefId,
+  briefConfigId,
   isCuratedTracker = false,
   className,
 }: BackNavigationProps) {
   // Determine navigation based on tracker type
-  const href = isCuratedTracker && trackerId
-    ? `/explore/${trackerId}`
-    : digestId
-    ? `/brief/${digestId}`
-    : null;
+  const href =
+    isCuratedTracker && briefConfigId
+      ? `/explore/${briefConfigId}`
+      : briefId
+        ? `/brief/${briefId}`
+        : null;
 
   if (!href) {
     return null;
@@ -34,7 +35,7 @@ export function BackNavigation({
       data-testid="signal-back-nav"
       className={cn(
         "inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors",
-        className
+        className,
       )}
     >
       <ArrowLeft className="size-4" />

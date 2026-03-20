@@ -13,13 +13,13 @@ import type {
 } from "../../../gateway-types";
 import { EvidencePackStage } from "./stages/evidence-pack";
 import { DevelopmentsCoreStage } from "./stages/developments-core";
-import { DigestOutputStage } from "./stages/digest-output";
+import { BriefOutputStage } from "./stages/brief-output";
 import { assembleV2Output } from "./assembly";
 import { embedFactsForRun } from "@/lib/services/embedding-service";
 import * as pipelineRepo from "@/lib/db/repositories/pipeline-repository";
 import * as evidenceRepo from "@/lib/db/repositories/evidence-repository";
-import * as digestRepo from "@/lib/db/repositories/digest-repository";
-import { normalizeDateToYYYYMMDD } from "@/lib/db/repositories/digest-repository";
+import * as digestRepo from "@/lib/db/repositories/brief-repository";
+import { normalizeDateToYYYYMMDD } from "@/lib/db/repositories/brief-repository";
 
 export class BriefPipelineV2 implements BriefPipeline {
   async execute(input: BriefGenerationInput): Promise<BriefGenerationResult> {
@@ -98,8 +98,8 @@ export class BriefPipelineV2 implements BriefPipeline {
           }
         : undefined;
 
-      const digestStage = new DigestOutputStage();
-      const digestOutput = await digestStage.execute({
+      const briefOutputStage = new BriefOutputStage();
+      const briefOutput = await briefOutputStage.execute({
         runId,
         developments: developmentsCore,
         topFacts: evidence.facts,
@@ -111,7 +111,7 @@ export class BriefPipelineV2 implements BriefPipeline {
       const sources = await evidenceRepo.findSourcesByRunId(runId);
       const assembled = assembleV2Output({
         developmentsCore,
-        digestOutput,
+        briefOutput,
         sources,
         trackerTitle: trackerDescription,
         trackerDescription,

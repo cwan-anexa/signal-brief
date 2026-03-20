@@ -13,7 +13,7 @@
  * Flow:
  * 1. get-curated-trackers: Query DB for all active curated trackers
  * 2. Handle empty list: Return early if no trackers
- * 3. trigger-generations: Fan out digest/generate.requested events
+ * 3. trigger-generations: Fan out brief/generate.requested events
  *
  * @see https://www.inngest.com/docs/guides/scheduled-functions
  */
@@ -98,9 +98,9 @@ export async function curatedCronHandler({
   await step.sendEvent(
     "trigger-generations",
     (curatedTrackers as { id: string }[]).map((tracker) => ({
-      name: "digest/generate.requested",
+      name: "brief/generate.requested",
       data: {
-        trackerId: tracker.id,
+        briefConfigId: tracker.id,
         runDate,
       },
     })),
@@ -111,14 +111,14 @@ export async function curatedCronHandler({
       trackersCount: curatedTrackers.length,
       runDate,
     },
-    "digest_generation_events_triggered",
+    "brief_generation_events_triggered",
   );
 
   return {
     success: true,
     triggered: curatedTrackers.length,
     runDate,
-    message: `Triggered digest generation for ${curatedTrackers.length} curated tracker(s)`,
+    message: `Triggered brief generation for ${curatedTrackers.length} curated brief config(s)`,
   };
 }
 

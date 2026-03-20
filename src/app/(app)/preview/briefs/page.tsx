@@ -7,7 +7,7 @@
  */
 
 import { Metadata } from "next";
-import { TrackersContentV3 } from "@/components/preview/tracker/TrackersContentV3";
+import { BriefConfigsContentV3 } from "@/components/preview/brief-config/BriefConfigsContentV3";
 
 export const metadata: Metadata = {
   title: "My Briefs — v3 Preview",
@@ -15,5 +15,5 @@ export const metadata: Metadata = {
 };
 
 export default function BriefsPreviewPage() {
-  return <TrackersContentV3 />;
+  return <BriefConfigsContentV3 />;
 }

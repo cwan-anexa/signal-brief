@@ -5,15 +5,15 @@ import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { type DigestResponse } from "@/contracts/digest";
-import { DigestContent } from "@/components/brief-delivery";
+import { type BriefDeliveryResponse } from "@/contracts/digest";
+import { BriefContent } from "@/components/brief";
 import { routes } from "@/lib/routing";
 
 type PageState =
   | { status: "loading" }
   | { status: "error"; message: string }
   | { status: "not_found" }
-  | { status: "success"; digest: DigestResponse };
+  | { status: "success"; digest: BriefDeliveryResponse };
 
 function LoadingSkeleton() {
   return (
@@ -113,7 +113,7 @@ export default function BriefPage() {
     );
   }
 
-  // Construct DigestPageData from DigestResponse
+  // Construct BriefPageData from DigestResponse
   const data = {
     digest: state.digest,
     trackerTitle: state.digest.trackerTitle ?? "Brief",
@@ -130,7 +130,7 @@ export default function BriefPage() {
   };
 
   return (
-    <DigestContent
+    <BriefContent
       viewContext={
         userId
           ? {

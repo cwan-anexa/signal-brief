@@ -1,6 +1,6 @@
 import { assembleV2Output } from "../assembly";
 import type { DevelopmentsCoreOutput } from "../schemas/developments-core";
-import type { DigestOutputV2 } from "../schemas/digest-output";
+import type { BriefOutputV2 } from "../schemas/brief-output";
 import type { EvidenceSourceRow } from "../types";
 
 // ---------------------------------------------------------------------------
@@ -39,7 +39,7 @@ function makeDevelopmentsCore(overrides?: object): DevelopmentsCoreOutput {
   };
 }
 
-function makeDigestOutput(overrides?: object): DigestOutputV2 {
+function makeBriefOutput(overrides?: object): BriefOutputV2 {
   return {
     executiveSummary: {
       bottomLine: "Mixed macro signals.",
@@ -111,7 +111,7 @@ describe("assembleV2Output", () => {
   it("should produce one Signal per development", () => {
     const result = assembleV2Output({
       developmentsCore: makeDevelopmentsCore(),
-      digestOutput: makeDigestOutput(),
+      briefOutput: makeBriefOutput(),
       sources: [
         makeSourceRow({ source_id: "src-1", url: "https://example.com/1" }),
         makeSourceRow({
@@ -133,7 +133,7 @@ describe("assembleV2Output", () => {
   it("should generate deterministic IDs for the same input", () => {
     const input = {
       developmentsCore: makeDevelopmentsCore(),
-      digestOutput: makeDigestOutput(),
+      briefOutput: makeBriefOutput(),
       sources: [
         makeSourceRow({ source_id: "src-1", url: "https://example.com/1" }),
         makeSourceRow({
@@ -159,7 +159,7 @@ describe("assembleV2Output", () => {
   it("should map digest card fields onto each signal", () => {
     const result = assembleV2Output({
       developmentsCore: makeDevelopmentsCore(),
-      digestOutput: makeDigestOutput(),
+      briefOutput: makeBriefOutput(),
       sources: [
         makeSourceRow({ source_id: "src-1" }),
         makeSourceRow({
@@ -183,16 +183,16 @@ describe("assembleV2Output", () => {
   });
 
   it("should fall back gracefully when digest card is missing for a development", () => {
-    const digestOutputMissingCard = makeDigestOutput();
+    const briefOutputMissingCard = makeBriefOutput();
     // Remove the card for dev-2
-    digestOutputMissingCard.developmentCards =
-      digestOutputMissingCard.developmentCards.filter(
+    briefOutputMissingCard.developmentCards =
+      briefOutputMissingCard.developmentCards.filter(
         (c) => c.developmentId !== "dev-2",
       );
 
     const result = assembleV2Output({
       developmentsCore: makeDevelopmentsCore(),
-      digestOutput: digestOutputMissingCard,
+      briefOutput: briefOutputMissingCard,
       sources: [
         makeSourceRow({ source_id: "src-1" }),
         makeSourceRow({
@@ -219,7 +219,7 @@ describe("assembleV2Output", () => {
   it("should fall back to placeholder URL when a source ID is not in the sources list", () => {
     const result = assembleV2Output({
       developmentsCore: makeDevelopmentsCore(),
-      digestOutput: makeDigestOutput(),
+      briefOutput: makeBriefOutput(),
       sources: [], // no sources at all
     });
 
@@ -229,7 +229,7 @@ describe("assembleV2Output", () => {
   it("should resolve sources correctly from the source map", () => {
     const result = assembleV2Output({
       developmentsCore: makeDevelopmentsCore(),
-      digestOutput: makeDigestOutput(),
+      briefOutput: makeBriefOutput(),
       sources: [
         makeSourceRow({
           source_id: "src-1",
@@ -261,7 +261,7 @@ describe("assembleV2Output", () => {
   it("should include executiveSummary in the assembled output", () => {
     const result = assembleV2Output({
       developmentsCore: makeDevelopmentsCore(),
-      digestOutput: makeDigestOutput(),
+      briefOutput: makeBriefOutput(),
       sources: [makeSourceRow({ source_id: "src-1" })],
     });
 
@@ -272,7 +272,7 @@ describe("assembleV2Output", () => {
   it("should include trackerTitle and trackerDescription when provided", () => {
     const result = assembleV2Output({
       developmentsCore: makeDevelopmentsCore(),
-      digestOutput: makeDigestOutput(),
+      briefOutput: makeBriefOutput(),
       sources: [],
       trackerTitle: "Market Brief",
       trackerDescription: "Daily market overview",

@@ -12,7 +12,7 @@
  */
 
 import { getSupabaseServerClient } from "@/lib/db/client";
-import { DatabaseError } from "./tracker-repository";
+import { DatabaseError } from "./brief-config-repository";
 import type {
   EvidenceSourceRow,
   EvidenceFactRow,

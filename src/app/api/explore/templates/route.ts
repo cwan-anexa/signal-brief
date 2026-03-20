@@ -10,9 +10,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@/lib/supabase/server";
 import {
-  getCuratedTrackers,
+  getCuratedBriefConfigs,
   getTemplateCategories,
-} from "@/lib/db/repositories/curated-tracker-repository";
+} from "@/lib/db/repositories/curated-brief-config-repository";
 import { generateRequestId } from "@/lib/api-response";
 import { createLogger } from "@/lib/logging/logger";
 import {
@@ -63,7 +63,7 @@ export async function GET(request: NextRequest) {
     const categories = await getTemplateCategories(supabase);
 
     // Get trackers with optional filters
-    const trackers = await getCuratedTrackers(supabase, {
+    const trackers = await getCuratedBriefConfigs(supabase, {
       category,
       featured,
     });

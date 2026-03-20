@@ -7,11 +7,11 @@
 import { GET } from "../route";
 import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
-import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
+import * as trackerRepo from "@/lib/db/repositories/brief-config-repository";
 
 // Mock dependencies
 jest.mock("@/lib/supabase/server");
-jest.mock("@/lib/db/repositories/tracker-repository");
+jest.mock("@/lib/db/repositories/brief-config-repository");
 jest.mock("@/lib/ai/gateway", () => ({
   createAIGateway: jest.fn().mockReturnValue({
     generateTitle: jest.fn().mockResolvedValue("Generated Title"),
@@ -40,7 +40,7 @@ describe("GET /api/briefs", () => {
     const mockSupabase = {} as any;
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
-    // Mock getBriefsWithSlots
+    // Mock getBriefConfigsWithSlots
     const mockBriefs = [
       {
         id: "tracker-1",
@@ -72,8 +72,10 @@ describe("GET /api/briefs", () => {
       },
     ];
 
-    (trackerRepo.getBriefsWithSlots as jest.Mock).mockResolvedValue(mockBriefs);
-    (trackerRepo.canCreateBriefCheck as jest.Mock).mockResolvedValue({
+    (trackerRepo.getBriefConfigsWithSlots as jest.Mock).mockResolvedValue(
+      mockBriefs,
+    );
+    (trackerRepo.canCreateBriefConfigCheck as jest.Mock).mockResolvedValue({
       allowed: true,
       currentCount: 1,
       maxAllowed: 5,

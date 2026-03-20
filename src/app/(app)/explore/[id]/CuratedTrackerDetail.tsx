@@ -20,36 +20,35 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { CloneTrackerModal } from "@/components/explore/CloneTrackerModal";
+import { CloneBriefConfigModal } from "@/components/explore/CloneBriefConfigModal";
 import { FollowButton } from "@/components/FollowButton";
 import { ShareButton } from "@/components/ShareButton";
-import { DigestContentBody } from "@/components/brief-delivery";
+import { BriefContentBody } from "@/components/brief";
 import { trackCuratedBriefViewed, trackBriefCloned } from "@/lib/analytics";
 import type { Database } from "@/lib/db/types";
 import type { SubscriptionTier } from "@/lib/tier/limits";
-import type { DigestResponse } from "@/contracts/digest";
+import type { BriefDeliveryResponse } from "@/contracts/digest";
 import { createBrowserClient } from "@/lib/supabase/browser";
 import { routes } from "@/lib/routing";
 
 type Tracker = Database["public"]["Tables"]["briefs"]["Row"];
 type Digest = Database["public"]["Tables"]["brief_deliveries"]["Row"];
 
-interface CuratedTrackerDetailProps {
-  trackerId: string;
+interface CuratedBriefConfigDetailProps {
+  briefConfigId: string;
   action?: string;
 }
 
-export function CuratedTrackerDetail({
-  trackerId,
+export function CuratedBriefConfigDetail({
+  briefConfigId,
   action,
-}: CuratedTrackerDetailProps) {
+}: CuratedBriefConfigDetailProps) {
   const router = useRouter();
   const { userId, isLoaded } = useAuth();
   const [tracker, setTracker] = useState<Tracker | null>(null);
   const [latestDigest, setLatestDigest] = useState<Digest | null>(null);
-  const [digestResponse, setDigestResponse] = useState<DigestResponse | null>(
-    null,
-  );
+  const [digestResponse, setDigestResponse] =
+    useState<BriefDeliveryResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -67,7 +66,7 @@ export function CuratedTrackerDetail({
         setLoading(true);
 
         // Fetch tracker details
-        const res = await fetch(`/api/explore/${trackerId}`);
+        const res = await fetch(`/api/explore/${briefConfigId}`);
         if (!res.ok) {
           if (res.status === 404) {
             throw new Error("Tracker not found");
@@ -98,7 +97,7 @@ export function CuratedTrackerDetail({
             .from("user_brief_subscriptions")
             .select("id")
             .eq("user_id", userId)
-            .eq("brief_id", trackerId)
+            .eq("brief_id", briefConfigId)
             .single();
 
           userIsFollowing = !!subscription;
@@ -122,7 +121,7 @@ export function CuratedTrackerDetail({
     }
 
     fetchData();
-  }, [trackerId, userId, isLoaded]);
+  }, [briefConfigId, userId, isLoaded]);
 
   const handleClone = async (data: {
     title?: string;
@@ -131,7 +130,7 @@ export function CuratedTrackerDetail({
     if (!tracker) return;
 
     try {
-      const res = await fetch(`/api/explore/${trackerId}/clone`, {
+      const res = await fetch(`/api/explore/${briefConfigId}/clone`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -222,19 +221,19 @@ export function CuratedTrackerDetail({
 
           <div className="flex flex-col gap-2 sm:flex-row">
             <FollowButton
-              trackerId={trackerId}
+              briefConfigId={briefConfigId}
               trackerTitle={tracker.title}
               trackerCategory={tracker.template_category ?? "Uncategorized"}
               source="detail_page"
             />
             {latestDigest && (
               <ShareButton
-                digestId={latestDigest.id}
+                briefId={latestDigest.id}
                 storyCount={digestResponse?.signals.length ?? 0}
               />
             )}
             {isAuthenticated ? (
-              <CloneTrackerModal
+              <CloneBriefConfigModal
                 tracker={tracker}
                 userTier={userTier}
                 currentTrackerCount={currentTrackerCount}
@@ -257,9 +256,9 @@ export function CuratedTrackerDetail({
         </div>
       )}
 
-      {/* Latest digest - using DigestContentBody component */}
+      {/* Latest brief - using BriefContentBody component */}
       {digestResponse ? (
-        <DigestContentBody
+        <BriefContentBody
           digest={digestResponse}
           viewContext={
             isAuthenticated

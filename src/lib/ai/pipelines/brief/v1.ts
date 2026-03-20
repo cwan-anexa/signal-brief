@@ -2,7 +2,7 @@ import { createHash } from "crypto";
 import { createLogger } from "@/lib/logging/logger";
 import { structuredOutput } from "../../provider/openai-responses";
 import { buildSystemMessage, wrapUserContent } from "../security";
-import { DigestOutputSchema, type DigestOutputType } from "./output-schema";
+import { BriefOutputSchema, type BriefOutputType } from "./output-schema";
 import { AI_MODEL, AI_MAX_OUTPUT_TOKENS } from "../../config";
 import type { BriefPipeline } from "../types";
 import type {
@@ -59,11 +59,11 @@ export class BriefPipelineV1 implements BriefPipeline {
         tools: [{ type: "web_search" }],
         include: ["web_search_call.action.sources"],
       },
-      DigestOutputSchema,
+      BriefOutputSchema,
       "digest",
     );
 
-    const digestId = generateDigestId(
+    const digestId = generateBriefId(
       trackerDescription,
       geographicFocus,
       timeframe,
@@ -365,17 +365,17 @@ function buildBriefUserMessage(
 }
 
 // ---------------------------------------------------------------------------
-// ID generation (deterministic, same as generate-digest.ts)
+// ID generation (deterministic, same as generate-brief.ts)
 // ---------------------------------------------------------------------------
 
-function generateDigestId(
+function generateBriefId(
   trackerDescription: string,
   geographicFocus: string,
   timeframe: string,
 ): string {
   const key = `${trackerDescription}:${geographicFocus}:${timeframe}`;
   const hash = createHash("sha256").update(key).digest("hex");
-  return `digest_${hash.slice(0, 12)}`;
+  return `brief_${hash.slice(0, 12)}`;
 }
 
 function generateDevelopmentId(title: string, sourceUrls: string[]): string {
@@ -386,11 +386,11 @@ function generateDevelopmentId(title: string, sourceUrls: string[]): string {
 }
 
 // ---------------------------------------------------------------------------
-// Output mappers (null → undefined, matches GeneratedDigestContent contract)
+// Output mappers (null → undefined, matches GeneratedBriefContent contract)
 // ---------------------------------------------------------------------------
 
 function mapDevelopments(
-  parsed: DigestOutputType,
+  parsed: BriefOutputType,
 ): BriefGenerationResult["developments"] {
   return parsed.developments.map((dev) => {
     const sourceUrls = dev.sources.map((s) => s.url);
@@ -420,7 +420,7 @@ function mapDevelopments(
 }
 
 function mapSummary(
-  summary: DigestOutputType["summary"],
+  summary: BriefOutputType["summary"],
 ): BriefGenerationResult["summary"] {
   if (
     summary &&

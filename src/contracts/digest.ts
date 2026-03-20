@@ -298,19 +298,3 @@ export function isApiError(value: unknown): value is ApiError {
     "requestId" in value
   );
 }
-
-// ============================================================================
-// BACKWARD COMPATIBILITY ALIASES
-// ============================================================================
-
-/** @deprecated Use Signal instead */
-export type KeyDevelopment = Signal;
-
-/** @deprecated Use SignalSchema instead */
-export { SignalSchema as KeyDevelopmentSchema };
-
-/** @deprecated Use BriefDeliveryResponseSchema instead */
-export { BriefDeliveryResponseSchema as DigestResponseSchema };
-
-/** @deprecated Use BriefDeliveryResponse instead */
-export type DigestResponse = BriefDeliveryResponse;

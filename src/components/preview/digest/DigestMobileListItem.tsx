@@ -8,7 +8,7 @@ interface DigestMobileListItemProps {
   significance?: string;
   sourceCount: number;
   importance?: "high" | "medium" | "low";
-  digestId: string;
+  briefId: string;
 }
 
 export function DigestMobileListItem({
@@ -17,18 +17,18 @@ export function DigestMobileListItem({
   significance,
   sourceCount,
   importance,
-  digestId,
+  briefId,
 }: DigestMobileListItemProps) {
   const isHighImpact = importance === "high";
 
   return (
     <Link
-      href={`/signal/${id}?digestId=${digestId}`}
+      href={`/signal/${id}?digestId=${briefId}`}
       data-testid="digest-mobile-list-item"
       className={cn(
         "block min-h-[72px] py-3 px-4 border-b border-border",
         "hover:bg-accent/50 active:bg-accent transition-colors",
-        isHighImpact && "border-l-4 border-highlight pl-3"
+        isHighImpact && "border-l-4 border-highlight pl-3",
       )}
     >
       <div className="flex items-start justify-between gap-2">

@@ -1,29 +1,31 @@
 /**
- * Type definitions for database brief and tracker structures
+ * Type definitions for database brief and brief config structures
  * Used for safe type casting when reading from JSONB columns
  */
 
 import type { Signal } from "@/contracts/digest";
 
 /**
- * Structure of the digest.content JSONB column
+ * Structure of the brief_deliveries.content JSONB column
  */
-export interface BriefDeliveryContent {
+export interface BriefContent {
   trackerTitle?: string;
   trackerDescription?: string;
   signals?: Signal[];
   generatedAt?: string;
-  summary?: {
-    bottomLine?: string;
-    whyItMatters?: string;
-    actionNeeded?: string;
-    whatToWatch?: string;
-  } | string;
+  summary?:
+    | {
+        bottomLine?: string;
+        whyItMatters?: string;
+        actionNeeded?: string;
+        whatToWatch?: string;
+      }
+    | string;
 }
 
 /**
- * Enriched brief settings format
- * Used for all briefs (legacy format has been removed)
+ * Enriched brief config settings format
+ * Used for all brief configs (legacy format has been removed)
  */
 export interface EnrichedBriefSettings {
   watchFor: string;
@@ -34,24 +36,24 @@ export interface EnrichedBriefSettings {
 }
 
 /**
- * Structure of the tracker.settings JSONB column
+ * Structure of the briefs.settings JSONB column
  */
-export type BriefSettings = EnrichedBriefSettings;
+export type NormalizedBriefSettings = EnrichedBriefSettings;
 
 /**
- * Type guard to check if content is valid BriefDeliveryContent
+ * Type guard to check if content is valid BriefContent
  */
-export function isValidBriefDeliveryContent(content: unknown): content is BriefDeliveryContent {
+export function isValidBriefContent(content: unknown): content is BriefContent {
   if (!content || typeof content !== "object") return false;
   return true; // Basic check - Zod validation will catch issues
 }
 
 /**
- * Type guard to check if settings is valid BriefSettings (any format)
+ * Type guard to check if settings is valid NormalizedBriefSettings (any format)
  */
 export function isValidBriefSettings(
-  settings: unknown
-): settings is BriefSettings {
+  settings: unknown,
+): settings is NormalizedBriefSettings {
   if (!settings || typeof settings !== "object") return false;
   return true; // Basic check - accepts both formats
 }
@@ -60,7 +62,7 @@ export function isValidBriefSettings(
  * Type guard to check if settings use enriched format
  */
 export function isEnrichedBriefSettings(
-  settings: unknown
+  settings: unknown,
 ): settings is EnrichedBriefSettings {
   return (
     typeof settings === "object" &&
@@ -68,25 +70,3 @@ export function isEnrichedBriefSettings(
     typeof (settings as any).watchFor === "string"
   );
 }
-
-// ============================================================================
-// BACKWARD COMPATIBILITY ALIASES
-// ============================================================================
-
-/** @deprecated Use BriefDeliveryContent instead */
-export type DigestContent = BriefDeliveryContent;
-
-/** @deprecated Use EnrichedBriefSettings instead */
-export type EnrichedTrackerSettings = EnrichedBriefSettings;
-
-/** @deprecated Use BriefSettings instead */
-export type TrackerSettings = BriefSettings;
-
-/** @deprecated Use isValidBriefDeliveryContent instead */
-export const isValidDigestContent = isValidBriefDeliveryContent;
-
-/** @deprecated Use isValidBriefSettings instead */
-export const isValidTrackerSettings = isValidBriefSettings;
-
-/** @deprecated Use isEnrichedBriefSettings instead */
-export const isEnrichedTrackerSettings = isEnrichedBriefSettings;

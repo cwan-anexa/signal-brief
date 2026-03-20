@@ -4,13 +4,20 @@
  * Tests tier gating, idempotency, tracker bundling, and error handling
  */
 
-import { describe, it, expect, beforeEach, afterEach, jest } from "@jest/globals";
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  jest,
+} from "@jest/globals";
 
 // Mock dependencies
 jest.mock("@/lib/db/repositories/profile-repository");
-jest.mock("@/lib/db/repositories/user-tracker-subscription-repository");
-jest.mock("@/lib/db/repositories/tracker-repository");
-jest.mock("@/lib/db/repositories/digest-repository");
+jest.mock("@/lib/db/repositories/user-brief-config-subscription-repository");
+jest.mock("@/lib/db/repositories/brief-config-repository");
+jest.mock("@/lib/db/repositories/brief-repository");
 jest.mock("@/lib/db/repositories/share-repository", () => ({
   create: jest.fn(),
   createBatch: jest.fn(),
@@ -75,7 +82,9 @@ describe("send-daily-user-emails (InngestTestEngine)", () => {
   describe("no eligible users", () => {
     it("should return early with success and emailsSent: 0", async () => {
       // Let the step run naturally - mocked repo returns empty array → early exit
-      (profileRepo.findProUsersEligibleForEmail as jest.Mock<any>).mockResolvedValue([]);
+      (
+        profileRepo.findProUsersEligibleForEmail as jest.Mock<any>
+      ).mockResolvedValue([]);
 
       const { result } = await t.execute();
 
@@ -90,17 +99,23 @@ describe("send-daily-user-emails (InngestTestEngine)", () => {
   describe("tier gating", () => {
     it("should call findProUsersEligibleForEmail with today's date", async () => {
       // Let the step run naturally so the real function body executes and calls the repo
-      (profileRepo.findProUsersEligibleForEmail as jest.Mock<any>).mockResolvedValue([]);
+      (
+        profileRepo.findProUsersEligibleForEmail as jest.Mock<any>
+      ).mockResolvedValue([]);
 
       await t.execute();
 
-      expect(profileRepo.findProUsersEligibleForEmail).toHaveBeenCalledWith(todayDate);
+      expect(profileRepo.findProUsersEligibleForEmail).toHaveBeenCalledWith(
+        todayDate,
+      );
     });
   });
 
   describe("return value structure", () => {
     it("should match expected shape when no users eligible", async () => {
-      (profileRepo.findProUsersEligibleForEmail as jest.Mock<any>).mockResolvedValue([]);
+      (
+        profileRepo.findProUsersEligibleForEmail as jest.Mock<any>
+      ).mockResolvedValue([]);
 
       const { result } = await t.execute();
 
@@ -148,13 +163,15 @@ describe("send-daily-user-emails (InngestTestEngine)", () => {
   describe("step names", () => {
     it("should call step.run with 'find-eligible-users' as first step", async () => {
       // With no eligible users the function stops after the first step
-      (profileRepo.findProUsersEligibleForEmail as jest.Mock<any>).mockResolvedValue([]);
+      (
+        profileRepo.findProUsersEligibleForEmail as jest.Mock<any>
+      ).mockResolvedValue([]);
 
       const { ctx } = await t.execute();
 
       expect(ctx.step.run).toHaveBeenCalledWith(
         "find-eligible-users",
-        expect.any(Function)
+        expect.any(Function),
       );
     });
 

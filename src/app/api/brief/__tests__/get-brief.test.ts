@@ -5,8 +5,8 @@
 
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
 import { NextRequest } from "next/server";
-import { DigestResponseSchema } from "@/contracts/digest";
-import { makeDigest, makeTracker } from "@/test-utils";
+import { BriefDeliveryResponseSchema } from "@/contracts/digest";
+import { makeBrief, makeBriefConfig } from "@/test-utils";
 
 // Mock dependencies
 jest.mock("@/lib/env", () => ({
@@ -21,8 +21,8 @@ jest.mock("@/lib/env", () => ({
     OPENAI_API_KEY: "test-openai-key",
   },
 }));
-jest.mock("@/lib/db/repositories/digest-repository");
-jest.mock("@/lib/db/repositories/tracker-repository");
+jest.mock("@/lib/db/repositories/brief-repository");
+jest.mock("@/lib/db/repositories/brief-config-repository");
 jest.mock("@/lib/auth/get-user");
 jest.mock("@/lib/supabase/server");
 jest.mock("@/lib/logging/logger", () => ({
@@ -44,8 +44,8 @@ describe("GET /api/brief/[id]", () => {
     jest.clearAllMocks();
 
     // Import repositories
-    digestRepo = await import("@/lib/db/repositories/digest-repository");
-    trackerRepo = await import("@/lib/db/repositories/tracker-repository");
+    digestRepo = await import("@/lib/db/repositories/brief-repository");
+    trackerRepo = await import("@/lib/db/repositories/brief-config-repository");
 
     // Import route handler
     const routeModule = await import("../[id]/route");
@@ -66,7 +66,7 @@ describe("GET /api/brief/[id]", () => {
   describe("successful retrieval", () => {
     it("should return brief delivery with brief metadata (title and description)", async () => {
       // Mock delivery from database
-      const mockDelivery = makeDigest({
+      const mockDelivery = makeBrief({
         id: mockDeliveryId,
         tracker_id: mockBriefId,
         run_date: "2026-02-13",
@@ -97,7 +97,7 @@ describe("GET /api/brief/[id]", () => {
       });
 
       // Mock brief from database
-      const mockBrief = makeTracker({
+      const mockBrief = makeBriefConfig({
         id: mockBriefId,
         title: "AI Technology Brief",
         description: "Tracking AI developments and breakthroughs",
@@ -112,7 +112,9 @@ describe("GET /api/brief/[id]", () => {
       (digestRepo.findById as jest.Mock).mockResolvedValue(mockDelivery);
       (trackerRepo.findById as jest.Mock).mockResolvedValue(mockBrief);
 
-      const request = new NextRequest("http://localhost:3000/api/brief/digest_abc123");
+      const request = new NextRequest(
+        "http://localhost:3000/api/brief/digest_abc123",
+      );
       const context = { params: Promise.resolve({ id: mockDeliveryId }) };
 
       const response = await GET(request, context);
@@ -123,12 +125,14 @@ describe("GET /api/brief/[id]", () => {
       expect(json.data).toBeDefined();
 
       // Validate response against schema
-      const validation = DigestResponseSchema.safeParse(json.data);
+      const validation = BriefDeliveryResponseSchema.safeParse(json.data);
       expect(validation.success).toBe(true);
 
       // Verify brief metadata is included
       expect(json.data.trackerTitle).toBe("AI Technology Brief");
-      expect(json.data.trackerDescription).toBe("Track AI and Technology developments");
+      expect(json.data.trackerDescription).toBe(
+        "Track AI and Technology developments",
+      );
     });
   });
 
@@ -136,7 +140,9 @@ describe("GET /api/brief/[id]", () => {
     it("should return 404 when brief delivery not found", async () => {
       (digestRepo.findById as jest.Mock).mockResolvedValue(null);
 
-      const request = new NextRequest("http://localhost:3000/api/brief/nonexistent");
+      const request = new NextRequest(
+        "http://localhost:3000/api/brief/nonexistent",
+      );
       const context = { params: Promise.resolve({ id: "nonexistent" }) };
 
       const response = await GET(request, context);
@@ -148,7 +154,7 @@ describe("GET /api/brief/[id]", () => {
     });
 
     it("should return 500 when brief not found", async () => {
-      const mockDelivery = makeDigest({
+      const mockDelivery = makeBrief({
         id: mockDeliveryId,
         tracker_id: mockBriefId,
         run_date: "2026-02-13",
@@ -160,7 +166,13 @@ describe("GET /api/brief/[id]", () => {
               bullets: ["Point 1", "Point 2"],
               fullSummary: ["Summary 1", "Summary 2", "Summary 3"],
               whyItMatters: ["Why 1", "Why 2", "Why 3"],
-              sources: [{ url: "https://example.com", title: "Test", publisher: "Test" }],
+              sources: [
+                {
+                  url: "https://example.com",
+                  title: "Test",
+                  publisher: "Test",
+                },
+              ],
               sourceCount: 1,
             },
           ],
@@ -174,7 +186,9 @@ describe("GET /api/brief/[id]", () => {
       (digestRepo.findById as jest.Mock).mockResolvedValue(mockDelivery);
       (trackerRepo.findById as jest.Mock).mockResolvedValue(null);
 
-      const request = new NextRequest("http://localhost:3000/api/brief/digest_abc123");
+      const request = new NextRequest(
+        "http://localhost:3000/api/brief/digest_abc123",
+      );
       const context = { params: Promise.resolve({ id: mockDeliveryId }) };
 
       const response = await GET(request, context);

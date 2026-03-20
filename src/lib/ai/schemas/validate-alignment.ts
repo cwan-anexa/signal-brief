@@ -1,7 +1,7 @@
 /**
  * Contract Alignment Validator
  *
- * This script validates that the OpenAI JSON Schema (DIGEST_STRUCTURED_OUTPUT_SCHEMA)
+ * This script validates that the OpenAI JSON Schema (BRIEF_STRUCTURED_OUTPUT_SCHEMA)
  * aligns 1:1 with the Zod DigestResponseSchema.
  *
  * Run with: pnpm tsx src/lib/ai/schemas/validate-alignment.ts
@@ -10,8 +10,8 @@
  * it against the Zod schema. If validation passes, alignment is confirmed.
  */
 
-import { DigestResponseSchema } from "@/contracts/digest";
-import { DIGEST_STRUCTURED_OUTPUT_SCHEMA } from "./digest";
+import { BriefDeliveryResponseSchema } from "@/contracts/digest";
+import { BRIEF_STRUCTURED_OUTPUT_SCHEMA } from "./brief";
 
 /**
  * Sample digest output that conforms to the JSON Schema
@@ -89,7 +89,8 @@ const sampleModelOutput = {
     timezone: "America/Los_Angeles",
   },
   timeframe: "24h" as const,
-  summary: "Today's digest covers major developments in technology and global climate policy.",
+  summary:
+    "Today's digest covers major developments in technology and global climate policy.",
   cacheKey: "tech_climate_world_US_24h_20250128",
 };
 
@@ -98,13 +99,13 @@ const sampleModelOutput = {
  */
 function validateAlignment() {
   console.log("🔍 Validating JSON Schema ↔ Zod Contract Alignment\n");
-  console.log("Schema name:", DIGEST_STRUCTURED_OUTPUT_SCHEMA.name);
-  console.log("Strict mode:", DIGEST_STRUCTURED_OUTPUT_SCHEMA.strict);
+  console.log("Schema name:", BRIEF_STRUCTURED_OUTPUT_SCHEMA.name);
+  console.log("Strict mode:", BRIEF_STRUCTURED_OUTPUT_SCHEMA.strict);
   console.log("\n" + "=".repeat(60) + "\n");
 
   try {
     // Validate sample output with Zod
-    const validated = DigestResponseSchema.parse(sampleModelOutput);
+    const validated = BriefDeliveryResponseSchema.parse(sampleModelOutput);
 
     console.log("✅ VALIDATION PASSED\n");
     console.log("Sample output structure:");
@@ -122,8 +123,12 @@ function validateAlignment() {
       console.log(`  Development ${idx + 1}:`);
       console.log(`    - Title: ${development.title}`);
       console.log(`    - Preview bullets: ${development.bullets.length}`);
-      console.log(`    - Full summary bullets: ${development.fullSummary.length}`);
-      console.log(`    - Why it matters bullets: ${development.whyItMatters.length}`);
+      console.log(
+        `    - Full summary bullets: ${development.fullSummary.length}`,
+      );
+      console.log(
+        `    - Why it matters bullets: ${development.whyItMatters.length}`,
+      );
       console.log(`    - Sources: ${development.sourceCount}`);
       console.log(`    - Has image: ${!!development.imageUrl}`);
       console.log(`    - Has publishedAt: ${!!development.publishedAt}`);
@@ -131,7 +136,9 @@ function validateAlignment() {
 
     console.log("\n" + "=".repeat(60));
     console.log("\n✨ JSON Schema and Zod contract are aligned!");
-    console.log("   The model will produce outputs that validate at runtime.\n");
+    console.log(
+      "   The model will produce outputs that validate at runtime.\n",
+    );
 
     return true;
   } catch (error) {

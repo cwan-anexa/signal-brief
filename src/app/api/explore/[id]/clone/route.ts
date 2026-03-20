@@ -10,9 +10,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
-import { cloneCuratedTracker } from "@/lib/db/repositories/curated-tracker-repository";
+import { cloneCuratedBriefConfig } from "@/lib/db/repositories/curated-brief-config-repository";
 import { getRecommendedUpgradeTier } from "@/lib/tier/limits";
-import { DatabaseError } from "@/lib/db/repositories/tracker-repository";
+import { DatabaseError } from "@/lib/db/repositories/brief-config-repository";
 import { getActor } from "@/lib/auth/get-user";
 import {
   checkRateLimit,
@@ -112,7 +112,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
     // Clone tracker
     try {
-      const result = await cloneCuratedTracker(supabase, userId, id, {
+      const result = await cloneCuratedBriefConfig(supabase, userId, id, {
         title,
         replaceTrackerId,
       });

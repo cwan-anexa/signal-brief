@@ -35,7 +35,7 @@ export async function getProfile(userId: string): Promise<Profile | null> {
  */
 export async function verifySubscriptionTier(
   userId: string,
-  expectedTier: "free" | "starter" | "pro" | "business"
+  expectedTier: "free" | "starter" | "pro" | "business",
 ): Promise<boolean> {
   const profile = await getProfile(userId);
   return profile?.subscription_tier === expectedTier;
@@ -60,7 +60,7 @@ export async function verifyTierLimits(
     flex_credits_remaining?: number;
     flex_credits_monthly_allowance?: number;
     history_retention_days?: number;
-  }
+  },
 ): Promise<boolean> {
   const profile = await getProfile(userId);
 
@@ -76,7 +76,7 @@ export async function verifyTierLimits(
  */
 export async function updateProfile(
   userId: string,
-  updates: Partial<Profile>
+  updates: Partial<Profile>,
 ): Promise<void> {
   const supabase = getSupabaseAdmin();
 
@@ -100,7 +100,7 @@ export async function waitForProfileState(
   options: {
     timeout?: number; // milliseconds
     interval?: number; // milliseconds
-  } = {}
+  } = {},
 ): Promise<Profile | null> {
   const { timeout = 10000, interval = 500 } = options;
   const startTime = Date.now();
@@ -129,7 +129,7 @@ export async function createTracker(
     description?: string;
     settings?: any;
     template_type: string;
-  }
+  },
 ) {
   const supabase = getSupabaseAdmin();
 
@@ -153,7 +153,7 @@ export async function createTracker(
       is_active: true,
       is_curated: false,
       generation_cadence: null,
-      title_source: 'user_edited',
+      title_source: "user_edited",
     })
     .select()
     .single();
@@ -171,10 +171,7 @@ export async function createTracker(
 export async function deleteTracker(trackerId: string): Promise<void> {
   const supabase = getSupabaseAdmin();
 
-  const { error } = await supabase
-    .from("briefs")
-    .delete()
-    .eq("id", trackerId);
+  const { error } = await supabase.from("briefs").delete().eq("id", trackerId);
 
   if (error) {
     throw new Error(`Failed to delete tracker: ${error.message}`);
@@ -233,7 +230,8 @@ export async function createCuratedTracker(data: {
   // Ensure settings always satisfy WatchSettingsSchema (watchFor + whyItMatters required)
   const settings = {
     watchFor: `Track developments related to ${data.title}`,
-    whyItMatters: "Important for monitoring industry trends and strategic decisions",
+    whyItMatters:
+      "Important for monitoring industry trends and strategic decisions",
     industry: null,
     actionsFor: null,
     ...(data.settings ?? {}),
@@ -269,10 +267,14 @@ export async function createCuratedTracker(data: {
       content: {
         title: "Test Digest",
         summary: {
-          bottomLine: "This is the most important takeaway from this test digest.",
-          whyItMatters: "This matters because it demonstrates the structured summary format for testing purposes.",
-          actionNeeded: "Engineering should review test results and ensure all assertions pass.",
-          whatToWatch: "Monitor for any additional test failures or schema validation issues.",
+          bottomLine:
+            "This is the most important takeaway from this test digest.",
+          whyItMatters:
+            "This matters because it demonstrates the structured summary format for testing purposes.",
+          actionNeeded:
+            "Engineering should review test results and ensure all assertions pass.",
+          whatToWatch:
+            "Monitor for any additional test failures or schema validation issues.",
         },
         trackerTitle: tracker.title,
         trackerDescription: tracker.description ?? undefined,
@@ -282,10 +284,20 @@ export async function createCuratedTracker(data: {
             id: randomUUID(),
             title: "Test Development",
             bullets: ["Key point 1", "Key point 2"],
-            fullSummary: ["Summary point 1", "Summary point 2", "Summary point 3"],
-            whyItMatters: ["Why it matters 1", "Why it matters 2", "Why it matters 3"],
-            significance: "This test development demonstrates the significance-based rendering with synthesized facts and business impact.",
-            actionHint: "Engineering team should verify this test passes successfully.",
+            fullSummary: [
+              "Summary point 1",
+              "Summary point 2",
+              "Summary point 3",
+            ],
+            whyItMatters: [
+              "Why it matters 1",
+              "Why it matters 2",
+              "Why it matters 3",
+            ],
+            significance:
+              "This test development demonstrates the significance-based rendering with synthesized facts and business impact.",
+            actionHint:
+              "Engineering team should verify this test passes successfully.",
             sourceCount: 2,
             sources: [
               { url: "https://example.com/1", title: "Source 1" },
@@ -310,7 +322,7 @@ export async function createDigestForTracker(
     status?: "pending" | "completed" | "failed";
     run_date?: string;
     content?: any;
-  } = {}
+  } = {},
 ) {
   const supabase = getSupabaseAdmin();
 
@@ -320,10 +332,14 @@ export async function createDigestForTracker(
     content = {
       title: "Test Digest",
       summary: {
-        bottomLine: "This is the most important takeaway from this test digest.",
-        whyItMatters: "This matters because it demonstrates the structured summary format for testing purposes.",
-        actionNeeded: "Engineering should review test results and ensure all assertions pass.",
-        whatToWatch: "Monitor for any additional test failures or schema validation issues.",
+        bottomLine:
+          "This is the most important takeaway from this test digest.",
+        whyItMatters:
+          "This matters because it demonstrates the structured summary format for testing purposes.",
+        actionNeeded:
+          "Engineering should review test results and ensure all assertions pass.",
+        whatToWatch:
+          "Monitor for any additional test failures or schema validation issues.",
       },
       trackerTitle: "Test Tracker",
       trackerDescription: "Test tracker description",
@@ -333,10 +349,20 @@ export async function createDigestForTracker(
           id: randomUUID(),
           title: "Test Development",
           bullets: ["Key point 1", "Key point 2"],
-          fullSummary: ["Summary point 1", "Summary point 2", "Summary point 3"],
-          whyItMatters: ["Why it matters 1", "Why it matters 2", "Why it matters 3"],
-          significance: "This test development demonstrates the significance-based rendering with synthesized facts and business impact.",
-          actionHint: "Engineering team should verify this test passes successfully.",
+          fullSummary: [
+            "Summary point 1",
+            "Summary point 2",
+            "Summary point 3",
+          ],
+          whyItMatters: [
+            "Why it matters 1",
+            "Why it matters 2",
+            "Why it matters 3",
+          ],
+          significance:
+            "This test development demonstrates the significance-based rendering with synthesized facts and business impact.",
+          actionHint:
+            "Engineering team should verify this test passes successfully.",
           sourceCount: 2,
           sources: [
             { url: "https://example.com/1", title: "Source 1" },
@@ -372,7 +398,9 @@ export async function createDigestForTracker(
     .eq("id", trackerId);
 
   if (updateError) {
-    console.warn(`Failed to update brief last_brief_delivery_id: ${updateError.message}`);
+    console.warn(
+      `Failed to update brief last_brief_delivery_id: ${updateError.message}`,
+    );
   }
 
   return digest;
@@ -383,7 +411,7 @@ export async function createDigestForTracker(
  */
 export async function followTracker(
   userId: string,
-  trackerId: string
+  trackerId: string,
 ): Promise<void> {
   const supabase = getSupabaseAdmin();
 
@@ -399,12 +427,10 @@ export async function followTracker(
     return; // Already following, idempotent
   }
 
-  const { error } = await supabase
-    .from("user_brief_subscriptions")
-    .insert({
-      user_id: userId,
-      brief_id: trackerId,
-    });
+  const { error } = await supabase.from("user_brief_subscriptions").insert({
+    user_id: userId,
+    brief_id: trackerId,
+  });
 
   if (error) {
     throw new Error(`Failed to follow tracker: ${error.message}`);
@@ -416,7 +442,7 @@ export async function followTracker(
  */
 export async function unfollowTracker(
   userId: string,
-  trackerId: string
+  trackerId: string,
 ): Promise<void> {
   const supabase = getSupabaseAdmin();
 
@@ -436,8 +462,10 @@ export async function unfollowTracker(
  */
 export async function getSubscription(
   userId: string,
-  trackerId: string
-): Promise<Database["public"]["Tables"]["user_brief_subscriptions"]["Row"] | null> {
+  trackerId: string,
+): Promise<
+  Database["public"]["Tables"]["user_brief_subscriptions"]["Row"] | null
+> {
   const supabase = getSupabaseAdmin();
 
   const { data, error } = await supabase
@@ -467,7 +495,7 @@ export async function getCreditBalance(userId: string): Promise<number | null> {
  */
 export async function setCreditBalance(
   userId: string,
-  credits: number
+  credits: number,
 ): Promise<void> {
   await updateProfile(userId, {
     flex_credits_remaining: credits,
@@ -499,7 +527,7 @@ export async function getAutomationSlots(userId: string) {
 export async function assignSlot(
   userId: string,
   trackerId: string,
-  slotType: "daily" | "weekly"
+  slotType: "daily" | "weekly",
 ): Promise<void> {
   const supabase = getSupabaseAdmin();
 
@@ -525,7 +553,7 @@ export async function createTrackersBulk(
     titlePrefix?: string;
     template_type?: string;
     settings?: any;
-  } = {}
+  } = {},
 ) {
   const {
     titlePrefix = "Test Tracker",
@@ -553,15 +581,15 @@ export async function createTrackersBulk(
 export async function createShare(
   digestId: string,
   createdBy: string | null = null,
-  signalId: string | null = null
+  signalId: string | null = null,
 ) {
   const supabase = getSupabaseAdmin();
 
   // Generate a secure token
   const token = Array.from({ length: 21 }, () =>
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-".charAt(
-      Math.floor(Math.random() * 64)
-    )
+      Math.floor(Math.random() * 64),
+    ),
   ).join("");
 
   const expiresAt = new Date();
@@ -614,3 +642,11 @@ export async function deleteShare(shareId: string): Promise<void> {
     throw new Error(`Failed to delete share: ${error.message}`);
   }
 }
+
+// Renamed exports (taxonomy update): new canonical names
+export const deleteBriefConfig = deleteTracker;
+export const createCuratedBriefConfig = createCuratedTracker;
+export const createBriefForConfig = createDigestForTracker;
+export const followBriefConfig = followTracker;
+export const unfollowBriefConfig = unfollowTracker;
+export const createBriefConfigsBulk = createTrackersBulk;

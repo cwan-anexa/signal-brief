@@ -1,6 +1,6 @@
 import { OGImageLayout, createOGImageResponse } from "@/lib/og/og-image-layout";
 import { findByToken } from "@/lib/db/repositories/share-repository";
-import { isValidBriefDeliveryContent } from "@/lib/db/types/brief-types";
+import { isValidBriefContent } from "@/lib/db/types/brief-types";
 
 export const alt = "Shared Brief — SignalBrief";
 export const size = { width: 1200, height: 630 };
@@ -21,7 +21,7 @@ export default async function Image({
 
     if (share?.digest) {
       const content = share.digest.content;
-      if (isValidBriefDeliveryContent(content)) {
+      if (isValidBriefContent(content)) {
         title = content.trackerTitle ?? "Shared Brief";
 
         if (content.signals && content.signals.length > 0) {

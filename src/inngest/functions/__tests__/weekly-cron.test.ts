@@ -5,7 +5,14 @@
  * and event structure. Mirrors daily-cron.test.ts conventions.
  */
 
-import { describe, it, expect, jest, beforeEach, afterEach } from "@jest/globals";
+import {
+  describe,
+  it,
+  expect,
+  jest,
+  beforeEach,
+  afterEach,
+} from "@jest/globals";
 
 // Mock dependencies before importing the function
 jest.mock("@/lib/db/client");
@@ -100,7 +107,7 @@ describe("Weekly Cron Inngest Function", () => {
   describe("Step Names", () => {
     it('should use "get-weekly-slots" for the DB query step', async () => {
       (getSupabaseServerClient as jest.Mock<any>).mockReturnValue(
-        createSupabaseMock({ data: [], error: null })
+        createSupabaseMock({ data: [], error: null }),
       );
       const mockStep = createMockStep();
 
@@ -108,13 +115,13 @@ describe("Weekly Cron Inngest Function", () => {
 
       expect(mockStep.run).toHaveBeenCalledWith(
         "get-weekly-slots",
-        expect.any(Function)
+        expect.any(Function),
       );
     });
 
     it('should use "trigger-generations" for the fan-out step', async () => {
       (getSupabaseServerClient as jest.Mock<any>).mockReturnValue(
-        createSupabaseMock({ data: [activeSlot("tracker-1")], error: null })
+        createSupabaseMock({ data: [activeSlot("tracker-1")], error: null }),
       );
       const mockStep = createMockStep();
 
@@ -122,7 +129,7 @@ describe("Weekly Cron Inngest Function", () => {
 
       expect(mockStep.sendEvent).toHaveBeenCalledWith(
         "trigger-generations",
-        expect.any(Array)
+        expect.any(Array),
       );
     });
   });
@@ -131,7 +138,7 @@ describe("Weekly Cron Inngest Function", () => {
   describe("Empty Weekly Slots", () => {
     it("should return triggered: 0 when no slots exist", async () => {
       (getSupabaseServerClient as jest.Mock<any>).mockReturnValue(
-        createSupabaseMock({ data: [], error: null })
+        createSupabaseMock({ data: [], error: null }),
       );
       const mockStep = createMockStep();
 
@@ -147,7 +154,7 @@ describe("Weekly Cron Inngest Function", () => {
 
     it("should return triggered: 0 when DB returns null data", async () => {
       (getSupabaseServerClient as jest.Mock<any>).mockReturnValue(
-        createSupabaseMock({ data: null, error: null })
+        createSupabaseMock({ data: null, error: null }),
       );
       const mockStep = createMockStep();
 
@@ -163,7 +170,7 @@ describe("Weekly Cron Inngest Function", () => {
 
     it("should log no_weekly_slots_found_exiting when slots are empty", async () => {
       (getSupabaseServerClient as jest.Mock<any>).mockReturnValue(
-        createSupabaseMock({ data: [], error: null })
+        createSupabaseMock({ data: [], error: null }),
       );
       const mockStep = createMockStep();
 
@@ -171,7 +178,7 @@ describe("Weekly Cron Inngest Function", () => {
 
       expect(mockLogger.info).toHaveBeenCalledWith(
         {},
-        "no_weekly_slots_found_exiting"
+        "no_weekly_slots_found_exiting",
       );
     });
   });
@@ -183,7 +190,7 @@ describe("Weekly Cron Inngest Function", () => {
         createSupabaseMock({
           data: [inactiveSlot("tracker-off-1"), inactiveSlot("tracker-off-2")],
           error: null,
-        })
+        }),
       );
       const mockStep = createMockStep();
 
@@ -192,7 +199,7 @@ describe("Weekly Cron Inngest Function", () => {
       expect(result).toEqual({
         success: true,
         triggered: 0,
-        message: "No active trackers in weekly slots",
+        message: "No active brief configs in weekly slots",
       });
       expect(mockStep.sendEvent).not.toHaveBeenCalled();
     });
@@ -205,7 +212,7 @@ describe("Weekly Cron Inngest Function", () => {
             inactiveSlot("tracker-inactive"),
           ],
           error: null,
-        })
+        }),
       );
       const mockStep = createMockStep();
 
@@ -223,15 +230,12 @@ describe("Weekly Cron Inngest Function", () => {
       const result = await weeklyCronHandler({ step: mockStep } as any);
 
       expect((result as any).triggered).toBe(1);
-      expect(mockStep.sendEvent).toHaveBeenCalledWith(
-        "trigger-generations",
-        [
-          {
-            name: "digest/generate.requested",
-            data: { trackerId: "tracker-active", runDate: "2026-02-15" },
-          },
-        ]
-      );
+      expect(mockStep.sendEvent).toHaveBeenCalledWith("trigger-generations", [
+        {
+          name: "brief/generate.requested",
+          data: { briefConfigId: "tracker-active", runDate: "2026-02-15" },
+        },
+      ]);
     });
 
     it("should log no_active_trackers_in_weekly_slots_exiting when all inactive", async () => {
@@ -239,7 +243,7 @@ describe("Weekly Cron Inngest Function", () => {
         createSupabaseMock({
           data: [inactiveSlot("tracker-off")],
           error: null,
-        })
+        }),
       );
       const mockStep = createMockStep();
 
@@ -247,7 +251,7 @@ describe("Weekly Cron Inngest Function", () => {
 
       expect(mockLogger.info).toHaveBeenCalledWith(
         {},
-        "no_active_trackers_in_weekly_slots_exiting"
+        "no_active_trackers_in_weekly_slots_exiting",
       );
     });
   });
@@ -259,7 +263,7 @@ describe("Weekly Cron Inngest Function", () => {
         createSupabaseMock({
           data: [activeSlot("tracker-1"), activeSlot("tracker-2")],
           error: null,
-        })
+        }),
       );
       const mockStep = createMockStep();
 
@@ -280,17 +284,18 @@ describe("Weekly Cron Inngest Function", () => {
         success: true,
         triggered: 2,
         runDate: "2026-02-15",
-        message: "Triggered digest generation for 2 tracker(s) in weekly slots",
+        message:
+          "Triggered brief generation for 2 brief config(s) in weekly slots",
       });
 
       expect(mockStep.sendEvent).toHaveBeenCalledWith("trigger-generations", [
         {
-          name: "digest/generate.requested",
-          data: { trackerId: "tracker-1", runDate: "2026-02-15" },
+          name: "brief/generate.requested",
+          data: { briefConfigId: "tracker-1", runDate: "2026-02-15" },
         },
         {
-          name: "digest/generate.requested",
-          data: { trackerId: "tracker-2", runDate: "2026-02-15" },
+          name: "brief/generate.requested",
+          data: { briefConfigId: "tracker-2", runDate: "2026-02-15" },
         },
       ]);
     });
@@ -300,7 +305,7 @@ describe("Weekly Cron Inngest Function", () => {
         createSupabaseMock({
           data: [activeSlot("tracker-solo")],
           error: null,
-        })
+        }),
       );
       const mockStep = createMockStep();
 
@@ -321,23 +326,24 @@ describe("Weekly Cron Inngest Function", () => {
         success: true,
         triggered: 1,
         runDate: "2026-02-15",
-        message: "Triggered digest generation for 1 tracker(s) in weekly slots",
+        message:
+          "Triggered brief generation for 1 brief config(s) in weekly slots",
       });
 
       expect(mockStep.sendEvent).toHaveBeenCalledWith("trigger-generations", [
         {
-          name: "digest/generate.requested",
-          data: { trackerId: "tracker-solo", runDate: "2026-02-15" },
+          name: "brief/generate.requested",
+          data: { briefConfigId: "tracker-solo", runDate: "2026-02-15" },
         },
       ]);
     });
 
-    it("should log digest_generation_events_triggered with correct counts", async () => {
+    it("should log brief_generation_events_triggered with correct counts", async () => {
       (getSupabaseServerClient as jest.Mock<any>).mockReturnValue(
         createSupabaseMock({
           data: [activeSlot("tracker-1"), activeSlot("tracker-2")],
           error: null,
-        })
+        }),
       );
       const mockStep = createMockStep();
 
@@ -356,7 +362,7 @@ describe("Weekly Cron Inngest Function", () => {
 
       expect(mockLogger.info).toHaveBeenCalledWith(
         { trackersCount: 2, runDate: "2026-02-15" },
-        "digest_generation_events_triggered"
+        "brief_generation_events_triggered",
       );
     });
   });
@@ -368,7 +374,7 @@ describe("Weekly Cron Inngest Function", () => {
         createSupabaseMock({
           data: [activeSlot("tracker-jan")],
           error: null,
-        })
+        }),
       );
       const mockStep = createMockStep();
 
@@ -391,7 +397,7 @@ describe("Weekly Cron Inngest Function", () => {
           expect.objectContaining({
             data: expect.objectContaining({ runDate: "2026-01-01" }),
           }),
-        ])
+        ]),
       );
     });
 
@@ -400,7 +406,7 @@ describe("Weekly Cron Inngest Function", () => {
         createSupabaseMock({
           data: [activeSlot("tracker-dec")],
           error: null,
-        })
+        }),
       );
       const mockStep = createMockStep();
 
@@ -423,16 +429,16 @@ describe("Weekly Cron Inngest Function", () => {
           expect.objectContaining({
             data: expect.objectContaining({ runDate: "2026-12-31" }),
           }),
-        ])
+        ]),
       );
     });
 
-    it("should use digest/generate.requested as the event name", async () => {
+    it("should use brief/generate.requested as the event name", async () => {
       (getSupabaseServerClient as jest.Mock<any>).mockReturnValue(
         createSupabaseMock({
           data: [activeSlot("tracker-evt")],
           error: null,
-        })
+        }),
       );
       const mockStep = createMockStep();
 
@@ -441,8 +447,8 @@ describe("Weekly Cron Inngest Function", () => {
       expect(mockStep.sendEvent).toHaveBeenCalledWith(
         "trigger-generations",
         expect.arrayContaining([
-          expect.objectContaining({ name: "digest/generate.requested" }),
-        ])
+          expect.objectContaining({ name: "brief/generate.requested" }),
+        ]),
       );
     });
   });
@@ -452,12 +458,12 @@ describe("Weekly Cron Inngest Function", () => {
     it("should throw when Supabase returns an error", async () => {
       const dbError = new Error("Connection timeout");
       (getSupabaseServerClient as jest.Mock<any>).mockReturnValue(
-        createSupabaseMock({ data: null, error: dbError })
+        createSupabaseMock({ data: null, error: dbError }),
       );
       const mockStep = createMockStep();
 
       await expect(
-        weeklyCronHandler({ step: mockStep } as any)
+        weeklyCronHandler({ step: mockStep } as any),
       ).rejects.toThrow("Connection timeout");
 
       expect(mockStep.sendEvent).not.toHaveBeenCalled();
@@ -466,18 +472,18 @@ describe("Weekly Cron Inngest Function", () => {
     it("should log failed_to_fetch_weekly_slots on DB error", async () => {
       const dbError = { message: "DB unavailable" };
       (getSupabaseServerClient as jest.Mock<any>).mockReturnValue(
-        createSupabaseMock({ data: null, error: dbError })
+        createSupabaseMock({ data: null, error: dbError }),
       );
       const mockStep = createMockStep();
 
       await expect(
-        weeklyCronHandler({ step: mockStep } as any)
+        weeklyCronHandler({ step: mockStep } as any),
       ).rejects.toEqual(dbError);
 
       expect(mockLogger.error).toHaveBeenCalledWith(
         dbError,
         { error: "DB unavailable" },
-        "failed_to_fetch_weekly_slots"
+        "failed_to_fetch_weekly_slots",
       );
     });
   });
@@ -485,7 +491,9 @@ describe("Weekly Cron Inngest Function", () => {
   // -------------------------------------------------------------------------
   describe("Supabase Query Shape", () => {
     it("should query automation_slots table with slot_type=weekly and is_active=true", async () => {
-      const mockEqInner = jest.fn().mockResolvedValue({ data: [], error: null });
+      const mockEqInner = jest
+        .fn()
+        .mockResolvedValue({ data: [], error: null });
       const mockEqOuter = jest.fn().mockReturnValue({ eq: mockEqInner });
       const mockSelect = jest.fn().mockReturnValue({ eq: mockEqOuter });
       const mockFrom = jest.fn().mockReturnValue({ select: mockSelect });

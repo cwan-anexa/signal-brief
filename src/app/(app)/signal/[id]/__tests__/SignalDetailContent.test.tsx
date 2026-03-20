@@ -8,7 +8,7 @@ process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "test-key";
 
 import { render, screen, waitFor } from "@testing-library/react";
 import { SignalDetailContent } from "../SignalDetailContent";
-import { type KeyDevelopment, type DigestResponse } from "@/contracts/digest";
+import { type Signal, type BriefDeliveryResponse } from "@/contracts/digest";
 
 // Mock fetch
 global.fetch = jest.fn();
@@ -20,7 +20,7 @@ jest.mock("@/lib/supabase/browser", () => ({
       getSession: jest.fn(() =>
         Promise.resolve({
           data: { session: { user: { id: "test-user" } } },
-        })
+        }),
       ),
     },
   })),
@@ -36,7 +36,7 @@ jest.mock("next/navigation", () => ({
 }));
 
 describe("SignalDetailContent", () => {
-  const mockDevelopment: KeyDevelopment = {
+  const mockDevelopment: Signal = {
     id: "dev-1",
     title: "SEC Finalizes AI Disclosure Requirements",
     significance: "New rules require all public companies to disclose AI usage",
@@ -48,7 +48,10 @@ describe("SignalDetailContent", () => {
       "First federal AI disclosure mandate for public companies",
       "Could set precedent for global AI governance standards",
     ],
-    actionItems: ["Review current AI usage documentation", "Consult legal team"],
+    actionItems: [
+      "Review current AI usage documentation",
+      "Consult legal team",
+    ],
     outlook: ["Expect similar mandates from EU regulators"],
     sources: [
       {
@@ -70,7 +73,7 @@ describe("SignalDetailContent", () => {
     freeFormExample: "How does this affect startups?",
   };
 
-  const mockDigestResponse: DigestResponse = {
+  const mockBriefDeliveryResponse: BriefDeliveryResponse = {
     id: "digest-1",
     trackerId: "tracker-1",
     trackerTitle: "AI Regulation Watch",
@@ -90,33 +93,23 @@ describe("SignalDetailContent", () => {
       ok: true,
       json: async () => ({
         success: true,
-        data: mockDigestResponse,
+        data: mockBriefDeliveryResponse,
       }),
     });
   });
 
   it("renders loading state initially", () => {
-    render(
-      <SignalDetailContent signalId="dev-1" digestId="digest-1" />
-    );
+    render(<SignalDetailContent signalId="dev-1" briefId="digest-1" />);
 
-    expect(
-      screen.getByTestId("signal-detail-loading")
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("Loading signal details...")
-    ).toBeInTheDocument();
+    expect(screen.getByTestId("signal-detail-loading")).toBeInTheDocument();
+    expect(screen.getByText("Loading signal details...")).toBeInTheDocument();
   });
 
   it("renders all sections with mock data", async () => {
-    render(
-      <SignalDetailContent signalId="dev-1" digestId="digest-1" />
-    );
+    render(<SignalDetailContent signalId="dev-1" briefId="digest-1" />);
 
     await waitFor(() => {
-      expect(
-        screen.getByTestId("signal-detail-loaded")
-      ).toBeInTheDocument();
+      expect(screen.getByTestId("signal-detail-loaded")).toBeInTheDocument();
     });
 
     // Title and metadata
@@ -130,18 +123,20 @@ describe("SignalDetailContent", () => {
     // SITUATION section
     expect(screen.getByText("SITUATION")).toBeInTheDocument();
     expect(
-      screen.getByText(mockDevelopment.fullSummary[0])
+      screen.getByText(mockDevelopment.fullSummary[0]),
     ).toBeInTheDocument();
 
     // IMPACT section
     expect(screen.getByText("IMPACT")).toBeInTheDocument();
     expect(
-      screen.getByText(mockDevelopment.whyItMatters[0])
+      screen.getByText(mockDevelopment.whyItMatters[0]),
     ).toBeInTheDocument();
 
     // ACTION section (conditional)
     expect(screen.getByText("ACTION")).toBeInTheDocument();
-    expect(screen.getByText(mockDevelopment.actionItems![0])).toBeInTheDocument();
+    expect(
+      screen.getByText(mockDevelopment.actionItems![0]),
+    ).toBeInTheDocument();
 
     // OUTLOOK section (conditional)
     expect(screen.getByText("OUTLOOK")).toBeInTheDocument();
@@ -152,20 +147,20 @@ describe("SignalDetailContent", () => {
 
     // Intelligence Assist
     expect(
-      screen.getByTestId("intelligence-assist-section")
+      screen.getByTestId("intelligence-assist-section"),
     ).toBeInTheDocument();
   });
 
   it("conditionally renders ACTION and OUTLOOK sections", async () => {
     // Create development without ACTION and OUTLOOK
-    const developmentWithoutOptionalFields: KeyDevelopment = {
+    const developmentWithoutOptionalFields: Signal = {
       ...mockDevelopment,
       actionItems: undefined,
       outlook: undefined,
     };
 
-    const digestWithoutOptional: DigestResponse = {
-      ...mockDigestResponse,
+    const digestWithoutOptional: BriefDeliveryResponse = {
+      ...mockBriefDeliveryResponse,
       signals: [developmentWithoutOptionalFields],
     };
 
@@ -177,14 +172,10 @@ describe("SignalDetailContent", () => {
       }),
     });
 
-    render(
-      <SignalDetailContent signalId="dev-1" digestId="digest-1" />
-    );
+    render(<SignalDetailContent signalId="dev-1" briefId="digest-1" />);
 
     await waitFor(() => {
-      expect(
-        screen.getByTestId("signal-detail-loaded")
-      ).toBeInTheDocument();
+      expect(screen.getByTestId("signal-detail-loaded")).toBeInTheDocument();
     });
 
     // SITUATION and IMPACT should still be present
@@ -200,13 +191,11 @@ describe("SignalDetailContent", () => {
     render(<SignalDetailContent signalId="dev-1" />);
 
     await waitFor(() => {
-      expect(
-        screen.getByTestId("signal-detail-error")
-      ).toBeInTheDocument();
+      expect(screen.getByTestId("signal-detail-error")).toBeInTheDocument();
     });
 
     expect(
-      screen.getByText("This signal must be accessed from a brief page.")
+      screen.getByText("This signal must be accessed from a brief page."),
     ).toBeInTheDocument();
   });
 
@@ -216,24 +205,20 @@ describe("SignalDetailContent", () => {
       json: async () => ({
         success: true,
         data: {
-          ...mockDigestResponse,
+          ...mockBriefDeliveryResponse,
           signals: [], // Empty signals
         },
       }),
     });
 
-    render(
-      <SignalDetailContent signalId="dev-1" digestId="digest-1" />
-    );
+    render(<SignalDetailContent signalId="dev-1" briefId="digest-1" />);
 
     await waitFor(() => {
-      expect(
-        screen.getByTestId("signal-detail-error")
-      ).toBeInTheDocument();
+      expect(screen.getByTestId("signal-detail-error")).toBeInTheDocument();
     });
 
     expect(
-      screen.getByText("Signal not found in current brief.")
+      screen.getByText("Signal not found in current brief."),
     ).toBeInTheDocument();
   });
 
@@ -243,30 +228,22 @@ describe("SignalDetailContent", () => {
       status: 500,
     });
 
-    render(
-      <SignalDetailContent signalId="dev-1" digestId="digest-1" />
-    );
+    render(<SignalDetailContent signalId="dev-1" briefId="digest-1" />);
 
     await waitFor(() => {
-      expect(
-        screen.getByTestId("signal-detail-error")
-      ).toBeInTheDocument();
+      expect(screen.getByTestId("signal-detail-error")).toBeInTheDocument();
     });
 
     expect(
-      screen.getByText("Failed to load signal. Please try again.")
+      screen.getByText("Failed to load signal. Please try again."),
     ).toBeInTheDocument();
   });
 
   it("shows back navigation when digestId is provided", async () => {
-    render(
-      <SignalDetailContent signalId="dev-1" digestId="digest-1" />
-    );
+    render(<SignalDetailContent signalId="dev-1" briefId="digest-1" />);
 
     await waitFor(() => {
-      expect(
-        screen.getByTestId("signal-detail-loaded")
-      ).toBeInTheDocument();
+      expect(screen.getByTestId("signal-detail-loaded")).toBeInTheDocument();
     });
 
     expect(screen.getByTestId("signal-back-nav")).toBeInTheDocument();

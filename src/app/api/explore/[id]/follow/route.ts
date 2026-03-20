@@ -12,7 +12,7 @@ import {
   subscribe,
   unsubscribe,
   DatabaseError,
-} from "@/lib/db/repositories/user-tracker-subscription-repository";
+} from "@/lib/db/repositories/user-brief-config-subscription-repository";
 import { generateRequestId } from "@/lib/api-response";
 import { createLogger } from "@/lib/logging/logger";
 import {

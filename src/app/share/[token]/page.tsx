@@ -1,12 +1,12 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
-import { DigestContent } from "@/components/brief-delivery";
+import { BriefContent } from "@/components/brief";
 import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import * as shareRepo from "@/lib/db/repositories/share-repository";
 import {
-  KeyDevelopmentSchema,
-  DigestResponse,
+  SignalSchema,
+  BriefDeliveryResponse,
   ExecutiveSummarySchema,
 } from "@/contracts/digest";
 import { z } from "zod";
@@ -29,7 +29,7 @@ interface SharePageProps {
  * Digest content schema for parsing stored digest data
  */
 const DigestContentSchema = z.object({
-  signals: z.array(KeyDevelopmentSchema),
+  signals: z.array(SignalSchema),
   generatedAt: z.string().optional(),
   trackerTitle: z.string().optional(),
   trackerDescription: z.string().optional(),
@@ -229,8 +229,8 @@ export default async function SharePage(props: SharePageProps) {
     ? new Date(share.digest.run_date)
     : new Date();
 
-  // Construct DigestResponse from stored content
-  const digestResponse: DigestResponse = {
+  // Construct BriefDeliveryResponse from stored content
+  const digestResponse: BriefDeliveryResponse = {
     id: share.digest.id,
     trackerId: share.digest.brief_id,
     trackerTitle: digestContent.trackerTitle,
@@ -290,7 +290,7 @@ export default async function SharePage(props: SharePageProps) {
             { name: data.trackerTitle },
           ]}
         />
-        <DigestContent viewContext={{ mode: "anonymous" }} data={data} />
+        <BriefContent viewContext={{ mode: "anonymous" }} data={data} />
       </main>
     </div>
   );

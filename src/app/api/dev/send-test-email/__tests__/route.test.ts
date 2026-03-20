@@ -23,9 +23,9 @@ jest.mock("@react-email/components", () => ({
   Text: jest.fn(),
 }));
 
-// Mock DigestEmail to avoid JSX rendering in Node test environment
-jest.mock("@/lib/email/templates/digest", () => ({
-  DigestEmail: jest.fn(() => null),
+// Mock BriefEmail to avoid JSX rendering in Node test environment
+jest.mock("@/lib/email/templates/brief-email", () => ({
+  BriefEmail: jest.fn(() => null),
 }));
 
 // Mock dependencies before importing the route
@@ -60,7 +60,9 @@ import { resend, getFromEmail } from "@/lib/email/client";
 import { serverEnv } from "@/lib/env";
 
 const mockResendSend = resend.emails.send as jest.MockedFunction<any>;
-const mockGetFromEmail = getFromEmail as jest.MockedFunction<typeof getFromEmail>;
+const mockGetFromEmail = getFromEmail as jest.MockedFunction<
+  typeof getFromEmail
+>;
 
 describe("POST /api/dev/send-test-email", () => {
   beforeEach(() => {
@@ -76,10 +78,13 @@ describe("POST /api/dev/send-test-email", () => {
         headers: {},
       });
 
-      const request = new NextRequest("http://localhost:3000/api/dev/send-test-email", {
-        method: "POST",
-        body: JSON.stringify({ to: "user@example.com" }),
-      });
+      const request = new NextRequest(
+        "http://localhost:3000/api/dev/send-test-email",
+        {
+          method: "POST",
+          body: JSON.stringify({ to: "user@example.com" }),
+        },
+      );
 
       const response = await POST(request);
       const data = await response.json();
@@ -98,7 +103,7 @@ describe("POST /api/dev/send-test-email", () => {
           to: "user@example.com",
           subject: expect.stringContaining("AI Intelligence Briefing"),
           html: expect.any(String),
-        })
+        }),
       );
     });
 
@@ -110,27 +115,33 @@ describe("POST /api/dev/send-test-email", () => {
       });
       mockGetFromEmail.mockReturnValue("noreply@domain.com");
 
-      const request = new NextRequest("http://localhost:3000/api/dev/send-test-email", {
-        method: "POST",
-        body: JSON.stringify({ to: "user@example.com" }),
-      });
+      const request = new NextRequest(
+        "http://localhost:3000/api/dev/send-test-email",
+        {
+          method: "POST",
+          body: JSON.stringify({ to: "user@example.com" }),
+        },
+      );
 
       await POST(request);
 
       expect(mockResendSend).toHaveBeenCalledWith(
         expect.objectContaining({
           from: "noreply@domain.com",
-        })
+        }),
       );
     });
   });
 
   describe("validation errors", () => {
     it("should return 400 for invalid email", async () => {
-      const request = new NextRequest("http://localhost:3000/api/dev/send-test-email", {
-        method: "POST",
-        body: JSON.stringify({ to: "not-an-email" }),
-      });
+      const request = new NextRequest(
+        "http://localhost:3000/api/dev/send-test-email",
+        {
+          method: "POST",
+          body: JSON.stringify({ to: "not-an-email" }),
+        },
+      );
 
       const response = await POST(request);
       const data = await response.json();
@@ -143,10 +154,13 @@ describe("POST /api/dev/send-test-email", () => {
     });
 
     it("should return 400 for missing 'to' field", async () => {
-      const request = new NextRequest("http://localhost:3000/api/dev/send-test-email", {
-        method: "POST",
-        body: JSON.stringify({}),
-      });
+      const request = new NextRequest(
+        "http://localhost:3000/api/dev/send-test-email",
+        {
+          method: "POST",
+          body: JSON.stringify({}),
+        },
+      );
 
       const response = await POST(request);
       const data = await response.json();
@@ -169,10 +183,13 @@ describe("POST /api/dev/send-test-email", () => {
         headers: {},
       });
 
-      const request = new NextRequest("http://localhost:3000/api/dev/send-test-email", {
-        method: "POST",
-        body: JSON.stringify({ to: "user@example.com" }),
-      });
+      const request = new NextRequest(
+        "http://localhost:3000/api/dev/send-test-email",
+        {
+          method: "POST",
+          body: JSON.stringify({ to: "user@example.com" }),
+        },
+      );
 
       const response = await POST(request);
       const data = await response.json();
@@ -186,10 +203,13 @@ describe("POST /api/dev/send-test-email", () => {
       const error = new Error("Network error");
       mockResendSend.mockRejectedValueOnce(error);
 
-      const request = new NextRequest("http://localhost:3000/api/dev/send-test-email", {
-        method: "POST",
-        body: JSON.stringify({ to: "user@example.com" }),
-      });
+      const request = new NextRequest(
+        "http://localhost:3000/api/dev/send-test-email",
+        {
+          method: "POST",
+          body: JSON.stringify({ to: "user@example.com" }),
+        },
+      );
 
       const response = await POST(request);
       const data = await response.json();
@@ -205,10 +225,13 @@ describe("POST /api/dev/send-test-email", () => {
       // Update mock to return production env
       jest.mocked(serverEnv).NODE_ENV = "production";
 
-      const request = new NextRequest("http://localhost:3000/api/dev/send-test-email", {
-        method: "POST",
-        body: JSON.stringify({ to: "user@example.com" }),
-      });
+      const request = new NextRequest(
+        "http://localhost:3000/api/dev/send-test-email",
+        {
+          method: "POST",
+          body: JSON.stringify({ to: "user@example.com" }),
+        },
+      );
 
       const response = await POST(request);
       const data = await response.json();
@@ -224,10 +247,13 @@ describe("POST /api/dev/send-test-email", () => {
     it("should not call resend.emails.send in production", async () => {
       jest.mocked(serverEnv).NODE_ENV = "production";
 
-      const request = new NextRequest("http://localhost:3000/api/dev/send-test-email", {
-        method: "POST",
-        body: JSON.stringify({ to: "user@example.com" }),
-      });
+      const request = new NextRequest(
+        "http://localhost:3000/api/dev/send-test-email",
+        {
+          method: "POST",
+          body: JSON.stringify({ to: "user@example.com" }),
+        },
+      );
 
       await POST(request);
 
@@ -245,10 +271,13 @@ describe("POST /api/dev/send-test-email", () => {
         headers: {},
       });
 
-      const request = new NextRequest("http://localhost:3000/api/dev/send-test-email", {
-        method: "POST",
-        body: JSON.stringify({ to: "user@example.com" }),
-      });
+      const request = new NextRequest(
+        "http://localhost:3000/api/dev/send-test-email",
+        {
+          method: "POST",
+          body: JSON.stringify({ to: "user@example.com" }),
+        },
+      );
 
       const response = await POST(request);
       const data = await response.json();

@@ -5,7 +5,7 @@
  * These are clean abstractions decoupled from any specific provider or SDK type.
  */
 
-import type { KeyDevelopment } from "@/contracts/digest";
+import type { Signal } from "@/contracts/digest";
 
 // ============================================================================
 // Brief Generation
@@ -37,7 +37,7 @@ export interface BriefGenerationResult {
   /** Unique digest ID (deterministic hash) */
   id: string;
   /** AI-generated key developments */
-  developments: KeyDevelopment[];
+  developments: Signal[];
   /** Generation timestamp (ISO 8601) */
   generatedAt: string;
   /** Optional executive summary */

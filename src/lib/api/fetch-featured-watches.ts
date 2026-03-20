@@ -12,9 +12,9 @@ import { createClient } from "@supabase/supabase-js";
 import { clientEnv } from "@/lib/env";
 import type { Database } from "@/lib/db/types";
 import {
-  getFeaturedTrackers,
-  type TrackerWithDigest,
-} from "@/lib/db/repositories/curated-tracker-repository";
+  getFeaturedBriefConfigs,
+  type BriefConfigWithDelivery,
+} from "@/lib/db/repositories/curated-brief-config-repository";
 
 /**
  * Fetch the top 3 featured trackers for display on landing page
@@ -32,16 +32,18 @@ import {
  * }
  * ```
  */
-export async function fetchFeaturedWatches(): Promise<TrackerWithDigest[]> {
+export async function fetchFeaturedWatches(): Promise<
+  BriefConfigWithDelivery[]
+> {
   try {
     // Use anonymous client (no cookies) for static rendering
     // This allows the landing page to be statically generated
     const supabase = createClient<Database>(
       clientEnv.NEXT_PUBLIC_SUPABASE_URL,
-      clientEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+      clientEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     );
 
-    const trackers = await getFeaturedTrackers(supabase);
+    const trackers = await getFeaturedBriefConfigs(supabase);
 
     // Return first 3 featured trackers
     return trackers.slice(0, 3);

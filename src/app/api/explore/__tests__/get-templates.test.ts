@@ -5,23 +5,28 @@
 import { GET as getTemplates } from "../templates/route";
 import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
-import * as curatedRepo from "@/lib/db/repositories/curated-tracker-repository";
+import * as curatedRepo from "@/lib/db/repositories/curated-brief-config-repository";
 import { createMockSupabaseClient } from "@/test-utils";
 
 jest.mock("@clerk/nextjs/server");
 jest.mock("@/lib/supabase/server");
-jest.mock("@/lib/db/repositories/curated-tracker-repository");
+jest.mock("@/lib/db/repositories/curated-brief-config-repository");
 jest.mock("@/lib/db/repositories/credit-repository");
-jest.mock("@/lib/db/repositories/user-tracker-subscription-repository", () => {
-  const actual = jest.requireActual("@/lib/db/repositories/user-tracker-subscription-repository");
-  return {
-    ...actual,
-    subscribe: jest.fn(),
-    unsubscribe: jest.fn(),
-    findSubscribedTrackerIds: jest.fn(),
-    isSubscribed: jest.fn(),
-  };
-});
+jest.mock(
+  "@/lib/db/repositories/user-brief-config-subscription-repository",
+  () => {
+    const actual = jest.requireActual(
+      "@/lib/db/repositories/user-brief-config-subscription-repository",
+    );
+    return {
+      ...actual,
+      subscribe: jest.fn(),
+      unsubscribe: jest.fn(),
+      findSubscribedBriefConfigIds: jest.fn(),
+      isSubscribed: jest.fn(),
+    };
+  },
+);
 jest.mock("@/lib/ai/client", () => ({
   openai: {
     chat: {
@@ -34,7 +39,9 @@ jest.mock("@/lib/ai/client", () => ({
   },
 }));
 
-const mockCreateServerClient = createServerClient as jest.MockedFunction<typeof createServerClient>;
+const mockCreateServerClient = createServerClient as jest.MockedFunction<
+  typeof createServerClient
+>;
 
 describe("GET /api/explore/templates", () => {
   it("should return all templates with categories", async () => {
@@ -51,8 +58,12 @@ describe("GET /api/explore/templates", () => {
       },
     ];
 
-    (curatedRepo.getTemplateCategories as jest.Mock).mockResolvedValue(mockCategories);
-    (curatedRepo.getCuratedTrackers as jest.Mock).mockResolvedValue(mockTrackers);
+    (curatedRepo.getTemplateCategories as jest.Mock).mockResolvedValue(
+      mockCategories,
+    );
+    (curatedRepo.getCuratedBriefConfigs as jest.Mock).mockResolvedValue(
+      mockTrackers,
+    );
 
     const mockRequest = {
       nextUrl: {
@@ -74,8 +85,10 @@ describe("GET /api/explore/templates", () => {
     const { client } = createMockSupabaseClient();
     mockCreateServerClient.mockResolvedValue(client);
 
-    (curatedRepo.getTemplateCategories as jest.Mock).mockResolvedValue(["Technology"]);
-    (curatedRepo.getCuratedTrackers as jest.Mock).mockResolvedValue([]);
+    (curatedRepo.getTemplateCategories as jest.Mock).mockResolvedValue([
+      "Technology",
+    ]);
+    (curatedRepo.getCuratedBriefConfigs as jest.Mock).mockResolvedValue([]);
 
     const mockRequest = {
       nextUrl: {
@@ -85,11 +98,11 @@ describe("GET /api/explore/templates", () => {
 
     await getTemplates(mockRequest);
 
-    expect(curatedRepo.getCuratedTrackers).toHaveBeenCalledWith(
+    expect(curatedRepo.getCuratedBriefConfigs).toHaveBeenCalledWith(
       client,
       expect.objectContaining({
         category: "Technology",
-      })
+      }),
     );
   });
 
@@ -99,7 +112,7 @@ describe("GET /api/explore/templates", () => {
     mockCreateServerClient.mockResolvedValue(client);
 
     (curatedRepo.getTemplateCategories as jest.Mock).mockResolvedValue([]);
-    (curatedRepo.getCuratedTrackers as jest.Mock).mockResolvedValue([]);
+    (curatedRepo.getCuratedBriefConfigs as jest.Mock).mockResolvedValue([]);
 
     const mockRequest = {
       nextUrl: {
@@ -109,11 +122,11 @@ describe("GET /api/explore/templates", () => {
 
     await getTemplates(mockRequest);
 
-    expect(curatedRepo.getCuratedTrackers).toHaveBeenCalledWith(
+    expect(curatedRepo.getCuratedBriefConfigs).toHaveBeenCalledWith(
       client,
       expect.objectContaining({
         featured: true,
-      })
+      }),
     );
   });
 });

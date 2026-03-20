@@ -1,13 +1,13 @@
 /**
- * Usage Example: How to Apply DIGEST_STRUCTURED_OUTPUT_SCHEMA
+ * Usage Example: How to Apply BRIEF_STRUCTURED_OUTPUT_SCHEMA
  *
  * This demonstrates the complete flow of using the JSON Schema with OpenAI's API
  * and validating the response with Zod.
  */
 
 import OpenAI from "openai";
-import { DigestResponseSchema } from "@/contracts/digest";
-import { DIGEST_STRUCTURED_OUTPUT_SCHEMA } from "./digest";
+import { BriefDeliveryResponseSchema } from "@/contracts/digest";
+import { BRIEF_STRUCTURED_OUTPUT_SCHEMA } from "./brief";
 
 /**
  * Example: Generate a digest using structured outputs
@@ -15,7 +15,7 @@ import { DIGEST_STRUCTURED_OUTPUT_SCHEMA } from "./digest";
 export async function generateDigestWithStructuredOutput(
   topics: string[],
   geographicFocus: string,
-  timeframe: "today" | "24h" | "7d"
+  timeframe: "today" | "24h" | "7d",
 ) {
   const openai = new OpenAI({
     apiKey: process.env.OPENAI_API_KEY,
@@ -45,7 +45,7 @@ Requirements:
     // THIS IS WHERE THE SCHEMA IS APPLIED
     response_format: {
       type: "json_schema",
-      json_schema: DIGEST_STRUCTURED_OUTPUT_SCHEMA,
+      json_schema: BRIEF_STRUCTURED_OUTPUT_SCHEMA,
     },
   });
 
@@ -61,7 +61,7 @@ Requirements:
 
   // Step 4: Validate with Zod (runtime safety)
   // This ensures the model actually followed the schema
-  const validatedDigest = DigestResponseSchema.parse(parsedOutput);
+  const validatedDigest = BriefDeliveryResponseSchema.parse(parsedOutput);
 
   return validatedDigest;
 }
@@ -88,7 +88,7 @@ Requirements:
 export async function generateDigestWithErrorHandling(
   topics: string[],
   geographicFocus: string,
-  timeframe: "today" | "24h" | "7d"
+  timeframe: "today" | "24h" | "7d",
 ) {
   const openai = new OpenAI({
     apiKey: process.env.OPENAI_API_KEY,
@@ -105,7 +105,7 @@ export async function generateDigestWithErrorHandling(
       ],
       response_format: {
         type: "json_schema",
-        json_schema: DIGEST_STRUCTURED_OUTPUT_SCHEMA,
+        json_schema: BRIEF_STRUCTURED_OUTPUT_SCHEMA,
       },
     });
 
@@ -117,13 +117,12 @@ export async function generateDigestWithErrorHandling(
     const parsedOutput = JSON.parse(rawContent);
 
     // Validate with Zod
-    const validatedDigest = DigestResponseSchema.parse(parsedOutput);
+    const validatedDigest = BriefDeliveryResponseSchema.parse(parsedOutput);
 
     return {
       success: true as const,
       data: validatedDigest,
     };
-
   } catch (error) {
     // Handle validation errors
     if (error instanceof Error && error.name === "ZodError") {
@@ -172,7 +171,7 @@ export async function generateDigestWithErrorHandling(
  * ```typescript
  * response_format: {
  *   type: "json_schema",
- *   json_schema: DIGEST_STRUCTURED_OUTPUT_SCHEMA
+ *   json_schema: BRIEF_STRUCTURED_OUTPUT_SCHEMA
  * }
  * // Model MUST return valid JSON matching the schema
  * // { "id": "...", "stories": [...], ... } ✅ Always valid

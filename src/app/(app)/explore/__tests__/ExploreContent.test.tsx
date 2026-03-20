@@ -23,8 +23,8 @@ jest.mock("@/lib/analytics", () => ({
 }));
 
 // Mock sub-components that are not under test here
-jest.mock("@/components/explore/ExploreTrackerCard", () => ({
-  ExploreTrackerCard: ({ tracker }: { tracker: { title: string } }) => (
+jest.mock("@/components/explore/ExploreBriefConfigCard", () => ({
+  ExploreBriefConfigCard: ({ tracker }: { tracker: { title: string } }) => (
     <div data-testid="explore-tracker-card">{tracker.title}</div>
   ),
 }));
@@ -148,7 +148,10 @@ describe("ExploreContent", () => {
     });
 
     it("should display the following shelf when user has followed trackers", async () => {
-      const followedTracker = makeCuratedTracker("followed-1", "Followed Tracker 1");
+      const followedTracker = makeCuratedTracker(
+        "followed-1",
+        "Followed Tracker 1",
+      );
 
       (global.fetch as jest.Mock).mockImplementation((url: string) => {
         if (url.includes("/api/explore/curated")) {
@@ -285,7 +288,7 @@ describe("ExploreContent", () => {
         () =>
           new Promise(() => {
             // Never resolves — keeps component in loading state
-          })
+          }),
       );
 
       render(<ExploreContent />);
@@ -316,7 +319,7 @@ describe("ExploreContent", () => {
       });
 
       expect(
-        screen.getByText(/Failed to fetch curated trackers/i)
+        screen.getByText(/Failed to fetch curated trackers/i),
       ).toBeInTheDocument();
 
       consoleErrorSpy.mockRestore();

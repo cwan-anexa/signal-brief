@@ -22,12 +22,12 @@ import { useAuth } from "@clerk/nextjs";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
-  StatusTrackerCard,
+  BriefConfigCard,
   WatchesHeader,
-  TrackerSection,
-  TrackerGrid,
-} from "@/components/brief";
-import { ConfirmDialog } from "@/components/brief/ConfirmDialog";
+  BriefConfigSection,
+  BriefConfigGrid,
+} from "@/components/brief-config";
+import { ConfirmDialog } from "@/components/brief-config/ConfirmDialog";
 import {
   trackBriefsPageViewed,
   trackBriefDeliveryOpened,
@@ -53,45 +53,51 @@ export function BriefsContent() {
   }>({ open: false, type: "delete", tracker: null, isLoading: false });
 
   // Fetch briefs data
-  const fetchBriefs = React.useCallback(async (silent = false) => {
-    try {
-      if (!silent) setLoading(true);
-      const response = await fetch("/api/briefs/status");
+  const fetchBriefs = React.useCallback(
+    async (silent = false) => {
+      try {
+        if (!silent) setLoading(true);
+        const response = await fetch("/api/briefs/status");
 
-      if (!response.ok) {
-        if (response.status === 401) {
-          router.push(routes.login());
-          return;
+        if (!response.ok) {
+          if (response.status === 401) {
+            router.push(routes.login());
+            return;
+          }
+          throw new Error("Failed to fetch briefs");
         }
-        throw new Error("Failed to fetch briefs");
+
+        const result = await response.json();
+
+        if (result.success) {
+          setData(result.data);
+
+          // Track page view after successful data fetch
+          trackBriefsPageViewed({
+            user_id: result.data.user_id,
+            custom_brief_count: result.data.user_briefs.length,
+            followed_brief_count: result.data.followed_briefs.length,
+            subscription_tier: result.data.subscription_tier,
+            daily_slots_used: result.data.daily_slots_used,
+            weekly_slots_used: result.data.weekly_slots_used,
+            credits_remaining: result.data.tier_limits.flex_credits,
+          });
+        } else {
+          throw new Error(result.error || "Failed to fetch briefs");
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Unknown error");
+      } finally {
+        if (!silent) setLoading(false);
       }
+    },
+    [router],
+  );
 
-      const result = await response.json();
-
-      if (result.success) {
-        setData(result.data);
-
-        // Track page view after successful data fetch
-        trackBriefsPageViewed({
-          user_id: result.data.user_id,
-          custom_brief_count: result.data.user_briefs.length,
-          followed_brief_count: result.data.followed_briefs.length,
-          subscription_tier: result.data.subscription_tier,
-          daily_slots_used: result.data.daily_slots_used,
-          weekly_slots_used: result.data.weekly_slots_used,
-          credits_remaining: result.data.tier_limits.flex_credits,
-        });
-      } else {
-        throw new Error(result.error || "Failed to fetch briefs");
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unknown error");
-    } finally {
-      if (!silent) setLoading(false);
-    }
-  }, [router]);
-
-  const refreshBriefs = React.useCallback(() => fetchBriefs(true), [fetchBriefs]);
+  const refreshBriefs = React.useCallback(
+    () => fetchBriefs(true),
+    [fetchBriefs],
+  );
 
   React.useEffect(() => {
     // Wait for Clerk auth to load before fetching
@@ -108,7 +114,12 @@ export function BriefsContent() {
 
   // Handle unfollow curated brief
   const handleUnfollow = (tracker: BriefStatus) => {
-    setConfirmDialog({ open: true, type: "unfollow", tracker, isLoading: false });
+    setConfirmDialog({
+      open: true,
+      type: "unfollow",
+      tracker,
+      isLoading: false,
+    });
   };
 
   // Handle digest view
@@ -132,13 +143,16 @@ export function BriefsContent() {
   // Handle confirmation action (delete or unfollow)
   const handleConfirmAction = async () => {
     if (!confirmDialog.tracker) return;
-    setConfirmDialog(prev => ({ ...prev, isLoading: true }));
+    setConfirmDialog((prev) => ({ ...prev, isLoading: true }));
 
     try {
       if (confirmDialog.type === "delete") {
-        const response = await fetch(`/api/briefs/${confirmDialog.tracker.id}`, {
-          method: "DELETE",
-        });
+        const response = await fetch(
+          `/api/briefs/${confirmDialog.tracker.id}`,
+          {
+            method: "DELETE",
+          },
+        );
 
         if (!response.ok) {
           throw new Error("Failed to delete brief");
@@ -147,14 +161,20 @@ export function BriefsContent() {
         // Track deletion
         trackBriefDeleted({
           brief_id: confirmDialog.tracker.id,
-          cadence: confirmDialog.tracker.cadence as "daily" | "weekly" | "manual",
+          cadence: confirmDialog.tracker.cadence as
+            | "daily"
+            | "weekly"
+            | "manual",
           had_digests: !!confirmDialog.tracker.last_brief_delivery_id,
           source: "trackers_page",
         });
       } else {
-        const response = await fetch(`/api/explore/${confirmDialog.tracker.id}/follow`, {
-          method: "DELETE",
-        });
+        const response = await fetch(
+          `/api/explore/${confirmDialog.tracker.id}/follow`,
+          {
+            method: "DELETE",
+          },
+        );
 
         if (!response.ok) {
           throw new Error("Failed to unfollow brief");
@@ -168,17 +188,25 @@ export function BriefsContent() {
         });
       }
 
-      setConfirmDialog({ open: false, type: "delete", tracker: null, isLoading: false });
+      setConfirmDialog({
+        open: false,
+        type: "delete",
+        tracker: null,
+        isLoading: false,
+      });
       await fetchBriefs();
     } catch (err) {
-      setConfirmDialog(prev => ({ ...prev, isLoading: false }));
+      setConfirmDialog((prev) => ({ ...prev, isLoading: false }));
       console.error(`${confirmDialog.type} error:`, err);
     }
   };
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-12" data-testid="briefs-loading">
+      <div
+        className="flex items-center justify-center py-12"
+        data-testid="briefs-loading"
+      >
         <div className="text-center">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent mx-auto mb-4" />
           <p className="text-muted-foreground">Loading briefs...</p>
@@ -215,7 +243,7 @@ export function BriefsContent() {
       />
 
       {/* My Custom Briefs Section */}
-      <TrackerSection
+      <BriefConfigSection
         title="My Custom Briefs"
         count={data.user_briefs.length}
         data-testid="custom-briefs-section"
@@ -237,9 +265,9 @@ export function BriefsContent() {
             }
           />
         ) : (
-          <TrackerGrid>
+          <BriefConfigGrid>
             {data.user_briefs.map((tracker) => (
-              <StatusTrackerCard
+              <BriefConfigCard
                 key={tracker.id}
                 tracker={tracker}
                 variant="user"
@@ -249,12 +277,12 @@ export function BriefsContent() {
                 onGenerateComplete={refreshBriefs}
               />
             ))}
-          </TrackerGrid>
+          </BriefConfigGrid>
         )}
-      </TrackerSection>
+      </BriefConfigSection>
 
       {/* Following Curated Briefs Section */}
-      <TrackerSection
+      <BriefConfigSection
         title="Following Curated Briefs"
         count={data.followed_briefs.length}
         data-testid="followed-briefs-section"
@@ -276,9 +304,9 @@ export function BriefsContent() {
             }
           />
         ) : (
-          <TrackerGrid>
+          <BriefConfigGrid>
             {data.followed_briefs.map((tracker) => (
-              <StatusTrackerCard
+              <BriefConfigCard
                 key={tracker.id}
                 tracker={tracker}
                 variant="curated"
@@ -288,17 +316,19 @@ export function BriefsContent() {
                 onGenerateComplete={refreshBriefs}
               />
             ))}
-          </TrackerGrid>
+          </BriefConfigGrid>
         )}
-      </TrackerSection>
+      </BriefConfigSection>
 
       {/* Confirm Dialog */}
       <ConfirmDialog
         open={confirmDialog.open}
         onOpenChange={(open) => {
-          if (!open) setConfirmDialog(prev => ({ ...prev, open: false }));
+          if (!open) setConfirmDialog((prev) => ({ ...prev, open: false }));
         }}
-        title={confirmDialog.type === "delete" ? "Delete Brief" : "Unfollow Brief"}
+        title={
+          confirmDialog.type === "delete" ? "Delete Brief" : "Unfollow Brief"
+        }
         description={
           confirmDialog.type === "delete"
             ? `Are you sure you want to delete "${confirmDialog.tracker?.title}"? This action cannot be undone and all brief history will be lost.`

@@ -13,7 +13,7 @@ import { Share2, Check, Copy, ExternalLink } from "lucide-react";
 import { trackShareCreated } from "@/lib/analytics";
 
 interface ShareButtonProps {
-  digestId: string;
+  briefId: string;
   storyCount: number;
   variant?: "default" | "outline" | "ghost";
   size?: "default" | "sm" | "lg" | "icon";
@@ -26,7 +26,12 @@ interface ShareState {
   errorMessage?: string;
 }
 
-export function ShareButton({ digestId, storyCount, variant = "outline", size = "default" }: ShareButtonProps) {
+export function ShareButton({
+  briefId,
+  storyCount,
+  variant = "outline",
+  size = "default",
+}: ShareButtonProps) {
   const [shareState, setShareState] = useState<ShareState>({ status: "idle" });
   const [dialogOpen, setDialogOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -39,7 +44,7 @@ export function ShareButton({ digestId, storyCount, variant = "outline", size = 
       const response = await fetch("/api/share", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ digestId }),
+        body: JSON.stringify({ briefId }),
       });
 
       const result = await response.json();
@@ -53,7 +58,7 @@ export function ShareButton({ digestId, storyCount, variant = "outline", size = 
 
         // Track successful share creation
         trackShareCreated({
-          brief_delivery_id: digestId,
+          brief_delivery_id: briefId,
           share_token: result.data.token,
           story_count: storyCount,
         });
@@ -66,7 +71,10 @@ export function ShareButton({ digestId, storyCount, variant = "outline", size = 
     } catch (error) {
       setShareState({
         status: "error",
-        errorMessage: error instanceof Error ? error.message : "Failed to create share link",
+        errorMessage:
+          error instanceof Error
+            ? error.message
+            : "Failed to create share link",
       });
     }
   }
@@ -128,7 +136,8 @@ export function ShareButton({ digestId, storyCount, variant = "outline", size = 
               {shareState.status === "error" && "Failed to Create Share Link"}
             </DialogTitle>
             <DialogDescription>
-              {shareState.status === "loading" && "Generating your share link..."}
+              {shareState.status === "loading" &&
+                "Generating your share link..."}
               {shareState.status === "success" &&
                 "Copy the link below to share this brief with others"}
               {shareState.status === "error" && shareState.errorMessage}
@@ -136,7 +145,10 @@ export function ShareButton({ digestId, storyCount, variant = "outline", size = 
           </DialogHeader>
 
           {shareState.status === "loading" && (
-            <div className="flex justify-center py-8" data-testid="share-modal-creating">
+            <div
+              className="flex justify-center py-8"
+              data-testid="share-modal-creating"
+            >
               <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
             </div>
           )}
@@ -150,7 +162,11 @@ export function ShareButton({ digestId, storyCount, variant = "outline", size = 
               </div>
 
               <div className="flex gap-2">
-                <Button onClick={handleCopy} variant="outline" className="flex-1">
+                <Button
+                  onClick={handleCopy}
+                  variant="outline"
+                  className="flex-1"
+                >
                   {copied ? (
                     <>
                       <Check className="mr-2 h-4 w-4" />
@@ -163,21 +179,30 @@ export function ShareButton({ digestId, storyCount, variant = "outline", size = 
                     </>
                   )}
                 </Button>
-                <Button onClick={handleOpenShare} variant="outline" className="flex-1">
+                <Button
+                  onClick={handleOpenShare}
+                  variant="outline"
+                  className="flex-1"
+                >
                   <ExternalLink className="mr-2 h-4 w-4" />
                   Open
                 </Button>
               </div>
 
               <p className="text-xs text-muted-foreground text-center">
-                This link will expire in {calculateDaysRemaining(shareState.expiresAt)} days
+                This link will expire in{" "}
+                {calculateDaysRemaining(shareState.expiresAt)} days
               </p>
             </div>
           )}
 
           {shareState.status === "error" && (
             <div className="py-4" data-testid="share-modal-error">
-              <Button onClick={handleClose} variant="outline" className="w-full">
+              <Button
+                onClick={handleClose}
+                variant="outline"
+                className="w-full"
+              >
                 Close
               </Button>
             </div>

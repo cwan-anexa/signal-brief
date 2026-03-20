@@ -1,8 +1,8 @@
 import { NextRequest } from "next/server";
 import { updateEmailDeliveryEnabled } from "@/lib/db/repositories/profile-repository";
 import { verifyUnsubscribeToken } from "@/lib/email/unsubscribe-token";
-import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
-import * as subscriptionRepo from "@/lib/db/repositories/user-tracker-subscription-repository";
+import * as briefConfigRepo from "@/lib/db/repositories/brief-config-repository";
+import * as subscriptionRepo from "@/lib/db/repositories/user-brief-config-subscription-repository";
 import { getSupabaseServerClient } from "@/lib/db/client";
 import { generateRequestId } from "@/lib/api-response";
 import { createLogger } from "@/lib/logging/logger";
@@ -108,9 +108,9 @@ export async function GET(request: NextRequest): Promise<Response> {
     // Only fetch watch count if unsubscribe succeeded
     try {
       const supabase = getSupabaseServerClient();
-      const customTrackers = await trackerRepo.findActive(supabase, userId);
+      const customTrackers = await briefConfigRepo.findActive(supabase, userId);
       const followedIds =
-        await subscriptionRepo.findSubscribedTrackerIds(userId);
+        await subscriptionRepo.findSubscribedBriefConfigIds(userId);
       totalWatches = customTrackers.length + followedIds.length;
     } catch {
       // Non-critical — proceed with generic message

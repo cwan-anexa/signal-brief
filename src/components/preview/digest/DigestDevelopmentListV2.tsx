@@ -1,18 +1,18 @@
-import { KeyDevelopment } from "@/contracts/digest";
+import { Signal } from "@/contracts/digest";
 import { DigestDevelopmentCardV2 } from "./DigestDevelopmentCardV2";
 import { DigestMobileListItem } from "./DigestMobileListItem";
-import { InlineCTA } from "@/components/brief-delivery/InlineCTA";
+import { InlineCTA } from "@/components/brief/InlineCTA";
 
 interface DigestDevelopmentListV2Props {
-  developments: (KeyDevelopment & { importance?: "high" | "medium" | "low" })[];
-  digestId: string;
+  developments: (Signal & { importance?: "high" | "medium" | "low" })[];
+  briefId: string;
   viewContext: { mode: "authenticated" } | { mode: "anonymous" };
   totalSources: number;
 }
 
 export function DigestDevelopmentListV2({
   developments,
-  digestId,
+  briefId,
   viewContext,
   totalSources,
 }: DigestDevelopmentListV2Props) {
@@ -39,7 +39,7 @@ export function DigestDevelopmentListV2({
                   actionHint={development.actionHint}
                   sourceCount={development.sourceCount}
                   importance={development.importance}
-                  digestId={digestId}
+                  briefId={briefId}
                   showAction={development.importance === "high"}
                 />
                 {showInlineCTA && index + 1 === inlineCTAPosition && (
@@ -70,7 +70,7 @@ export function DigestDevelopmentListV2({
                         actionHint={development.actionHint}
                         sourceCount={development.sourceCount}
                         importance={development.importance}
-                        digestId={digestId}
+                        briefId={briefId}
                         showAction={true}
                       />
                       {showInlineCTA && index + 1 === inlineCTAPosition && (
@@ -83,7 +83,10 @@ export function DigestDevelopmentListV2({
             )}
 
             {updates.length > 0 && (
-              <div data-testid="digest-section-updates" className={highImpact.length > 0 ? "mt-8" : ""}>
+              <div
+                data-testid="digest-section-updates"
+                className={highImpact.length > 0 ? "mt-8" : ""}
+              >
                 <div className="mb-3">
                   <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     Updates
@@ -102,12 +105,13 @@ export function DigestDevelopmentListV2({
                           actionHint={development.actionHint}
                           sourceCount={development.sourceCount}
                           importance={development.importance}
-                          digestId={digestId}
+                          briefId={briefId}
                           showAction={false}
                         />
-                        {showInlineCTA && globalIndex + 1 === inlineCTAPosition && (
-                          <InlineCTA totalSources={totalSources} />
-                        )}
+                        {showInlineCTA &&
+                          globalIndex + 1 === inlineCTAPosition && (
+                            <InlineCTA totalSources={totalSources} />
+                          )}
                       </div>
                     );
                   })}
@@ -130,7 +134,7 @@ export function DigestDevelopmentListV2({
                   significance={development.significance}
                   sourceCount={development.sourceCount}
                   importance={development.importance}
-                  digestId={digestId}
+                  briefId={briefId}
                 />
                 {showInlineCTA && index + 1 === inlineCTAPosition && (
                   <InlineCTA totalSources={totalSources} />
@@ -157,7 +161,7 @@ export function DigestDevelopmentListV2({
                       significance={development.significance}
                       sourceCount={development.sourceCount}
                       importance={development.importance}
-                      digestId={digestId}
+                      briefId={briefId}
                     />
                     {showInlineCTA && index + 1 === inlineCTAPosition && (
                       <InlineCTA totalSources={totalSources} />
@@ -168,7 +172,10 @@ export function DigestDevelopmentListV2({
             )}
 
             {updates.length > 0 && (
-              <div data-testid="digest-section-updates-mobile" className={highImpact.length > 0 ? "mt-4" : ""}>
+              <div
+                data-testid="digest-section-updates-mobile"
+                className={highImpact.length > 0 ? "mt-4" : ""}
+              >
                 <div className="mb-2 px-4">
                   <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     Updates
@@ -184,11 +191,12 @@ export function DigestDevelopmentListV2({
                         significance={development.significance}
                         sourceCount={development.sourceCount}
                         importance={development.importance}
-                        digestId={digestId}
+                        briefId={briefId}
                       />
-                      {showInlineCTA && globalIndex + 1 === inlineCTAPosition && (
-                        <InlineCTA totalSources={totalSources} />
-                      )}
+                      {showInlineCTA &&
+                        globalIndex + 1 === inlineCTAPosition && (
+                          <InlineCTA totalSources={totalSources} />
+                        )}
                     </div>
                   );
                 })}

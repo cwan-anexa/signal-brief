@@ -2,10 +2,10 @@ import { RecipeCard } from "@/components/marketing/RecipeCard";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { Pencil } from "lucide-react";
-import type { TrackerWithDigest } from "@/lib/db/repositories/curated-tracker-repository";
+import type { BriefConfigWithDelivery } from "@/lib/db/repositories/curated-brief-config-repository";
 
 interface RecipeShowcaseV2Props {
-  watches: TrackerWithDigest[];
+  watches: BriefConfigWithDelivery[];
 }
 
 export function RecipeShowcaseV2({ watches }: RecipeShowcaseV2Props) {
@@ -27,8 +27,8 @@ export function RecipeShowcaseV2({ watches }: RecipeShowcaseV2Props) {
             className="text-muted-foreground max-w-2xl mx-auto"
             data-testid="recipe-showcase-subheadline"
           >
-            Describe any topic in your own words. Get a structured brief
-            with what changed, why it matters, and what to do next.
+            Describe any topic in your own words. Get a structured brief with
+            what changed, why it matters, and what to do next.
           </p>
         </div>
 

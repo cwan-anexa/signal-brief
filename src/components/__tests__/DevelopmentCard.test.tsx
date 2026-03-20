@@ -8,10 +8,10 @@
 import { describe, it, expect } from "@jest/globals";
 import { render, screen } from "@testing-library/react";
 import { DevelopmentCard } from "../DevelopmentCard";
-import type { KeyDevelopment } from "@/contracts/digest";
+import type { Signal } from "@/contracts/digest";
 
 describe("DevelopmentCard", () => {
-  const mockDevelopment: KeyDevelopment = {
+  const mockDevelopment: Signal = {
     id: "dev_test123",
     title: "AI Breakthrough in Cancer Detection",
     bullets: [
@@ -49,17 +49,17 @@ describe("DevelopmentCard", () => {
   it("renders development title", () => {
     render(<DevelopmentCard development={mockDevelopment} />);
     expect(
-      screen.getByText("AI Breakthrough in Cancer Detection")
+      screen.getByText("AI Breakthrough in Cancer Detection"),
     ).toBeInTheDocument();
   });
 
   it("renders all bullet points", () => {
     render(<DevelopmentCard development={mockDevelopment} />);
     expect(
-      screen.getByText("• AI achieves 95% accuracy in early detection")
+      screen.getByText("• AI achieves 95% accuracy in early detection"),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("• FDA approves first AI diagnostic tool")
+      screen.getByText("• FDA approves first AI diagnostic tool"),
     ).toBeInTheDocument();
   });
 
@@ -69,7 +69,7 @@ describe("DevelopmentCard", () => {
   });
 
   it("does not display source count badge for single source", () => {
-    const singleSourceDev: KeyDevelopment = {
+    const singleSourceDev: Signal = {
       ...mockDevelopment,
       sources: [mockDevelopment.sources[0]],
       sourceCount: 1,
@@ -88,10 +88,7 @@ describe("DevelopmentCard", () => {
     render(<DevelopmentCard development={mockDevelopment} />);
     const image = screen.getByRole("img");
     expect(image).toHaveAttribute("src", expect.stringContaining("image.jpg"));
-    expect(image).toHaveAttribute(
-      "alt",
-      "AI Breakthrough in Cancer Detection"
-    );
+    expect(image).toHaveAttribute("alt", "AI Breakthrough in Cancer Detection");
   });
 
   it("links to development detail page", () => {
@@ -107,7 +104,7 @@ describe("DevelopmentCard", () => {
   });
 
   it("handles development without optional fields", () => {
-    const minimalDevelopment: KeyDevelopment = {
+    const minimalDevelopment: Signal = {
       id: "dev_minimal",
       title: "Minimal Development",
       bullets: ["First bullet", "Second bullet"],
@@ -128,7 +125,7 @@ describe("DevelopmentCard", () => {
   });
 
   it("truncates long titles appropriately", () => {
-    const longTitleDev: KeyDevelopment = {
+    const longTitleDev: Signal = {
       ...mockDevelopment,
       title:
         "This is an extremely long development title that should be truncated or handled appropriately in the UI to ensure proper display",
@@ -140,7 +137,7 @@ describe("DevelopmentCard", () => {
   });
 
   it("handles multiple topics", () => {
-    const multiTopicDev: KeyDevelopment = {
+    const multiTopicDev: Signal = {
       ...mockDevelopment,
       topics: ["AI", "Healthcare", "FDA", "Technology", "Innovation"],
     };

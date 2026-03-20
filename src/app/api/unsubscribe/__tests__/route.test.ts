@@ -9,13 +9,16 @@ jest.mock("@/lib/email/unsubscribe-token", () => ({
   verifyUnsubscribeToken: jest.fn(),
 }));
 
-jest.mock("@/lib/db/repositories/tracker-repository", () => ({
+jest.mock("@/lib/db/repositories/brief-config-repository", () => ({
   findActive: jest.fn(),
 }));
 
-jest.mock("@/lib/db/repositories/user-tracker-subscription-repository", () => ({
-  findSubscribedTrackerIds: jest.fn(),
-}));
+jest.mock(
+  "@/lib/db/repositories/user-brief-config-subscription-repository",
+  () => ({
+    findSubscribedBriefConfigIds: jest.fn(),
+  }),
+);
 
 jest.mock("@/lib/db/client", () => ({
   getSupabaseServerClient: jest.fn(() => ({})),
@@ -23,8 +26,8 @@ jest.mock("@/lib/db/client", () => ({
 
 import { updateEmailDeliveryEnabled } from "@/lib/db/repositories/profile-repository";
 import { verifyUnsubscribeToken } from "@/lib/email/unsubscribe-token";
-import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
-import * as subscriptionRepo from "@/lib/db/repositories/user-tracker-subscription-repository";
+import * as briefConfigRepo from "@/lib/db/repositories/brief-config-repository";
+import * as subscriptionRepo from "@/lib/db/repositories/user-brief-config-subscription-repository";
 
 const mockUpdateEmailDeliveryEnabled =
   updateEmailDeliveryEnabled as jest.MockedFunction<
@@ -46,18 +49,25 @@ describe("GET /api/unsubscribe", () => {
     jest.clearAllMocks();
     process.env.NEXT_PUBLIC_URL = "http://localhost:3000";
     // Default: no watches
-    (trackerRepo.findActive as jest.Mock).mockResolvedValue([]);
-    (subscriptionRepo.findSubscribedTrackerIds as jest.Mock).mockResolvedValue([]);
+    (briefConfigRepo.findActive as jest.Mock).mockResolvedValue([]);
+    (
+      subscriptionRepo.findSubscribedBriefConfigIds as jest.Mock
+    ).mockResolvedValue([]);
   });
 
   it("unsubscribes a valid user with a valid token and returns 200 HTML success page", async () => {
     mockVerifyUnsubscribeToken.mockReturnValueOnce(true);
     mockUpdateEmailDeliveryEnabled.mockResolvedValueOnce(undefined as never);
-    (trackerRepo.findActive as jest.Mock).mockResolvedValue([{ id: "t1" }, { id: "t2" }]);
-    (subscriptionRepo.findSubscribedTrackerIds as jest.Mock).mockResolvedValue(["t3"]);
+    (briefConfigRepo.findActive as jest.Mock).mockResolvedValue([
+      { id: "t1" },
+      { id: "t2" },
+    ]);
+    (
+      subscriptionRepo.findSubscribedBriefConfigIds as jest.Mock
+    ).mockResolvedValue(["t3"]);
 
     const response = await GET(
-      makeRequest("?userId=user_abc123&token=valid_token")
+      makeRequest("?userId=user_abc123&token=valid_token"),
     );
     const html = await getText(response);
 
@@ -67,22 +77,24 @@ describe("GET /api/unsubscribe", () => {
     expect(html).toContain("3 active watches");
     expect(mockVerifyUnsubscribeToken).toHaveBeenCalledWith(
       "user_abc123",
-      "valid_token"
+      "valid_token",
     );
     expect(mockUpdateEmailDeliveryEnabled).toHaveBeenCalledWith(
       "user_abc123",
-      false
+      false,
     );
   });
 
   it("should show correct singular for single watch", async () => {
     mockVerifyUnsubscribeToken.mockReturnValueOnce(true);
     mockUpdateEmailDeliveryEnabled.mockResolvedValueOnce(undefined as never);
-    (trackerRepo.findActive as jest.Mock).mockResolvedValue([{ id: "t1" }]);
-    (subscriptionRepo.findSubscribedTrackerIds as jest.Mock).mockResolvedValue([]);
+    (briefConfigRepo.findActive as jest.Mock).mockResolvedValue([{ id: "t1" }]);
+    (
+      subscriptionRepo.findSubscribedBriefConfigIds as jest.Mock
+    ).mockResolvedValue([]);
 
     const response = await GET(
-      makeRequest("?userId=user_abc123&token=valid_token")
+      makeRequest("?userId=user_abc123&token=valid_token"),
     );
     const html = await getText(response);
 
@@ -94,11 +106,13 @@ describe("GET /api/unsubscribe", () => {
   it("should omit watch count message when user has no watches", async () => {
     mockVerifyUnsubscribeToken.mockReturnValueOnce(true);
     mockUpdateEmailDeliveryEnabled.mockResolvedValueOnce(undefined as never);
-    (trackerRepo.findActive as jest.Mock).mockResolvedValue([]);
-    (subscriptionRepo.findSubscribedTrackerIds as jest.Mock).mockResolvedValue([]);
+    (briefConfigRepo.findActive as jest.Mock).mockResolvedValue([]);
+    (
+      subscriptionRepo.findSubscribedBriefConfigIds as jest.Mock
+    ).mockResolvedValue([]);
 
     const response = await GET(
-      makeRequest("?userId=user_abc123&token=valid_token")
+      makeRequest("?userId=user_abc123&token=valid_token"),
     );
     const html = await getText(response);
 
@@ -129,7 +143,9 @@ describe("GET /api/unsubscribe", () => {
 
   it("returns 400 when userId does not start with user_", async () => {
     const response = await GET(
-      makeRequest("?userId=550e8400-e29b-41d4-a716-446655440000&token=some_token")
+      makeRequest(
+        "?userId=550e8400-e29b-41d4-a716-446655440000&token=some_token",
+      ),
     );
     const html = await getText(response);
 
@@ -153,7 +169,7 @@ describe("GET /api/unsubscribe", () => {
     mockVerifyUnsubscribeToken.mockReturnValueOnce(false);
 
     const response = await GET(
-      makeRequest("?userId=user_abc123&token=wrong_token")
+      makeRequest("?userId=user_abc123&token=wrong_token"),
     );
     const html = await getText(response);
 
@@ -161,7 +177,7 @@ describe("GET /api/unsubscribe", () => {
     expect(html).toContain("Invalid unsubscribe link");
     expect(mockVerifyUnsubscribeToken).toHaveBeenCalledWith(
       "user_abc123",
-      "wrong_token"
+      "wrong_token",
     );
     expect(mockUpdateEmailDeliveryEnabled).not.toHaveBeenCalled();
   });
@@ -169,11 +185,11 @@ describe("GET /api/unsubscribe", () => {
   it("returns 200 success page even when DB throws (no enumeration oracle)", async () => {
     mockVerifyUnsubscribeToken.mockReturnValueOnce(true);
     mockUpdateEmailDeliveryEnabled.mockRejectedValueOnce(
-      new Error("DB connection failed")
+      new Error("DB connection failed"),
     );
 
     const response = await GET(
-      makeRequest("?userId=user_abc123&token=valid_token")
+      makeRequest("?userId=user_abc123&token=valid_token"),
     );
     const html = await getText(response);
 
@@ -182,7 +198,7 @@ describe("GET /api/unsubscribe", () => {
     expect(html).toContain("unsubscribed from daily brief emails");
     expect(mockUpdateEmailDeliveryEnabled).toHaveBeenCalledWith(
       "user_abc123",
-      false
+      false,
     );
   });
 });

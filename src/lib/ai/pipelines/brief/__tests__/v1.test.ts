@@ -153,7 +153,7 @@ describe("BriefPipelineV1", () => {
     expect((config.model as string).length).toBeGreaterThan(0);
   });
 
-  it("should call structuredOutput with DigestOutputSchema", async () => {
+  it("should call structuredOutput with BriefOutputSchema", async () => {
     const pipeline = new BriefPipelineV1();
     await pipeline.execute(defaultInput);
 
@@ -211,7 +211,7 @@ describe("BriefPipelineV1", () => {
     expect(result.developments[0].suggestedFollowUps).toBeUndefined();
   });
 
-  it("should generate a deterministic digest ID for the same inputs", async () => {
+  it("should generate a deterministic brief ID for the same inputs", async () => {
     const pipeline = new BriefPipelineV1();
     const result1 = await pipeline.execute(defaultInput);
 
@@ -222,10 +222,10 @@ describe("BriefPipelineV1", () => {
     const result2 = await pipeline.execute(defaultInput);
 
     expect(result1.id).toBe(result2.id);
-    expect(result1.id).toMatch(/^digest_[a-f0-9]{12}$/);
+    expect(result1.id).toMatch(/^brief_[a-f0-9]{12}$/);
   });
 
-  it("should generate a different digest ID for different tracker descriptions", async () => {
+  it("should generate a different brief ID for different tracker descriptions", async () => {
     const pipeline = new BriefPipelineV1();
     const result1 = await pipeline.execute(defaultInput);
 

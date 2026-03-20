@@ -5,10 +5,12 @@ import { auth } from "@clerk/nextjs/server";
 
 // Mock dependencies
 jest.mock("@/lib/supabase/server");
-jest.mock("@/lib/db/repositories/tracker-repository");
+jest.mock("@/lib/db/repositories/brief-config-repository");
 jest.mock("@/lib/ai/generate-title");
 jest.mock("@/lib/auth/get-user", () => ({
-  getActor: jest.fn().mockResolvedValue({ actorType: "user", userId: "user-123" }),
+  getActor: jest
+    .fn()
+    .mockResolvedValue({ actorType: "user", userId: "user-123" }),
 }));
 jest.mock("@/lib/rate-limit", () => ({
   checkRateLimit: jest.fn().mockResolvedValue({
@@ -22,7 +24,7 @@ jest.mock("@/lib/rate-limit", () => ({
 }));
 
 import { createServerClient } from "@/lib/supabase/server";
-import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
+import * as trackerRepo from "@/lib/db/repositories/brief-config-repository";
 import * as generateTitle from "@/lib/ai/generate-title";
 
 describe("POST /api/briefs/[id]/regenerate-title", () => {
@@ -54,7 +56,7 @@ describe("POST /api/briefs/[id]/regenerate-title", () => {
 
     const request = new NextRequest(
       "http://localhost/api/briefs/tracker-123/regenerate-title",
-      { method: "POST" }
+      { method: "POST" },
     );
     const context = { params: Promise.resolve({ id: "tracker-123" }) };
 
@@ -74,7 +76,7 @@ describe("POST /api/briefs/[id]/regenerate-title", () => {
 
     const request = new NextRequest(
       "http://localhost/api/briefs/tracker-123/regenerate-title",
-      { method: "POST" }
+      { method: "POST" },
     );
     const context = { params: Promise.resolve({ id: "tracker-123" }) };
 
@@ -99,7 +101,7 @@ describe("POST /api/briefs/[id]/regenerate-title", () => {
 
     const request = new NextRequest(
       "http://localhost/api/briefs/tracker-123/regenerate-title",
-      { method: "POST" }
+      { method: "POST" },
     );
     const context = { params: Promise.resolve({ id: "tracker-123" }) };
 
@@ -118,12 +120,12 @@ describe("POST /api/briefs/[id]/regenerate-title", () => {
     (trackerRepo.findById as jest.Mock).mockResolvedValue(mockBrief);
 
     (generateTitle.generateWatchTitle as jest.Mock).mockResolvedValue(
-      "US Bank AI Advisory Disruption"
+      "US Bank AI Advisory Disruption",
     );
 
     const request = new NextRequest(
       "http://localhost/api/briefs/tracker-123/regenerate-title",
-      { method: "POST" }
+      { method: "POST" },
     );
     const context = { params: Promise.resolve({ id: "tracker-123" }) };
 
@@ -161,12 +163,12 @@ describe("POST /api/briefs/[id]/regenerate-title", () => {
     (trackerRepo.findById as jest.Mock).mockResolvedValue(briefWithSettings);
 
     (generateTitle.generateWatchTitle as jest.Mock).mockResolvedValue(
-      "EU Energy Climate Regulation"
+      "EU Energy Climate Regulation",
     );
 
     const request = new NextRequest(
       "http://localhost/api/briefs/tracker-123/regenerate-title",
-      { method: "POST" }
+      { method: "POST" },
     );
     const context = { params: Promise.resolve({ id: "tracker-123" }) };
 
@@ -191,12 +193,12 @@ describe("POST /api/briefs/[id]/regenerate-title", () => {
     (trackerRepo.findById as jest.Mock).mockResolvedValue(mockBrief);
 
     (generateTitle.generateWatchTitle as jest.Mock).mockRejectedValue(
-      new Error("OpenAI API error")
+      new Error("OpenAI API error"),
     );
 
     const request = new NextRequest(
       "http://localhost/api/briefs/tracker-123/regenerate-title",
-      { method: "POST" }
+      { method: "POST" },
     );
     const context = { params: Promise.resolve({ id: "tracker-123" }) };
 
@@ -224,7 +226,7 @@ describe("POST /api/briefs/[id]/regenerate-title", () => {
 
     const request = new NextRequest(
       "http://localhost/api/briefs/tracker-123/regenerate-title",
-      { method: "POST" }
+      { method: "POST" },
     );
     const context = { params: Promise.resolve({ id: "tracker-123" }) };
 
