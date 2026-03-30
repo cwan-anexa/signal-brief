@@ -505,11 +505,11 @@ describe("Brief Generation Service", () => {
   describe("BriefGenerationError", () => {
     it("should create error with code and message", () => {
       const error = new BriefGenerationError(
-        GenerationErrorCode.TRACKER_NOT_FOUND,
+        GenerationErrorCode.BRIEF_NOT_FOUND,
         "BriefConfig not found",
       );
 
-      expect(error.code).toBe(GenerationErrorCode.TRACKER_NOT_FOUND);
+      expect(error.code).toBe(GenerationErrorCode.BRIEF_NOT_FOUND);
       expect(error.message).toBe("BriefConfig not found");
       expect(error.name).toBe("BriefGenerationError");
       expect(error.cause).toBeUndefined();

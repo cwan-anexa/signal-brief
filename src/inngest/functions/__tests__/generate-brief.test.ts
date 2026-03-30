@@ -229,7 +229,7 @@ describe("Generate Brief Inngest Function", () => {
   describe("Error Handling", () => {
     it("should throw NonRetriableError when tracker not found", async () => {
       const err = new BriefGenerationError(
-        GenerationErrorCode.TRACKER_NOT_FOUND,
+        GenerationErrorCode.BRIEF_NOT_FOUND,
         "Tracker not found: non-existent-tracker",
       );
 
@@ -265,7 +265,7 @@ describe("Generate Brief Inngest Function", () => {
 
     it("should throw NonRetriableError when tracker is inactive", async () => {
       const err = new BriefGenerationError(
-        GenerationErrorCode.TRACKER_INACTIVE,
+        GenerationErrorCode.BRIEF_INACTIVE,
         "Tracker is inactive: Inactive Tracker",
       );
 
@@ -287,7 +287,7 @@ describe("Generate Brief Inngest Function", () => {
 
     it("should throw NonRetriableError when tracker has no watch description", async () => {
       const err = new BriefGenerationError(
-        GenerationErrorCode.TRACKER_MISSING_DESCRIPTION,
+        GenerationErrorCode.BRIEF_MISSING_DESCRIPTION,
         "Tracker has no watch description configured: Tracker Without Description",
       );
 
