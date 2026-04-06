@@ -424,7 +424,7 @@ baseTest.describe("A8: Shared Link → Signal Detail", () => {
   baseTest(
     "anonymous user accessing shared signal link sees 100% content with anon header [A8]",
     async ({ page: _page, browser }) => {
-      // Flow: A8 — Shared URL → /signal/[id]?digestId=[briefId]
+      // Flow: A8 — Shared URL → /signal/[id]?briefId=[briefId]
       //   → Signal detail (100% visible, anon header: Sign Up + Sign In)
       const testUser = await createTestUser();
       const { briefConfig, brief } = await database.createCuratedBriefConfig({

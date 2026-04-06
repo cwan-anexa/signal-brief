@@ -185,9 +185,9 @@ test.describe("Brief Page - Brief → Signal Navigation [F2]", () => {
       await expect(firstCard).toBeVisible();
       await firstCard.click();
 
-      await page.waitForURL(/\/signal\/.*\?digestId=/);
+      await page.waitForURL(/\/signal\/.*\?briefId=/);
       expect(page.url()).toContain(`/signal/`);
-      expect(page.url()).toContain(`digestId=${brief!.id}`);
+      expect(page.url()).toContain(`briefId=${brief!.id}`);
     } finally {
       await db.deleteBriefConfig(briefConfig.id);
     }

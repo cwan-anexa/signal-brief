@@ -53,7 +53,7 @@ function buildShareUrl(token: string): string {
  * - Authenticated Pro: Unlimited
  *
  * Request Body:
- * - digestId (required): UUID of digest to share
+ * - briefId (required): UUID of brief to share
  * - storyId (optional): ID of specific story within digest
  *
  * Response:
@@ -148,34 +148,38 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { digestId, storyId } = parsed.data;
+    const { briefId, storyId } = parsed.data;
 
-    // Verify digest exists before creating share
-    const digest = await briefRepo.findById(digestId);
+    // Verify brief exists before creating share
+    const brief = await briefRepo.findById(briefId);
 
-    if (!digest) {
-      log.warn({ digestId }, "digest_not_found");
+    if (!brief) {
+      log.warn({ briefId }, "brief_not_found");
 
       return NextResponse.json(
-        createErrorResponse("BAD_REQUEST", "Digest not found", requestId, {
-          digestId,
+        createErrorResponse("BAD_REQUEST", "Brief not found", requestId, {
+          briefId,
         }),
         { status: 400 },
       );
     }
 
-    // Validate ownership: users can only share digests from their own trackers
+    // Validate ownership: users can only share briefs from their own brief configs
     const supabase = await createServerClient();
-    const tracker = await briefConfigRepo.findById(supabase, digest.brief_id);
+    const tracker = await briefConfigRepo.findById(supabase, brief.brief_id);
 
     if (!tracker) {
       log.error(
-        new Error("Tracker not found for digest"),
-        { digestId, trackerId: digest.brief_id },
-        "tracker_not_found_for_digest",
+        new Error("Brief config not found for brief"),
+        { briefId, briefConfigId: brief.brief_id },
+        "brief_config_not_found_for_brief",
       );
       return NextResponse.json(
-        createErrorResponse("INTERNAL_ERROR", "Tracker not found", requestId),
+        createErrorResponse(
+          "INTERNAL_ERROR",
+          "Brief config not found",
+          requestId,
+        ),
         { status: 500 },
       );
     }
@@ -183,8 +187,8 @@ export async function POST(request: NextRequest) {
     // Authorization logic
     if (actor.actorType === "user") {
       // Authenticated users can share:
-      // 1. Their own trackers (owner_user_id === actor.userId)
-      // 2. Curated trackers (owner_user_id === null AND is_curated === true)
+      // 1. Their own brief configs (owner_user_id === actor.userId)
+      // 2. Curated brief configs (owner_user_id === null AND is_curated === true)
       const canShare =
         tracker.owner_user_id === actor.userId ||
         (tracker.owner_user_id === null && tracker.is_curated === true);
@@ -193,9 +197,9 @@ export async function POST(request: NextRequest) {
         log.warn(
           {
             actorId: actor.userId,
-            digestId,
-            trackerId: tracker.id,
-            trackerOwner: tracker.owner_user_id,
+            briefId,
+            briefConfigId: tracker.id,
+            briefConfigOwner: tracker.owner_user_id,
             isCurated: tracker.is_curated,
           },
           "unauthorized_share_attempt",
@@ -205,26 +209,26 @@ export async function POST(request: NextRequest) {
           success: false,
           code: "FORBIDDEN",
           message:
-            "You can only create shares for your own trackers or curated trackers",
+            "You can only create shares for your own brief configs or curated brief configs",
           requestId,
           details: {
-            digestId,
-            trackerId: tracker.id,
+            briefId,
+            briefConfigId: tracker.id,
           },
         };
 
         return NextResponse.json(errorResponse, { status: 403 });
       }
     } else {
-      // Anonymous users can only share curated trackers
+      // Anonymous users can only share curated brief configs
       // (owner_user_id === null AND is_curated === true)
       if (tracker.owner_user_id !== null || tracker.is_curated !== true) {
         log.warn(
           {
             anonId: actor.anonId,
-            digestId,
-            trackerId: tracker.id,
-            trackerOwner: tracker.owner_user_id,
+            briefId,
+            briefConfigId: tracker.id,
+            briefConfigOwner: tracker.owner_user_id,
             isCurated: tracker.is_curated,
           },
           "unauthorized_anon_share_attempt",
@@ -233,11 +237,11 @@ export async function POST(request: NextRequest) {
         const errorResponse: ShareApiError = {
           success: false,
           code: "FORBIDDEN",
-          message: "You can only create shares for curated trackers",
+          message: "You can only create shares for curated brief configs",
           requestId,
           details: {
-            digestId,
-            trackerId: tracker.id,
+            briefId,
+            briefConfigId: tracker.id,
           },
         };
 
@@ -249,7 +253,7 @@ export async function POST(request: NextRequest) {
     const createdBy = actor.actorType === "user" ? actor.userId : null;
 
     const share = await shareRepo.create({
-      briefDeliveryId: digestId,
+      briefDeliveryId: briefId,
       createdBy,
       signalId: storyId ?? null,
     });
@@ -258,7 +262,7 @@ export async function POST(request: NextRequest) {
       {
         shareId: share.id,
         shareToken: share.share_token,
-        digestId,
+        briefId,
         storyId,
         createdBy,
         isAuthenticated: actor.actorType === "user",

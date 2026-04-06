@@ -147,7 +147,7 @@ describe("POST /api/share", () => {
 
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
-        body: JSON.stringify({ digestId: VALID_DIGEST_ID }),
+        body: JSON.stringify({ briefId: VALID_DIGEST_ID }),
         headers: { "content-type": "application/json" },
       });
 
@@ -206,7 +206,7 @@ describe("POST /api/share", () => {
 
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
-        body: JSON.stringify({ digestId: VALID_DIGEST_ID }),
+        body: JSON.stringify({ briefId: VALID_DIGEST_ID }),
         headers: { "content-type": "application/json" },
       });
 
@@ -257,7 +257,7 @@ describe("POST /api/share", () => {
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
         body: JSON.stringify({
-          digestId: VALID_DIGEST_ID,
+          briefId: VALID_DIGEST_ID,
           storyId: "story-456",
         }),
         headers: { "content-type": "application/json" },
@@ -296,7 +296,7 @@ describe("POST /api/share", () => {
 
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
-        body: JSON.stringify({ digestId: VALID_DIGEST_ID }),
+        body: JSON.stringify({ briefId: VALID_DIGEST_ID }),
         headers: { "content-type": "application/json" },
       });
 
@@ -329,7 +329,7 @@ describe("POST /api/share", () => {
 
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
-        body: JSON.stringify({ digestId: VALID_DIGEST_ID }),
+        body: JSON.stringify({ briefId: VALID_DIGEST_ID }),
         headers: { "content-type": "application/json" },
       });
 
@@ -355,7 +355,7 @@ describe("POST /api/share", () => {
 
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
-        body: JSON.stringify({ digestId: VALID_DIGEST_ID }),
+        body: JSON.stringify({ briefId: VALID_DIGEST_ID }),
         headers: { "content-type": "application/json" },
       });
 
@@ -375,7 +375,7 @@ describe("POST /api/share", () => {
 
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
-        body: JSON.stringify({ digestId: "not-a-uuid" }),
+        body: JSON.stringify({ briefId: "not-a-uuid" }),
         headers: { "content-type": "application/json" },
       });
 
@@ -398,7 +398,7 @@ describe("POST /api/share", () => {
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
         body: JSON.stringify({
-          digestId: "00000000-0000-0000-0000-000000000000",
+          briefId: "00000000-0000-0000-0000-000000000000",
         }),
         headers: { "content-type": "application/json" },
       });
@@ -409,10 +409,10 @@ describe("POST /api/share", () => {
       expect(response.status).toBe(400);
       expect(data.success).toBe(false);
       expect(data.code).toBe("BAD_REQUEST");
-      expect(data.message).toBe("Digest not found");
+      expect(data.message).toBe("Brief not found");
     });
 
-    it("should reject missing digestId", async () => {
+    it("should reject missing briefId", async () => {
       const anonActor: Actor = { actorType: "anon", anonId: "anon-123" };
 
       mockGetActor.mockResolvedValueOnce(anonActor);
@@ -445,7 +445,7 @@ describe("POST /api/share", () => {
 
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
-        body: JSON.stringify({ digestId: VALID_DIGEST_ID }),
+        body: JSON.stringify({ briefId: VALID_DIGEST_ID }),
         headers: { "content-type": "application/json" },
       });
 
@@ -503,7 +503,7 @@ describe("POST /api/share", () => {
 
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
-        body: JSON.stringify({ digestId: VALID_DIGEST_ID }),
+        body: JSON.stringify({ briefId: VALID_DIGEST_ID }),
         headers: { "content-type": "application/json" },
       });
 
@@ -537,7 +537,7 @@ describe("POST /api/share", () => {
 
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
-        body: JSON.stringify({ digestId: VALID_DIGEST_ID }),
+        body: JSON.stringify({ briefId: VALID_DIGEST_ID }),
         headers: { "content-type": "application/json" },
       });
 
@@ -547,7 +547,7 @@ describe("POST /api/share", () => {
       expect(response.status).toBe(403);
       expect(data.success).toBe(false);
       expect(data.code).toBe("FORBIDDEN");
-      expect(data.message).toContain("your own trackers");
+      expect(data.message).toContain("your own brief configs");
 
       // Should not create share
       expect(mockShareCreate).not.toHaveBeenCalled();
@@ -597,7 +597,7 @@ describe("POST /api/share", () => {
 
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
-        body: JSON.stringify({ digestId: VALID_DIGEST_ID }),
+        body: JSON.stringify({ briefId: VALID_DIGEST_ID }),
         headers: { "content-type": "application/json" },
       });
 
@@ -631,7 +631,7 @@ describe("POST /api/share", () => {
 
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
-        body: JSON.stringify({ digestId: VALID_DIGEST_ID }),
+        body: JSON.stringify({ briefId: VALID_DIGEST_ID }),
         headers: { "content-type": "application/json" },
       });
 
@@ -641,7 +641,7 @@ describe("POST /api/share", () => {
       expect(response.status).toBe(403);
       expect(data.success).toBe(false);
       expect(data.code).toBe("FORBIDDEN");
-      expect(data.message).toContain("curated trackers");
+      expect(data.message).toContain("curated brief configs");
 
       // Should not create share
       expect(mockShareCreate).not.toHaveBeenCalled();

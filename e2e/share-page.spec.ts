@@ -7,7 +7,7 @@
  * E16/E17: Share flows (share creation and access)
  *
  * Authenticated Flow (A10):
- * - Authenticated user visiting signal share → redirect to /signal/[id]?digestId=[briefId]
+ * - Authenticated user visiting signal share → redirect to /signal/[id]?briefId=[briefId]
  * - Authenticated user visiting brief share → redirect to /brief/[briefConfigId]
  *
  * NOTE: Run with --workers=1 to avoid race conditions:
@@ -134,7 +134,7 @@ baseTest.describe("Share Page - Anonymous Flow [E9][E10]", () => {
 
         await incognitoPage.waitForURL(/\/signal\//);
         baseExpect(incognitoPage.url()).toContain("/signal/");
-        baseExpect(incognitoPage.url()).toContain(`digestId=${brief.id}`);
+        baseExpect(incognitoPage.url()).toContain(`briefId=${brief.id}`);
 
         await incognitoPage.close();
         await incognitoContext.close();

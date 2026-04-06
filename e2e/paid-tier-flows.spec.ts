@@ -339,7 +339,7 @@ test.describe("Paid Tier - Deep Research in Intelligence Assist [P3]", () => {
       const signalId = briefData!.content.signals[0].id;
 
       // Navigate to the signal detail page
-      await page.goto(`/signal/${signalId}?digestId=${brief!.id}`);
+      await page.goto(`/signal/${signalId}?briefId=${brief!.id}`);
       await waitForComponentLoad(page, "signal-detail");
 
       // Wait for Clerk auth to fully hydrate — the Share button only renders for authenticated users

@@ -117,7 +117,7 @@ test.describe("Signal Detail - Signal Drill-Down [E3]", () => {
 
     try {
       const signalId = brief.content.signals[0].id;
-      await page.goto(`/signal/${signalId}?digestId=${brief.id}`);
+      await page.goto(`/signal/${signalId}?briefId=${brief.id}`);
       await waitForComponentLoad(page, "signal-detail");
 
       await expect(
@@ -195,7 +195,7 @@ test.describe("Signal Detail - Signal Drill-Down [E3]", () => {
 
       const signalId = briefData!.content.signals[0].id;
 
-      await page.goto(`/signal/${signalId}?digestId=${brief!.id}`);
+      await page.goto(`/signal/${signalId}?briefId=${brief!.id}`);
       await waitForComponentLoad(page, "signal-detail");
 
       const backLink = page.locator("[data-testid='signal-back-nav']");
@@ -275,7 +275,7 @@ test.describe("Signal Detail - Intelligence Assist [E12]", () => {
         }
       });
 
-      await page.goto(`/signal/${signalId}?digestId=${brief!.id}`);
+      await page.goto(`/signal/${signalId}?briefId=${brief!.id}`);
       await waitForComponentLoad(page, "signal-detail");
 
       await expect(
@@ -394,7 +394,7 @@ test.describe("Signal Detail - Share Signal [E16]", () => {
 
       const signalId = briefData!.content.signals[0].id;
 
-      await page.goto(`/signal/${signalId}?digestId=${brief!.id}`);
+      await page.goto(`/signal/${signalId}?briefId=${brief!.id}`);
       await waitForComponentLoad(page, "signal-detail");
 
       const promptButtons = page.locator(

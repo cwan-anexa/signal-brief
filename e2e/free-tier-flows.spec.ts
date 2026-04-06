@@ -111,10 +111,10 @@ test.describe("F2: Watches → Brief → Signal Detail → Back to Brief", () =>
 
       // Click through to Signal Detail
       await firstCard.click();
-      await waitForNavigation(page, /\/signal\/.*\?digestId=/);
+      await waitForNavigation(page, /\/signal\/.*\?briefId=/);
 
       expect(page.url()).toContain("/signal/");
-      expect(page.url()).toContain(`digestId=${brief!.id}`);
+      expect(page.url()).toContain(`briefId=${brief!.id}`);
 
       // Signal Detail has loaded
       await waitForComponentLoad(page, "signal-detail");
@@ -459,7 +459,7 @@ test.describe("F6: Signal Detail → Intelligence Assist → Profile Collection"
 
       const signalId = (briefData!.content as any).signals[0].id;
 
-      await page.goto(`/signal/${signalId}?digestId=${brief!.id}`);
+      await page.goto(`/signal/${signalId}?briefId=${brief!.id}`);
       await waitForComponentLoad(page, "signal-detail");
 
       // Intelligence Assist section is present
@@ -538,7 +538,7 @@ test.describe("F7: Signal Detail → Share", () => {
 
       const signalId = (briefData!.content as any).signals[0].id;
 
-      await page.goto(`/signal/${signalId}?digestId=${brief!.id}`);
+      await page.goto(`/signal/${signalId}?briefId=${brief!.id}`);
       await waitForComponentLoad(page, "signal-detail");
 
       // Locate and click the Share button in the metadata row
@@ -756,7 +756,7 @@ test.describe("F10: Explore → View Brief → Signal Detail (Curated Path)", ()
     authenticatedUser: _authenticatedUser,
     db,
   }) => {
-    // Flow: F10 — /explore/[id] → click signal card → /signal/[id]?digestId=[briefId]
+    // Flow: F10 — /explore/[id] → click signal card → /signal/[id]?briefId=[briefId]
     const { briefConfig, brief } = await db.createCuratedBriefConfig({
       title: "F10 Signal Drill Test",
       description: "Test curated signal drill",
@@ -781,10 +781,10 @@ test.describe("F10: Explore → View Brief → Signal Detail (Curated Path)", ()
 
       // Click the card to navigate to Signal Detail
       await firstCard.click();
-      await waitForNavigation(page, /\/signal\/.+\?digestId=/);
+      await waitForNavigation(page, /\/signal\/.+\?briefId=/);
 
       expect(page.url()).toContain("/signal/");
-      expect(page.url()).toContain(`digestId=${brief!.id}`);
+      expect(page.url()).toContain(`briefId=${brief!.id}`);
 
       await waitForComponentLoad(page, "signal-detail");
       await expect(
