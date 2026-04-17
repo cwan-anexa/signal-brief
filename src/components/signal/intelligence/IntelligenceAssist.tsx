@@ -14,7 +14,7 @@ import { routes } from "@/lib/routing";
 
 export interface IntelligenceAssistProps {
   developmentId: string;
-  digestId: string;
+  briefId: string;
   isCuratedTracker: boolean;
   suggestedFollowUps?: SuggestedFollowUp[];
   freeFormExample?: string;
@@ -29,7 +29,7 @@ interface ResponseWithQuery {
 
 export function IntelligenceAssist({
   developmentId,
-  digestId,
+  briefId,
   isCuratedTracker,
   suggestedFollowUps,
   freeFormExample,
@@ -44,7 +44,7 @@ export function IntelligenceAssist({
   const handleQuery = async (
     query: string,
     tier: Tier = "instant",
-    replaceLastIndex?: number
+    replaceLastIndex?: number,
   ) => {
     // Show overlay if not authenticated
     if (!isAuthenticated) {
@@ -59,7 +59,7 @@ export function IntelligenceAssist({
       // Call server action instead of API endpoint
       const result = await generateIntelligentResponse({
         developmentId,
-        digestId,
+        briefId,
         promptKey: query, // Use query as promptKey for tracking
         query,
         tier,
@@ -166,7 +166,9 @@ export function IntelligenceAssist({
             query={item.query}
             response={item.response}
             tier={item.tier}
-            onDeepen={item.tier === "instant" ? () => handleDeepen(index) : undefined}
+            onDeepen={
+              item.tier === "instant" ? () => handleDeepen(index) : undefined
+            }
           />
 
           {/* Follow-ups after the most recent response */}

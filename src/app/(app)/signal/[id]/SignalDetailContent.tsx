@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import { useAuth } from "@clerk/nextjs";
-import { type KeyDevelopment, type DigestResponse } from "@/contracts/digest";
+import { type Signal, type BriefDeliveryResponse } from "@/contracts/digest";
 import type { DevelopmentDetailOutput } from "@/lib/ai/pipelines/brief/v2/types";
 import { BackNavigation } from "@/components/signal/BackNavigation";
 import { TitleMetadata } from "@/components/signal/TitleMetadata";
@@ -15,7 +15,7 @@ import { ShareButton } from "@/components/ShareButton";
 
 interface SignalDetailContentProps {
   signalId: string;
-  digestId?: string;
+  briefId?: string;
 }
 
 /** Skeleton row shown while detail is loading */
@@ -36,13 +36,15 @@ function DetailSkeleton() {
 
 export function SignalDetailContent({
   signalId,
-  digestId,
+  briefId,
 }: SignalDetailContentProps) {
-  const [development, setDevelopment] = useState<KeyDevelopment | null>(null);
+  const [development, setDevelopment] = useState<Signal | null>(null);
   const [trackerDescription, setTrackerDescription] = useState<
     string | undefined
   >(undefined);
-  const [trackerId, setTrackerId] = useState<string | undefined>(undefined);
+  const [briefConfigId, setBriefConfigId] = useState<string | undefined>(
+    undefined,
+  );
   const [isCuratedTracker, setIsCuratedTracker] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -65,15 +67,15 @@ export function SignalDetailContent({
       isRequestInFlightRef.current = true;
 
       try {
-        if (!digestId) {
-          // No digestId provided - cannot load signal without digest context
+        if (!briefId) {
+          // No briefId provided - cannot load signal without digest context
           setError("This signal must be accessed from a brief page.");
           setIsLoading(false);
           return;
         }
 
         // Fetch existing digest by ID
-        const response = await fetch(`/api/brief/${digestId}`);
+        const response = await fetch(`/api/brief/${briefId}`);
         if (!response.ok) {
           throw new Error("Failed to fetch brief");
         }
@@ -82,16 +84,16 @@ export function SignalDetailContent({
           throw new Error(result.message || "Failed to load brief");
         }
 
-        const digest: DigestResponse = result.data;
+        const digest: BriefDeliveryResponse = result.data;
 
         // Extract digest metadata
         setTrackerDescription(digest.trackerDescription);
-        setTrackerId(digest.trackerId);
+        setBriefConfigId(digest.trackerId);
         setIsCuratedTracker(digest.isCuratedTracker ?? false);
 
         // Find the development in the digest
         const foundDevelopment = digest.signals?.find(
-          (d: KeyDevelopment) => d.id === signalId,
+          (d: Signal) => d.id === signalId,
         );
 
         if (!foundDevelopment) {
@@ -111,11 +113,11 @@ export function SignalDetailContent({
     }
 
     loadSignal();
-  }, [signalId, digestId]);
+  }, [signalId, briefId]);
 
   // Once the B2 development is loaded, fetch Call C detail if action fields are absent
   useEffect(() => {
-    if (!development || !digestId || !isAuthenticated) {
+    if (!development || !briefId || !isAuthenticated) {
       return;
     }
 
@@ -133,7 +135,7 @@ export function SignalDetailContent({
     async function fetchDetail() {
       setIsDetailLoading(true);
       try {
-        const response = await fetch(`/api/signal/${digestId}/detail`, {
+        const response = await fetch(`/api/signal/${briefId}/detail`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ developmentId: signalId }),
@@ -157,7 +159,7 @@ export function SignalDetailContent({
     }
 
     fetchDetail();
-  }, [development, digestId, signalId, isAuthenticated]);
+  }, [development, briefId, signalId, isAuthenticated]);
 
   if (isLoading) {
     return (
@@ -186,10 +188,10 @@ export function SignalDetailContent({
   return (
     <div data-testid="signal-detail-loaded" className="space-y-6">
       {/* Back Navigation */}
-      {digestId && (
+      {briefId && (
         <BackNavigation
-          digestId={digestId}
-          trackerId={trackerId}
+          briefId={briefId}
+          briefConfigId={briefConfigId}
           isCuratedTracker={isCuratedTracker}
           className="mb-6"
         />
@@ -204,10 +206,10 @@ export function SignalDetailContent({
       />
 
       {/* Share button (authenticated users only) */}
-      {isAuthenticated && digestId && (
+      {isAuthenticated && briefId && (
         <div className="flex justify-end">
           <ShareButton
-            digestId={digestId}
+            briefId={briefId}
             storyCount={1}
             variant="outline"
             size="sm"
@@ -287,10 +289,10 @@ export function SignalDetailContent({
       />
 
       {/* Intelligence Assist — merges B2 + Call C suggested follow-ups */}
-      {digestId && (
+      {briefId && (
         <IntelligenceAssist
           developmentId={signalId}
-          digestId={digestId}
+          briefId={briefId}
           isCuratedTracker={isCuratedTracker}
           suggestedFollowUps={
             development.suggestedFollowUps ?? detail?.suggestedFollowUps

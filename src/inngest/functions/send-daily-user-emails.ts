@@ -28,26 +28,26 @@ import { inngest } from "@/inngest/client";
 import { type GetFunctionInput } from "inngest";
 import { serverEnv } from "@/lib/env";
 import * as profileRepo from "@/lib/db/repositories/profile-repository";
-import * as subscriptionRepo from "@/lib/db/repositories/user-tracker-subscription-repository";
-import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
-import * as digestRepo from "@/lib/db/repositories/digest-repository";
+import * as subscriptionRepo from "@/lib/db/repositories/user-brief-config-subscription-repository";
+import * as briefConfigRepo from "@/lib/db/repositories/brief-config-repository";
+import * as briefRepo from "@/lib/db/repositories/brief-repository";
 import * as shareRepo from "@/lib/db/repositories/share-repository";
 import { getSupabaseServerClient } from "@/lib/db/client";
 import { resend, getFromEmail } from "@/lib/email/client";
 import { generateUnsubscribeToken } from "@/lib/email/unsubscribe-token";
 import {
-  DailyDigestEmail,
-  type TrackerDigest,
-} from "@/lib/email/templates/daily-digest";
+  DailyBriefEmail,
+  type BriefConfigDelivery,
+} from "@/lib/email/templates/daily-brief-email";
 import { createLogger } from "@/lib/logging/logger";
 import { captureException } from "@/lib/monitoring/sentry";
 import { render } from "@react-email/components";
 import { z } from "zod";
-import { KeyDevelopmentSchema } from "@/contracts/digest";
-import type { KeyDevelopment } from "@/contracts/digest";
+import { SignalSchema } from "@/contracts/digest";
+import type { Signal } from "@/contracts/digest";
 
 const DigestContentSchema = z.object({
-  signals: z.array(KeyDevelopmentSchema).default([]),
+  signals: z.array(SignalSchema).default([]),
   generatedAt: z.string().optional(),
 });
 
@@ -173,7 +173,7 @@ export async function sendDailyUserEmailsHandler({
       .filter((r) => r.success && r.digestIds && r.digestIds.length > 0)
       .flatMap((r) =>
         (r.digestIds ?? []).map((digestId: string) =>
-          digestRepo.updateEmailSentAt(digestId).catch((err: unknown) => {
+          briefRepo.updateEmailSentAt(digestId).catch((err: unknown) => {
             log.error(
               err,
               { digestId, userId: r.userId },
@@ -281,9 +281,9 @@ async function sendEmailToUser(
     // Step 2: Find user's active trackers
     // Custom trackers (owner_user_id = userId) + followed curated trackers
     const supabase = getSupabaseServerClient();
-    const customTrackers = await trackerRepo.findActive(supabase, userId);
+    const customTrackers = await briefConfigRepo.findActive(supabase, userId);
     const followedTrackerIds =
-      await subscriptionRepo.findSubscribedTrackerIds(userId);
+      await subscriptionRepo.findSubscribedBriefConfigIds(userId);
 
     if (customTrackers.length === 0 && followedTrackerIds.length === 0) {
       log.info(
@@ -309,12 +309,12 @@ async function sendEmailToUser(
     ];
 
     // Batch queries: 2 queries instead of 2N
-    const completedDigests = await digestRepo.findCompletedByBriefIdsAndDate(
+    const completedDigests = await briefRepo.findCompletedByBriefIdsAndDate(
       allTrackerIds,
       todayDate,
     );
     const trackerIdsWithDigests = completedDigests.map((d) => d.brief_id);
-    const trackers = await trackerRepo.findByIds(
+    const trackers = await briefConfigRepo.findByIds(
       supabase,
       trackerIdsWithDigests,
     );
@@ -428,7 +428,7 @@ async function sendEmailToUser(
 
     // Step 6: Compute TOP LINE (highest-importance development across all watches)
     let topLineSignificance: string | undefined;
-    let topHeadlineDev: KeyDevelopment | undefined;
+    let topHeadlineDev: Signal | undefined;
 
     for (const { sorted } of perWatchData) {
       if (sorted.length > 0) {
@@ -471,8 +471,8 @@ async function sendEmailToUser(
       day: "numeric",
     });
 
-    // Step 8: Build TrackerDigest[] with share URLs
-    const digestsWithTrackers: TrackerDigest[] = perWatchData.map(
+    // Step 8: Build BriefConfigDelivery[] with share URLs
+    const digestsWithTrackers: BriefConfigDelivery[] = perWatchData.map(
       ({ tracker, digest, included, overflowCount }) => {
         const digestShare = shares?.find(
           (s) => s.brief_delivery_id === digest.id && !s.signal_id,
@@ -513,7 +513,7 @@ async function sendEmailToUser(
     const from = getFromEmail();
 
     const html = await render(
-      DailyDigestEmail({
+      DailyBriefEmail({
         digestsWithTrackers,
         topLineSignificance,
         totalSignalCount,

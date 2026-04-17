@@ -23,10 +23,10 @@ import { config } from "dotenv";
 import { resolve } from "path";
 config({ path: resolve(process.cwd(), ".env.local") });
 
-import * as digestRepo from "@/lib/db/repositories/digest-repository";
-import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
+import * as digestRepo from "@/lib/db/repositories/brief-repository";
+import * as trackerRepo from "@/lib/db/repositories/brief-config-repository";
 import { getSupabaseServerClient } from "@/lib/db/client";
-import type { DigestInsert } from "@/lib/db/repositories/digest-repository";
+import type { BriefInsert } from "@/lib/db/repositories/brief-repository";
 
 async function main() {
   console.log("🔍 Testing Digest Repository...\n");
@@ -55,7 +55,7 @@ async function main() {
     console.log("✓ Test 1: Upsert (INSERT) - Create new digest");
     const runDate = new Date("2026-01-30");
 
-    const digest1: DigestInsert = {
+    const digest1: BriefInsert = {
       brief_id: tracker.id,
       run_date: runDate.toISOString().split("T")[0], // "2026-01-30"
       status: "processing",
@@ -73,7 +73,9 @@ async function main() {
     console.log(`  Timestamps: created_at=${created.created_at}\n`);
 
     // Test 2: Upsert (UPDATE) - Second call updates existing digest
-    console.log("✓ Test 2: Upsert (UPDATE) - Update existing digest (idempotency)");
+    console.log(
+      "✓ Test 2: Upsert (UPDATE) - Update existing digest (idempotency)",
+    );
 
     const contentData = {
       headline: "Test Digest Headline",
@@ -103,7 +105,7 @@ async function main() {
       },
     ];
 
-    const digest2: DigestInsert = {
+    const digest2: BriefInsert = {
       brief_id: tracker.id,
       run_date: runDate.toISOString().split("T")[0],
       status: "completed",
@@ -120,7 +122,7 @@ async function main() {
     console.log(`  Sources populated: ${updated.sources !== null}`);
     console.log(`  Token usage: ${updated.token_usage}`);
     console.log(
-      `  updated_at changed: ${updated.updated_at !== created.updated_at}\n`
+      `  updated_at changed: ${updated.updated_at !== created.updated_at}\n`,
     );
 
     // Test 3: JSONB content verification
@@ -136,16 +138,20 @@ async function main() {
     console.log(`  Content is object: ${typeof content === "object"}`);
     console.log(`  Headline: "${content.headline}"`);
     console.log(`  Stories count: ${(content.stories as unknown[])?.length}`);
-    console.log(`  First story title: "${(content.stories as Record<string, unknown>[])?.[0]?.title}"`);
+    console.log(
+      `  First story title: "${(content.stories as Record<string, unknown>[])?.[0]?.title}"`,
+    );
 
     const sources = updated.sources as unknown[];
     console.log(`  Sources is array: ${Array.isArray(sources)}`);
-    console.log(`  First source: "${(sources?.[0] as Record<string, unknown>)?.name}"\n`);
+    console.log(
+      `  First source: "${(sources?.[0] as Record<string, unknown>)?.name}"\n`,
+    );
 
     // Test 4: FindByTrackerAndDate
     console.log("✓ Test 4: FindByTrackerAndDate");
 
-    const found = await digestRepo.findByTrackerAndDate(tracker.id, runDate);
+    const found = await digestRepo.findByBriefAndDate(tracker.id, runDate);
 
     if (!found) {
       throw new Error("Digest not found after upsert!");
@@ -170,12 +176,12 @@ async function main() {
     }
 
     // All should find the same digest
-    const foundAgain = await digestRepo.findByTrackerAndDate(
+    const foundAgain = await digestRepo.findByBriefAndDate(
       tracker.id,
-      new Date("2026-01-30T23:59:59Z")
+      new Date("2026-01-30T23:59:59Z"),
     );
     console.log(
-      `  Different timestamp finds same digest: ${foundAgain?.id === found.id}\n`
+      `  Different timestamp finds same digest: ${foundAgain?.id === found.id}\n`,
     );
 
     // Test 6: FindById
@@ -193,10 +199,12 @@ async function main() {
     // Test 7: FindByTracker
     console.log("✓ Test 7: FindByTracker");
 
-    const trackerDigests = await digestRepo.findByTracker(tracker.id);
+    const trackerDigests = await digestRepo.findByBrief(tracker.id);
 
     console.log(`  Found ${trackerDigests.length} digest(s) for tracker`);
-    console.log(`  Includes our digest: ${trackerDigests.some((d) => d.id === updated.id)}\n`);
+    console.log(
+      `  Includes our digest: ${trackerDigests.some((d: { id: string }) => d.id === updated.id)}\n`,
+    );
 
     // Test 8: FindByStatus
     console.log("✓ Test 8: FindByStatus");
@@ -205,7 +213,7 @@ async function main() {
 
     console.log(`  Found ${completedDigests.length} completed digest(s)`);
     console.log(
-      `  Includes our digest: ${completedDigests.some((d) => d.id === updated.id)}\n`
+      `  Includes our digest: ${completedDigests.some((d) => d.id === updated.id)}\n`,
     );
 
     // Test 9: Update by ID
@@ -239,7 +247,7 @@ async function main() {
     // Test 11: Idempotency confirmation - upsert again
     console.log("✓ Test 11: Idempotency - Third upsert on same tracker+date");
 
-    const digest3: DigestInsert = {
+    const digest3: BriefInsert = {
       brief_id: tracker.id,
       run_date: "2026-01-30",
       status: "completed",
@@ -249,12 +257,14 @@ async function main() {
     const upserted3 = await digestRepo.upsert(digest3);
 
     console.log(`  Still same ID: ${upserted3.id === created.id}`);
-    console.log(`  Content updated again: ${JSON.stringify(upserted3.content)}\n`);
+    console.log(
+      `  Content updated again: ${JSON.stringify(upserted3.content)}\n`,
+    );
 
     // Test 12: Delete
     console.log("✓ Test 12: Delete digest");
 
-    const deleted = await digestRepo.deleteDigest(updated.id);
+    const deleted = await digestRepo.deleteBrief(updated.id);
 
     if (!deleted) {
       throw new Error("Delete returned false!");
@@ -273,7 +283,9 @@ async function main() {
     console.log("✅ All tests passed!\n");
     console.log("Repository Capabilities Verified:");
     console.log("  - ✓ Upsert (INSERT on first call)");
-    console.log("  - ✓ Upsert (UPDATE on subsequent calls with same tracker+date)");
+    console.log(
+      "  - ✓ Upsert (UPDATE on subsequent calls with same tracker+date)",
+    );
     console.log("  - ✓ Idempotency via UNIQUE(tracker_id, run_date)");
     console.log("  - ✓ JSONB content stored as objects/arrays (not strings)");
     console.log("  - ✓ JSONB sources stored as arrays");
@@ -294,7 +306,7 @@ async function main() {
     if (testTrackerId) {
       console.log("\nCleaning up test tracker...");
       try {
-        await trackerRepo.deleteTracker(supabase,testTrackerId);
+        await trackerRepo.deleteBriefConfig(supabase, testTrackerId);
         console.log("Cleanup successful");
       } catch (cleanupError) {
         console.error("Cleanup failed:", cleanupError);

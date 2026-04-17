@@ -9,7 +9,7 @@ Automated end-to-end tests for the News Aggregator SaaS application, focusing on
 - **SKIPPED Tests:**
   - `e2e/auth.spec.ts` - All authentication flow tests (signup, login, navigation)
   - `e2e/auth-smoke.spec.ts` - Auth infrastructure smoke tests
-  - `e2e/user-journey.spec.ts` - Complete user journey from signup to tracker creation
+  - `e2e/user-journey.spec.ts` - Complete user journey from signup to brief config creation
 
 - **Updated Routes:**
   - `/login` → `/sign-in` (Clerk's SignIn component)
@@ -39,6 +39,7 @@ Automated end-to-end tests for the News Aggregator SaaS application, focusing on
 ### Prerequisites
 
 1. **Environment Variables**: Ensure `.env.local` is configured with all required variables:
+
    ```bash
    # Supabase (for database access in tests)
    NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
@@ -58,6 +59,7 @@ Automated end-to-end tests for the News Aggregator SaaS application, focusing on
    ```
 
 2. **Local Services**: Start required services before running tests:
+
    ```bash
    # Terminal 1: Start Supabase
    pnpm supabase start
@@ -67,47 +69,55 @@ Automated end-to-end tests for the News Aggregator SaaS application, focusing on
    ```
 
 3. **Install Browsers** (one-time setup):
+
    ```bash
    pnpm exec playwright install chromium
    ```
 
-4. **Test should be ran against production build rather than dev server to avoid compile delay
-  ```bash
-  #Terminal 1: build project
-  pnpm build 
+4. \*\*Test should be ran against production build rather than dev server to avoid compile delay
 
-  # same terminal: start server
-  pnpm start
-  ```
+```bash
+#Terminal 1: build project
+pnpm build
+
+# same terminal: start server
+pnpm start
+```
 
 ## Running Tests
 
 ### All Tests
+
 ```bash
 pnpm test:e2e
 ```
 
 ### With UI Mode (Interactive)
+
 ```bash
 pnpm test:e2e:ui
 ```
 
 ### Headed Mode (See browser)
+
 ```bash
 pnpm test:e2e:headed
 ```
 
 ### Debug Mode
+
 ```bash
 pnpm test:e2e:debug
 ```
 
 ### Specific Test File
+
 ```bash
 pnpm test:e2e e2e/stripe-integration.spec.ts
 ```
 
 ### Watch Mode
+
 ```bash
 pnpm test:e2e --watch
 ```
@@ -124,17 +134,17 @@ e2e/
 │   ├── database.ts    # Database query helpers
 │   ├── posthog.ts     # PostHog helper functions
 │   ├── stripe.ts      # Stripe webhook simulation
-│   └── wait.ts        # State-based wait helpers (NEW!)
+│   └── wait.ts        # State-based wait helpers
 └── *.spec.ts          # Test files
-    ├── smoke.spec.ts                   # Basic smoke tests
-    ├── auth.spec.ts                    # Authentication flows
-    ├── onboarding.spec.ts              # Onboarding flow
-    ├── trackers.spec.ts                # Tracker management
-    ├── stripe-integration.spec.ts      # Stripe integration
-    ├── explore.spec.ts                 # Explore page & curated trackers
-    ├── follow-unfollow.spec.ts         # Follow/unfollow operations
-    ├── clone-tracker.spec.ts           # Tracker cloning
-    └── share-curated-tracker.spec.ts   # Share functionality
+    ├── smoke.spec.ts                       # Basic smoke tests
+    ├── auth.spec.ts                        # Authentication flows
+    ├── onboarding.spec.ts                  # Onboarding flow
+    ├── brief-configs.spec.ts               # Brief config management
+    ├── stripe-integration.spec.ts          # Stripe integration
+    ├── explore.spec.ts                     # Explore page & curated brief configs
+    ├── follow-unfollow.spec.ts             # Follow/unfollow operations
+    ├── clone-brief-config.spec.ts          # Brief config cloning
+    └── share-curated-brief-config.spec.ts  # Share functionality
 ```
 
 ## Test Coverage
@@ -144,18 +154,21 @@ e2e/
 **⚠️ ALL TESTS SKIPPED - Clerk Migration In Progress**
 
 **Signup (SKIPPED - needs Clerk testing setup):**
+
 - ⏭️ Create new account with email/password
 - ⏭️ Show error for weak password
 - ⏭️ Show error for duplicate email
-- ⏭️ Redirect to tracker creation after signup
+- ⏭️ Redirect to brief config creation after signup
 - ⏭️ Auto-create profile with free tier defaults
 
 **Login (SKIPPED - needs Clerk testing setup):**
+
 - ⏭️ Login with valid credentials
 - ⏭️ Show error for invalid credentials
 - ⏭️ Redirect to trackers after login
 
 **Navigation (SKIPPED - needs Clerk testing setup):**
+
 - ⏭️ Navigate between sign-in and sign-up pages
 
 **TODO:** Re-enable tests after implementing Clerk E2E testing setup
@@ -163,6 +176,7 @@ e2e/
 ### Onboarding (`onboarding.spec.ts`)
 
 **Topic Configuration:**
+
 - ✅ Complete onboarding with topics
 - ✅ Save preferences to localStorage
 - ✅ Require at least one topic
@@ -171,52 +185,61 @@ e2e/
 - ✅ Clear error when user starts typing
 - ✅ Work with only one topic filled
 
-### Tracker Management (`trackers.spec.ts`)
+### Brief Config Management (`brief-configs.spec.ts`)
 
-**Tracker Display:**
-- ✅ Display trackers page
-- ✅ Show empty state when no trackers exist
-- ✅ Display tracker limits card
-- ✅ Show loading state while fetching trackers
+**Brief Config Display:**
+
+- ✅ Display brief configs page
+- ✅ Show empty state when no brief configs exist
+- ✅ Display brief config limits card
+- ✅ Show loading state while fetching brief configs
 - ✅ Handle API errors gracefully
-- ✅ Display tracker card when trackers exist
+- ✅ Display brief card when brief configs exist
 
-**Tracker Operations:**
-- ✅ Navigate to create tracker page
-- ✅ Delete tracker with confirmation
+**Brief Config Operations:**
+
+- ✅ Navigate to create brief config page
+- ✅ Delete brief config with confirmation
 
 **Slot Assignment:**
-- ✅ Display slot information for trackers
+
+- ✅ Display slot information for brief configs
 
 ### Stripe Integration (`stripe-integration.spec.ts`)
 
 **Pricing Page:**
+
 - ✅ Display all subscription tiers
 - ✅ Show CTA buttons
 - ✅ Redirect unauthenticated users to login
 
 **Checkout Flow:**
+
 - ✅ Upgrade to Starter tier via webhook
 - ✅ Upgrade to Pro tier via webhook
 - ✅ Upgrade to Business tier via webhook
 - ✅ Verify tier limits provisioned correctly
 
 **Settings Page:**
+
 - ✅ Display free tier for new users
 - ✅ Display upgraded tier after checkout
 - ✅ Show correct tier limits
 
 **Subscription Cancellation:**
+
 - ✅ Downgrade to free tier on cancellation
 - ✅ Reset tier limits to free tier defaults
 
 **Feature Gating:**
+
 - ✅ Free tier sees upgrade prompts
 - ✅ Paid tier has full access
 
 ### Smoke Tests (`smoke.spec.ts`)
 
 **Basic Functionality:**
+
 - ✅ App loads successfully
 - ✅ Sign-in page is accessible (updated route: /sign-in)
 - ✅ Pricing page is accessible
@@ -230,6 +253,7 @@ e2e/
 The `authenticatedUser` fixture is currently **not working** due to Clerk auth migration. Tests using this fixture will fail until Clerk testing setup is implemented.
 
 **Old Behavior (Supabase Auth):**
+
 ```typescript
 test("my test", async ({ page, authenticatedUser }) => {
   // authenticatedUser is already logged in
@@ -239,6 +263,7 @@ test("my test", async ({ page, authenticatedUser }) => {
 
 **TODO - New Behavior (Clerk Auth):**
 Need to implement Clerk test user creation using:
+
 - `@clerk/testing` package
 - Clerk Backend API for user creation
 - Testing Tokens for session management
@@ -246,6 +271,7 @@ Need to implement Clerk test user creation using:
 See Clerk testing docs: https://clerk.com/docs/testing/playwright
 
 ### Database Verification
+
 Tests use the `db` fixture to verify database state:
 
 ```typescript
@@ -256,6 +282,7 @@ test("verify upgrade", async ({ db, authenticatedUser }) => {
 ```
 
 ### PostHog Analytics Testing
+
 Tests use the `posthog` fixture to verify analytics events are tracked correctly:
 
 ```typescript
@@ -264,14 +291,15 @@ test("should track event", async ({ page, posthog }) => {
   await page.getByRole("button", { name: "Follow" }).click();
 
   // Verify analytics event was captured
-  await posthog.assertEvent("tracker_followed", {
-    tracker_id: "tracker-123",
+  await posthog.assertEvent("brief_config_followed", {
+    brief_config_id: "brief-config-123",
     source: "detail_page",
   });
 });
 ```
 
 **Key Features:**
+
 - ✅ No network requests to PostHog (fully mocked)
 - ✅ Synchronous event capture (no timeouts)
 - ✅ Type-safe event verification
@@ -280,26 +308,33 @@ test("should track event", async ({ page, posthog }) => {
 **See [E2E Testing Guide](../docs/technical/E2E_TESTING.md#posthog-analytics-testing) for complete API reference and examples.**
 
 ### Stripe Webhooks
+
 Instead of going through actual Stripe checkout UI, tests simulate webhooks:
 
 ```typescript
-test("upgrade flow", async ({ stripeHelpers, baseURL, authenticatedUser, db }) => {
+test("upgrade flow", async ({
+  stripeHelpers,
+  baseURL,
+  authenticatedUser,
+  db,
+}) => {
   // Simulate successful checkout
   await stripeHelpers.simulateCheckoutCompleted(
     baseURL,
     authenticatedUser.id,
-    "starter"
+    "starter",
   );
 
   // Wait for webhook to process
   await db.waitForProfileState(
     authenticatedUser.id,
-    (profile) => profile.subscription_tier === "starter"
+    (profile) => profile.subscription_tier === "starter",
   );
 });
 ```
 
 **Why simulate webhooks?**
+
 - ✅ Faster (no UI navigation through Stripe checkout)
 - ✅ Deterministic (no flaky Stripe test mode issues)
 - ✅ Tests webhook handler logic directly
@@ -340,20 +375,20 @@ test("test upgrade", async ({
   authenticatedUser,
   db,
   stripeHelpers,
-  baseURL
+  baseURL,
 }) => {
   // Simulate checkout
   await stripeHelpers.simulateCheckoutCompleted(
     baseURL,
     authenticatedUser.id,
-    "pro"
+    "pro",
   );
 
   // Wait for processing
   await db.waitForProfileState(
     authenticatedUser.id,
     (profile) => profile.subscription_tier === "pro",
-    { timeout: 5000 }
+    { timeout: 5000 },
   );
 });
 ```
@@ -361,23 +396,29 @@ test("test upgrade", async ({
 ## Debugging Tests
 
 ### Visual Debugging with UI Mode
+
 ```bash
 pnpm test:e2e:ui
 ```
+
 - See test execution in real-time
 - Time travel through test steps
 - Inspect DOM at each step
 
 ### Debug with Playwright Inspector
+
 ```bash
 pnpm test:e2e:debug
 ```
+
 - Step through test line by line
 - Interact with the page manually
 - Inspect selectors
 
 ### Check Test Output
+
 After running tests, view reports:
+
 ```bash
 pnpm exec playwright show-report
 ```
@@ -385,26 +426,31 @@ pnpm exec playwright show-report
 ### Common Issues
 
 **"Timeout waiting for profile state"**
+
 - Webhook may not have processed
 - Check webhook handler logs
 - Verify STRIPE_WEBHOOK_SECRET is set correctly
 
 **"Failed to create test user"**
+
 - Check SUPABASE_SECRET_KEY is set
 - Ensure Supabase is running (`pnpm supabase start`)
 
 **"Port 3000 already in use"**
+
 - Close other dev servers
 - Or change port in `playwright.config.ts`
 
 ## CI/CD Integration
 
 Tests are configured for CI environments:
+
 - Automatic retries (2x on CI)
 - JSON reporter for test results
 - Screenshots/videos on failure
 
 GitHub Actions example:
+
 ```yaml
 - name: Run E2E tests
   run: pnpm test:e2e
@@ -429,14 +475,16 @@ GitHub Actions example:
 ### ⚠️ Why Indirect Observation is FLAKY (NEVER USE THESE)
 
 **❌ FLAKY - Network-based waiting:**
+
 ```typescript
 // FLAKY - Network timing varies, doesn't guarantee component is ready
-await page.goto("/trackers");
-await page.waitForLoadState("networkidle");  // ❌ UNRELIABLE
+await page.goto("/briefs");
+await page.waitForLoadState("networkidle"); // ❌ UNRELIABLE
 await page.waitForLoadState("domcontentloaded"); // ❌ UNRELIABLE
 ```
 
 **❌ FLAKY - Arbitrary timeouts:**
+
 ```typescript
 // FLAKY - Arbitrary wait times, will break when app slows down
 await page.waitForTimeout(3000); // ❌ NEVER USE
@@ -445,12 +493,14 @@ await expect(element).toBeVisible({ timeout: 5000 }); // ❌ FLAKY
 ```
 
 **❌ FLAKY - Direct selector waiting without state:**
+
 ```typescript
 // FLAKY - Element might exist but data isn't loaded yet
-await page.waitForSelector(".tracker-card"); // ❌ UNRELIABLE
+await page.waitForSelector(".brief-card"); // ❌ UNRELIABLE
 ```
 
 **Why are these flaky?**
+
 - Network timing varies between runs (local vs CI, fast vs slow connections)
 - DOM elements can exist before data is loaded (shows empty state)
 - Arbitrary timeouts are either too short (failures) or too long (slow tests)
@@ -463,26 +513,27 @@ await page.waitForSelector(".tracker-card"); // ❌ UNRELIABLE
 **Step 1: Add `data-testid` to your component** (loading/loaded/error states):
 
 ```typescript
-// Component: TrackersContent.tsx
-export function TrackersContent() {
-  if (loading) return <div data-testid="trackers-loading">Loading...</div>;
-  if (error) return <div data-testid="trackers-error">Error occurred</div>;
-  return <div data-testid="trackers-loaded">{content}</div>;
+// Component: BriefConfigsContent.tsx
+export function BriefConfigsContent() {
+  if (loading) return <div data-testid="briefs-loading">Loading...</div>;
+  if (error) return <div data-testid="briefs-error">Error occurred</div>;
+  return <div data-testid="briefs-loaded">{content}</div>;
 }
 ```
 
 **Step 2: Use wait helper in test** to wait for ACTUAL component state:
 
 ```typescript
-// Test: trackers-page.spec.ts
+// Test: brief-configs.spec.ts
 import { waitForComponentLoad } from "./helpers/wait";
 
-await page.goto("/trackers");
-await waitForComponentLoad(page, "trackers"); // ✅ Waits for ACTUAL loaded state
+await page.goto("/briefs");
+await waitForComponentLoad(page, "briefs"); // ✅ Waits for ACTUAL loaded state
 // Now you know component is loaded with data, not just DOM rendered
 ```
 
 **This is RELIABLE because:**
+
 - ✅ You wait for the component's ACTUAL state (loaded)
 - ✅ Component controls when it's ready (not network timing)
 - ✅ Deterministic - same result every time
@@ -495,8 +546,8 @@ await waitForComponentLoad(page, "trackers"); // ✅ Waits for ACTUAL loaded sta
 ```typescript
 import { waitForComponentLoad } from "./helpers/wait";
 
-await page.goto("/trackers");
-await waitForComponentLoad(page, "trackers"); // ✅ PRIMARY PATTERN
+await page.goto("/briefs");
+await waitForComponentLoad(page, "briefs"); // ✅ PRIMARY PATTERN
 ```
 
 **2. Dialog State Changes**
@@ -525,7 +576,7 @@ import { waitForButtonState } from "./helpers/wait";
 
 await followButton.click();
 await waitForButtonState(followButton, "disabled"); // ✅ Loading
-await waitForButtonState(followButton, "enabled");  // ✅ Loaded
+await waitForButtonState(followButton, "enabled"); // ✅ Loaded
 ```
 
 **5. API Response (rare - only when component state unavailable)**
@@ -534,7 +585,7 @@ await waitForButtonState(followButton, "enabled");  // ✅ Loaded
 import { waitForApiResponse } from "./helpers/wait";
 
 await button.click();
-await waitForApiResponse(page, "/api/trackers/status"); // ✅ Last resort
+await waitForApiResponse(page, "/api/briefs/status"); // ✅ Last resort
 // Note: Prefer waitForComponentLoad when possible
 ```
 
@@ -542,14 +593,14 @@ await waitForApiResponse(page, "/api/trackers/status"); // ✅ Last resort
 
 All helpers are in `e2e/helpers/wait.ts`:
 
-| Helper | Purpose | Example |
-|--------|---------|---------|
-| `waitForComponentLoad` | Wait for component to finish loading | `await waitForComponentLoad(page, "trackers")` |
-| `waitForNavigation` | Wait for URL change + network idle | `await waitForNavigation(page, /\/explore/)` |
-| `waitForApiResponse` | Wait for specific API response | `await waitForApiResponse(page, "/api/trackers")` |
-| `waitForDialog` | Wait for dialog visibility | `await waitForDialog(page, "visible")` |
-| `waitForButtonState` | Wait for button enabled/disabled | `await waitForButtonState(btn, "enabled")` |
-| `waitForLocalStorage` | Wait for localStorage update | `await waitForLocalStorage(page, "prefs.v1")` |
+| Helper                 | Purpose                              | Example                                         |
+| ---------------------- | ------------------------------------ | ----------------------------------------------- |
+| `waitForComponentLoad` | Wait for component to finish loading | `await waitForComponentLoad(page, "briefs")`    |
+| `waitForNavigation`    | Wait for URL change + network idle   | `await waitForNavigation(page, /\/explore/)`    |
+| `waitForApiResponse`   | Wait for specific API response       | `await waitForApiResponse(page, "/api/briefs")` |
+| `waitForDialog`        | Wait for dialog visibility           | `await waitForDialog(page, "visible")`          |
+| `waitForButtonState`   | Wait for button enabled/disabled     | `await waitForButtonState(btn, "enabled")`      |
+| `waitForLocalStorage`  | Wait for localStorage update         | `await waitForLocalStorage(page, "prefs.v1")`   |
 
 ### Adding data-testid to Components (REQUIRED for all tested pages)
 
@@ -564,39 +615,46 @@ export function MyComponent() {
 ```
 
 **Naming convention (STRICT)**: `{componentname}-{state}`
+
 - States: `loading`, `loaded`, `error`
 - Lowercase, hyphen-separated
-- Examples: `trackers-loaded`, `login-form-loaded`, `signup-form-error`
+- Examples: `briefs-loaded`, `login-form-loaded`, `signup-form-error`
 
 **If you forget to add testids:**
+
 - ❌ Tests will be flaky (rely on networkidle/timeouts)
 - ❌ Tests will be slow (unnecessary waiting)
 - ❌ Tests will break when timing changes
-- ❌ Debugging will be painful ("timeout 5000ms" vs "waiting for trackers-loaded")
+- ❌ Debugging will be painful ("timeout 5000ms" vs "waiting for briefs-loaded")
 
 ### Why This is the GOLD STANDARD
 
 **Reliability (Primary Benefit):**
+
 - ✅ Tests wait for ACTUAL component state, not indirect signals
 - ✅ Deterministic - same result every time, local and CI
 - ✅ Self-documenting - test explicitly shows what state it's waiting for
 
 **Speed:**
+
 - ✅ No unnecessary waiting beyond what's needed
 - ✅ Faster than networkidle (which waits for ALL network activity)
 
 **Maintainability:**
+
 - ✅ Changes to network timing don't break tests
 - ✅ Changes to API response times don't break tests
 - ✅ Component controls when it's ready
 
 **Debugging:**
-- ✅ Clear failure messages: "Waiting for trackers-loaded" vs "Timeout 5000ms"
+
+- ✅ Clear failure messages: "Waiting for briefs-loaded" vs "Timeout 5000ms"
 - ✅ Know exactly which component state failed to load
 
 ### Examples
 
 **✅ GOOD - Explicit state waiting:**
+
 ```typescript
 // auth.spec.ts (updated for Clerk)
 await page.goto("/sign-in");
@@ -606,6 +664,7 @@ await page.fill('input[name="identifier"]', "test@example.com");
 ```
 
 **❌ BAD - Indirect observation:**
+
 ```typescript
 // DON'T DO THIS
 await page.goto("/sign-in");
@@ -613,16 +672,18 @@ await page.waitForLoadState("networkidle"); // ❌ FLAKY
 await page.fill('input[name="identifier"]', "test@example.com");
 ```
 
-**See `e2e/auth.spec.ts` and `e2e/trackers-page.spec.ts` for complete examples of these patterns in action.**
+**See `e2e/auth.spec.ts` and `e2e/brief-configs.spec.ts` for complete examples of these patterns in action.**
 
 ## Performance
 
 **Fast tests (~2-5s each):**
+
 - Use webhook simulation
 - Login via API instead of UI
 - Parallel execution (multiple tests run simultaneously)
 
 **Slower tests (~10-20s each):**
+
 - Full UI navigation through checkout
 - Waiting for external redirects
 - Complex multi-step flows
@@ -633,11 +694,11 @@ Aim for 80% fast tests, 20% comprehensive UI tests.
 
 The following test suites will be added as features are implemented:
 
-- **Explore & Curated Trackers** (Phase 6)
-  - Browse curated tracker catalog
-  - Follow/unfollow curated trackers
-  - Clone curated trackers to custom
-  - Tier-based access to curated trackers
+- **Explore & Curated Brief Configs** (Phase 6)
+  - Browse curated brief config catalog
+  - Follow/unfollow curated brief configs
+  - Clone curated brief configs to custom
+  - Tier-based access to curated brief configs
 
 - **Email Delivery** (Phase 7)
   - Daily digest email bundling

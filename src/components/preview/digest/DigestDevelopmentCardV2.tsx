@@ -11,7 +11,7 @@ interface DigestDevelopmentCardV2Props {
   actionHint?: string;
   sourceCount: number;
   importance?: "high" | "medium" | "low";
-  digestId: string;
+  briefId: string;
   showAction?: boolean;
 }
 
@@ -23,18 +23,18 @@ export function DigestDevelopmentCardV2({
   actionHint,
   sourceCount,
   importance = "medium",
-  digestId,
+  briefId,
   showAction = true,
 }: DigestDevelopmentCardV2Props) {
   const isHighImpact = importance === "high";
 
   return (
-    <Link href={`/signal/${id}?digestId=${digestId}`} className="block">
+    <Link href={`/signal/${id}?digestId=${briefId}`} className="block">
       <Card
         data-testid="digest-development-card-v2"
         className={cn(
           "p-4 sm:p-5 transition-shadow hover:shadow-md cursor-pointer",
-          isHighImpact && "border-l-4 border-highlight"
+          isHighImpact && "border-l-4 border-highlight",
         )}
       >
         <div className="flex items-start justify-between gap-3 mb-2.5">
@@ -44,18 +44,29 @@ export function DigestDevelopmentCardV2({
           >
             {title}
           </h3>
-          <Badge variant="secondary" className="text-xs font-medium shrink-0" data-testid="digest-development-card-sources">
+          <Badge
+            variant="secondary"
+            className="text-xs font-medium shrink-0"
+            data-testid="digest-development-card-sources"
+          >
             {sourceCount} {sourceCount === 1 ? "source" : "sources"}
           </Badge>
         </div>
 
         {significance ? (
-          <p className="text-sm text-muted-foreground leading-relaxed">{significance}</p>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            {significance}
+          </p>
         ) : (
           <ul className="space-y-1">
             {bullets.map((bullet, index) => (
-              <li key={index} className="flex items-start gap-1.5 text-sm text-muted-foreground leading-relaxed">
-                <span className="text-muted-foreground/50 select-none shrink-0">•</span>
+              <li
+                key={index}
+                className="flex items-start gap-1.5 text-sm text-muted-foreground leading-relaxed"
+              >
+                <span className="text-muted-foreground/50 select-none shrink-0">
+                  •
+                </span>
                 <span className="line-clamp-2">{bullet}</span>
               </li>
             ))}

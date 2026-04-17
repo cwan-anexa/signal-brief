@@ -14,12 +14,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import {
-  getBriefsWithSlots,
-  canCreateBriefCheck,
+  getBriefConfigsWithSlots,
+  canCreateBriefConfigCheck,
   create as createBrief,
   update,
-} from "@/lib/db/repositories/tracker-repository";
-import type { BriefInsert } from "@/lib/db/repositories/tracker-repository";
+} from "@/lib/db/repositories/brief-config-repository";
+import type { BriefConfigInsert } from "@/lib/db/repositories/brief-config-repository";
 import { getOrCreate as getOrCreateProfile } from "@/lib/db/repositories/profile-repository";
 import { getRecommendedUpgradeTier, canAssignSlot } from "@/lib/tier/limits";
 import {
@@ -82,10 +82,10 @@ export async function GET() {
     const supabase = await createServerClient();
 
     // Get briefs with slots
-    const briefs = await getBriefsWithSlots(supabase, userId);
+    const briefs = await getBriefConfigsWithSlots(supabase, userId);
 
     // Get brief limits
-    const limitCheck = await canCreateBriefCheck(supabase, userId);
+    const limitCheck = await canCreateBriefConfigCheck(supabase, userId);
 
     return NextResponse.json({
       success: true,
@@ -244,7 +244,7 @@ export async function POST(request: NextRequest) {
     await getOrCreateProfile(userId);
 
     // Check brief creation limit
-    const limitCheck = await canCreateBriefCheck(supabase, userId);
+    const limitCheck = await canCreateBriefConfigCheck(supabase, userId);
 
     if (!limitCheck.allowed) {
       const recommendedTier = getRecommendedUpgradeTier(
@@ -306,7 +306,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Create brief
-    const briefData: BriefInsert = {
+    const briefData: BriefConfigInsert = {
       owner_user_id: userId,
       title,
       description,

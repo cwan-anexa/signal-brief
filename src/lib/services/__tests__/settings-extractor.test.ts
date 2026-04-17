@@ -11,13 +11,13 @@
 
 import { describe, it, expect } from "@jest/globals";
 import {
-  extractDigestSettings,
+  extractBriefSettings,
   deriveCountryFromGeographicFocus,
-  type NormalizedDigestSettings,
+  type NormalizedBriefSettings,
 } from "../settings-extractor";
 
 describe("Settings Extractor", () => {
-  describe("extractDigestSettings", () => {
+  describe("extractBriefSettings", () => {
     it("should extract settings with all enriched fields", () => {
       const settings = {
         watchFor: "AI regulation developments in healthcare",
@@ -27,9 +27,9 @@ describe("Settings Extractor", () => {
         geographicFocus: "United States",
       };
 
-      const result = extractDigestSettings(settings);
+      const result = extractBriefSettings(settings);
 
-      expect(result).toEqual<NormalizedDigestSettings>({
+      expect(result).toEqual<NormalizedBriefSettings>({
         trackerDescription: "AI regulation developments in healthcare",
         enrichedContext: {
           whyItMatters: "Impacts our product roadmap and compliance strategy",
@@ -52,9 +52,9 @@ describe("Settings Extractor", () => {
         whyItMatters: "Affects investment strategy",
       };
 
-      const result = extractDigestSettings(settings);
+      const result = extractBriefSettings(settings);
 
-      expect(result).toEqual<NormalizedDigestSettings>({
+      expect(result).toEqual<NormalizedBriefSettings>({
         trackerDescription: "Climate policy changes",
         enrichedContext: {
           whyItMatters: "Affects investment strategy",
@@ -77,8 +77,8 @@ describe("Settings Extractor", () => {
         industry: "Technology",
       };
 
-      expect(() => extractDigestSettings(settings)).toThrow(
-        "Invalid settings: 'watchFor' field is required and must be a non-empty string"
+      expect(() => extractBriefSettings(settings)).toThrow(
+        "Invalid settings: 'watchFor' field is required and must be a non-empty string",
       );
     });
 
@@ -88,8 +88,8 @@ describe("Settings Extractor", () => {
         whyItMatters: "Important context",
       };
 
-      expect(() => extractDigestSettings(settings)).toThrow(
-        "Invalid settings: 'watchFor' field is required and must be a non-empty string"
+      expect(() => extractBriefSettings(settings)).toThrow(
+        "Invalid settings: 'watchFor' field is required and must be a non-empty string",
       );
     });
 
@@ -99,26 +99,26 @@ describe("Settings Extractor", () => {
         whyItMatters: "Important context",
       };
 
-      expect(() => extractDigestSettings(settings)).toThrow(
-        "Invalid settings: 'watchFor' field is required and must be a non-empty string"
+      expect(() => extractBriefSettings(settings)).toThrow(
+        "Invalid settings: 'watchFor' field is required and must be a non-empty string",
       );
     });
 
     it("should throw error when settings is null", () => {
-      expect(() => extractDigestSettings(null)).toThrow(
-        "Invalid settings: must be a non-null object"
+      expect(() => extractBriefSettings(null)).toThrow(
+        "Invalid settings: must be a non-null object",
       );
     });
 
     it("should throw error when settings is undefined", () => {
-      expect(() => extractDigestSettings(undefined)).toThrow(
-        "Invalid settings: must be a non-null object"
+      expect(() => extractBriefSettings(undefined)).toThrow(
+        "Invalid settings: must be a non-null object",
       );
     });
 
     it("should throw error when settings is not an object", () => {
-      expect(() => extractDigestSettings("invalid")).toThrow(
-        "Invalid settings: must be a non-null object"
+      expect(() => extractBriefSettings("invalid")).toThrow(
+        "Invalid settings: must be a non-null object",
       );
     });
 
@@ -131,7 +131,7 @@ describe("Settings Extractor", () => {
         geographicFocus: null,
       };
 
-      const result = extractDigestSettings(settings);
+      const result = extractBriefSettings(settings);
 
       expect(result.enrichedContext).toEqual({
         whyItMatters: "Investment decisions",
@@ -148,7 +148,7 @@ describe("Settings Extractor", () => {
         whyItMatters: "",
       };
 
-      const result = extractDigestSettings(settings);
+      const result = extractBriefSettings(settings);
 
       expect(result.enrichedContext.whyItMatters).toBe("");
     });
@@ -160,7 +160,7 @@ describe("Settings Extractor", () => {
         geographicFocus: "United Kingdom",
       };
 
-      const result = extractDigestSettings(settings);
+      const result = extractBriefSettings(settings);
 
       expect(result.locale.country).toBe("GB");
     });
@@ -172,7 +172,7 @@ describe("Settings Extractor", () => {
         geographicFocus: "Global",
       };
 
-      const result = extractDigestSettings(settings);
+      const result = extractBriefSettings(settings);
 
       expect(result.locale.country).toBe("US");
     });
@@ -262,11 +262,11 @@ describe("Settings Extractor", () => {
         expect(deriveCountryFromGeographicFocus(undefined)).toBeUndefined();
       });
 
-      it('should return undefined for empty string', () => {
+      it("should return undefined for empty string", () => {
         expect(deriveCountryFromGeographicFocus("")).toBeUndefined();
       });
 
-      it('should return undefined for whitespace-only string', () => {
+      it("should return undefined for whitespace-only string", () => {
         expect(deriveCountryFromGeographicFocus("   ")).toBeUndefined();
       });
     });
@@ -280,7 +280,7 @@ describe("Settings Extractor", () => {
 
       it("should handle leading/trailing whitespace", () => {
         expect(deriveCountryFromGeographicFocus("  United States  ")).toBe(
-          "US"
+          "US",
         );
         expect(deriveCountryFromGeographicFocus("\tCanada\t")).toBe("CA");
         expect(deriveCountryFromGeographicFocus("\nUK\n")).toBe("GB");

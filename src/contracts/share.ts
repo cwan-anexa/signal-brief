@@ -11,7 +11,7 @@ import { z } from "zod";
  * Design decisions:
  * - Use .strict() to reject unknown keys (contract-first approach)
  * - Include rate limit information in response for upgrade prompts
- * - Support both digest-level and story-level shares
+ * - Support both brief-level and signal-level shares
  */
 
 // ============================================================================
@@ -24,7 +24,7 @@ import { z } from "zod";
  */
 export const ShareRequestSchema = z
   .object({
-    digestId: z.string().uuid("digestId must be a valid UUID"),
+    briefId: z.string().uuid("briefId must be a valid UUID"),
     storyId: z.string().min(1).optional(),
   })
   .strict();
@@ -125,9 +125,7 @@ export type ShareApiEnvelope = z.infer<typeof ShareApiEnvelopeSchema>;
 /**
  * Type guard to check if a share API response is a success
  */
-export function isShareApiSuccess(
-  value: unknown
-): value is ShareApiSuccess {
+export function isShareApiSuccess(value: unknown): value is ShareApiSuccess {
   return (
     typeof value === "object" &&
     value !== null &&

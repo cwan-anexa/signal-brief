@@ -19,8 +19,8 @@ import {
   setSentryRequestContext,
   captureException,
 } from "@/lib/monitoring/sentry";
-import { getOrGenerateDigest } from "@/lib/services/digest-service";
-import * as briefRepo from "@/lib/db/repositories/tracker-repository";
+import { getOrGenerateBrief } from "@/lib/services/brief-service";
+import * as briefRepo from "@/lib/db/repositories/brief-config-repository";
 import { createServerClient } from "@/lib/supabase/server";
 import { z } from "zod";
 
@@ -124,8 +124,8 @@ export async function POST(request: NextRequest) {
     }
 
     // Generate brief delivery using unified service
-    const result = await getOrGenerateDigest({
-      trackerId: tracker_id,
+    const result = await getOrGenerateBrief({
+      briefConfigId: tracker_id,
       runDate: normalizedDate,
       requestId,
     });
@@ -133,10 +133,10 @@ export async function POST(request: NextRequest) {
     log.info(
       {
         tracker_id,
-        delivery_id: result.digest.id,
+        delivery_id: result.brief.id,
         cache_hit: result.cacheHit,
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        development_count: (result.digest.content as any)?.signals?.length ?? 0,
+        development_count: (result.brief.content as any)?.signals?.length ?? 0,
       },
       "brief_generation_succeeded",
     );
@@ -144,11 +144,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       createSuccessResponse(
         {
-          digest_id: result.digest.id,
-          tracker_id: result.digest.brief_id,
+          digest_id: result.brief.id,
+          tracker_id: result.brief.brief_id,
           cache_hit: result.cacheHit,
-          status: result.digest.status,
-          generated_at: result.digest.created_at,
+          status: result.brief.status,
+          generated_at: result.brief.created_at,
         },
         requestId,
       ),

@@ -1,7 +1,7 @@
 import { redirect, notFound } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
-import { findById } from "@/lib/db/repositories/tracker-repository";
+import { findById } from "@/lib/db/repositories/brief-config-repository";
 import {
   getTrackerSlot,
   countSlotsByType,
@@ -35,7 +35,13 @@ export default async function EditBriefPage({
   }
 
   // Fetch profile and slot data in parallel
-  let profile: { industry: string | null; role: string | null; company_size: string | null; primary_market: string | null; subscription_tier: string | null } | null = null;
+  let profile: {
+    industry: string | null;
+    role: string | null;
+    company_size: string | null;
+    primary_market: string | null;
+    subscription_tier: string | null;
+  } | null = null;
   let slot: { slot_type: string } | null = null;
   let dailyCount = 0;
   let weeklyCount = 0;
@@ -45,7 +51,7 @@ export default async function EditBriefPage({
       supabase
         .from("profiles")
         .select(
-          "industry, role, company_size, primary_market, subscription_tier"
+          "industry, role, company_size, primary_market, subscription_tier",
         )
         .eq("user_id", userId)
         .single(),

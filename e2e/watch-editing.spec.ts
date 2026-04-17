@@ -8,16 +8,20 @@
  */
 
 import { test, expect } from "./fixtures";
-import { waitForComponentLoad, waitForNavigation, waitForApiResponse } from "./helpers/wait";
+import {
+  waitForComponentLoad,
+  waitForNavigation,
+  waitForApiResponse,
+} from "./helpers/wait";
 
 test.describe("Watch Editing [E15]", () => {
   // Flow: E15 — Watch edit flow (navigate to edit page)
-  test("should navigate to edit page from tracker card dropdown [E15]", async ({
+  test("should navigate to edit page from brief config card dropdown [E15]", async ({
     page,
     authenticatedUser,
     db,
   }) => {
-    const tracker = await db.createTracker(authenticatedUser.id, {
+    const briefConfig = await db.createBriefConfig(authenticatedUser.id, {
       title: "Test Watch",
       description: "Test watch description for editing",
       settings: {
@@ -34,18 +38,22 @@ test.describe("Watch Editing [E15]", () => {
       const main = page.getByRole("main");
       await expect(main.getByText("Test Watch", { exact: true })).toBeVisible();
 
-      // Scope to the specific tracker card to avoid matching other cards' action buttons
-      const trackerCard = main.locator("[data-testid='brief-card']").filter({ hasText: "Test Watch" });
-      const dropdownTrigger = trackerCard.getByRole("button", { name: /brief actions/i });
+      // Scope to the specific brief config card to avoid matching other cards' action buttons
+      const briefConfigCard = main
+        .locator("[data-testid='brief-card']")
+        .filter({ hasText: "Test Watch" });
+      const dropdownTrigger = briefConfigCard.getByRole("button", {
+        name: /brief actions/i,
+      });
       await dropdownTrigger.click();
 
       const editWatchLink = page.getByText("Edit Brief");
       await editWatchLink.click();
 
-      await page.waitForURL(`**/brief/${tracker.id}/edit`);
+      await page.waitForURL(`**/brief/${briefConfig.id}/edit`);
       await expect(main.getByTestId("edit-watch-loaded")).toBeVisible();
     } finally {
-      await db.deleteTracker(tracker.id);
+      await db.deleteBriefConfig(briefConfig.id);
     }
   });
 
@@ -55,7 +63,7 @@ test.describe("Watch Editing [E15]", () => {
     authenticatedUser,
     db,
   }) => {
-    const tracker = await db.createTracker(authenticatedUser.id, {
+    const briefConfig = await db.createBriefConfig(authenticatedUser.id, {
       title: "AI Banking Watch",
       description: "AI in banking advisory",
       settings: {
@@ -69,17 +77,21 @@ test.describe("Watch Editing [E15]", () => {
     });
 
     try {
-      await page.goto(`/brief/${tracker.id}/edit`);
+      await page.goto(`/brief/${briefConfig.id}/edit`);
       const main = page.getByRole("main");
       await expect(main.getByTestId("edit-watch-loaded")).toBeVisible();
 
       const titleInput = main.getByTestId("edit-title-input");
       await expect(titleInput).toHaveValue("AI Banking Watch");
 
-      await expect(main.getByText("AI disruption in banking advisory services")).toBeVisible();
-      await expect(main.getByText("Advisory revenue is 40% of our business")).toBeVisible();
+      await expect(
+        main.getByText("AI disruption in banking advisory services"),
+      ).toBeVisible();
+      await expect(
+        main.getByText("Advisory revenue is 40% of our business"),
+      ).toBeVisible();
     } finally {
-      await db.deleteTracker(tracker.id);
+      await db.deleteBriefConfig(briefConfig.id);
     }
   });
 
@@ -89,7 +101,7 @@ test.describe("Watch Editing [E15]", () => {
     authenticatedUser,
     db,
   }) => {
-    const tracker = await db.createTracker(authenticatedUser.id, {
+    const briefConfig = await db.createBriefConfig(authenticatedUser.id, {
       title: "Watch to Edit",
       description: "Original description",
       settings: {
@@ -100,7 +112,7 @@ test.describe("Watch Editing [E15]", () => {
     });
 
     try {
-      await page.goto(`/brief/${tracker.id}/edit`);
+      await page.goto(`/brief/${briefConfig.id}/edit`);
       const main = page.getByRole("main");
       await expect(main.getByTestId("edit-watch-loaded")).toBeVisible();
 
@@ -118,11 +130,9 @@ test.describe("Watch Editing [E15]", () => {
         timeout: 5000,
       });
 
-      await expect(
-        main.getByText(/changes saved successfully/i)
-      ).toBeVisible();
+      await expect(main.getByText(/changes saved successfully/i)).toBeVisible();
     } finally {
-      await db.deleteTracker(tracker.id);
+      await db.deleteBriefConfig(briefConfig.id);
     }
   });
 });

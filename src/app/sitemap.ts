@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getSupabaseServerClient } from "@/lib/db/client";
-import { getCuratedTrackers } from "@/lib/db/repositories/curated-tracker-repository";
+import { getCuratedBriefConfigs } from "@/lib/db/repositories/curated-brief-config-repository";
 
 export const revalidate = 3600;
 
@@ -44,7 +44,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   try {
     const supabase = getSupabaseServerClient();
-    const trackers = await getCuratedTrackers(supabase);
+    const trackers = await getCuratedBriefConfigs(supabase);
 
     dynamicPages = trackers.map((tracker) => ({
       url: `${BASE_URL}/explore/${tracker.id}`,

@@ -16,10 +16,11 @@ import type { Page, Response } from "@playwright/test";
  * await waitForComponentLoad(page, 'trackers');
  * // Waits for [data-testid="trackers-loading"] to disappear
  * // and [data-testid="trackers-loaded"] to appear
+ * // Note: 'trackers' is the data-testid prefix for the brief configs page
  */
 export async function waitForComponentLoad(
   page: Page,
-  componentName: string
+  componentName: string,
 ): Promise<void> {
   const loadingSelector = `[data-testid="${componentName}-loading"]`;
   const loadedSelector = `[data-testid="${componentName}-loaded"]`;
@@ -40,7 +41,7 @@ export async function waitForComponentLoad(
  * Wait for API response matching a pattern
  *
  * @example
- * await waitForApiResponse(page, '/api/trackers/status');
+ * await waitForApiResponse(page, '/api/briefs/status');
  * await waitForApiResponse(page, /api\/explore\/\w+\/follow/, { method: 'POST' });
  */
 export async function waitForApiResponse(
@@ -50,7 +51,7 @@ export async function waitForApiResponse(
     method?: string;
     status?: number;
     timeout?: number;
-  }
+  },
 ): Promise<Response> {
   const { method, status = 200, timeout = 30000 } = options || {};
 
@@ -66,7 +67,7 @@ export async function waitForApiResponse(
 
       return urlMatches && methodMatches && statusMatches;
     },
-    { timeout }
+    { timeout },
   );
 }
 
@@ -79,7 +80,7 @@ export async function waitForApiResponse(
  */
 export async function waitForNavigation(
   page: Page,
-  urlPattern: string | RegExp
+  urlPattern: string | RegExp,
 ): Promise<void> {
   await page.waitForURL(urlPattern);
 }
@@ -93,7 +94,7 @@ export async function waitForNavigation(
  */
 export async function waitForButtonState(
   button: ReturnType<Page["getByRole"]>,
-  state: "enabled" | "disabled"
+  state: "enabled" | "disabled",
 ): Promise<void> {
   if (state === "enabled") {
     await button.waitFor({ state: "visible" });
@@ -139,7 +140,7 @@ export async function waitForButtonState(
 export async function waitForLocalStorage(
   page: Page,
   key: string,
-  validator?: (value: string) => boolean
+  validator?: (value: string) => boolean,
 ): Promise<void> {
   await page.waitForFunction(
     ({ key, validator }) => {
@@ -155,7 +156,7 @@ export async function waitForLocalStorage(
         return false;
       }
     },
-    { key, validator: validator?.toString() }
+    { key, validator: validator?.toString() },
   );
 }
 
@@ -168,7 +169,7 @@ export async function waitForLocalStorage(
  */
 export async function waitForDialog(
   page: Page,
-  state: "visible" | "hidden"
+  state: "visible" | "hidden",
 ): Promise<void> {
   await page.getByRole("dialog").waitFor({ state });
 }

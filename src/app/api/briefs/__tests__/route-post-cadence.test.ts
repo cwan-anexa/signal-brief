@@ -8,14 +8,14 @@
 import { POST } from "../route";
 import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
-import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
+import * as trackerRepo from "@/lib/db/repositories/brief-config-repository";
 import * as slotRepo from "@/lib/db/repositories/automation-slot-repository";
 import * as tierLimits from "@/lib/tier/limits";
 import { createAIGateway } from "@/lib/ai/gateway";
 
 // Mock dependencies
 jest.mock("@/lib/supabase/server");
-jest.mock("@/lib/db/repositories/tracker-repository");
+jest.mock("@/lib/db/repositories/brief-config-repository");
 jest.mock("@/lib/db/repositories/automation-slot-repository");
 jest.mock("@/lib/tier/limits");
 jest.mock("@/lib/ai/gateway");
@@ -47,7 +47,7 @@ describe("POST /api/briefs - Cadence Integration", () => {
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
     // Default: brief creation allowed
-    (trackerRepo.canCreateBriefCheck as jest.Mock).mockResolvedValue({
+    (trackerRepo.canCreateBriefConfigCheck as jest.Mock).mockResolvedValue({
       allowed: true,
       currentCount: 1,
       maxAllowed: 5,

@@ -19,9 +19,9 @@ jest.mock("@/lib/env", () => ({
   },
 }));
 
-jest.mock("@/lib/services/digest-service");
-jest.mock("@/lib/services/digest-generation-service");
-jest.mock("@/lib/db/repositories/tracker-repository");
+jest.mock("@/lib/services/brief-service");
+jest.mock("@/lib/services/brief-generation-service");
+jest.mock("@/lib/db/repositories/brief-config-repository");
 jest.mock("@/lib/db/repositories/credit-repository");
 jest.mock("@/lib/auth/get-user");
 jest.mock("@/lib/rate-limit");
@@ -32,10 +32,10 @@ jest.mock("@/lib/monitoring/sentry", () => ({
 }));
 
 describe("First Brief Free Logic", () => {
-  let generateDigestAction: any;
+  let generateBriefAction: any;
   let mockSupabaseClient: any;
   let getOrGenerateDigest: any;
-  let getCachedDigest: any;
+  let getCachedBrief: any;
   let findById: any;
   let deductCredits: any;
   let refundCredits: any;
@@ -63,16 +63,19 @@ describe("First Brief Free Logic", () => {
     (createServerClient as jest.Mock).mockResolvedValue(mockSupabaseClient);
 
     // Get mocked modules
-    const digestService = await import("@/lib/services/digest-service");
-    getCachedDigest = digestService.getCachedDigest as jest.Mock;
+    const briefService = await import("@/lib/services/brief-service");
+    getCachedBrief = briefService.getCachedBrief as jest.Mock;
 
-    const digestGenService = await import("@/lib/services/digest-generation-service");
-    getOrGenerateDigest = digestGenService.generateDigestWithContext as jest.Mock;
+    const briefGenService =
+      await import("@/lib/services/brief-generation-service");
+    getOrGenerateDigest = briefGenService.generateBriefWithContext as jest.Mock;
 
-    const trackerRepoModule = await import("@/lib/db/repositories/tracker-repository");
-    findById = trackerRepoModule.findById as jest.Mock;
+    const briefConfigRepoModule =
+      await import("@/lib/db/repositories/brief-config-repository");
+    findById = briefConfigRepoModule.findById as jest.Mock;
 
-    const creditRepoModule = await import("@/lib/db/repositories/credit-repository");
+    const creditRepoModule =
+      await import("@/lib/db/repositories/credit-repository");
     deductCredits = creditRepoModule.deductCredits as jest.Mock;
     refundCredits = creditRepoModule.refundCredits as jest.Mock;
     getCreditBalance = creditRepoModule.getCreditBalance as jest.Mock;
@@ -84,8 +87,8 @@ describe("First Brief Free Logic", () => {
     checkRateLimit = rateLimitModule.checkRateLimit as jest.Mock;
 
     // Import action after mocks
-    const actionsModule = await import("../digest-actions");
-    generateDigestAction = actionsModule.generateDigestAction;
+    const actionsModule = await import("../brief-actions");
+    generateBriefAction = actionsModule.generateBriefAction;
 
     // Default authenticated user
     getActor.mockResolvedValue({
@@ -102,7 +105,7 @@ describe("First Brief Free Logic", () => {
     });
 
     // Default: no cached digest
-    getCachedDigest.mockResolvedValue(null);
+    getCachedBrief.mockResolvedValue(null);
 
     // Default credit balance
     getCreditBalance.mockResolvedValue({
@@ -139,7 +142,7 @@ describe("First Brief Free Logic", () => {
 
       // Mock digest generation
       getOrGenerateDigest.mockResolvedValue({
-        digest: {
+        brief: {
           id: "digest-1",
           content: {
             trackerTitle: "Test Tracker",
@@ -150,7 +153,13 @@ describe("First Brief Free Logic", () => {
                 bullets: ["Bullet 1", "Bullet 2"],
                 fullSummary: ["Summary 1", "Summary 2", "Summary 3"],
                 whyItMatters: ["Reason 1", "Reason 2", "Reason 3"],
-                sources: [{ url: "https://example.com", title: "Source", publisher: "Publisher" }],
+                sources: [
+                  {
+                    url: "https://example.com",
+                    title: "Source",
+                    publisher: "Publisher",
+                  },
+                ],
                 sourceCount: 1,
               },
             ],
@@ -159,15 +168,19 @@ describe("First Brief Free Logic", () => {
           created_at: "2026-02-14T10:00:00Z",
         },
         cacheHit: false,
-        tracker: {
+        briefConfig: {
           id: trackerId,
           title: "Test Tracker",
           owner_user_id: "user-123",
-          settings: { watchFor: "Track AI developments", geographicFocus: "US", timeframe: "7d" },
+          settings: {
+            watchFor: "Track AI developments",
+            geographicFocus: "US",
+            timeframe: "7d",
+          },
         },
       });
 
-      const result = await generateDigestAction(trackerId);
+      const result = await generateBriefAction(trackerId);
 
       // Should NOT deduct credits
       expect(deductCredits).not.toHaveBeenCalled();
@@ -216,7 +229,7 @@ describe("First Brief Free Logic", () => {
 
       // Mock digest generation
       getOrGenerateDigest.mockResolvedValue({
-        digest: {
+        brief: {
           id: "digest-1",
           content: {
             trackerTitle: "Test Tracker",
@@ -227,7 +240,13 @@ describe("First Brief Free Logic", () => {
                 bullets: ["Bullet 1", "Bullet 2"],
                 fullSummary: ["Summary 1", "Summary 2", "Summary 3"],
                 whyItMatters: ["Reason 1", "Reason 2", "Reason 3"],
-                sources: [{ url: "https://example.com", title: "Source", publisher: "Publisher" }],
+                sources: [
+                  {
+                    url: "https://example.com",
+                    title: "Source",
+                    publisher: "Publisher",
+                  },
+                ],
                 sourceCount: 1,
               },
             ],
@@ -236,19 +255,25 @@ describe("First Brief Free Logic", () => {
           created_at: "2026-02-14T10:00:00Z",
         },
         cacheHit: false,
-        tracker: {
+        briefConfig: {
           id: trackerId,
           title: "Test Tracker",
           owner_user_id: "user-123",
-          settings: { watchFor: "Track AI developments", geographicFocus: "US", timeframe: "7d" },
+          settings: {
+            watchFor: "Track AI developments",
+            geographicFocus: "US",
+            timeframe: "7d",
+          },
         },
       });
 
-      const result = await generateDigestAction(trackerId);
+      const result = await generateBriefAction(trackerId);
 
       // Should set first_brief_used flag
       expect(mockSupabaseClient.from).toHaveBeenCalledWith("profiles");
-      expect(mockSupabaseClient.update).toHaveBeenCalledWith({ first_brief_used: true });
+      expect(mockSupabaseClient.update).toHaveBeenCalledWith({
+        first_brief_used: true,
+      });
 
       expect(result.success).toBe(true);
     });
@@ -289,7 +314,7 @@ describe("First Brief Free Logic", () => {
 
       // Mock digest generation
       getOrGenerateDigest.mockResolvedValue({
-        digest: {
+        brief: {
           id: "digest-1",
           content: {
             trackerTitle: "Test Tracker",
@@ -300,7 +325,13 @@ describe("First Brief Free Logic", () => {
                 bullets: ["Bullet 1", "Bullet 2"],
                 fullSummary: ["Summary 1", "Summary 2", "Summary 3"],
                 whyItMatters: ["Reason 1", "Reason 2", "Reason 3"],
-                sources: [{ url: "https://example.com", title: "Source", publisher: "Publisher" }],
+                sources: [
+                  {
+                    url: "https://example.com",
+                    title: "Source",
+                    publisher: "Publisher",
+                  },
+                ],
                 sourceCount: 1,
               },
             ],
@@ -309,15 +340,19 @@ describe("First Brief Free Logic", () => {
           created_at: "2026-02-14T10:00:00Z",
         },
         cacheHit: false,
-        tracker: {
+        briefConfig: {
           id: trackerId,
           title: "Test Tracker",
           owner_user_id: "user-123",
-          settings: { watchFor: "Track AI developments", geographicFocus: "US", timeframe: "7d" },
+          settings: {
+            watchFor: "Track AI developments",
+            geographicFocus: "US",
+            timeframe: "7d",
+          },
         },
       });
 
-      const result = await generateDigestAction(trackerId);
+      const result = await generateBriefAction(trackerId);
 
       // Should still succeed even if flag update failed
       expect(result.success).toBe(true);
@@ -360,7 +395,7 @@ describe("First Brief Free Logic", () => {
 
       // Mock digest generation
       getOrGenerateDigest.mockResolvedValue({
-        digest: {
+        brief: {
           id: "digest-1",
           content: {
             trackerTitle: "Test Tracker",
@@ -371,7 +406,13 @@ describe("First Brief Free Logic", () => {
                 bullets: ["Bullet 1", "Bullet 2"],
                 fullSummary: ["Summary 1", "Summary 2", "Summary 3"],
                 whyItMatters: ["Reason 1", "Reason 2", "Reason 3"],
-                sources: [{ url: "https://example.com", title: "Source", publisher: "Publisher" }],
+                sources: [
+                  {
+                    url: "https://example.com",
+                    title: "Source",
+                    publisher: "Publisher",
+                  },
+                ],
                 sourceCount: 1,
               },
             ],
@@ -380,15 +421,19 @@ describe("First Brief Free Logic", () => {
           created_at: "2026-02-14T10:00:00Z",
         },
         cacheHit: false,
-        tracker: {
+        briefConfig: {
           id: trackerId,
           title: "Test Tracker",
           owner_user_id: "user-123",
-          settings: { watchFor: "Track AI developments", geographicFocus: "US", timeframe: "7d" },
+          settings: {
+            watchFor: "Track AI developments",
+            geographicFocus: "US",
+            timeframe: "7d",
+          },
         },
       });
 
-      const result = await generateDigestAction(trackerId);
+      const result = await generateBriefAction(trackerId);
 
       // Should deduct credits
       expect(deductCredits).toHaveBeenCalledWith(
@@ -398,7 +443,7 @@ describe("First Brief Free Logic", () => {
         trackerId,
         expect.objectContaining({
           tracker_title: "Test Tracker",
-        })
+        }),
       );
 
       expect(result.success).toBe(true);
@@ -439,7 +484,7 @@ describe("First Brief Free Logic", () => {
         new_balance: 0,
       });
 
-      const result = await generateDigestAction(trackerId);
+      const result = await generateBriefAction(trackerId);
 
       // Should return insufficient credits error
       expect(result.success).toBe(false);
@@ -494,7 +539,7 @@ describe("First Brief Free Logic", () => {
         refund_transaction_id: "refund-tx-1",
       });
 
-      const result = await generateDigestAction(trackerId);
+      const result = await generateBriefAction(trackerId);
 
       // Should refund credits
       expect(refundCredits).toHaveBeenCalledWith(
@@ -504,7 +549,7 @@ describe("First Brief Free Logic", () => {
         "manual_refresh",
         trackerId,
         "OpenAI API error",
-        "txn-1"
+        "txn-1",
       );
 
       expect(result.success).toBe(false);
@@ -541,7 +586,7 @@ describe("First Brief Free Logic", () => {
 
       // Mock digest generation
       getOrGenerateDigest.mockResolvedValue({
-        digest: {
+        brief: {
           id: "digest-1",
           content: {
             trackerTitle: "Curated Tracker",
@@ -552,7 +597,13 @@ describe("First Brief Free Logic", () => {
                 bullets: ["Bullet 1", "Bullet 2"],
                 fullSummary: ["Summary 1", "Summary 2", "Summary 3"],
                 whyItMatters: ["Reason 1", "Reason 2", "Reason 3"],
-                sources: [{ url: "https://example.com", title: "Source", publisher: "Publisher" }],
+                sources: [
+                  {
+                    url: "https://example.com",
+                    title: "Source",
+                    publisher: "Publisher",
+                  },
+                ],
                 sourceCount: 1,
               },
             ],
@@ -561,15 +612,19 @@ describe("First Brief Free Logic", () => {
           created_at: "2026-02-14T10:00:00Z",
         },
         cacheHit: false,
-        tracker: {
+        briefConfig: {
           id: trackerId,
           title: "Curated Tracker",
           owner_user_id: null,
-          settings: { watchFor: "Track AI developments", geographicFocus: "US", timeframe: "7d" },
+          settings: {
+            watchFor: "Track AI developments",
+            geographicFocus: "US",
+            timeframe: "7d",
+          },
         },
       });
 
-      const result = await generateDigestAction(trackerId);
+      const result = await generateBriefAction(trackerId);
 
       // Should NOT deduct credits (curated tracker is free)
       expect(deductCredits).not.toHaveBeenCalled();

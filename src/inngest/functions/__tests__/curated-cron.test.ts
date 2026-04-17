@@ -5,7 +5,14 @@
  * for the weekly curated tracker generation cron job.
  */
 
-import { describe, it, expect, jest, beforeEach, afterEach } from "@jest/globals";
+import {
+  describe,
+  it,
+  expect,
+  jest,
+  beforeEach,
+  afterEach,
+} from "@jest/globals";
 
 // Mock dependencies before importing the function
 jest.mock("@/lib/db/client");
@@ -81,7 +88,7 @@ describe("Curated Cron Inngest Function", () => {
       // Step should have been called with the correct name
       expect(mockStep.run).toHaveBeenCalledWith(
         "get-curated-trackers",
-        expect.any(Function)
+        expect.any(Function),
       );
 
       // sendEvent should NOT be called when there are no trackers
@@ -90,7 +97,7 @@ describe("Curated Cron Inngest Function", () => {
       // Logger should record the exit reason
       expect(mockLogger.info).toHaveBeenCalledWith(
         {},
-        "no_curated_trackers_found_exiting"
+        "no_curated_trackers_found_exiting",
       );
     });
 
@@ -135,7 +142,10 @@ describe("Curated Cron Inngest Function", () => {
         },
       ];
 
-      const mockSupabase = createSupabaseMock({ data: mockTrackers, error: null });
+      const mockSupabase = createSupabaseMock({
+        data: mockTrackers,
+        error: null,
+      });
       (getSupabaseServerClient as jest.Mock<any>).mockReturnValue(mockSupabase);
 
       const mockStep = createMockStep();
@@ -160,34 +170,31 @@ describe("Curated Cron Inngest Function", () => {
         success: true,
         triggered: 2,
         runDate: "2026-02-16",
-        message: "Triggered digest generation for 2 curated tracker(s)",
+        message: "Triggered brief generation for 2 curated brief config(s)",
       });
 
       // Fan-out events should use tracker.id directly
-      expect(mockStep.sendEvent).toHaveBeenCalledWith(
-        "trigger-generations",
-        [
-          {
-            name: "digest/generate.requested",
-            data: {
-              trackerId: "curated-1",
-              runDate: "2026-02-16",
-            },
+      expect(mockStep.sendEvent).toHaveBeenCalledWith("trigger-generations", [
+        {
+          name: "brief/generate.requested",
+          data: {
+            briefConfigId: "curated-1",
+            runDate: "2026-02-16",
           },
-          {
-            name: "digest/generate.requested",
-            data: {
-              trackerId: "curated-2",
-              runDate: "2026-02-16",
-            },
+        },
+        {
+          name: "brief/generate.requested",
+          data: {
+            briefConfigId: "curated-2",
+            runDate: "2026-02-16",
           },
-        ]
-      );
+        },
+      ]);
 
       // Logger should record successful fan-out
       expect(mockLogger.info).toHaveBeenCalledWith(
         { trackersCount: 2, runDate: "2026-02-16" },
-        "digest_generation_events_triggered"
+        "brief_generation_events_triggered",
       );
     });
 
@@ -203,7 +210,10 @@ describe("Curated Cron Inngest Function", () => {
         },
       ];
 
-      const mockSupabase = createSupabaseMock({ data: mockTrackers, error: null });
+      const mockSupabase = createSupabaseMock({
+        data: mockTrackers,
+        error: null,
+      });
       (getSupabaseServerClient as jest.Mock<any>).mockReturnValue(mockSupabase);
 
       const mockStep = createMockStep();
@@ -227,21 +237,18 @@ describe("Curated Cron Inngest Function", () => {
         success: true,
         triggered: 1,
         runDate: "2026-02-16",
-        message: "Triggered digest generation for 1 curated tracker(s)",
+        message: "Triggered brief generation for 1 curated brief config(s)",
       });
 
-      expect(mockStep.sendEvent).toHaveBeenCalledWith(
-        "trigger-generations",
-        [
-          {
-            name: "digest/generate.requested",
-            data: {
-              trackerId: "curated-solo",
-              runDate: "2026-02-16",
-            },
+      expect(mockStep.sendEvent).toHaveBeenCalledWith("trigger-generations", [
+        {
+          name: "brief/generate.requested",
+          data: {
+            briefConfigId: "curated-solo",
+            runDate: "2026-02-16",
           },
-        ]
-      );
+        },
+      ]);
     });
   });
 
@@ -259,17 +266,25 @@ describe("Curated Cron Inngest Function", () => {
       // Assert – step name must match exactly for Inngest idempotency
       expect(mockStep.run).toHaveBeenCalledWith(
         "get-curated-trackers",
-        expect.any(Function)
+        expect.any(Function),
       );
     });
 
     it("should use the correct step name when triggering fan-out events", async () => {
       // Arrange
       const mockTrackers = [
-        { id: "curated-step-test", is_curated: true, generation_cadence: "weekly", is_active: true },
+        {
+          id: "curated-step-test",
+          is_curated: true,
+          generation_cadence: "weekly",
+          is_active: true,
+        },
       ];
 
-      const mockSupabase = createSupabaseMock({ data: mockTrackers, error: null });
+      const mockSupabase = createSupabaseMock({
+        data: mockTrackers,
+        error: null,
+      });
       (getSupabaseServerClient as jest.Mock<any>).mockReturnValue(mockSupabase);
 
       const mockStep = createMockStep();
@@ -280,7 +295,7 @@ describe("Curated Cron Inngest Function", () => {
       // Assert – step name must match exactly for Inngest idempotency
       expect(mockStep.sendEvent).toHaveBeenCalledWith(
         "trigger-generations",
-        expect.any(Array)
+        expect.any(Array),
       );
     });
   });
@@ -325,7 +340,7 @@ describe("Curated Cron Inngest Function", () => {
 
       // Act & Assert – error from DB should propagate
       await expect(
-        curatedCronHandler({ step: mockStep } as any)
+        curatedCronHandler({ step: mockStep } as any),
       ).rejects.toThrow("DB connection failed");
 
       expect(mockLogger.error).toHaveBeenCalled();

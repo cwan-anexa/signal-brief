@@ -14,7 +14,7 @@ import {
   IntelligenceAssistRequestSchema,
   type IntelligenceAssistResponse,
 } from "@/contracts/intelligence-assist";
-import { findById as findDigestById } from "@/lib/db/repositories/digest-repository";
+import { findById as findBriefById } from "@/lib/db/repositories/brief-repository";
 import {
   deductCredits,
   refundCredits,
@@ -68,7 +68,7 @@ export type IntelligenceAssistResult =
  */
 export async function generateIntelligentResponse(params: {
   developmentId: string;
-  digestId: string;
+  briefId: string;
   promptKey: string;
   query: string;
   tier: "instant" | "deep";
@@ -90,8 +90,11 @@ export async function generateIntelligentResponse(params: {
   log.info({}, "action_invoked");
 
   try {
-    // 1. Validate request
-    const parseResult = IntelligenceAssistRequestSchema.safeParse(params);
+    // 1. Validate request — map briefId to digestId for backward-compat schema
+    const parseResult = IntelligenceAssistRequestSchema.safeParse({
+      ...params,
+      digestId: params.briefId,
+    });
 
     if (!parseResult.success) {
       log.error(parseResult.error, {}, "invalid_request");
@@ -105,7 +108,7 @@ export async function generateIntelligentResponse(params: {
 
     const {
       developmentId,
-      digestId,
+      digestId: briefId,
       promptKey,
       query,
       tier,
@@ -176,10 +179,10 @@ export async function generateIntelligentResponse(params: {
     }
 
     // 4. Load digest and find development
-    const digest = await findDigestById(digestId);
+    const digest = await findBriefById(briefId);
 
     if (!digest) {
-      log.warn({ digestId }, "digest_not_found");
+      log.warn({ briefId }, "digest_not_found");
       return {
         success: false,
         error: "Digest not found",
@@ -211,10 +214,10 @@ export async function generateIntelligentResponse(params: {
     );
 
     if (!development) {
-      log.warn({ developmentId, digestId }, "development_not_found");
+      log.warn({ developmentId, briefId }, "development_not_found");
       return {
         success: false,
-        error: `Development ${developmentId} not found in digest ${digestId}`,
+        error: `Development ${developmentId} not found in digest ${briefId}`,
         code: "NOT_FOUND",
         requestId,
       };
@@ -279,7 +282,7 @@ export async function generateIntelligentResponse(params: {
         creditAction,
         developmentId,
         {
-          digest_id: digestId,
+          digest_id: briefId,
           prompt_key: promptKey,
           tier,
         },

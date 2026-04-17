@@ -8,9 +8,9 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceRoleClient } from "@/lib/supabase/server";
-import { getCuratedTrackerWithDigest } from "@/lib/db/repositories/curated-tracker-repository";
-import type { DigestResponse } from "@/contracts/digest";
-import { buildDigestResponse } from "@/lib/services/digest-response-factory";
+import { getCuratedBriefConfigWithDelivery } from "@/lib/db/repositories/curated-brief-config-repository";
+import type { BriefDeliveryResponse } from "@/contracts/digest";
+import { buildBriefResponse } from "@/lib/services/brief-response-factory";
 import { generateRequestId } from "@/lib/api-response";
 import { createLogger } from "@/lib/logging/logger";
 import {
@@ -62,7 +62,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     const { id } = await context.params;
 
     // Get curated tracker with latest digest
-    const result = await getCuratedTrackerWithDigest(supabase, id);
+    const result = await getCuratedBriefConfigWithDelivery(supabase, id);
 
     if (!result) {
       return NextResponse.json(
@@ -78,12 +78,12 @@ export async function GET(request: NextRequest, context: RouteContext) {
 
     // Transform digest to DigestResponse format using same logic as /api/digest/[id]
     // This ensures consistency between custom and curated tracker digests
-    let digestResponse: DigestResponse | null = null;
+    let digestResponse: BriefDeliveryResponse | null = null;
     let validationWarning: string | undefined;
 
     if (latestDigest) {
       try {
-        digestResponse = buildDigestResponse(latestDigest, tracker);
+        digestResponse = buildBriefResponse(latestDigest, tracker);
       } catch (error) {
         log.error(
           error,

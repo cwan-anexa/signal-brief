@@ -10,7 +10,7 @@ import { trackBriefFollowed, trackBriefUnfollowed } from "@/lib/analytics";
 import { routes } from "@/lib/routing";
 
 interface FollowButtonProps {
-  trackerId: string;
+  briefConfigId: string;
   variant?: "default" | "outline" | "ghost";
   size?: "default" | "sm" | "lg";
   source?: "detail_page" | "followed_list" | "explore_card";
@@ -22,7 +22,7 @@ interface FollowButtonProps {
 type FollowState = "idle" | "loading" | "following" | "not-following";
 
 export function FollowButton({
-  trackerId,
+  briefConfigId,
   variant = "outline",
   size = "default",
   source = "detail_page",
@@ -55,7 +55,7 @@ export function FollowButton({
           .from("user_brief_subscriptions")
           .select("id")
           .eq("user_id", userId)
-          .eq("brief_id", trackerId)
+          .eq("brief_id", briefConfigId)
           .maybeSingle();
 
         setFollowState(subscription ? "following" : "not-following");
@@ -66,7 +66,7 @@ export function FollowButton({
     }
 
     checkFollowStatus();
-  }, [trackerId, userId, isLoaded, supabase]);
+  }, [briefConfigId, userId, isLoaded, supabase]);
 
   async function handleFollow() {
     if (isRequestInFlight) return;
@@ -87,7 +87,7 @@ export function FollowButton({
     setIsRequestInFlight(true);
 
     try {
-      const endpoint = `/api/explore/${trackerId}/follow`;
+      const endpoint = `/api/explore/${briefConfigId}/follow`;
       const method = isCurrentlyFollowing ? "DELETE" : "POST";
 
       const response = await fetch(endpoint, { method });
@@ -112,7 +112,7 @@ export function FollowButton({
       // Track follow/unfollow action
       if (trackerTitle && trackerCategory) {
         const trackingData = {
-          brief_id: trackerId,
+          brief_id: briefConfigId,
           brief_title: trackerTitle,
           category: trackerCategory,
           source,

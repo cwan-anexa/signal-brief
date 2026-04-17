@@ -54,7 +54,7 @@ beforeEach(() => {
 });
 
 describe("FollowButton", () => {
-  const trackerId = "tracker_123";
+  const briefConfigId = "tracker_123";
 
   describe("Unauthenticated state", () => {
     beforeEach(() => {
@@ -66,28 +66,33 @@ describe("FollowButton", () => {
         getToken: jest.fn().mockResolvedValue(null),
       } as ReturnType<typeof useAuth>);
 
-      const { useSupabaseClient } =
-        jest.requireMock("@/lib/supabase/browser") as { useSupabaseClient: jest.Mock };
+      const { useSupabaseClient } = jest.requireMock(
+        "@/lib/supabase/browser",
+      ) as { useSupabaseClient: jest.Mock };
       useSupabaseClient.mockReturnValue(makeMockSupabase(null));
     });
 
     it("shows Follow button for unauthenticated users", async () => {
-      render(<FollowButton trackerId={trackerId} />);
+      render(<FollowButton briefConfigId={briefConfigId} />);
 
       await waitFor(() => {
-        expect(screen.getByRole("button", { name: /follow/i })).toBeInTheDocument();
+        expect(
+          screen.getByRole("button", { name: /follow/i }),
+        ).toBeInTheDocument();
       });
     });
 
     it("redirects to sign-in when clicked while unauthenticated", async () => {
-      render(<FollowButton trackerId={trackerId} />);
+      render(<FollowButton briefConfigId={briefConfigId} />);
 
       await waitFor(() => {
         const button = screen.getByRole("button", { name: /follow/i });
         fireEvent.click(button);
       });
 
-      expect(mockPush).toHaveBeenCalledWith(expect.stringContaining("/sign-in"));
+      expect(mockPush).toHaveBeenCalledWith(
+        expect.stringContaining("/sign-in"),
+      );
     });
   });
 
@@ -100,16 +105,19 @@ describe("FollowButton", () => {
         getToken: jest.fn().mockResolvedValue("mock-token"),
       } as ReturnType<typeof useAuth>);
 
-      const { useSupabaseClient } =
-        jest.requireMock("@/lib/supabase/browser") as { useSupabaseClient: jest.Mock };
+      const { useSupabaseClient } = jest.requireMock(
+        "@/lib/supabase/browser",
+      ) as { useSupabaseClient: jest.Mock };
       useSupabaseClient.mockReturnValue(makeMockSupabase(null));
     });
 
     it("shows Follow button when not following", async () => {
-      render(<FollowButton trackerId={trackerId} />);
+      render(<FollowButton briefConfigId={briefConfigId} />);
 
       await waitFor(() => {
-        expect(screen.getByRole("button", { name: /follow/i })).toBeInTheDocument();
+        expect(
+          screen.getByRole("button", { name: /follow/i }),
+        ).toBeInTheDocument();
       });
     });
   });
@@ -123,21 +131,26 @@ describe("FollowButton", () => {
         getToken: jest.fn().mockResolvedValue("mock-token"),
       } as ReturnType<typeof useAuth>);
 
-      const { useSupabaseClient } =
-        jest.requireMock("@/lib/supabase/browser") as { useSupabaseClient: jest.Mock };
-      useSupabaseClient.mockReturnValue(makeMockSupabase({ id: "subscription_123" }));
+      const { useSupabaseClient } = jest.requireMock(
+        "@/lib/supabase/browser",
+      ) as { useSupabaseClient: jest.Mock };
+      useSupabaseClient.mockReturnValue(
+        makeMockSupabase({ id: "subscription_123" }),
+      );
     });
 
     it("shows Following button when following", async () => {
-      render(<FollowButton trackerId={trackerId} />);
+      render(<FollowButton briefConfigId={briefConfigId} />);
 
       await waitFor(() => {
-        expect(screen.getByRole("button", { name: /following/i })).toBeInTheDocument();
+        expect(
+          screen.getByRole("button", { name: /following/i }),
+        ).toBeInTheDocument();
       });
     });
 
     it("shows Unfollow on hover", async () => {
-      render(<FollowButton trackerId={trackerId} />);
+      render(<FollowButton briefConfigId={briefConfigId} />);
 
       await waitFor(async () => {
         const button = screen.getByRole("button", { name: /following/i });
@@ -145,12 +158,12 @@ describe("FollowButton", () => {
       });
 
       await waitFor(() => {
-        expect(screen.getByRole("button", { name: /unfollow/i })).toBeInTheDocument();
+        expect(
+          screen.getByRole("button", { name: /unfollow/i }),
+        ).toBeInTheDocument();
       });
     });
-
   });
-
 
   describe("Variant and size props", () => {
     beforeEach(() => {
@@ -161,13 +174,14 @@ describe("FollowButton", () => {
         getToken: jest.fn().mockResolvedValue(null),
       } as ReturnType<typeof useAuth>);
 
-      const { useSupabaseClient } =
-        jest.requireMock("@/lib/supabase/browser") as { useSupabaseClient: jest.Mock };
+      const { useSupabaseClient } = jest.requireMock(
+        "@/lib/supabase/browser",
+      ) as { useSupabaseClient: jest.Mock };
       useSupabaseClient.mockReturnValue(makeMockSupabase(null));
     });
 
     it("applies custom variant to the button element", async () => {
-      render(<FollowButton trackerId={trackerId} variant="default" />);
+      render(<FollowButton briefConfigId={briefConfigId} variant="default" />);
 
       await waitFor(() => {
         const button = screen.getByRole("button", { name: /follow/i });
@@ -176,7 +190,7 @@ describe("FollowButton", () => {
     });
 
     it("applies custom size to the button element", async () => {
-      render(<FollowButton trackerId={trackerId} size="sm" />);
+      render(<FollowButton briefConfigId={briefConfigId} size="sm" />);
 
       await waitFor(() => {
         const button = screen.getByRole("button", { name: /follow/i });
@@ -185,7 +199,7 @@ describe("FollowButton", () => {
     });
 
     it("uses outline variant by default when not following", async () => {
-      render(<FollowButton trackerId={trackerId} />);
+      render(<FollowButton briefConfigId={briefConfigId} />);
 
       await waitFor(() => {
         const button = screen.getByRole("button", { name: /follow/i });
@@ -194,7 +208,7 @@ describe("FollowButton", () => {
     });
 
     it("uses default size by default", async () => {
-      render(<FollowButton trackerId={trackerId} />);
+      render(<FollowButton briefConfigId={briefConfigId} />);
 
       await waitFor(() => {
         const button = screen.getByRole("button", { name: /follow/i });

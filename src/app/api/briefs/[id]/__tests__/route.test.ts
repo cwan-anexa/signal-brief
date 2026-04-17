@@ -7,18 +7,18 @@
 import { PATCH } from "../route";
 import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
-import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
+import * as trackerRepo from "@/lib/db/repositories/brief-config-repository";
 import * as slotRepo from "@/lib/db/repositories/automation-slot-repository";
 import * as tierLimits from "@/lib/tier/limits";
 import {
   createMockSupabaseClient,
-  makeTracker,
+  makeBriefConfig,
   createMockRequest,
 } from "@/test-utils";
 
 // Mock dependencies
 jest.mock("@/lib/supabase/server");
-jest.mock("@/lib/db/repositories/tracker-repository");
+jest.mock("@/lib/db/repositories/brief-config-repository");
 jest.mock("@/lib/db/repositories/automation-slot-repository");
 jest.mock("@/lib/tier/limits");
 
@@ -33,7 +33,7 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
   });
   const mockSupabase = supabaseMock.client;
 
-  const mockBrief = makeTracker({
+  const mockBrief = makeBriefConfig({
     id: "tracker-123",
     owner_user_id: "user-123",
     title: "Test Brief",
@@ -47,7 +47,7 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
     mockCreateServerClient.mockResolvedValue(mockSupabase);
     (trackerRepo.findById as jest.Mock).mockResolvedValue(mockBrief);

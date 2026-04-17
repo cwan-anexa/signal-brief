@@ -35,7 +35,7 @@ export async function getProfile(userId: string): Promise<Profile | null> {
  */
 export async function verifySubscriptionTier(
   userId: string,
-  expectedTier: "free" | "starter" | "pro" | "business"
+  expectedTier: "free" | "starter" | "pro" | "business",
 ): Promise<boolean> {
   const profile = await getProfile(userId);
   return profile?.subscription_tier === expectedTier;
@@ -60,7 +60,7 @@ export async function verifyTierLimits(
     flex_credits_remaining?: number;
     flex_credits_monthly_allowance?: number;
     history_retention_days?: number;
-  }
+  },
 ): Promise<boolean> {
   const profile = await getProfile(userId);
 
@@ -76,7 +76,7 @@ export async function verifyTierLimits(
  */
 export async function updateProfile(
   userId: string,
-  updates: Partial<Profile>
+  updates: Partial<Profile>,
 ): Promise<void> {
   const supabase = getSupabaseAdmin();
 
@@ -100,7 +100,7 @@ export async function waitForProfileState(
   options: {
     timeout?: number; // milliseconds
     interval?: number; // milliseconds
-  } = {}
+  } = {},
 ): Promise<Profile | null> {
   const { timeout = 10000, interval = 500 } = options;
   const startTime = Date.now();
@@ -119,17 +119,17 @@ export async function waitForProfileState(
 }
 
 /**
- * Create a tracker for testing
+ * Create a brief config for testing
  * Uses service role to bypass RLS
  */
-export async function createTracker(
+export async function createBriefConfig(
   userId: string,
   data: {
     title: string;
     description?: string;
     settings?: any;
     template_type: string;
-  }
+  },
 ) {
   const supabase = getSupabaseAdmin();
 
@@ -142,7 +142,7 @@ export async function createTracker(
     ...(data.settings ?? {}),
   };
 
-  const { data: tracker, error } = await supabase
+  const { data: briefConfig, error } = await supabase
     .from("briefs")
     .insert({
       owner_user_id: userId,
@@ -153,38 +153,38 @@ export async function createTracker(
       is_active: true,
       is_curated: false,
       generation_cadence: null,
-      title_source: 'user_edited',
+      title_source: "user_edited",
     })
     .select()
     .single();
 
   if (error) {
-    throw new Error(`Failed to create tracker: ${error.message}`);
+    throw new Error(`Failed to create brief config: ${error.message}`);
   }
 
-  return tracker;
+  return briefConfig;
 }
 
 /**
- * Delete a tracker by ID
+ * Delete a brief config by ID
  */
-export async function deleteTracker(trackerId: string): Promise<void> {
+export async function deleteBriefConfig(briefConfigId: string): Promise<void> {
   const supabase = getSupabaseAdmin();
 
   const { error } = await supabase
     .from("briefs")
     .delete()
-    .eq("id", trackerId);
+    .eq("id", briefConfigId);
 
   if (error) {
-    throw new Error(`Failed to delete tracker: ${error.message}`);
+    throw new Error(`Failed to delete brief config: ${error.message}`);
   }
 }
 
 /**
- * Get trackers for a user
+ * Get brief configs for a user
  */
-export async function getTrackers(userId: string) {
+export async function getBriefConfigs(userId: string) {
   const supabase = getSupabaseAdmin();
 
   const { data, error } = await supabase
@@ -193,16 +193,16 @@ export async function getTrackers(userId: string) {
     .eq("owner_user_id", userId);
 
   if (error) {
-    throw new Error(`Failed to get trackers: ${error.message}`);
+    throw new Error(`Failed to get brief configs: ${error.message}`);
   }
 
   return data;
 }
 
 /**
- * Delete all trackers for a user (cleanup)
+ * Delete all brief configs for a user (cleanup)
  */
-export async function deleteAllTrackers(userId: string): Promise<void> {
+export async function deleteAllBriefConfigs(userId: string): Promise<void> {
   const supabase = getSupabaseAdmin();
 
   const { error } = await supabase
@@ -211,14 +211,17 @@ export async function deleteAllTrackers(userId: string): Promise<void> {
     .eq("owner_user_id", userId);
 
   if (error) {
-    console.warn(`Failed to delete trackers for ${userId}:`, error.message);
+    console.warn(
+      `Failed to delete brief configs for ${userId}:`,
+      error.message,
+    );
   }
 }
 
 /**
- * Create a curated tracker with optional digest
+ * Create a curated brief config with optional brief
  */
-export async function createCuratedTracker(data: {
+export async function createCuratedBriefConfig(data: {
   title: string;
   description?: string;
   settings?: any;
@@ -233,14 +236,15 @@ export async function createCuratedTracker(data: {
   // Ensure settings always satisfy WatchSettingsSchema (watchFor + whyItMatters required)
   const settings = {
     watchFor: `Track developments related to ${data.title}`,
-    whyItMatters: "Important for monitoring industry trends and strategic decisions",
+    whyItMatters:
+      "Important for monitoring industry trends and strategic decisions",
     industry: null,
     actionsFor: null,
     ...(data.settings ?? {}),
   };
 
-  // Create curated tracker (no owner)
-  const { data: tracker, error } = await supabase
+  // Create curated brief config (no owner)
+  const { data: briefConfig, error } = await supabase
     .from("briefs")
     .insert({
       title: data.title,
@@ -252,40 +256,54 @@ export async function createCuratedTracker(data: {
       is_active: true,
       is_curated: true,
       is_featured: data.is_featured ?? false,
-      owner_user_id: null, // Curated trackers have no owner
+      owner_user_id: null, // Curated brief configs have no owner
       generation_cadence: "daily",
     })
     .select()
     .single();
 
   if (error) {
-    throw new Error(`Failed to create curated tracker: ${error.message}`);
+    throw new Error(`Failed to create curated brief config: ${error.message}`);
   }
 
-  // Optionally create a digest
-  let digest = null;
+  // Optionally create a brief
+  let brief = null;
   if (data.createDigest) {
-    digest = await createDigestForTracker(tracker.id, {
+    brief = await createBriefForConfig(briefConfig.id, {
       content: {
-        title: "Test Digest",
+        title: "Test Brief",
         summary: {
-          bottomLine: "This is the most important takeaway from this test digest.",
-          whyItMatters: "This matters because it demonstrates the structured summary format for testing purposes.",
-          actionNeeded: "Engineering should review test results and ensure all assertions pass.",
-          whatToWatch: "Monitor for any additional test failures or schema validation issues.",
+          bottomLine:
+            "This is the most important takeaway from this test brief.",
+          whyItMatters:
+            "This matters because it demonstrates the structured summary format for testing purposes.",
+          actionNeeded:
+            "Engineering should review test results and ensure all assertions pass.",
+          whatToWatch:
+            "Monitor for any additional test failures or schema validation issues.",
         },
-        trackerTitle: tracker.title,
-        trackerDescription: tracker.description ?? undefined,
+        trackerTitle: briefConfig.title,
+        trackerDescription: briefConfig.description ?? undefined,
         generatedAt: new Date().toISOString(),
         signals: [
           {
             id: randomUUID(),
-            title: "Test Development",
+            title: "Test Signal",
             bullets: ["Key point 1", "Key point 2"],
-            fullSummary: ["Summary point 1", "Summary point 2", "Summary point 3"],
-            whyItMatters: ["Why it matters 1", "Why it matters 2", "Why it matters 3"],
-            significance: "This test development demonstrates the significance-based rendering with synthesized facts and business impact.",
-            actionHint: "Engineering team should verify this test passes successfully.",
+            fullSummary: [
+              "Summary point 1",
+              "Summary point 2",
+              "Summary point 3",
+            ],
+            whyItMatters: [
+              "Why it matters 1",
+              "Why it matters 2",
+              "Why it matters 3",
+            ],
+            significance:
+              "This test signal demonstrates the significance-based rendering with synthesized facts and business impact.",
+            actionHint:
+              "Engineering team should verify this test passes successfully.",
             sourceCount: 2,
             sources: [
               { url: "https://example.com/1", title: "Source 1" },
@@ -298,19 +316,19 @@ export async function createCuratedTracker(data: {
     });
   }
 
-  return { tracker, digest };
+  return { briefConfig, brief };
 }
 
 /**
- * Create a digest for a tracker
+ * Create a brief for a brief config
  */
-export async function createDigestForTracker(
-  trackerId: string,
+export async function createBriefForConfig(
+  briefConfigId: string,
   options: {
     status?: "pending" | "completed" | "failed";
     run_date?: string;
     content?: any;
-  } = {}
+  } = {},
 ) {
   const supabase = getSupabaseAdmin();
 
@@ -318,25 +336,38 @@ export async function createDigestForTracker(
     status = "completed",
     run_date = new Date().toISOString().split("T")[0],
     content = {
-      title: "Test Digest",
+      title: "Test Brief",
       summary: {
-        bottomLine: "This is the most important takeaway from this test digest.",
-        whyItMatters: "This matters because it demonstrates the structured summary format for testing purposes.",
-        actionNeeded: "Engineering should review test results and ensure all assertions pass.",
-        whatToWatch: "Monitor for any additional test failures or schema validation issues.",
+        bottomLine: "This is the most important takeaway from this test brief.",
+        whyItMatters:
+          "This matters because it demonstrates the structured summary format for testing purposes.",
+        actionNeeded:
+          "Engineering should review test results and ensure all assertions pass.",
+        whatToWatch:
+          "Monitor for any additional test failures or schema validation issues.",
       },
-      trackerTitle: "Test Tracker",
-      trackerDescription: "Test tracker description",
+      trackerTitle: "Test Brief Config",
+      trackerDescription: "Test brief config description",
       generatedAt: new Date().toISOString(),
       signals: [
         {
           id: randomUUID(),
-          title: "Test Development",
+          title: "Test Signal",
           bullets: ["Key point 1", "Key point 2"],
-          fullSummary: ["Summary point 1", "Summary point 2", "Summary point 3"],
-          whyItMatters: ["Why it matters 1", "Why it matters 2", "Why it matters 3"],
-          significance: "This test development demonstrates the significance-based rendering with synthesized facts and business impact.",
-          actionHint: "Engineering team should verify this test passes successfully.",
+          fullSummary: [
+            "Summary point 1",
+            "Summary point 2",
+            "Summary point 3",
+          ],
+          whyItMatters: [
+            "Why it matters 1",
+            "Why it matters 2",
+            "Why it matters 3",
+          ],
+          significance:
+            "This test signal demonstrates the significance-based rendering with synthesized facts and business impact.",
+          actionHint:
+            "Engineering team should verify this test passes successfully.",
           sourceCount: 2,
           sources: [
             { url: "https://example.com/1", title: "Source 1" },
@@ -348,10 +379,10 @@ export async function createDigestForTracker(
     },
   } = options;
 
-  const { data: digest, error } = await supabase
+  const { data: brief, error } = await supabase
     .from("brief_deliveries")
     .insert({
-      brief_id: trackerId,
+      brief_id: briefConfigId,
       status,
       run_date,
       content,
@@ -362,28 +393,30 @@ export async function createDigestForTracker(
     .single();
 
   if (error) {
-    throw new Error(`Failed to create digest: ${error.message}`);
+    throw new Error(`Failed to create brief: ${error.message}`);
   }
 
-  // Update brief's last_brief_delivery_id so the tracker card shows "View Brief"
+  // Update brief config's last_brief_delivery_id so the card shows "View Brief"
   const { error: updateError } = await supabase
     .from("briefs")
-    .update({ last_brief_delivery_id: digest.id })
-    .eq("id", trackerId);
+    .update({ last_brief_delivery_id: brief.id })
+    .eq("id", briefConfigId);
 
   if (updateError) {
-    console.warn(`Failed to update brief last_brief_delivery_id: ${updateError.message}`);
+    console.warn(
+      `Failed to update brief config last_brief_delivery_id: ${updateError.message}`,
+    );
   }
 
-  return digest;
+  return brief;
 }
 
 /**
- * Follow a curated tracker (idempotent)
+ * Follow a curated brief config (idempotent)
  */
-export async function followTracker(
+export async function followBriefConfig(
   userId: string,
-  trackerId: string
+  briefConfigId: string,
 ): Promise<void> {
   const supabase = getSupabaseAdmin();
 
@@ -392,31 +425,29 @@ export async function followTracker(
     .from("user_brief_subscriptions")
     .select("id")
     .eq("user_id", userId)
-    .eq("brief_id", trackerId)
+    .eq("brief_id", briefConfigId)
     .maybeSingle();
 
   if (existing) {
     return; // Already following, idempotent
   }
 
-  const { error } = await supabase
-    .from("user_brief_subscriptions")
-    .insert({
-      user_id: userId,
-      brief_id: trackerId,
-    });
+  const { error } = await supabase.from("user_brief_subscriptions").insert({
+    user_id: userId,
+    brief_id: briefConfigId,
+  });
 
   if (error) {
-    throw new Error(`Failed to follow tracker: ${error.message}`);
+    throw new Error(`Failed to follow brief config: ${error.message}`);
   }
 }
 
 /**
- * Unfollow a tracker (idempotent)
+ * Unfollow a brief config (idempotent)
  */
-export async function unfollowTracker(
+export async function unfollowBriefConfig(
   userId: string,
-  trackerId: string
+  briefConfigId: string,
 ): Promise<void> {
   const supabase = getSupabaseAdmin();
 
@@ -424,10 +455,10 @@ export async function unfollowTracker(
     .from("user_brief_subscriptions")
     .delete()
     .eq("user_id", userId)
-    .eq("brief_id", trackerId);
+    .eq("brief_id", briefConfigId);
 
   if (error) {
-    throw new Error(`Failed to unfollow tracker: ${error.message}`);
+    throw new Error(`Failed to unfollow brief config: ${error.message}`);
   }
 }
 
@@ -436,15 +467,17 @@ export async function unfollowTracker(
  */
 export async function getSubscription(
   userId: string,
-  trackerId: string
-): Promise<Database["public"]["Tables"]["user_brief_subscriptions"]["Row"] | null> {
+  briefConfigId: string,
+): Promise<
+  Database["public"]["Tables"]["user_brief_subscriptions"]["Row"] | null
+> {
   const supabase = getSupabaseAdmin();
 
   const { data, error } = await supabase
     .from("user_brief_subscriptions")
     .select("*")
     .eq("user_id", userId)
-    .eq("brief_id", trackerId)
+    .eq("brief_id", briefConfigId)
     .maybeSingle();
 
   if (error) {
@@ -467,7 +500,7 @@ export async function getCreditBalance(userId: string): Promise<number | null> {
  */
 export async function setCreditBalance(
   userId: string,
-  credits: number
+  credits: number,
 ): Promise<void> {
   await updateProfile(userId, {
     flex_credits_remaining: credits,
@@ -494,18 +527,18 @@ export async function getAutomationSlots(userId: string) {
 }
 
 /**
- * Assign tracker to automation slot
+ * Assign brief config to automation slot
  */
 export async function assignSlot(
   userId: string,
-  trackerId: string,
-  slotType: "daily" | "weekly"
+  briefConfigId: string,
+  slotType: "daily" | "weekly",
 ): Promise<void> {
   const supabase = getSupabaseAdmin();
 
   const { error } = await supabase.from("automation_slots").insert({
     user_id: userId,
-    brief_id: trackerId,
+    brief_id: briefConfigId,
     slot_type: slotType,
     is_active: true,
   });
@@ -516,52 +549,52 @@ export async function assignSlot(
 }
 
 /**
- * Create multiple trackers for limit testing
+ * Create multiple brief configs for limit testing
  */
-export async function createTrackersBulk(
+export async function createBriefConfigsBulk(
   userId: string,
   count: number,
   baseData: {
     titlePrefix?: string;
     template_type?: string;
     settings?: any;
-  } = {}
+  } = {},
 ) {
   const {
-    titlePrefix = "Test Tracker",
+    titlePrefix = "Test Brief Config",
     template_type = "general_news",
     settings = { topics: ["test"] },
   } = baseData;
 
-  const trackers = [];
+  const briefConfigs = [];
 
   for (let i = 0; i < count; i++) {
-    const tracker = await createTracker(userId, {
+    const briefConfig = await createBriefConfig(userId, {
       title: `${titlePrefix} ${i + 1}`,
       settings,
       template_type,
     });
-    trackers.push(tracker);
+    briefConfigs.push(briefConfig);
   }
 
-  return trackers;
+  return briefConfigs;
 }
 
 /**
- * Create a share link for a digest
+ * Create a share link for a brief
  */
 export async function createShare(
-  digestId: string,
+  briefId: string,
   createdBy: string | null = null,
-  signalId: string | null = null
+  signalId: string | null = null,
 ) {
   const supabase = getSupabaseAdmin();
 
   // Generate a secure token
   const token = Array.from({ length: 21 }, () =>
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-".charAt(
-      Math.floor(Math.random() * 64)
-    )
+      Math.floor(Math.random() * 64),
+    ),
   ).join("");
 
   const expiresAt = new Date();
@@ -571,7 +604,7 @@ export async function createShare(
     .from("shares")
     .insert({
       share_token: token,
-      brief_delivery_id: digestId,
+      brief_delivery_id: briefId,
       created_by: createdBy,
       signal_id: signalId,
       expires_at: expiresAt.toISOString(),

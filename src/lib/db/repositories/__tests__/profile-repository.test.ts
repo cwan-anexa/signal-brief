@@ -437,7 +437,9 @@ describe("getOrCreate", () => {
     for (const method of ["upsert", "select"]) {
       chain[method] = jest.fn().mockReturnValue(chain);
     }
-    chain.single = jest.fn().mockResolvedValue({ data: profile, error: null });
+    chain.maybeSingle = jest
+      .fn()
+      .mockResolvedValue({ data: profile, error: null });
 
     mockGetSupabaseServerClient.mockReturnValue({
       from: jest.fn().mockReturnValue(chain),
@@ -455,7 +457,7 @@ describe("getOrCreate", () => {
     for (const method of ["upsert", "select"]) {
       chain[method] = jest.fn().mockReturnValue(chain);
     }
-    chain.single = jest
+    chain.maybeSingle = jest
       .fn()
       .mockResolvedValue({ data: newProfile, error: null });
 

@@ -18,10 +18,10 @@ import {
 } from "@/components/ui/card";
 import { formatRelativeTime } from "@/lib/hooks/use-relative-time";
 import { Clock } from "lucide-react";
-import type { TrackerWithDigest } from "@/lib/db/repositories/curated-tracker-repository";
+import type { BriefConfigWithDelivery } from "@/lib/db/repositories/curated-brief-config-repository";
 
 interface RecipeCardProps {
-  tracker: TrackerWithDigest;
+  tracker: BriefConfigWithDelivery;
 }
 
 export function RecipeCard({ tracker }: RecipeCardProps) {
@@ -36,10 +36,7 @@ export function RecipeCard({ tracker }: RecipeCardProps) {
         {/* Category badge */}
         {tracker.template_category && (
           <div className="flex items-center gap-2">
-            <Badge
-              variant="secondary"
-              data-testid="recipe-card-category-badge"
-            >
+            <Badge variant="secondary" data-testid="recipe-card-category-badge">
               {tracker.template_category}
             </Badge>
           </div>
@@ -70,7 +67,9 @@ export function RecipeCard({ tracker }: RecipeCardProps) {
             data-testid="recipe-card-metrics"
           >
             <Clock className="h-3 w-3" />
-            <span>Updated {formatRelativeTime(tracker.latestDigest.created_at)}</span>
+            <span>
+              Updated {formatRelativeTime(tracker.latestDigest.created_at)}
+            </span>
           </div>
         )}
       </CardContent>

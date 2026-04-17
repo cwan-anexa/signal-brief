@@ -8,7 +8,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
-import { findById } from "@/lib/db/repositories/tracker-repository";
+import { findById } from "@/lib/db/repositories/brief-config-repository";
 import { generateWatchTitle } from "@/lib/ai/generate-title";
 import { getActor } from "@/lib/auth/get-user";
 import {

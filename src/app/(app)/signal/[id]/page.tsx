@@ -5,14 +5,15 @@ export default async function SignalPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ digestId?: string }>;
+  searchParams: Promise<{ digestId?: string; briefId?: string }>;
 }) {
   const { id } = await params;
-  const { digestId } = await searchParams;
+  const { digestId, briefId } = await searchParams;
+  const resolvedBriefId = briefId ?? digestId;
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8">
-      <SignalDetailContent signalId={id} digestId={digestId} />
+      <SignalDetailContent signalId={id} briefId={resolvedBriefId} />
     </div>
   );
 }

@@ -13,7 +13,7 @@
  * Flow:
  * 1. get-weekly-slots: Query DB for all active weekly automation slots
  * 2. Handle empty list: Return early if no slots
- * 3. trigger-generations: Fan out digest/generate.requested events
+ * 3. trigger-generations: Fan out brief/generate.requested events
  *
  * @see https://www.inngest.com/docs/guides/scheduled-functions
  */
@@ -106,16 +106,16 @@ export async function weeklyCronHandler({
     return {
       success: true,
       triggered: 0,
-      message: "No active trackers in weekly slots",
+      message: "No active brief configs in weekly slots",
     };
   }
 
   await step.sendEvent(
     "trigger-generations",
     validSlots.map((slot) => ({
-      name: "digest/generate.requested",
+      name: "brief/generate.requested",
       data: {
-        trackerId: slot.briefs!.id,
+        briefConfigId: slot.briefs!.id,
         runDate,
       },
     })),
@@ -126,14 +126,14 @@ export async function weeklyCronHandler({
       trackersCount: validSlots.length,
       runDate,
     },
-    "digest_generation_events_triggered",
+    "brief_generation_events_triggered",
   );
 
   return {
     success: true,
     triggered: validSlots.length,
     runDate,
-    message: `Triggered digest generation for ${validSlots.length} tracker(s) in weekly slots`,
+    message: `Triggered brief generation for ${validSlots.length} brief config(s) in weekly slots`,
   };
 }
 

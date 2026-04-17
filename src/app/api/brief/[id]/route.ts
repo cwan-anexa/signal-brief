@@ -9,12 +9,12 @@ import {
   setSentryRequestContext,
   captureException,
 } from "@/lib/monitoring/sentry";
-import * as briefDeliveryRepo from "@/lib/db/repositories/digest-repository";
-import * as briefRepo from "@/lib/db/repositories/tracker-repository";
-import { DatabaseError } from "@/lib/db/repositories/tracker-repository";
+import * as briefDeliveryRepo from "@/lib/db/repositories/brief-repository";
+import * as briefRepo from "@/lib/db/repositories/brief-config-repository";
+import { DatabaseError } from "@/lib/db/repositories/brief-config-repository";
 import { getActor } from "@/lib/auth/get-user";
 import { createServiceRoleClient } from "@/lib/supabase/server";
-import { buildDigestResponse } from "@/lib/services/digest-response-factory";
+import { buildBriefResponse } from "@/lib/services/brief-response-factory";
 
 export const dynamic = "force-dynamic";
 
@@ -125,7 +125,7 @@ export async function GET(
 
     // Transform database delivery to API response format
     try {
-      const digestResponse = buildDigestResponse(delivery, brief);
+      const digestResponse = buildBriefResponse(delivery, brief);
 
       log.info(
         {

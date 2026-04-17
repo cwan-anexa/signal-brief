@@ -5,24 +5,29 @@
 import { GET as getFollowed } from "../followed/route";
 import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
-import * as curatedRepo from "@/lib/db/repositories/curated-tracker-repository";
-import * as subscriptionRepo from "@/lib/db/repositories/user-tracker-subscription-repository";
+import * as curatedRepo from "@/lib/db/repositories/curated-brief-config-repository";
+import * as subscriptionRepo from "@/lib/db/repositories/user-brief-config-subscription-repository";
 import { createMockSupabaseClient } from "@/test-utils";
 
 jest.mock("@clerk/nextjs/server");
 jest.mock("@/lib/supabase/server");
-jest.mock("@/lib/db/repositories/curated-tracker-repository");
+jest.mock("@/lib/db/repositories/curated-brief-config-repository");
 jest.mock("@/lib/db/repositories/credit-repository");
-jest.mock("@/lib/db/repositories/user-tracker-subscription-repository", () => {
-  const actual = jest.requireActual("@/lib/db/repositories/user-tracker-subscription-repository");
-  return {
-    ...actual,
-    subscribe: jest.fn(),
-    unsubscribe: jest.fn(),
-    findSubscribedTrackerIds: jest.fn(),
-    isSubscribed: jest.fn(),
-  };
-});
+jest.mock(
+  "@/lib/db/repositories/user-brief-config-subscription-repository",
+  () => {
+    const actual = jest.requireActual(
+      "@/lib/db/repositories/user-brief-config-subscription-repository",
+    );
+    return {
+      ...actual,
+      subscribe: jest.fn(),
+      unsubscribe: jest.fn(),
+      findSubscribedBriefConfigIds: jest.fn(),
+      isSubscribed: jest.fn(),
+    };
+  },
+);
 jest.mock("@/lib/ai/client", () => ({
   openai: {
     chat: {
@@ -35,14 +40,16 @@ jest.mock("@/lib/ai/client", () => ({
   },
 }));
 
-const mockCreateServerClient = createServerClient as jest.MockedFunction<typeof createServerClient>;
+const mockCreateServerClient = createServerClient as jest.MockedFunction<
+  typeof createServerClient
+>;
 
 describe("GET /api/explore/followed", () => {
   it("should return followed trackers with digests for authenticated user", async () => {
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
     (curatedRepo.getFollowerCounts as jest.Mock).mockResolvedValue(
-      new Map([["tracker-1", 42]])
+      new Map([["tracker-1", 42]]),
     );
 
     const { client, mockFrom } = createMockSupabaseClient();
@@ -85,10 +92,9 @@ describe("GET /api/explore/followed", () => {
 
     mockCreateServerClient.mockResolvedValue(client);
 
-    (subscriptionRepo.findSubscribedTrackerIds as jest.Mock).mockResolvedValue([
-      "tracker-1",
-      "tracker-2",
-    ]);
+    (
+      subscriptionRepo.findSubscribedBriefConfigIds as jest.Mock
+    ).mockResolvedValue(["tracker-1", "tracker-2"]);
 
     const response = await getFollowed();
     const data = await response.json();
@@ -98,7 +104,9 @@ describe("GET /api/explore/followed", () => {
     expect(data.data.trackers).toHaveLength(1);
     expect(data.data.trackers[0].title).toBe("Followed Tracker 1");
     expect(data.data.trackers[0].last_brief_delivery_id).toBe("digest-1");
-    expect(data.data.trackers[0].last_brief_delivery_generated_at).toBe("2026-02-11T00:00:00Z");
+    expect(data.data.trackers[0].last_brief_delivery_generated_at).toBe(
+      "2026-02-11T00:00:00Z",
+    );
     expect(data.data.trackers[0].unread_signal_count).toBe(2);
   });
 
@@ -108,7 +116,9 @@ describe("GET /api/explore/followed", () => {
     const { client } = createMockSupabaseClient();
     mockCreateServerClient.mockResolvedValue(client);
 
-    (subscriptionRepo.findSubscribedTrackerIds as jest.Mock).mockResolvedValue([]);
+    (
+      subscriptionRepo.findSubscribedBriefConfigIds as jest.Mock
+    ).mockResolvedValue([]);
 
     const response = await getFollowed();
     const data = await response.json();
@@ -136,7 +146,7 @@ describe("GET /api/explore/followed", () => {
     jest.mocked(auth).mockResolvedValue({ userId: "user-123" } as any);
 
     (curatedRepo.getFollowerCounts as jest.Mock).mockResolvedValue(
-      new Map([["tracker-1", 10]])
+      new Map([["tracker-1", 10]]),
     );
 
     const { client, mockFrom } = createMockSupabaseClient();
@@ -179,7 +189,9 @@ describe("GET /api/explore/followed", () => {
 
     mockCreateServerClient.mockResolvedValue(client);
 
-    (subscriptionRepo.findSubscribedTrackerIds as jest.Mock).mockResolvedValue(["tracker-1"]);
+    (
+      subscriptionRepo.findSubscribedBriefConfigIds as jest.Mock
+    ).mockResolvedValue(["tracker-1"]);
 
     const response = await getFollowed();
     const data = await response.json();

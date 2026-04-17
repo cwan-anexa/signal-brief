@@ -8,11 +8,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { type KeyDevelopment } from "@/contracts/digest";
+import { type Signal } from "@/contracts/digest";
 import { cn } from "@/lib/utils";
 
 interface DevelopmentCardProps {
-  development: KeyDevelopment;
+  development: Signal;
   digestId?: string;
   className?: string;
   asLink?: boolean;

@@ -22,9 +22,9 @@ import { config } from "dotenv";
 import { resolve } from "path";
 config({ path: resolve(process.cwd(), ".env.local") });
 
-import * as digestService from "@/lib/services/digest-service";
-import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
-import * as digestRepo from "@/lib/db/repositories/digest-repository";
+import * as digestService from "@/lib/services/brief-service";
+import * as trackerRepo from "@/lib/db/repositories/brief-config-repository";
+import * as digestRepo from "@/lib/db/repositories/brief-repository";
 import { getSupabaseServerClient } from "@/lib/db/client";
 
 async function main() {
@@ -53,7 +53,9 @@ async function main() {
     });
     testTrackerId = tracker.id;
     console.log(`  Created tracker: ${tracker.id}`);
-    console.log(`  Topics: ${JSON.stringify((tracker.settings as any).topics)}\n`);
+    console.log(
+      `  Topics: ${JSON.stringify((tracker.settings as any).topics)}\n`,
+    );
 
     const runDate = new Date();
 
@@ -62,25 +64,29 @@ async function main() {
     console.log("  Calling getOrGenerateDigest (this will call AI)...");
 
     const startTime1 = Date.now();
-    const result1 = await digestService.getOrGenerateDigest({
-      trackerId: tracker.id,
+    const result1 = await digestService.getOrGenerateBrief({
+      briefConfigId: tracker.id,
       runDate,
       requestId: "test-req-001",
     });
     const duration1 = Date.now() - startTime1;
 
     console.log(`  Cache hit: ${result1.cacheHit}`);
-    console.log(`  Digest ID: ${result1.digest.id}`);
-    console.log(`  Status: ${result1.digest.status}`);
+    console.log(`  Digest ID: ${result1.brief.id}`);
+    console.log(`  Status: ${result1.brief.status}`);
     console.log(`  Duration: ${duration1}ms`);
-    console.log(`  Developments in digest: ${(result1.digest.content as any)?.developments?.length ?? 0}\n`);
+    console.log(
+      `  Developments in digest: ${(result1.brief.content as any)?.developments?.length ?? 0}\n`,
+    );
 
     if (result1.cacheHit) {
       throw new Error("Expected cache miss on first call!");
     }
 
-    if (result1.digest.status !== "completed") {
-      throw new Error(`Expected status 'completed', got '${result1.digest.status}'`);
+    if (result1.brief.status !== "completed") {
+      throw new Error(
+        `Expected status 'completed', got '${result1.brief.status}'`,
+      );
     }
 
     // Test 2: Cache hit - Second call returns cached digest
@@ -88,52 +94,56 @@ async function main() {
     console.log("  Calling getOrGenerateDigest again (should not call AI)...");
 
     const startTime2 = Date.now();
-    const result2 = await digestService.getOrGenerateDigest({
-      trackerId: tracker.id,
+    const result2 = await digestService.getOrGenerateBrief({
+      briefConfigId: tracker.id,
       runDate,
       requestId: "test-req-002",
     });
     const duration2 = Date.now() - startTime2;
 
     console.log(`  Cache hit: ${result2.cacheHit}`);
-    console.log(`  Digest ID: ${result2.digest.id}`);
-    console.log(`  Status: ${result2.digest.status}`);
+    console.log(`  Digest ID: ${result2.brief.id}`);
+    console.log(`  Status: ${result2.brief.status}`);
     console.log(`  Duration: ${duration2}ms (should be much faster)`);
-    console.log(`  Same digest as first call: ${result2.digest.id === result1.digest.id}\n`);
+    console.log(
+      `  Same digest as first call: ${result2.brief.id === result1.brief.id}\n`,
+    );
 
     if (!result2.cacheHit) {
       throw new Error("Expected cache hit on second call!");
     }
 
-    if (result2.digest.id !== result1.digest.id) {
+    if (result2.brief.id !== result1.brief.id) {
       throw new Error("Expected same digest ID for cache hit!");
     }
 
     // Test 3: Idempotency - Third call also returns cached
     console.log("✓ Test 3: Idempotency - Third call also returns cached");
 
-    const result3 = await digestService.getOrGenerateDigest({
-      trackerId: tracker.id,
+    const result3 = await digestService.getOrGenerateBrief({
+      briefConfigId: tracker.id,
       runDate,
       requestId: "test-req-003",
     });
 
     console.log(`  Cache hit: ${result3.cacheHit}`);
-    console.log(`  Same digest ID: ${result3.digest.id === result1.digest.id}\n`);
+    console.log(`  Same digest ID: ${result3.brief.id === result1.brief.id}\n`);
 
-    if (!result3.cacheHit || result3.digest.id !== result1.digest.id) {
+    if (!result3.cacheHit || result3.brief.id !== result1.brief.id) {
       throw new Error("Idempotency check failed!");
     }
 
     // Test 4: getCachedDigest - Check without generating
     console.log("✓ Test 4: getCachedDigest - Check without generating");
 
-    const cached = await digestService.getCachedDigest(tracker.id, runDate);
+    const cached = await digestService.getCachedBrief(tracker.id, runDate);
 
     console.log(`  Cached digest found: ${!!cached}`);
-    console.log(`  Matches generated digest: ${cached?.id === result1.digest.id}\n`);
+    console.log(
+      `  Matches generated digest: ${cached?.id === result1.brief.id}\n`,
+    );
 
-    if (!cached || cached.id !== result1.digest.id) {
+    if (!cached || cached.id !== result1.brief.id) {
       throw new Error("getCachedDigest should return the cached digest!");
     }
 
@@ -144,9 +154,9 @@ async function main() {
     differentDate.setDate(differentDate.getDate() + 1); // Tomorrow
 
     console.log("  Checking cache for tomorrow...");
-    const cachedTomorrow = await digestService.getCachedDigest(
+    const cachedTomorrow = await digestService.getCachedBrief(
       tracker.id,
-      differentDate
+      differentDate,
     );
 
     console.log(`  Cached digest for tomorrow: ${!!cachedTomorrow}\n`);
@@ -159,12 +169,18 @@ async function main() {
     console.log("✓ Test 6: invalidateCache - Force regeneration");
 
     console.log("  Invalidating cache for today...");
-    const invalidated = await digestService.invalidateCache(tracker.id, runDate);
+    const invalidated = await digestService.invalidateCache(
+      tracker.id,
+      runDate,
+    );
 
     console.log(`  Cache invalidated: ${invalidated}`);
 
     // Verify cache is now empty
-    const afterInvalidate = await digestService.getCachedDigest(tracker.id, runDate);
+    const afterInvalidate = await digestService.getCachedBrief(
+      tracker.id,
+      runDate,
+    );
     console.log(`  Cache empty after invalidation: ${!afterInvalidate}\n`);
 
     if (!invalidated) {
@@ -179,15 +195,17 @@ async function main() {
     console.log("✓ Test 7: After invalidation, next call is cache miss");
 
     console.log("  Calling getOrGenerateDigest after invalidation...");
-    const result4 = await digestService.getOrGenerateDigest({
-      trackerId: tracker.id,
+    const result4 = await digestService.getOrGenerateBrief({
+      briefConfigId: tracker.id,
       runDate,
       requestId: "test-req-004",
     });
 
     console.log(`  Cache hit: ${result4.cacheHit}`);
-    console.log(`  New digest ID: ${result4.digest.id}`);
-    console.log(`  Different from original: ${result4.digest.id !== result1.digest.id}\n`);
+    console.log(`  New digest ID: ${result4.brief.id}`);
+    console.log(
+      `  Different from original: ${result4.brief.id !== result1.brief.id}\n`,
+    );
 
     if (result4.cacheHit) {
       throw new Error("Expected cache miss after invalidation!");
@@ -200,12 +218,12 @@ async function main() {
     console.log("✓ Test 8: Error handling - inactive tracker");
 
     // Deactivate tracker
-    await trackerRepo.update(supabase,tracker.id, { is_active: false });
+    await trackerRepo.update(supabase, tracker.id, { is_active: false });
 
     console.log("  Attempting to generate digest for inactive tracker...");
     try {
-      await digestService.getOrGenerateDigest({
-        trackerId: tracker.id,
+      await digestService.getOrGenerateBrief({
+        briefConfigId: tracker.id,
         runDate: new Date(),
         requestId: "test-req-005",
       });
@@ -219,7 +237,7 @@ async function main() {
     }
 
     // Re-activate for cleanup
-    await trackerRepo.update(supabase,tracker.id, { is_active: true });
+    await trackerRepo.update(supabase, tracker.id, { is_active: true });
 
     console.log("✅ All tests passed!\n");
     console.log("Cache-First Logic Verified:");
@@ -244,7 +262,7 @@ async function main() {
     if (testTrackerId) {
       console.log("\nCleaning up test tracker...");
       try {
-        await trackerRepo.deleteTracker(supabase,testTrackerId);
+        await trackerRepo.deleteBriefConfig(supabase, testTrackerId);
         console.log("Cleanup successful");
       } catch (cleanupError) {
         console.error("Cleanup failed:", cleanupError);

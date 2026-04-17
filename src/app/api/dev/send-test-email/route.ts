@@ -9,8 +9,8 @@ import {
   setSentryRequestContext,
   captureException,
 } from "@/lib/monitoring/sentry";
-import { DigestEmail } from "@/lib/email/templates/digest";
-import { type DigestResponse } from "@/contracts/digest";
+import { BriefEmail } from "@/lib/email/templates/brief-email";
+import { type BriefDeliveryResponse } from "@/contracts/digest";
 
 export const dynamic = "force-dynamic";
 
@@ -98,7 +98,7 @@ export async function POST(request: NextRequest) {
     log.info({ to }, "sending_test_email");
 
     // Generate mock digest for testing
-    const digest: DigestResponse = {
+    const digest: BriefDeliveryResponse = {
       id: "test-digest-123",
       generatedAt: new Date().toISOString(),
       topics: ["Technology", "Business", "Science"],
@@ -160,7 +160,7 @@ export async function POST(request: NextRequest) {
     // Render email template
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
     const html = await render(
-      DigestEmail({
+      BriefEmail({
         digest,
         appUrl,
         unsubscribeUrl: `${appUrl}/api/unsubscribe?token=test-token`,

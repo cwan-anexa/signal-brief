@@ -18,20 +18,56 @@
  */
 
 // Route constants
-export { ROUTES, ROUTE_GROUPS, LEGACY_REDIRECTS, ONBOARDING_COOKIE_NAME } from "./constants";
+export {
+  ROUTES,
+  ROUTE_GROUPS,
+  LEGACY_REDIRECTS,
+  ONBOARDING_COOKIE_NAME,
+} from "./constants";
 
 // Type-safe route builders
 export { routes } from "./routes";
 
 // Individual route builders (for tree-shaking if needed)
 export {
-  home, pricing, contact, privacy, terms,
-  signIn, signInWithNext, signUp, signUpWithNext, signUpWithDescription,
-  login, loginWithNext, signup, signupWithNext, signupWithDescription, // backwards compatibility
-  trackers, trackerDetail, trackerCreate,
-  onboarding, settings, explore, exploreDetail, feed,
-  development, developmentWithDigest, developmentChat,
-  watch, watchEdit, watchCreate, digest,
+  home,
+  pricing,
+  contact,
+  privacy,
+  terms,
+  signIn,
+  signInWithNext,
+  signUp,
+  signUpWithNext,
+  signUpWithDescription,
+  login,
+  loginWithNext,
+  signup,
+  signupWithNext,
+  signupWithDescription, // backwards compatibility
+  briefs,
+  briefCreate,
+  brief,
+  briefEdit,
+  briefConfigDetail,
+  briefDetail,
+  signal,
+  signalChat,
+  trackers,
+  trackerDetail,
+  trackerCreate, // backwards compatibility
+  onboarding,
+  settings,
+  explore,
+  exploreDetail,
+  feed,
+  development,
+  developmentWithDigest,
+  developmentChat, // backwards compatibility
+  watch,
+  watchEdit,
+  watchCreate,
+  digest, // backwards compatibility
 } from "./routes";
 
 // Navigation logic

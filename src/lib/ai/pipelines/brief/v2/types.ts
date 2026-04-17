@@ -8,14 +8,14 @@
 
 import type { EvidencePackOutput } from "./schemas/evidence-pack";
 import type { DevelopmentsCoreOutput } from "./schemas/developments-core";
-import type { DigestOutputV2 } from "./schemas/digest-output";
+import type { BriefOutputV2 } from "./schemas/brief-output";
 import type { DevelopmentDetailOutput } from "./schemas/development-detail";
 import type { QAResponse } from "./schemas/qa-response";
 
 // Re-export schema output types for convenience
 export type { EvidencePackOutput } from "./schemas/evidence-pack";
 export type { DevelopmentsCoreOutput } from "./schemas/developments-core";
-export type { DigestOutputV2 } from "./schemas/digest-output";
+export type { BriefOutputV2 } from "./schemas/brief-output";
 export type { DevelopmentDetailOutput } from "./schemas/development-detail";
 export type { QAResponse } from "./schemas/qa-response";
 
@@ -24,7 +24,7 @@ export type PipelineStatus =
   | "pending"
   | "evidence_ready"
   | "core_ready"
-  | "digest_ready"
+  | "brief_ready"
   | "error";
 
 /** Input for the V2 pipeline orchestrator */
@@ -133,7 +133,7 @@ export interface DevelopmentsCoreRow {
   created_at: string;
 }
 
-export interface DigestOutputRow {
+export interface BriefOutputRow {
   id: string;
   run_id: string;
   executive_summary: Record<string, unknown>;
@@ -161,6 +161,6 @@ export interface QaCacheRow {
 
 // Suppress unused import warnings — these imports anchor re-exports to the module graph
 void (0 as unknown as DevelopmentsCoreOutput);
-void (0 as unknown as DigestOutputV2);
+void (0 as unknown as BriefOutputV2);
 void (0 as unknown as DevelopmentDetailOutput);
 void (0 as unknown as QAResponse);

@@ -23,9 +23,9 @@ import {
 import {
   findById,
   update,
-  deleteBrief,
-} from "@/lib/db/repositories/tracker-repository";
-import type { BriefUpdate } from "@/lib/db/repositories/tracker-repository";
+  deleteBriefConfig,
+} from "@/lib/db/repositories/brief-config-repository";
+import type { BriefConfigUpdate } from "@/lib/db/repositories/brief-config-repository";
 import {
   assignSlot,
   removeSlot,
@@ -117,7 +117,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     }
 
     // Delete brief (cascades to slots via FK)
-    await deleteBrief(supabase, id);
+    await deleteBriefConfig(supabase, id);
 
     return new NextResponse(null, { status: 204 });
   } catch (error) {
@@ -319,7 +319,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     }
 
     // Build update object (only include provided fields)
-    const updates: BriefUpdate = {};
+    const updates: BriefConfigUpdate = {};
 
     if (title !== undefined) {
       updates.title = title;

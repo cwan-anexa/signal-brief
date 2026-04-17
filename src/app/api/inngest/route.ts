@@ -1,7 +1,7 @@
 import { serve } from "inngest/next";
 import { inngest } from "@/inngest/client";
 import helloWorld from "@/inngest/functions/test-hello";
-import generateDigest from "@/inngest/functions/generate-digest";
+import generateBrief from "@/inngest/functions/generate-brief";
 import dailyCron from "@/inngest/functions/daily-cron";
 import weeklyCron from "@/inngest/functions/weekly-cron";
 import curatedCron from "@/inngest/functions/curated-cron";
@@ -12,7 +12,7 @@ export const { GET, POST, PUT } = serve({
   client: inngest,
   functions: [
     helloWorld,
-    generateDigest,
+    generateBrief,
     dailyCron,
     weeklyCron,
     curatedCron,

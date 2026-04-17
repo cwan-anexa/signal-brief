@@ -15,8 +15,8 @@ jest.mock("nanoid", () => ({
 // Mock dependencies before importing the route
 jest.mock("@/lib/auth/get-user");
 jest.mock("@/lib/db/repositories/share-repository");
-jest.mock("@/lib/db/repositories/digest-repository");
-jest.mock("@/lib/db/repositories/tracker-repository");
+jest.mock("@/lib/db/repositories/brief-repository");
+jest.mock("@/lib/db/repositories/brief-config-repository");
 jest.mock("@/lib/rate-limit");
 jest.mock("@/lib/logging/logger");
 jest.mock("@/lib/supabase/server", () => ({
@@ -27,8 +27,8 @@ jest.mock("@/lib/supabase/server", () => ({
 import { POST } from "../route";
 import { getActor } from "@/lib/auth/get-user";
 import * as shareRepo from "@/lib/db/repositories/share-repository";
-import * as digestRepo from "@/lib/db/repositories/digest-repository";
-import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
+import * as briefRepo from "@/lib/db/repositories/brief-repository";
+import * as briefConfigRepo from "@/lib/db/repositories/brief-config-repository";
 import * as rateLimit from "@/lib/rate-limit";
 import { createLogger } from "@/lib/logging/logger";
 import { wireLoggerMock, createMockRateLimitResult } from "@/test-utils";
@@ -37,16 +37,18 @@ const mockGetActor = getActor as jest.MockedFunction<typeof getActor>;
 const mockShareCreate = shareRepo.create as jest.MockedFunction<
   typeof shareRepo.create
 >;
-const mockDigestFindById = digestRepo.findById as jest.MockedFunction<
-  typeof digestRepo.findById
+const mockDigestFindById = briefRepo.findById as jest.MockedFunction<
+  typeof briefRepo.findById
 >;
-const mockTrackerFindById = trackerRepo.findById as jest.MockedFunction<
-  typeof trackerRepo.findById
+const mockTrackerFindById = briefConfigRepo.findById as jest.MockedFunction<
+  typeof briefConfigRepo.findById
 >;
 const mockCheckRateLimit = rateLimit.checkRateLimit as jest.MockedFunction<
   typeof rateLimit.checkRateLimit
 >;
-const mockCreateLogger = createLogger as jest.MockedFunction<typeof createLogger>;
+const mockCreateLogger = createLogger as jest.MockedFunction<
+  typeof createLogger
+>;
 
 describe("POST /api/share", () => {
   // Use proper UUID v4 format (version nibble = 4, variant nibble = 8/9/a/b)
@@ -100,11 +102,10 @@ describe("POST /api/share", () => {
 
     // Default rate limit mock (not exceeded) - use mockImplementation for reliable behavior
     mockCheckRateLimit.mockImplementation(async () =>
-      createMockRateLimitResult({ limit: 5, remaining: 5, tier: { daily: 5 } })
+      createMockRateLimitResult({ limit: 5, remaining: 5, tier: { daily: 5 } }),
     );
 
     // Default record attempt mock
-
 
     // Default actor mock
     const defaultActor: Actor = { actorType: "anon", anonId: "anon-123" };
@@ -125,9 +126,18 @@ describe("POST /api/share", () => {
       mockCheckRateLimit.mockImplementation(async () => {
         callCount++;
         if (callCount === 1) {
-          return createMockRateLimitResult({ limit: 5, remaining: 5, tier: { daily: 5 } });
+          return createMockRateLimitResult({
+            limit: 5,
+            remaining: 5,
+            tier: { daily: 5 },
+          });
         }
-        return createMockRateLimitResult({ used: 1, limit: 5, remaining: 4, tier: { daily: 5 } });
+        return createMockRateLimitResult({
+          used: 1,
+          limit: 5,
+          remaining: 4,
+          tier: { daily: 5 },
+        });
       });
 
       mockDigestFindById.mockResolvedValueOnce(mockDigest);
@@ -137,7 +147,7 @@ describe("POST /api/share", () => {
 
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
-        body: JSON.stringify({ digestId: VALID_DIGEST_ID }),
+        body: JSON.stringify({ briefId: VALID_DIGEST_ID }),
         headers: { "content-type": "application/json" },
       });
 
@@ -146,7 +156,9 @@ describe("POST /api/share", () => {
 
       expect(response.status).toBe(200);
       expect(data.success).toBe(true);
-      expect(data.data.url).toBe("https://example.com/share/V1StGXR8_Z5jdHi6B-myT");
+      expect(data.data.url).toBe(
+        "https://example.com/share/V1StGXR8_Z5jdHi6B-myT",
+      );
       expect(data.data.token).toBe("V1StGXR8_Z5jdHi6B-myT");
       expect(data.data.rateLimit.used).toBe(1);
       expect(data.data.rateLimit.remaining).toBe(4);
@@ -167,9 +179,18 @@ describe("POST /api/share", () => {
       mockCheckRateLimit.mockImplementation(async () => {
         callCount++;
         if (callCount === 1) {
-          return createMockRateLimitResult({ limit: 20, remaining: 20, tier: { daily: 20 } });
+          return createMockRateLimitResult({
+            limit: 20,
+            remaining: 20,
+            tier: { daily: 20 },
+          });
         }
-        return createMockRateLimitResult({ used: 1, limit: 20, remaining: 19, tier: { daily: 20 } });
+        return createMockRateLimitResult({
+          used: 1,
+          limit: 20,
+          remaining: 19,
+          tier: { daily: 20 },
+        });
       });
 
       mockDigestFindById.mockResolvedValueOnce(mockDigest);
@@ -185,7 +206,7 @@ describe("POST /api/share", () => {
 
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
-        body: JSON.stringify({ digestId: VALID_DIGEST_ID }),
+        body: JSON.stringify({ briefId: VALID_DIGEST_ID }),
         headers: { "content-type": "application/json" },
       });
 
@@ -211,9 +232,18 @@ describe("POST /api/share", () => {
       mockCheckRateLimit.mockImplementation(async () => {
         callCount++;
         if (callCount === 1) {
-          return createMockRateLimitResult({ limit: 5, remaining: 5, tier: { daily: 5 } });
+          return createMockRateLimitResult({
+            limit: 5,
+            remaining: 5,
+            tier: { daily: 5 },
+          });
         }
-        return createMockRateLimitResult({ used: 1, limit: 5, remaining: 4, tier: { daily: 5 } });
+        return createMockRateLimitResult({
+          used: 1,
+          limit: 5,
+          remaining: 4,
+          tier: { daily: 5 },
+        });
       });
 
       mockDigestFindById.mockResolvedValueOnce(mockDigest);
@@ -227,7 +257,7 @@ describe("POST /api/share", () => {
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
         body: JSON.stringify({
-          digestId: VALID_DIGEST_ID,
+          briefId: VALID_DIGEST_ID,
           storyId: "story-456",
         }),
         headers: { "content-type": "application/json" },
@@ -255,12 +285,18 @@ describe("POST /api/share", () => {
 
       // Override default mock for this test - rate limit IS exceeded
       mockCheckRateLimit.mockResolvedValueOnce(
-        createMockRateLimitResult({ exceeded: true, used: 5, limit: 5, remaining: 0, tier: { daily: 5 } })
+        createMockRateLimitResult({
+          exceeded: true,
+          used: 5,
+          limit: 5,
+          remaining: 0,
+          tier: { daily: 5 },
+        }),
       );
 
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
-        body: JSON.stringify({ digestId: VALID_DIGEST_ID }),
+        body: JSON.stringify({ briefId: VALID_DIGEST_ID }),
         headers: { "content-type": "application/json" },
       });
 
@@ -282,12 +318,18 @@ describe("POST /api/share", () => {
 
       mockGetActor.mockResolvedValueOnce(anonActor);
       mockCheckRateLimit.mockResolvedValueOnce(
-        createMockRateLimitResult({ exceeded: true, used: 5, limit: 5, remaining: 0, tier: { daily: 5 } })
+        createMockRateLimitResult({
+          exceeded: true,
+          used: 5,
+          limit: 5,
+          remaining: 0,
+          tier: { daily: 5 },
+        }),
       );
 
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
-        body: JSON.stringify({ digestId: VALID_DIGEST_ID }),
+        body: JSON.stringify({ briefId: VALID_DIGEST_ID }),
         headers: { "content-type": "application/json" },
       });
 
@@ -302,12 +344,18 @@ describe("POST /api/share", () => {
 
       mockGetActor.mockResolvedValueOnce(userActor);
       mockCheckRateLimit.mockResolvedValueOnce(
-        createMockRateLimitResult({ exceeded: true, used: 20, limit: 20, remaining: 0, tier: { daily: 20 } })
+        createMockRateLimitResult({
+          exceeded: true,
+          used: 20,
+          limit: 20,
+          remaining: 0,
+          tier: { daily: 20 },
+        }),
       );
 
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
-        body: JSON.stringify({ digestId: VALID_DIGEST_ID }),
+        body: JSON.stringify({ briefId: VALID_DIGEST_ID }),
         headers: { "content-type": "application/json" },
       });
 
@@ -327,7 +375,7 @@ describe("POST /api/share", () => {
 
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
-        body: JSON.stringify({ digestId: "not-a-uuid" }),
+        body: JSON.stringify({ briefId: "not-a-uuid" }),
         headers: { "content-type": "application/json" },
       });
 
@@ -350,7 +398,7 @@ describe("POST /api/share", () => {
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
         body: JSON.stringify({
-          digestId: "00000000-0000-0000-0000-000000000000",
+          briefId: "00000000-0000-0000-0000-000000000000",
         }),
         headers: { "content-type": "application/json" },
       });
@@ -361,10 +409,10 @@ describe("POST /api/share", () => {
       expect(response.status).toBe(400);
       expect(data.success).toBe(false);
       expect(data.code).toBe("BAD_REQUEST");
-      expect(data.message).toBe("Digest not found");
+      expect(data.message).toBe("Brief not found");
     });
 
-    it("should reject missing digestId", async () => {
+    it("should reject missing briefId", async () => {
       const anonActor: Actor = { actorType: "anon", anonId: "anon-123" };
 
       mockGetActor.mockResolvedValueOnce(anonActor);
@@ -392,12 +440,12 @@ describe("POST /api/share", () => {
       mockGetActor.mockResolvedValueOnce(anonActor);
       // Rate limit check will use default mock (not exceeded)
       mockDigestFindById.mockRejectedValueOnce(
-        new Error("Database connection failed")
+        new Error("Database connection failed"),
       );
 
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
-        body: JSON.stringify({ digestId: VALID_DIGEST_ID }),
+        body: JSON.stringify({ briefId: VALID_DIGEST_ID }),
         headers: { "content-type": "application/json" },
       });
 
@@ -420,9 +468,18 @@ describe("POST /api/share", () => {
       mockCheckRateLimit.mockImplementation(async () => {
         callCount++;
         if (callCount === 1) {
-          return createMockRateLimitResult({ limit: 20, remaining: 20, tier: { daily: 20 } });
+          return createMockRateLimitResult({
+            limit: 20,
+            remaining: 20,
+            tier: { daily: 20 },
+          });
         }
-        return createMockRateLimitResult({ used: 1, limit: 20, remaining: 19, tier: { daily: 20 } });
+        return createMockRateLimitResult({
+          used: 1,
+          limit: 20,
+          remaining: 19,
+          tier: { daily: 20 },
+        });
       });
 
       mockDigestFindById.mockResolvedValueOnce(mockDigest);
@@ -446,7 +503,7 @@ describe("POST /api/share", () => {
 
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
-        body: JSON.stringify({ digestId: VALID_DIGEST_ID }),
+        body: JSON.stringify({ briefId: VALID_DIGEST_ID }),
         headers: { "content-type": "application/json" },
       });
 
@@ -480,7 +537,7 @@ describe("POST /api/share", () => {
 
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
-        body: JSON.stringify({ digestId: VALID_DIGEST_ID }),
+        body: JSON.stringify({ briefId: VALID_DIGEST_ID }),
         headers: { "content-type": "application/json" },
       });
 
@@ -490,7 +547,7 @@ describe("POST /api/share", () => {
       expect(response.status).toBe(403);
       expect(data.success).toBe(false);
       expect(data.code).toBe("FORBIDDEN");
-      expect(data.message).toContain("your own trackers");
+      expect(data.message).toContain("your own brief configs");
 
       // Should not create share
       expect(mockShareCreate).not.toHaveBeenCalled();
@@ -505,9 +562,18 @@ describe("POST /api/share", () => {
       mockCheckRateLimit.mockImplementation(async () => {
         callCount++;
         if (callCount === 1) {
-          return createMockRateLimitResult({ limit: 5, remaining: 5, tier: { daily: 5 } });
+          return createMockRateLimitResult({
+            limit: 5,
+            remaining: 5,
+            tier: { daily: 5 },
+          });
         }
-        return createMockRateLimitResult({ used: 1, limit: 5, remaining: 4, tier: { daily: 5 } });
+        return createMockRateLimitResult({
+          used: 1,
+          limit: 5,
+          remaining: 4,
+          tier: { daily: 5 },
+        });
       });
 
       mockDigestFindById.mockResolvedValueOnce(mockDigest);
@@ -531,7 +597,7 @@ describe("POST /api/share", () => {
 
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
-        body: JSON.stringify({ digestId: VALID_DIGEST_ID }),
+        body: JSON.stringify({ briefId: VALID_DIGEST_ID }),
         headers: { "content-type": "application/json" },
       });
 
@@ -565,7 +631,7 @@ describe("POST /api/share", () => {
 
       const request = new NextRequest("http://localhost:3000/api/share", {
         method: "POST",
-        body: JSON.stringify({ digestId: VALID_DIGEST_ID }),
+        body: JSON.stringify({ briefId: VALID_DIGEST_ID }),
         headers: { "content-type": "application/json" },
       });
 
@@ -575,7 +641,7 @@ describe("POST /api/share", () => {
       expect(response.status).toBe(403);
       expect(data.success).toBe(false);
       expect(data.code).toBe("FORBIDDEN");
-      expect(data.message).toContain("curated trackers");
+      expect(data.message).toContain("curated brief configs");
 
       // Should not create share
       expect(mockShareCreate).not.toHaveBeenCalled();

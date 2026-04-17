@@ -11,10 +11,10 @@ import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
 import {
-  findSubscribedTrackerIds,
+  findSubscribedBriefConfigIds,
   DatabaseError,
-} from "@/lib/db/repositories/user-tracker-subscription-repository";
-import { getFollowerCounts } from "@/lib/db/repositories/curated-tracker-repository";
+} from "@/lib/db/repositories/user-brief-config-subscription-repository";
+import { getFollowerCounts } from "@/lib/db/repositories/curated-brief-config-repository";
 import { generateRequestId } from "@/lib/api-response";
 import { createLogger } from "@/lib/logging/logger";
 import {
@@ -84,7 +84,7 @@ export async function GET() {
     const supabase = await createServerClient();
 
     // Get tracker IDs user is subscribed to
-    const trackerIds = await findSubscribedTrackerIds(userId);
+    const trackerIds = await findSubscribedBriefConfigIds(userId);
 
     if (trackerIds.length === 0) {
       return NextResponse.json({

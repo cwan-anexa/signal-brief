@@ -2,7 +2,7 @@
  * V2 Assembly — Bridge Layer
  *
  * Merges DevelopmentsCore (B1) + DigestOutput (B2) + evidence sources
- * into Signal[] matching the existing BriefDeliveryContent shape.
+ * into Signal[] matching the existing BriefContent shape.
  *
  * This is a disposable bridge. To remove once V2 is stable:
  * 1. Modify buildBriefDeliveryResponse() to read from new tables
@@ -12,26 +12,26 @@
 
 import { createHash } from "crypto";
 import type { Signal } from "@/contracts/digest";
-import type { BriefDeliveryContent } from "@/lib/db/types/brief-types";
+import type { BriefContent } from "@/lib/db/types/brief-types";
 import type { DevelopmentsCoreOutput } from "./schemas/developments-core";
-import type { DigestOutputV2 } from "./schemas/digest-output";
+import type { BriefOutputV2 } from "./schemas/brief-output";
 import type { EvidenceSourceRow } from "./types";
 
 interface AssemblyInput {
   developmentsCore: DevelopmentsCoreOutput;
-  digestOutput: DigestOutputV2;
+  briefOutput: BriefOutputV2;
   sources: EvidenceSourceRow[];
   trackerTitle?: string;
   trackerDescription?: string;
 }
 
 /**
- * Assemble V2 pipeline outputs into BriefDeliveryContent
+ * Assemble V2 pipeline outputs into BriefContent
  */
-export function assembleV2Output(input: AssemblyInput): BriefDeliveryContent {
+export function assembleV2Output(input: AssemblyInput): BriefContent {
   const {
     developmentsCore,
-    digestOutput,
+    briefOutput,
     sources,
     trackerTitle,
     trackerDescription,
@@ -40,9 +40,9 @@ export function assembleV2Output(input: AssemblyInput): BriefDeliveryContent {
   // Build source lookup by source_id
   const sourceMap = new Map(sources.map((s) => [s.source_id, s]));
 
-  // Build digest card lookup by developmentId
+  // Build brief card lookup by developmentId
   const cardMap = new Map(
-    digestOutput.developmentCards.map((c) => [c.developmentId, c]),
+    briefOutput.developmentCards.map((c) => [c.developmentId, c]),
   );
 
   // Merge B1 + B2 into Signal[]
@@ -93,6 +93,6 @@ export function assembleV2Output(input: AssemblyInput): BriefDeliveryContent {
     trackerDescription,
     signals,
     generatedAt: new Date().toISOString(),
-    summary: digestOutput.executiveSummary,
+    summary: briefOutput.executiveSummary,
   };
 }

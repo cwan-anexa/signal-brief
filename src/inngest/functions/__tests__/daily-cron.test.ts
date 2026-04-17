@@ -8,7 +8,14 @@
  * Supabase is mocked via jest.mock("@/lib/db/client").
  */
 
-import { describe, it, expect, jest, beforeEach, afterEach } from "@jest/globals";
+import {
+  describe,
+  it,
+  expect,
+  jest,
+  beforeEach,
+  afterEach,
+} from "@jest/globals";
 import { InngestTestEngine } from "@inngest/test";
 
 // Mock dependencies before importing the function
@@ -31,7 +38,9 @@ function buildSupabaseMock(result: { data: unknown[] | null; error: unknown }) {
   const mockSelect = jest.fn().mockReturnValue({ eq: mockEq1 });
   const mockFrom = jest.fn().mockReturnValue({ select: mockSelect });
 
-  (getSupabaseServerClient as jest.Mock<any>).mockReturnValue({ from: mockFrom });
+  (getSupabaseServerClient as jest.Mock<any>).mockReturnValue({
+    from: mockFrom,
+  });
 
   return { mockFrom, mockSelect, mockEq1, mockEq2 };
 }
@@ -133,7 +142,10 @@ describe("Daily Cron Inngest Function", () => {
   describe("Inactive tracker filtering", () => {
     it("returns triggered:0 when all slots have inactive trackers", async () => {
       buildSupabaseMock({
-        data: [makeSlot("tracker-inactive-1", false), makeSlot("tracker-inactive-2", false)],
+        data: [
+          makeSlot("tracker-inactive-1", false),
+          makeSlot("tracker-inactive-2", false),
+        ],
         error: null,
       });
 
@@ -142,7 +154,7 @@ describe("Daily Cron Inngest Function", () => {
       expect(result).toEqual({
         success: true,
         triggered: 0,
-        message: "No active trackers in daily slots",
+        message: "No active brief configs in daily slots",
       });
     });
 
@@ -168,7 +180,7 @@ describe("Daily Cron Inngest Function", () => {
       expect(result).toEqual({
         success: true,
         triggered: 0,
-        message: "No active trackers in daily slots",
+        message: "No active brief configs in daily slots",
       });
     });
   });
@@ -177,7 +189,7 @@ describe("Daily Cron Inngest Function", () => {
   // 3. Successful fan-out
   // -------------------------------------------------------------------------
   describe("Successful fan-out", () => {
-    it("triggers digest/generate.requested events for all active slots", async () => {
+    it("triggers brief/generate.requested events for all active slots", async () => {
       buildSupabaseMock({
         data: [makeSlot("tracker-1", true), makeSlot("tracker-2", true)],
         error: null,
@@ -193,7 +205,8 @@ describe("Daily Cron Inngest Function", () => {
         success: true,
         triggered: 2,
         runDate: "2026-01-31",
-        message: "Triggered digest generation for 2 tracker(s) in daily slots",
+        message:
+          "Triggered brief generation for 2 brief config(s) in daily slots",
       });
     });
 
@@ -212,7 +225,8 @@ describe("Daily Cron Inngest Function", () => {
         success: true,
         triggered: 1,
         runDate: "2026-02-15",
-        message: "Triggered digest generation for 1 tracker(s) in daily slots",
+        message:
+          "Triggered brief generation for 1 brief config(s) in daily slots",
       });
     });
   });
@@ -237,13 +251,13 @@ describe("Daily Cron Inngest Function", () => {
         "trigger-generations",
         expect.arrayContaining([
           expect.objectContaining({
-            name: "digest/generate.requested",
+            name: "brief/generate.requested",
             data: {
-              trackerId: "tracker-abc",
+              briefConfigId: "tracker-abc",
               runDate: "2026-03-10",
             },
           }),
-        ])
+        ]),
       );
     });
 
@@ -266,7 +280,7 @@ describe("Daily Cron Inngest Function", () => {
           expect.objectContaining({
             data: expect.objectContaining({ runDate: "2026-01-01" }),
           }),
-        ])
+        ]),
       );
     });
 
@@ -288,7 +302,7 @@ describe("Daily Cron Inngest Function", () => {
           expect.objectContaining({
             data: expect.objectContaining({ runDate: "2026-12-31" }),
           }),
-        ])
+        ]),
       );
     });
   });
@@ -302,7 +316,10 @@ describe("Daily Cron Inngest Function", () => {
 
       const { ctx } = await makeEngine().execute();
 
-      expect(ctx.step.run).toHaveBeenCalledWith("get-daily-slots", expect.any(Function));
+      expect(ctx.step.run).toHaveBeenCalledWith(
+        "get-daily-slots",
+        expect.any(Function),
+      );
     });
 
     it('calls step.sendEvent with "trigger-generations" when active slots exist', async () => {
@@ -318,7 +335,7 @@ describe("Daily Cron Inngest Function", () => {
 
       expect(ctx.step.sendEvent).toHaveBeenCalledWith(
         "trigger-generations",
-        expect.any(Array)
+        expect.any(Array),
       );
     });
   });

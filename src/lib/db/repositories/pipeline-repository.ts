@@ -6,12 +6,12 @@
  *
  * Key Concepts:
  * - Idempotent via upsert on (brief_id, run_date) unique constraint
- * - Status transitions: pending → evidence_ready → core_ready → digest_ready | error
+ * - Status transitions: pending → evidence_ready → core_ready → brief_ready | error
  * - Uses type assertions since pipeline tables are not in generated Supabase types yet
  */
 
 import { getSupabaseServerClient } from "@/lib/db/client";
-import { DatabaseError } from "./tracker-repository";
+import { DatabaseError } from "./brief-config-repository";
 import type {
   PipelineRunRow,
   PipelineStatus,

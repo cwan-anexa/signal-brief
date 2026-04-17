@@ -16,7 +16,7 @@ import {
   setSentryRequestContext,
   captureException,
 } from "@/lib/monitoring/sentry";
-import { findById } from "@/lib/db/repositories/tracker-repository";
+import { findById } from "@/lib/db/repositories/brief-config-repository";
 import {
   assignSlot,
   getTrackerSlot,

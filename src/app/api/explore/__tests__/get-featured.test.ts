@@ -5,23 +5,28 @@
 import { GET as getFeatured } from "../featured/route";
 import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
-import * as curatedRepo from "@/lib/db/repositories/curated-tracker-repository";
+import * as curatedRepo from "@/lib/db/repositories/curated-brief-config-repository";
 import { createMockSupabaseClient } from "@/test-utils";
 
 jest.mock("@clerk/nextjs/server");
 jest.mock("@/lib/supabase/server");
-jest.mock("@/lib/db/repositories/curated-tracker-repository");
+jest.mock("@/lib/db/repositories/curated-brief-config-repository");
 jest.mock("@/lib/db/repositories/credit-repository");
-jest.mock("@/lib/db/repositories/user-tracker-subscription-repository", () => {
-  const actual = jest.requireActual("@/lib/db/repositories/user-tracker-subscription-repository");
-  return {
-    ...actual,
-    subscribe: jest.fn(),
-    unsubscribe: jest.fn(),
-    findSubscribedTrackerIds: jest.fn(),
-    isSubscribed: jest.fn(),
-  };
-});
+jest.mock(
+  "@/lib/db/repositories/user-brief-config-subscription-repository",
+  () => {
+    const actual = jest.requireActual(
+      "@/lib/db/repositories/user-brief-config-subscription-repository",
+    );
+    return {
+      ...actual,
+      subscribe: jest.fn(),
+      unsubscribe: jest.fn(),
+      findSubscribedBriefConfigIds: jest.fn(),
+      isSubscribed: jest.fn(),
+    };
+  },
+);
 jest.mock("@/lib/ai/client", () => ({
   openai: {
     chat: {
@@ -34,7 +39,9 @@ jest.mock("@/lib/ai/client", () => ({
   },
 }));
 
-const mockCreateServerClient = createServerClient as jest.MockedFunction<typeof createServerClient>;
+const mockCreateServerClient = createServerClient as jest.MockedFunction<
+  typeof createServerClient
+>;
 
 describe("GET /api/explore/featured", () => {
   it("should return featured trackers with digests", async () => {
@@ -58,7 +65,9 @@ describe("GET /api/explore/featured", () => {
       },
     ];
 
-    (curatedRepo.getFeaturedTrackers as jest.Mock).mockResolvedValue(mockFeatured);
+    (curatedRepo.getFeaturedBriefConfigs as jest.Mock).mockResolvedValue(
+      mockFeatured,
+    );
 
     const response = await getFeatured();
     const data = await response.json();
@@ -75,7 +84,7 @@ describe("GET /api/explore/featured", () => {
     const { client } = createMockSupabaseClient();
     mockCreateServerClient.mockResolvedValue(client);
 
-    (curatedRepo.getFeaturedTrackers as jest.Mock).mockResolvedValue([]);
+    (curatedRepo.getFeaturedBriefConfigs as jest.Mock).mockResolvedValue([]);
 
     const response = await getFeatured();
     const data = await response.json();

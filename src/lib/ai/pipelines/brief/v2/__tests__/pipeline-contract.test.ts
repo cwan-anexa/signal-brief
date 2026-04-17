@@ -294,7 +294,7 @@ const DEVELOPMENTS_CORE_FIXTURE = {
   ],
 };
 
-const DIGEST_OUTPUT_FIXTURE = {
+const BRIEF_OUTPUT_FIXTURE = {
   executiveSummary: {
     bottomLine:
       "AI regulation is now enforceable globally while major model releases are reshaping the enterprise market with aggressive pricing.",
@@ -449,7 +449,7 @@ interface InMemoryStore {
   sources: Record<string, unknown>[];
   facts: Record<string, unknown>[];
   developments: Record<string, unknown>[];
-  digestOutputs: Record<string, unknown>[];
+  briefOutputs: Record<string, unknown>[];
   details: Record<string, unknown>[];
   qaCache: Record<string, unknown>[];
 }
@@ -465,7 +465,7 @@ function buildStatefulSupabaseMock() {
     sources: [],
     facts: [],
     developments: [],
-    digestOutputs: [],
+    briefOutputs: [],
     details: [],
     qaCache: [],
   };
@@ -506,7 +506,7 @@ function buildStatefulSupabaseMock() {
     if (lastTable === "developments_core")
       store.developments.push(...(rows as Record<string, unknown>[]));
     if (lastTable === "digest_outputs")
-      store.digestOutputs.push(...(rows as Record<string, unknown>[]));
+      store.briefOutputs.push(...(rows as Record<string, unknown>[]));
     if (lastTable === "development_details")
       store.details.push(...(rows as Record<string, unknown>[]));
     if (lastTable === "qa_cache")
@@ -523,7 +523,7 @@ function buildStatefulSupabaseMock() {
       /* brief_deliveries upsert — no action needed in store */
     }
     if (lastTable === "digest_outputs") {
-      store.digestOutputs = rows as Record<string, unknown>[];
+      store.briefOutputs = rows as Record<string, unknown>[];
     }
     if (lastTable === "development_details") {
       store.details = rows as Record<string, unknown>[];
@@ -720,7 +720,7 @@ describe("Pipeline V2 Contract Tests", () => {
       mockStructuredOutput
         .mockResolvedValueOnce({ parsed: EVIDENCE_FIXTURE, raw: {} })
         .mockResolvedValueOnce({ parsed: DEVELOPMENTS_CORE_FIXTURE, raw: {} })
-        .mockResolvedValueOnce({ parsed: DIGEST_OUTPUT_FIXTURE, raw: {} });
+        .mockResolvedValueOnce({ parsed: BRIEF_OUTPUT_FIXTURE, raw: {} });
 
       await new BriefPipelineV2().execute(
         defaultPipelineInput as unknown as BriefGenerationInput,
@@ -743,7 +743,7 @@ describe("Pipeline V2 Contract Tests", () => {
         DEVELOPMENTS_CORE_FIXTURE.developments.map((d) => d.developmentId),
       );
       const b2DevIds = new Set(
-        DIGEST_OUTPUT_FIXTURE.developmentCards.map((c) => c.developmentId),
+        BRIEF_OUTPUT_FIXTURE.developmentCards.map((c) => c.developmentId),
       );
 
       // Every B2 card must have a matching B1 development
@@ -779,7 +779,7 @@ describe("Pipeline V2 Contract Tests", () => {
 
       const assembled = assembleV2Output({
         developmentsCore: DEVELOPMENTS_CORE_FIXTURE,
-        digestOutput: DIGEST_OUTPUT_FIXTURE,
+        briefOutput: BRIEF_OUTPUT_FIXTURE,
         sources: sourceRows,
         trackerTitle: "AI Regulation Monitor",
         trackerDescription: "Tracks global AI regulatory developments",
@@ -821,10 +821,10 @@ describe("Pipeline V2 Contract Tests", () => {
       }));
     });
 
-    it("should produce BriefDeliveryContent with non-empty signals array", () => {
+    it("should produce BriefContent with non-empty signals array", () => {
       const assembled = assembleV2Output({
         developmentsCore: DEVELOPMENTS_CORE_FIXTURE,
-        digestOutput: DIGEST_OUTPUT_FIXTURE,
+        briefOutput: BRIEF_OUTPUT_FIXTURE,
         sources: sourceRows,
       });
 
@@ -835,7 +835,7 @@ describe("Pipeline V2 Contract Tests", () => {
     it("should include all required signal fields on each assembled signal", () => {
       const assembled = assembleV2Output({
         developmentsCore: DEVELOPMENTS_CORE_FIXTURE,
-        digestOutput: DIGEST_OUTPUT_FIXTURE,
+        briefOutput: BRIEF_OUTPUT_FIXTURE,
         sources: sourceRows,
       });
 
@@ -858,7 +858,7 @@ describe("Pipeline V2 Contract Tests", () => {
     it("should assign importance tier from B2 cards (high/medium/low)", () => {
       const assembled = assembleV2Output({
         developmentsCore: DEVELOPMENTS_CORE_FIXTURE,
-        digestOutput: DIGEST_OUTPUT_FIXTURE,
+        briefOutput: BRIEF_OUTPUT_FIXTURE,
         sources: sourceRows,
       });
 
@@ -882,7 +882,7 @@ describe("Pipeline V2 Contract Tests", () => {
     it("should produce valid executive summary with all 4 required fields", () => {
       const assembled = assembleV2Output({
         developmentsCore: DEVELOPMENTS_CORE_FIXTURE,
-        digestOutput: DIGEST_OUTPUT_FIXTURE,
+        briefOutput: BRIEF_OUTPUT_FIXTURE,
         sources: sourceRows,
       });
 
@@ -902,13 +902,13 @@ describe("Pipeline V2 Contract Tests", () => {
     it("should produce deterministic signal IDs for the same input", () => {
       const run1 = assembleV2Output({
         developmentsCore: DEVELOPMENTS_CORE_FIXTURE,
-        digestOutput: DIGEST_OUTPUT_FIXTURE,
+        briefOutput: BRIEF_OUTPUT_FIXTURE,
         sources: sourceRows,
       });
 
       const run2 = assembleV2Output({
         developmentsCore: DEVELOPMENTS_CORE_FIXTURE,
-        digestOutput: DIGEST_OUTPUT_FIXTURE,
+        briefOutput: BRIEF_OUTPUT_FIXTURE,
         sources: sourceRows,
       });
 
@@ -920,7 +920,7 @@ describe("Pipeline V2 Contract Tests", () => {
     it("should generate IDs in dev_<12hexchars> format", () => {
       const assembled = assembleV2Output({
         developmentsCore: DEVELOPMENTS_CORE_FIXTURE,
-        digestOutput: DIGEST_OUTPUT_FIXTURE,
+        briefOutput: BRIEF_OUTPUT_FIXTURE,
         sources: sourceRows,
       });
 
@@ -932,7 +932,7 @@ describe("Pipeline V2 Contract Tests", () => {
     it("should map source metadata (url, title, publisher) correctly onto signals", () => {
       const assembled = assembleV2Output({
         developmentsCore: DEVELOPMENTS_CORE_FIXTURE,
-        digestOutput: DIGEST_OUTPUT_FIXTURE,
+        briefOutput: BRIEF_OUTPUT_FIXTURE,
         sources: sourceRows,
       });
 
@@ -956,7 +956,7 @@ describe("Pipeline V2 Contract Tests", () => {
     it("should set significance and actionHint from B2 digest cards", () => {
       const assembled = assembleV2Output({
         developmentsCore: DEVELOPMENTS_CORE_FIXTURE,
-        digestOutput: DIGEST_OUTPUT_FIXTURE,
+        briefOutput: BRIEF_OUTPUT_FIXTURE,
         sources: sourceRows,
       });
 
@@ -970,7 +970,7 @@ describe("Pipeline V2 Contract Tests", () => {
     it("should include generatedAt ISO timestamp", () => {
       const assembled = assembleV2Output({
         developmentsCore: DEVELOPMENTS_CORE_FIXTURE,
-        digestOutput: DIGEST_OUTPUT_FIXTURE,
+        briefOutput: BRIEF_OUTPUT_FIXTURE,
         sources: sourceRows,
       });
 
@@ -1255,7 +1255,7 @@ describe("Pipeline V2 Contract Tests", () => {
       mockStructuredOutput
         .mockResolvedValueOnce({ parsed: EVIDENCE_FIXTURE, raw: {} })
         .mockResolvedValueOnce({ parsed: DEVELOPMENTS_CORE_FIXTURE, raw: {} })
-        .mockResolvedValueOnce({ parsed: DIGEST_OUTPUT_FIXTURE, raw: {} });
+        .mockResolvedValueOnce({ parsed: BRIEF_OUTPUT_FIXTURE, raw: {} });
 
       const result = await new BriefPipelineV2().execute(
         defaultPipelineInput as unknown as BriefGenerationInput,
@@ -1287,7 +1287,7 @@ describe("Pipeline V2 Contract Tests", () => {
       mockStructuredOutput
         .mockResolvedValueOnce({ parsed: EVIDENCE_FIXTURE, raw: {} })
         .mockResolvedValueOnce({ parsed: DEVELOPMENTS_CORE_FIXTURE, raw: {} })
-        .mockResolvedValueOnce({ parsed: DIGEST_OUTPUT_FIXTURE, raw: {} });
+        .mockResolvedValueOnce({ parsed: BRIEF_OUTPUT_FIXTURE, raw: {} });
 
       const result = await new BriefPipelineV2().execute(
         defaultPipelineInput as unknown as BriefGenerationInput,
@@ -1309,7 +1309,7 @@ describe("Pipeline V2 Contract Tests", () => {
       mockStructuredOutput
         .mockResolvedValueOnce({ parsed: EVIDENCE_FIXTURE, raw: {} })
         .mockResolvedValueOnce({ parsed: DEVELOPMENTS_CORE_FIXTURE, raw: {} })
-        .mockResolvedValueOnce({ parsed: DIGEST_OUTPUT_FIXTURE, raw: {} });
+        .mockResolvedValueOnce({ parsed: BRIEF_OUTPUT_FIXTURE, raw: {} });
 
       await new BriefPipelineV2().execute(
         defaultPipelineInput as unknown as BriefGenerationInput,
@@ -1339,7 +1339,7 @@ describe("Pipeline V2 Contract Tests", () => {
       const b1DevIds = new Set(
         DEVELOPMENTS_CORE_FIXTURE.developments.map((d) => d.developmentId),
       );
-      for (const card of DIGEST_OUTPUT_FIXTURE.developmentCards) {
+      for (const card of BRIEF_OUTPUT_FIXTURE.developmentCards) {
         expect(b1DevIds.has(card.developmentId)).toBe(true);
       }
     });
@@ -1348,7 +1348,7 @@ describe("Pipeline V2 Contract Tests", () => {
       mockStructuredOutput
         .mockResolvedValueOnce({ parsed: EVIDENCE_FIXTURE, raw: {} })
         .mockResolvedValueOnce({ parsed: DEVELOPMENTS_CORE_FIXTURE, raw: {} })
-        .mockResolvedValueOnce({ parsed: DIGEST_OUTPUT_FIXTURE, raw: {} });
+        .mockResolvedValueOnce({ parsed: BRIEF_OUTPUT_FIXTURE, raw: {} });
 
       await new BriefPipelineV2().execute(
         defaultPipelineInput as unknown as BriefGenerationInput,
@@ -1365,7 +1365,7 @@ describe("Pipeline V2 Contract Tests", () => {
       mockStructuredOutput
         .mockResolvedValueOnce({ parsed: EVIDENCE_FIXTURE, raw: {} })
         .mockResolvedValueOnce({ parsed: DEVELOPMENTS_CORE_FIXTURE, raw: {} })
-        .mockResolvedValueOnce({ parsed: DIGEST_OUTPUT_FIXTURE, raw: {} });
+        .mockResolvedValueOnce({ parsed: BRIEF_OUTPUT_FIXTURE, raw: {} });
 
       await new BriefPipelineV2().execute(
         defaultPipelineInput as unknown as BriefGenerationInput,
@@ -1385,7 +1385,7 @@ describe("Pipeline V2 Contract Tests", () => {
       mockStructuredOutput
         .mockResolvedValueOnce({ parsed: EVIDENCE_FIXTURE, raw: {} })
         .mockResolvedValueOnce({ parsed: DEVELOPMENTS_CORE_FIXTURE, raw: {} })
-        .mockResolvedValueOnce({ parsed: DIGEST_OUTPUT_FIXTURE, raw: {} });
+        .mockResolvedValueOnce({ parsed: BRIEF_OUTPUT_FIXTURE, raw: {} });
 
       await new BriefPipelineV2().execute(
         defaultPipelineInput as unknown as BriefGenerationInput,
@@ -1406,7 +1406,7 @@ describe("Pipeline V2 Contract Tests", () => {
       mockStructuredOutput
         .mockResolvedValueOnce({ parsed: EVIDENCE_FIXTURE, raw: {} })
         .mockResolvedValueOnce({ parsed: DEVELOPMENTS_CORE_FIXTURE, raw: {} })
-        .mockResolvedValueOnce({ parsed: DIGEST_OUTPUT_FIXTURE, raw: {} });
+        .mockResolvedValueOnce({ parsed: BRIEF_OUTPUT_FIXTURE, raw: {} });
 
       mockBatchEmbed.mockRejectedValueOnce(
         new Error("Embedding service unavailable"),

@@ -10,7 +10,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase/server";
-import { getCuratedTrackerWithDigest } from "@/lib/db/repositories/curated-tracker-repository";
+import { getCuratedBriefConfigWithDelivery } from "@/lib/db/repositories/curated-brief-config-repository";
 import { deductCredits } from "@/lib/db/repositories/credit-repository";
 import { openai } from "@/lib/ai/client";
 import { checkBurstLimit } from "@/lib/rate-limit";
@@ -118,7 +118,7 @@ export async function POST(request: NextRequest, routeContext: RouteContext) {
     }
 
     // Get tracker with latest digest
-    const result = await getCuratedTrackerWithDigest(supabase, id);
+    const result = await getCuratedBriefConfigWithDelivery(supabase, id);
 
     if (!result) {
       return NextResponse.json(

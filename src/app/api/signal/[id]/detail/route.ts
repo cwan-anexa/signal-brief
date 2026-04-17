@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { getOrGenerateDetail } from "@/lib/services/detail-service";
-import * as digestRepo from "@/lib/db/repositories/digest-repository";
+import * as briefRepo from "@/lib/db/repositories/brief-repository";
 import * as pipelineRepo from "@/lib/db/repositories/pipeline-repository";
-import * as trackerRepo from "@/lib/db/repositories/tracker-repository";
-import { DatabaseError } from "@/lib/db/repositories/tracker-repository";
+import * as briefConfigRepo from "@/lib/db/repositories/brief-config-repository";
+import { DatabaseError } from "@/lib/db/repositories/brief-config-repository";
 import { createLogger } from "@/lib/logging/logger";
 import { generateRequestId, createErrorResponse } from "@/lib/api-response";
 import { captureException } from "@/lib/monitoring/sentry";
@@ -92,7 +92,7 @@ export async function POST(
     log.info({ deliveryId, developmentId }, "params_resolved");
 
     // 3. Load brief delivery
-    const delivery = await digestRepo.findById(deliveryId);
+    const delivery = await briefRepo.findById(deliveryId);
     if (!delivery) {
       log.warn({ deliveryId }, "delivery_not_found");
       return NextResponse.json(
@@ -103,7 +103,7 @@ export async function POST(
 
     // 3a. Authorization: verify the user owns the brief this delivery belongs to
     const supabase = await createServerClient();
-    const tracker = await trackerRepo.findById(supabase, delivery.brief_id);
+    const tracker = await briefConfigRepo.findById(supabase, delivery.brief_id);
     if (!tracker || tracker.owner_user_id !== userId) {
       log.warn(
         { deliveryId, briefId: delivery.brief_id },

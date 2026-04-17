@@ -6,9 +6,9 @@ import {
   createMockAuth,
   createMockRateLimitResult,
   createMockRateLimiter,
-  makeTracker,
-  makeDigest,
-  makeDevelopment,
+  makeBriefConfig,
+  makeBrief,
+  makeSignal,
   makeProfile,
   makeSlot,
 } from "../index";
@@ -26,7 +26,11 @@ describe("Mock Factories", () => {
         data: { id: "1" },
         error: null,
       });
-      const result = await client.from("profiles").select("*").eq("id", "1").single();
+      const result = await client
+        .from("profiles")
+        .select("*")
+        .eq("id", "1")
+        .single();
       expect(result).toEqual({ data: { id: "1" }, error: null });
     });
 
@@ -40,7 +44,11 @@ describe("Mock Factories", () => {
     it("resolveWithError sets error state", async () => {
       const mock = createMockSupabaseClient();
       mock.resolveWithError("Not found");
-      const result = await mock.client.from("t").select("*").eq("id", "1").single();
+      const result = await mock.client
+        .from("t")
+        .select("*")
+        .eq("id", "1")
+        .single();
       expect(result).toEqual({ data: null, error: { message: "Not found" } });
     });
 
@@ -111,7 +119,10 @@ describe("Mock Factories", () => {
     });
 
     it("accepts overrides", () => {
-      const result = createMockRateLimitResult({ exceeded: true, remaining: 0 });
+      const result = createMockRateLimitResult({
+        exceeded: true,
+        remaining: 0,
+      });
       expect(result.exceeded).toBe(true);
       expect(result.remaining).toBe(0);
     });
@@ -133,40 +144,43 @@ describe("Mock Factories", () => {
 });
 
 describe("Domain Fixtures", () => {
-  describe("makeTracker", () => {
-    it("returns valid tracker with defaults", () => {
-      const tracker = makeTracker();
-      expect(tracker.id).toBe("tracker-1");
-      expect(tracker.is_active).toBe(true);
-      expect(tracker.settings.industry).toBe("Technology");
+  describe("makeBriefConfig", () => {
+    it("returns valid brief config with defaults", () => {
+      const briefConfig = makeBriefConfig();
+      expect(briefConfig.id).toBe("tracker-1");
+      expect(briefConfig.is_active).toBe(true);
+      expect(briefConfig.settings.industry).toBe("Technology");
     });
 
     it("accepts overrides", () => {
-      const tracker = makeTracker({ is_active: false, title: "Custom" });
-      expect(tracker.is_active).toBe(false);
-      expect(tracker.title).toBe("Custom");
+      const briefConfig = makeBriefConfig({
+        is_active: false,
+        title: "Custom",
+      });
+      expect(briefConfig.is_active).toBe(false);
+      expect(briefConfig.title).toBe("Custom");
     });
   });
 
-  describe("makeDigest", () => {
-    it("returns valid digest with defaults", () => {
-      const digest = makeDigest();
-      expect(digest.id).toBe("digest-001");
-      expect(digest.status).toBe("completed");
-      expect(digest.content.signals).toHaveLength(1);
+  describe("makeBrief", () => {
+    it("returns valid brief with defaults", () => {
+      const brief = makeBrief();
+      expect(brief.id).toBe("digest-001");
+      expect(brief.status).toBe("completed");
+      expect(brief.content.signals).toHaveLength(1);
     });
 
     it("accepts overrides", () => {
-      const digest = makeDigest({ brief_id: "tracker-99" });
-      expect(digest.brief_id).toBe("tracker-99");
+      const brief = makeBrief({ brief_id: "tracker-99" });
+      expect(brief.brief_id).toBe("tracker-99");
     });
   });
 
-  describe("makeDevelopment", () => {
-    it("returns valid development with defaults", () => {
-      const dev = makeDevelopment();
-      expect(dev.id).toBe("dev-001");
-      expect(dev.sources).toHaveLength(1);
+  describe("makeSignal", () => {
+    it("returns valid signal with defaults", () => {
+      const signal = makeSignal();
+      expect(signal.id).toBe("dev-001");
+      expect(signal.sources).toHaveLength(1);
     });
   });
 
@@ -199,6 +213,8 @@ describe("Domain Fixtures", () => {
 });
 
 // Helper for Supabase tests
-async function client_query(client: ReturnType<typeof createMockSupabaseClient>["client"]) {
+async function client_query(
+  client: ReturnType<typeof createMockSupabaseClient>["client"],
+) {
   return await client.from("t").select("*").eq("id", "1").single();
 }

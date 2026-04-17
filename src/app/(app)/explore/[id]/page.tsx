@@ -4,7 +4,7 @@
  * Server-rendered with ISR (6-hour revalidation).
  * Crawlers receive full content — no "Loading brief..." flash.
  *
- * Interactive islands (FollowButton, ShareButton, CloneTrackerModal) are
+ * Interactive islands (FollowButton, ShareButton, CloneBriefConfigModal) are
  * isolated in ExploreDetailActions ("use client").
  */
 
@@ -17,16 +17,16 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
-import { DigestContentBody } from "@/components/brief-delivery";
+import { BriefContentBody } from "@/components/brief";
 import { getSupabaseServerClient } from "@/lib/db/client";
-import { getCuratedTrackerWithDigest } from "@/lib/db/repositories/curated-tracker-repository";
-import { buildDigestResponse } from "@/lib/services/digest-response-factory";
+import { getCuratedBriefConfigWithDelivery } from "@/lib/db/repositories/curated-brief-config-repository";
+import { buildBriefResponse } from "@/lib/services/brief-response-factory";
 import { ExploreDetailActions } from "./ExploreDetailActions";
 
 // Deduplicate DB call between generateMetadata and page component
 const getTracker = cache(async (id: string) => {
   const supabase = getSupabaseServerClient();
-  return getCuratedTrackerWithDigest(supabase, id);
+  return getCuratedBriefConfigWithDelivery(supabase, id);
 });
 
 export const revalidate = 21600; // 6 hours ISR
@@ -101,7 +101,7 @@ export default async function CuratedTrackerPage({ params }: PageProps) {
   let digestResponse = null;
   if (latestDigest) {
     try {
-      digestResponse = buildDigestResponse(latestDigest, tracker);
+      digestResponse = buildBriefResponse(latestDigest, tracker);
     } catch {
       // Digest schema invalid — render "no brief" state below
     }
@@ -171,7 +171,7 @@ export default async function CuratedTrackerPage({ params }: PageProps) {
 
         {/* Digest content — fully server-rendered */}
         {digestResponse ? (
-          <DigestContentBody
+          <BriefContentBody
             digest={digestResponse}
             viewContext={{ mode: "anonymous" }}
             trackerDescription={description}

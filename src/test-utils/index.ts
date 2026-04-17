@@ -12,7 +12,7 @@ export {
 export { createMockRequest } from "./mocks/request";
 
 // Domain fixtures
-export { makeTracker } from "./fixtures/tracker";
-export { makeDigest, makeDevelopment } from "./fixtures/digest";
+export { makeBriefConfig } from "./fixtures/brief-config";
+export { makeBrief, makeSignal } from "./fixtures/brief";
 export { makeProfile } from "./fixtures/profile";
 export { makeSlot } from "./fixtures/slot";

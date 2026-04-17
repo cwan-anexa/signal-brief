@@ -10,10 +10,10 @@
 import { NextResponse } from "next/server";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import {
-  getCuratedTrackers,
+  getCuratedBriefConfigs,
   getTemplateCategories,
   getFollowerCounts,
-} from "@/lib/db/repositories/curated-tracker-repository";
+} from "@/lib/db/repositories/curated-brief-config-repository";
 import { generateRequestId } from "@/lib/api-response";
 import { createLogger } from "@/lib/logging/logger";
 import {
@@ -40,7 +40,7 @@ export async function GET() {
 
     // Fetch trackers and categories in parallel
     const [trackers, categories] = await Promise.all([
-      getCuratedTrackers(supabase),
+      getCuratedBriefConfigs(supabase),
       getTemplateCategories(supabase),
     ]);
 

@@ -9,7 +9,7 @@
  */
 
 import { useState, useTransition } from "react";
-import { testDigestGeneration } from "@/app/actions/test-digest-actions";
+import { testDigestGeneration } from "@/app/actions/test-brief-actions";
 
 interface FormData {
   trackerDescription: string;

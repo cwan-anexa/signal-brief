@@ -8,7 +8,7 @@
 
 import { NextResponse } from "next/server";
 import { createServerClient } from "@/lib/supabase/server";
-import { getFeaturedTrackers } from "@/lib/db/repositories/curated-tracker-repository";
+import { getFeaturedBriefConfigs } from "@/lib/db/repositories/curated-brief-config-repository";
 import { generateRequestId } from "@/lib/api-response";
 import { createLogger } from "@/lib/logging/logger";
 import {
@@ -55,7 +55,7 @@ export async function GET() {
     const supabase = await createServerClient();
 
     // Get featured trackers with latest digests
-    const trackersWithDigests = await getFeaturedTrackers(supabase);
+    const trackersWithDigests = await getFeaturedBriefConfigs(supabase);
 
     // Transform response to match API contract
     const featured = trackersWithDigests.map(

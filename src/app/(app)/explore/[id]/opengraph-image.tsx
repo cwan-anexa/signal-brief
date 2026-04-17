@@ -1,5 +1,5 @@
 import { OGImageLayout, createOGImageResponse } from "@/lib/og/og-image-layout";
-import { getCuratedTrackerWithDigest } from "@/lib/db/repositories/curated-tracker-repository";
+import { getCuratedBriefConfigWithDelivery } from "@/lib/db/repositories/curated-brief-config-repository";
 import { getSupabaseServerClient } from "@/lib/db/client";
 
 export const alt = "Brief — SignalBrief";
@@ -18,7 +18,7 @@ export default async function Image({
 
   try {
     const supabase = getSupabaseServerClient();
-    const tracker = await getCuratedTrackerWithDigest(supabase, id);
+    const tracker = await getCuratedBriefConfigWithDelivery(supabase, id);
 
     if (tracker) {
       title = tracker.title;

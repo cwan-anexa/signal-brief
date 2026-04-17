@@ -11,7 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Link from "next/link";
-import { type KeyDevelopment } from "@/contracts/digest";
+import { type Signal } from "@/contracts/digest";
 import { cn } from "@/lib/utils";
 
 interface Message {
@@ -23,14 +23,14 @@ interface Message {
 
 interface SignalChatContentProps {
   signalId: string;
-  digestId?: string;
+  briefId?: string;
 }
 
 export function SignalChatContent({
   signalId,
-  digestId,
+  briefId,
 }: SignalChatContentProps) {
-  const [development, setDevelopment] = useState<KeyDevelopment | null>(null);
+  const [development, setDevelopment] = useState<Signal | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -55,15 +55,15 @@ export function SignalChatContent({
       isRequestInFlightRef.current = true;
 
       try {
-        if (!digestId) {
-          // No digestId provided - cannot load signal without digest context
+        if (!briefId) {
+          // No briefId provided - cannot load signal without digest context
           setError("This chat must be accessed from a brief page.");
           setIsInitializing(false);
           return;
         }
 
         // Fetch existing digest by ID
-        const response = await fetch(`/api/brief/${digestId}`);
+        const response = await fetch(`/api/brief/${briefId}`);
         if (!response.ok) {
           throw new Error("Failed to fetch brief");
         }
@@ -74,7 +74,7 @@ export function SignalChatContent({
         const digest = result.data;
 
         const foundDevelopment = digest.signals?.find(
-          (d: KeyDevelopment) => d.id === signalId,
+          (d: Signal) => d.id === signalId,
         );
 
         if (!foundDevelopment) {
@@ -94,7 +94,7 @@ export function SignalChatContent({
     }
 
     loadSignal();
-  }, [signalId, digestId]);
+  }, [signalId, briefId]);
 
   const handleSendMessage = async () => {
     const trimmedInput = input.trim();
@@ -164,7 +164,7 @@ export function SignalChatContent({
               <Button variant="outline">Back to Feed</Button>
             </Link>
             <Link
-              href={`/signal/${signalId}${digestId ? `?digestId=${digestId}` : ""}`}
+              href={`/signal/${signalId}${briefId ? `?briefId=${briefId}` : ""}`}
             >
               <Button variant="outline">View Signal</Button>
             </Link>
@@ -186,7 +186,7 @@ export function SignalChatContent({
               </CardDescription>
             </div>
             <Link
-              href={`/signal/${signalId}${digestId ? `?digestId=${digestId}` : ""}`}
+              href={`/signal/${signalId}${briefId ? `?briefId=${briefId}` : ""}`}
             >
               <Button variant="ghost" size="sm">
                 Back to Signal

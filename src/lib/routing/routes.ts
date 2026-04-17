@@ -97,11 +97,20 @@ export function signalChat(id: string): string {
   return `${ROUTES.SIGNAL}/${id}/chat`;
 }
 
+export function briefConfigDetail(id: string): string {
+  return `${ROUTES.BRIEFS}/${id}`;
+}
+
+export function briefDetail(id: string): string {
+  return `${ROUTES.BRIEF}/${id}`;
+}
+
 /** @deprecated Use briefs() instead */
 export function trackers(): string {
   return ROUTES.TRACKERS;
 }
 
+/** @deprecated Use briefConfigDetail() instead */
 export function trackerDetail(id: string): string {
   return `${ROUTES.TRACKERS}/${id}`;
 }
@@ -190,11 +199,13 @@ export const routes = {
   briefCreate,
   brief,
   briefEdit,
+  briefConfigDetail,
+  briefDetail,
   signal,
   signalChat,
   trackers, // backwards compatibility
-  trackerDetail,
-  trackerCreate,
+  trackerDetail, // backwards compatibility
+  trackerCreate, // backwards compatibility
   onboarding,
   settings,
   explore,
