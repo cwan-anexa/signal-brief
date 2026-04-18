@@ -129,7 +129,9 @@ export function SignalDetailContent({
     }
 
     loadSignal();
-  }, [signalId, briefId, initialSignal]);
+    // initialSignal is a one-time mount seed; intentionally omitted from deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signalId, briefId]);
 
   // Once the B2 development is loaded, fetch Call C detail if action fields are absent
   useEffect(() => {
@@ -178,7 +180,9 @@ export function SignalDetailContent({
     }
 
     fetchDetail();
-  }, [development, briefId, signalId, isAuthenticated, initialDetail]);
+    // initialDetail is a one-time mount seed; intentionally omitted from deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [development, briefId, signalId, isAuthenticated]);
 
   if (isLoading) {
     return (
