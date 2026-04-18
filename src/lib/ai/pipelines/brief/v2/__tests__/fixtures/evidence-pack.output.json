@@ -1,0 +1,191 @@
+{
+  "sources": [
+    {
+      "sourceId": "src-1",
+      "url": "https://reuters.com/tech/eu-ai-act-2026",
+      "title": "EU AI Act Enforcement Begins",
+      "publisher": "Reuters",
+      "publishedAt": "2026-03-15"
+    },
+    {
+      "sourceId": "src-2",
+      "url": "https://techcrunch.com/2026/03/14/openai-gpt5",
+      "title": "OpenAI Launches GPT-5 with Reasoning",
+      "publisher": "TechCrunch",
+      "publishedAt": "2026-03-14"
+    },
+    {
+      "sourceId": "src-3",
+      "url": "https://bloomberg.com/ai-investment-q1",
+      "title": "AI Investment Hits $50B in Q1 2026",
+      "publisher": "Bloomberg",
+      "publishedAt": "2026-03-16"
+    },
+    {
+      "sourceId": "src-4",
+      "url": "https://wsj.com/google-gemini-enterprise",
+      "title": "Google Rolls Out Gemini Enterprise Suite",
+      "publisher": "WSJ",
+      "publishedAt": "2026-03-15"
+    },
+    {
+      "sourceId": "src-5",
+      "url": "https://ft.com/ai-regulation-asia",
+      "title": "Asia-Pacific Nations Harmonize AI Rules",
+      "publisher": "Financial Times",
+      "publishedAt": "2026-03-16"
+    }
+  ],
+  "facts": [
+    {
+      "factId": "f-1",
+      "text": "EU AI Act enforcement begins March 15 2026 with mandatory risk assessments for high-risk AI systems",
+      "sourceIds": ["src-1"],
+      "entities": ["EU", "European Commission"],
+      "tags": ["regulation", "compliance"],
+      "eventDate": "2026-03-15",
+      "numbers": null,
+      "confidence": "high"
+    },
+    {
+      "factId": "f-2",
+      "text": "Companies face fines up to 7% of global revenue for non-compliance with EU AI Act provisions",
+      "sourceIds": ["src-1"],
+      "entities": ["EU"],
+      "tags": ["regulation", "penalties"],
+      "eventDate": null,
+      "numbers": ["7% of global revenue"],
+      "confidence": "high"
+    },
+    {
+      "factId": "f-3",
+      "text": "OpenAI releases GPT-5 with multi-step reasoning and 95% accuracy on graduate-level benchmarks",
+      "sourceIds": ["src-2"],
+      "entities": ["OpenAI", "GPT-5"],
+      "tags": ["product-launch", "AI-models"],
+      "eventDate": "2026-03-14",
+      "numbers": ["95% accuracy"],
+      "confidence": "high"
+    },
+    {
+      "factId": "f-4",
+      "text": "GPT-5 pricing set at $30 per million tokens, 50% increase from GPT-4o",
+      "sourceIds": ["src-2"],
+      "entities": ["OpenAI"],
+      "tags": ["pricing", "AI-models"],
+      "eventDate": null,
+      "numbers": ["$30 per million tokens", "50% increase"],
+      "confidence": "medium"
+    },
+    {
+      "factId": "f-5",
+      "text": "Global AI investment reached $50.3 billion in Q1 2026 according to Bloomberg Intelligence",
+      "sourceIds": ["src-3"],
+      "entities": ["Bloomberg Intelligence"],
+      "tags": ["funding", "market-data"],
+      "eventDate": "2026-03-16",
+      "numbers": ["$50.3 billion"],
+      "confidence": "high"
+    },
+    {
+      "factId": "f-6",
+      "text": "Enterprise AI spending grew 34% year-over-year driven by generative AI adoption",
+      "sourceIds": ["src-3"],
+      "entities": [],
+      "tags": ["market-data", "enterprise"],
+      "eventDate": null,
+      "numbers": ["34% YoY growth"],
+      "confidence": "high"
+    },
+    {
+      "factId": "f-7",
+      "text": "Google launches Gemini Enterprise Suite targeting Fortune 500 companies with on-premise deployment",
+      "sourceIds": ["src-4"],
+      "entities": ["Google", "Gemini"],
+      "tags": ["product-launch", "enterprise"],
+      "eventDate": "2026-03-15",
+      "numbers": null,
+      "confidence": "high"
+    },
+    {
+      "factId": "f-8",
+      "text": "Gemini Enterprise includes data residency guarantees and SOC 2 Type II certification",
+      "sourceIds": ["src-4"],
+      "entities": ["Google", "Gemini"],
+      "tags": ["enterprise", "compliance"],
+      "eventDate": null,
+      "numbers": null,
+      "confidence": "high"
+    },
+    {
+      "factId": "f-9",
+      "text": "Japan Singapore and Australia announce harmonized AI governance framework effective Q3 2026",
+      "sourceIds": ["src-5"],
+      "entities": ["Japan", "Singapore", "Australia"],
+      "tags": ["regulation", "international"],
+      "eventDate": "2026-Q3",
+      "numbers": null,
+      "confidence": "high"
+    },
+    {
+      "factId": "f-10",
+      "text": "Asia-Pacific AI framework includes mutual recognition of risk assessments across member nations",
+      "sourceIds": ["src-5"],
+      "entities": ["APAC"],
+      "tags": ["regulation", "international"],
+      "eventDate": null,
+      "numbers": null,
+      "confidence": "medium"
+    },
+    {
+      "factId": "f-11",
+      "text": "EU expects 85% of high-risk AI deployers to submit risk assessments within first 90 days",
+      "sourceIds": ["src-1"],
+      "entities": ["EU"],
+      "tags": ["regulation", "compliance"],
+      "eventDate": null,
+      "numbers": ["85%", "90 days"],
+      "confidence": "medium"
+    },
+    {
+      "factId": "f-12",
+      "text": "OpenAI reports 2 million enterprise API customers ahead of GPT-5 launch",
+      "sourceIds": ["src-2"],
+      "entities": ["OpenAI"],
+      "tags": ["enterprise", "market-data"],
+      "eventDate": null,
+      "numbers": ["2 million"],
+      "confidence": "high"
+    },
+    {
+      "factId": "f-13",
+      "text": "Bloomberg projects AI market to reach $280 billion by end of 2026",
+      "sourceIds": ["src-3"],
+      "entities": ["Bloomberg"],
+      "tags": ["market-data", "forecast"],
+      "eventDate": null,
+      "numbers": ["$280 billion"],
+      "confidence": "medium"
+    },
+    {
+      "factId": "f-14",
+      "text": "Google Gemini Enterprise undercuts Microsoft Copilot pricing by approximately 20%",
+      "sourceIds": ["src-4"],
+      "entities": ["Google", "Microsoft"],
+      "tags": ["pricing", "competition"],
+      "eventDate": null,
+      "numbers": ["20% lower"],
+      "confidence": "medium"
+    },
+    {
+      "factId": "f-15",
+      "text": "Three APAC nations commit $2.1 billion joint AI research fund for responsible AI development",
+      "sourceIds": ["src-5"],
+      "entities": ["Japan", "Singapore", "Australia"],
+      "tags": ["funding", "research"],
+      "eventDate": null,
+      "numbers": ["$2.1 billion"],
+      "confidence": "high"
+    }
+  ]
+}

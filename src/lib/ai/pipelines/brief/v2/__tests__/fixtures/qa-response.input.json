@@ -1,0 +1,37 @@
+{
+  "question": "What are the financial penalties for non-compliance with the EU AI Act?",
+  "facts": [
+    {
+      "factId": "f-1",
+      "text": "EU AI Act enforcement begins March 15 2026 with mandatory risk assessments for high-risk AI systems",
+      "score": 0.92
+    },
+    {
+      "factId": "f-2",
+      "text": "Companies face fines up to 7% of global revenue for non-compliance with EU AI Act provisions",
+      "score": 0.97
+    },
+    {
+      "factId": "f-11",
+      "text": "EU expects 85% of high-risk AI deployers to submit risk assessments within first 90 days",
+      "score": 0.85
+    }
+  ],
+  "digestContext": {
+    "executiveSummary": {
+      "bottomLine": "AI regulation is now enforceable globally while major model releases are reshaping the enterprise market with aggressive pricing.",
+      "whyItMatters": "Companies deploying AI face immediate compliance deadlines in the EU and upcoming APAC requirements."
+    },
+    "developmentHeadline": "Global AI Regulation Enters Enforcement Phase"
+  },
+  "conversationHistory": [
+    {
+      "role": "user",
+      "content": "When did EU AI Act enforcement begin?"
+    },
+    {
+      "role": "assistant",
+      "content": "EU AI Act enforcement began on March 15, 2026, requiring mandatory risk assessments for high-risk AI systems."
+    }
+  ]
+}

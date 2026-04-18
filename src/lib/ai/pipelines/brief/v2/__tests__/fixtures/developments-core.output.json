@@ -1,0 +1,39 @@
+{
+  "developments": [
+    {
+      "developmentId": "dev-regulation",
+      "headlineNeutral": "Global AI Regulation Enters Enforcement Phase",
+      "previewBulletsNeutral": [
+        "EU AI Act enforcement begins March 15 with mandatory risk assessments",
+        "Fines up to 7% of global revenue for non-compliance",
+        "Asia-Pacific nations announce harmonized AI governance framework"
+      ],
+      "evidenceFactIds": ["f-1", "f-2", "f-9", "f-10", "f-11"],
+      "sourceIds": ["src-1", "src-5"],
+      "sourceCount": 2
+    },
+    {
+      "developmentId": "dev-models",
+      "headlineNeutral": "Major AI Model Releases Reshape Enterprise Market",
+      "previewBulletsNeutral": [
+        "OpenAI launches GPT-5 with 95% graduate-level benchmark accuracy",
+        "Google Gemini Enterprise targets Fortune 500 with on-premise deployment",
+        "Pricing competition intensifies as Gemini undercuts Copilot by 20%"
+      ],
+      "evidenceFactIds": ["f-3", "f-4", "f-7", "f-8", "f-12", "f-14"],
+      "sourceIds": ["src-2", "src-4"],
+      "sourceCount": 2
+    },
+    {
+      "developmentId": "dev-investment",
+      "headlineNeutral": "AI Investment Surges to $50B in Q1 2026",
+      "previewBulletsNeutral": [
+        "Global AI investment hit $50.3 billion in Q1 2026",
+        "Enterprise AI spending grew 34% year-over-year"
+      ],
+      "evidenceFactIds": ["f-5", "f-6", "f-13", "f-15"],
+      "sourceIds": ["src-3", "src-5"],
+      "sourceCount": 2
+    }
+  ]
+}
