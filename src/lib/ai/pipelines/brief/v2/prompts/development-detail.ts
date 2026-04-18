@@ -14,7 +14,18 @@ export function buildDevelopmentDetailSystemPrompt(): string {
 - Generate freeFormExample: a concrete example question for the input placeholder
 - Personalize actions/outlook to user context
 - If information insufficient, note "not in evidence snapshot"
-- Return JSON matching schema exactly`,
+- Return JSON matching schema exactly
+
+## ID FORMAT — STRICT
+- developmentId: copy verbatim from the input development (a short token like "d1"). MAX 40 CHARS. Never a slug or headline.
+- promptKey: short snake_case identifier, MAX 80 CHARS (e.g., "regulatory_impact", "vendor_risk").
+
+## STRING LENGTH CAPS — DO NOT EXCEED
+- actionItems ≤ 180 each (2–4 items)
+- outlook ≤ 220 each (1–3 items)
+- suggestedFollowUps.label ≤ 160 (2–3 items)
+- freeFormExample ≤ 160
+- Outputs that exceed any cap will be rejected.`,
   );
 }
 

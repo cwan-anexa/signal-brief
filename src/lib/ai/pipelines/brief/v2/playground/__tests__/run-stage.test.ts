@@ -28,6 +28,7 @@ jest.mock("@/lib/logging/logger");
 import { structuredOutput } from "@/lib/ai/provider/openai-responses";
 import { runStageDry } from "../run-stage";
 import type { PlaygroundResult } from "../run-stage";
+import { PLAYGROUND_MODEL } from "../stage-configs";
 import {
   EVIDENCE_PACK_OUTPUT_FIXTURE,
   DEVELOPMENTS_CORE_OUTPUT_FIXTURE,
@@ -178,6 +179,69 @@ describe("runStageDry", () => {
         runStageDry("evidence-pack", { trackerDescription: 123 }),
       ).rejects.toThrow();
       expect(mockStructuredOutput).not.toHaveBeenCalled();
+    });
+
+    describe("override options", () => {
+      it("should send systemPrompt + userPrompt verbatim when both supplied", async () => {
+        const envCapture: { value?: string } = {};
+        wireStructuredOutput(EVIDENCE_PACK_OUTPUT_FIXTURE, envCapture);
+
+        await runStageDry("evidence-pack", validInput, {
+          systemPrompt: "OVERRIDE_SYS",
+          userPrompt: "OVERRIDE_USER",
+        });
+
+        const [messages] = mockStructuredOutput.mock.calls[0] as [
+          Array<{ role: string; content: unknown }>,
+        ];
+        expect(messages[0].content).toBe("OVERRIDE_SYS");
+        const userContent = messages[1].content as Array<{ text: string }>;
+        expect(userContent[0].text).toBe("OVERRIDE_USER");
+      });
+
+      it("should skip input validation when both prompt overrides are supplied", async () => {
+        const envCapture: { value?: string } = {};
+        wireStructuredOutput(EVIDENCE_PACK_OUTPUT_FIXTURE, envCapture);
+
+        await runStageDry(
+          "evidence-pack",
+          { trackerDescription: 123 }, // would normally throw ZodError
+          { systemPrompt: "S", userPrompt: "U" },
+        );
+
+        expect(mockStructuredOutput).toHaveBeenCalledTimes(1);
+      });
+
+      it("should pass model override into config", async () => {
+        const envCapture: { value?: string } = {};
+        wireStructuredOutput(EVIDENCE_PACK_OUTPUT_FIXTURE, envCapture);
+
+        const result = await runStageDry("evidence-pack", validInput, {
+          model: "gpt-4o",
+        });
+
+        expect(result.model).toBe("gpt-4o");
+        const [, config] = mockStructuredOutput.mock.calls[0] as [
+          unknown,
+          { model: string },
+        ];
+        expect(config.model).toBe("gpt-4o");
+      });
+
+      it("should pass maxOutputTokens override into config", async () => {
+        const envCapture: { value?: string } = {};
+        wireStructuredOutput(EVIDENCE_PACK_OUTPUT_FIXTURE, envCapture);
+
+        await runStageDry("evidence-pack", validInput, {
+          maxOutputTokens: 1234,
+        });
+
+        const [, config] = mockStructuredOutput.mock.calls[0] as [
+          unknown,
+          { maxOutputTokens: number },
+        ];
+        expect(config.maxOutputTokens).toBe(1234);
+      });
     });
   });
 
@@ -485,5 +549,5 @@ function assertBaseResultShape(
   expect(result.userPrompt.length).toBeGreaterThan(0);
   expect(typeof result.latencyMs).toBe("number");
   expect(result.latencyMs).toBeGreaterThanOrEqual(0);
-  expect(result.model).toBe("gpt-4o-mini");
+  expect(result.model).toBe(PLAYGROUND_MODEL);
 }

@@ -23,6 +23,30 @@ import {
   DEVELOPMENT_DETAIL_INPUT_FIXTURE,
   QA_RESPONSE_INPUT_FIXTURE,
 } from "@/lib/ai/pipelines/brief/v2/__tests__/fixtures";
+import {
+  PLAYGROUND_MODEL,
+  STAGE_MAX_OUTPUT_TOKENS,
+} from "@/lib/ai/pipelines/brief/v2/playground/stage-configs";
+import {
+  buildEvidencePackSystemPrompt,
+  buildEvidencePackUserMessage,
+} from "@/lib/ai/pipelines/brief/v2/prompts/evidence-pack";
+import {
+  buildDevelopmentsCoreSystemPrompt,
+  buildDevelopmentsCoreUserMessage,
+} from "@/lib/ai/pipelines/brief/v2/prompts/developments-core";
+import {
+  buildBriefOutputSystemPrompt,
+  buildBriefOutputUserMessage,
+} from "@/lib/ai/pipelines/brief/v2/prompts/brief-output";
+import {
+  buildDevelopmentDetailSystemPrompt,
+  buildDevelopmentDetailUserMessage,
+} from "@/lib/ai/pipelines/brief/v2/prompts/development-detail";
+import {
+  buildQAResponseSystemPrompt,
+  buildQAResponseUserMessage,
+} from "@/lib/ai/pipelines/brief/v2/prompts/qa-response";
 
 // ---------------------------------------------------------------------------
 // Types returned by trace API routes
@@ -182,6 +206,82 @@ function getDefaultFixtureJson(stage: PlaygroundStage): string {
   return JSON.stringify(fixture, null, 2);
 }
 
+/**
+ * Build {systemPrompt, userPrompt} for a stage from a parsed JSON input.
+ * Throws if the input is missing required fields — caller should catch.
+ */
+function buildPromptsFromInput(
+  stage: PlaygroundStage,
+  input: Record<string, unknown>,
+): { systemPrompt: string; userPrompt: string } {
+  switch (stage) {
+    case "evidence-pack":
+      return {
+        systemPrompt: buildEvidencePackSystemPrompt(),
+        userPrompt: buildEvidencePackUserMessage(
+          String(input.trackerDescription ?? ""),
+          String(input.geographicFocus ?? ""),
+          String(input.timeframe ?? "24h"),
+          Number(input.maxSources ?? 10),
+          Number(input.maxFacts ?? 40),
+        ),
+      };
+    case "developments-core":
+      return {
+        systemPrompt: buildDevelopmentsCoreSystemPrompt(),
+        userPrompt: buildDevelopmentsCoreUserMessage(
+          input.evidence as Parameters<
+            typeof buildDevelopmentsCoreUserMessage
+          >[0],
+        ),
+      };
+    case "brief-output":
+      return {
+        systemPrompt: buildBriefOutputSystemPrompt(),
+        userPrompt: buildBriefOutputUserMessage(
+          input.developments as Parameters<
+            typeof buildBriefOutputUserMessage
+          >[0],
+          input.topFacts as Parameters<typeof buildBriefOutputUserMessage>[1],
+          input.userContext as Parameters<
+            typeof buildBriefOutputUserMessage
+          >[2],
+        ),
+      };
+    case "development-detail":
+      return {
+        systemPrompt: buildDevelopmentDetailSystemPrompt(),
+        userPrompt: buildDevelopmentDetailUserMessage(
+          String(input.headline ?? ""),
+          (input.bullets as string[]) ?? [],
+          input.facts as Parameters<
+            typeof buildDevelopmentDetailUserMessage
+          >[2],
+          input.sources as Parameters<
+            typeof buildDevelopmentDetailUserMessage
+          >[3],
+          input.userContext as Parameters<
+            typeof buildDevelopmentDetailUserMessage
+          >[4],
+        ),
+      };
+    case "qa-response":
+      return {
+        systemPrompt: buildQAResponseSystemPrompt(),
+        userPrompt: buildQAResponseUserMessage(
+          String(input.question ?? ""),
+          input.facts as Parameters<typeof buildQAResponseUserMessage>[1],
+          input.digestContext as Parameters<
+            typeof buildQAResponseUserMessage
+          >[2],
+          input.conversationHistory as Parameters<
+            typeof buildQAResponseUserMessage
+          >[3],
+        ),
+      };
+  }
+}
+
 function formatNumber(n: number | undefined): string {
   if (n === undefined) return "—";
   return n.toLocaleString();
@@ -248,9 +348,38 @@ function OutputPanel({
 export function PlaygroundClient() {
   const [stage, setStage] = useState<PlaygroundStage>("evidence-pack");
   const [fixture, setFixture] = useState<string>("default");
+  const [modelOverride, setModelOverride] = useState<string>("");
+  const [maxTokensOverride, setMaxTokensOverride] = useState<string>("");
+  const [reasoningEffort, setReasoningEffort] = useState<string>("high");
+  const [reasoningSummary, setReasoningSummary] = useState<string>("auto");
+  const [textVerbosity, setTextVerbosity] = useState<string>("high");
+  const [webSearchOverride, setWebSearchOverride] = useState<
+    "default" | "on" | "off"
+  >("default");
+  const [webSearchContextSize, setWebSearchContextSize] =
+    useState<string>("high");
+  const [timeoutSecondsOverride, setTimeoutSecondsOverride] =
+    useState<string>("300");
   const [inputJson, setInputJson] = useState<string>(() =>
     getDefaultFixtureJson("evidence-pack"),
   );
+  // Editable prompts seeded by the prompt builders. User can hand-edit; on
+  // Run we send these verbatim and skip the server-side builders.
+  const initialPrompts = (() => {
+    try {
+      const input = JSON.parse(getDefaultFixtureJson("evidence-pack"));
+      return buildPromptsFromInput("evidence-pack", input);
+    } catch {
+      return { systemPrompt: "", userPrompt: "" };
+    }
+  })();
+  const [systemPromptDraft, setSystemPromptDraft] = useState<string>(
+    initialPrompts.systemPrompt,
+  );
+  const [userPromptDraft, setUserPromptDraft] = useState<string>(
+    initialPrompts.userPrompt,
+  );
+  const [promptBuildError, setPromptBuildError] = useState<string | null>(null);
   const [result, setResult] = useState<PlaygroundResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -287,11 +416,29 @@ export function PlaygroundClient() {
     void refreshTraces();
   }, [refreshTraces]);
 
+  // Rebuild prompts from the JSON input — used when stage/fixture changes
+  // and when the user clicks the Rebuild button.
+  function rebuildPromptsFor(targetStage: PlaygroundStage, json: string) {
+    setPromptBuildError(null);
+    try {
+      const parsed = JSON.parse(json);
+      const built = buildPromptsFromInput(targetStage, parsed);
+      setSystemPromptDraft(built.systemPrompt);
+      setUserPromptDraft(built.userPrompt);
+    } catch (e) {
+      setPromptBuildError(
+        e instanceof Error ? e.message : "Could not build prompts from JSON",
+      );
+    }
+  }
+
   // Stage change: reset everything and load default fixture
   function handleStageChange(newStage: PlaygroundStage) {
     setStage(newStage);
     setFixture("default");
-    setInputJson(getDefaultFixtureJson(newStage));
+    const json = getDefaultFixtureJson(newStage);
+    setInputJson(json);
+    rebuildPromptsFor(newStage, json);
     setResult(null);
     setError(null);
     setParseError(null);
@@ -306,7 +453,9 @@ export function PlaygroundClient() {
     setFixture(fixtureName);
     const fixtureData = STAGE_FIXTURES[stage][fixtureName];
     if (fixtureData !== undefined) {
-      setInputJson(JSON.stringify(fixtureData, null, 2));
+      const json = JSON.stringify(fixtureData, null, 2);
+      setInputJson(json);
+      rebuildPromptsFor(stage, json);
       setParseError(null);
     }
   }
@@ -316,12 +465,24 @@ export function PlaygroundClient() {
     setParseError(null);
     setError(null);
 
-    let parsed: unknown;
+    // Input is only required when prompts haven't been hand-edited; we still
+    // try to parse it so the server has a fallback if the user clears prompts.
+    let parsed: unknown = undefined;
     try {
-      parsed = JSON.parse(inputJson);
+      if (inputJson.trim().length > 0) parsed = JSON.parse(inputJson);
     } catch (e) {
       setParseError(
         `JSON parse error: ${e instanceof Error ? e.message : String(e)}`,
+      );
+      return;
+    }
+
+    if (
+      systemPromptDraft.trim().length === 0 ||
+      userPromptDraft.trim().length === 0
+    ) {
+      setParseError(
+        "System and user prompt must both be non-empty (rebuild from JSON or paste them).",
       );
       return;
     }
@@ -330,10 +491,36 @@ export function PlaygroundClient() {
     setResult(null);
 
     try {
+      const trimmedModel = modelOverride.trim();
+      const trimmedTokens = maxTokensOverride.trim();
+      const tokensValue = trimmedTokens ? Number(trimmedTokens) : NaN;
       const res = await fetch("/api/dev/v2/run-stage", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ stage, input: parsed }),
+        body: JSON.stringify({
+          stage,
+          input: parsed,
+          systemPrompt: systemPromptDraft,
+          userPrompt: userPromptDraft,
+          ...(trimmedModel ? { model: trimmedModel } : {}),
+          ...(Number.isFinite(tokensValue) && tokensValue > 0
+            ? { maxOutputTokens: tokensValue }
+            : {}),
+          ...(reasoningEffort ? { reasoningEffort } : {}),
+          ...(reasoningSummary ? { reasoningSummary } : {}),
+          ...(textVerbosity ? { textVerbosity } : {}),
+          ...(webSearchOverride !== "default"
+            ? { enableWebSearch: webSearchOverride === "on" }
+            : {}),
+          ...(webSearchContextSize ? { webSearchContextSize } : {}),
+          ...(() => {
+            const trimmed = timeoutSecondsOverride.trim();
+            if (!trimmed) return {};
+            const seconds = Number(trimmed);
+            if (!Number.isFinite(seconds) || seconds <= 0) return {};
+            return { timeoutMs: Math.round(seconds * 1000) };
+          })(),
+        }),
       });
 
       const body = (await res.json()) as
@@ -367,9 +554,11 @@ export function PlaygroundClient() {
   function handlePipe(pipe: PipeTarget) {
     if (!result || result.parsed === undefined) return;
     const built = pipe.build(result.parsed, cachedOutputs);
+    const json = JSON.stringify(built.input, null, 2);
     setStage(pipe.target);
     setFixture("default");
-    setInputJson(JSON.stringify(built.input, null, 2));
+    setInputJson(json);
+    rebuildPromptsFor(pipe.target, json);
     setResult(null);
     setError(null);
     setParseError(null);
@@ -467,6 +656,160 @@ export function PlaygroundClient() {
             </Select>
           </div>
 
+          {/* Model override */}
+          <div className="flex flex-col gap-1">
+            <label className="text-sm font-medium" htmlFor="model-override">
+              Model
+            </label>
+            <input
+              id="model-override"
+              type="text"
+              className="border-input bg-background h-9 rounded-md border px-3 font-mono text-xs"
+              placeholder={`default: ${PLAYGROUND_MODEL}`}
+              value={modelOverride}
+              onChange={(e) => setModelOverride(e.target.value)}
+              spellCheck={false}
+              autoComplete="off"
+            />
+            <p className="text-muted-foreground text-xs">
+              Blank = default. Any OpenAI model name (gpt-4o-mini, gpt-5-nano…).
+            </p>
+          </div>
+
+          {/* Max output tokens override */}
+          <div className="flex flex-col gap-1">
+            <label
+              className="text-sm font-medium"
+              htmlFor="max-tokens-override"
+            >
+              maxOutputTokens
+            </label>
+            <input
+              id="max-tokens-override"
+              type="number"
+              min={100}
+              max={32000}
+              step={100}
+              className="border-input bg-background h-9 rounded-md border px-3 font-mono text-xs"
+              placeholder={`default: ${STAGE_MAX_OUTPUT_TOKENS[stage]}`}
+              value={maxTokensOverride}
+              onChange={(e) => setMaxTokensOverride(e.target.value)}
+            />
+          </div>
+
+          {/* Reasoning effort (gpt-5 / o-series only) */}
+          <div className="flex flex-col gap-1">
+            <label className="text-sm font-medium" htmlFor="reasoning-effort">
+              reasoning.effort
+            </label>
+            <Select
+              value={reasoningEffort}
+              onChange={(e) => setReasoningEffort(e.target.value)}
+            >
+              <option value="">default (omit)</option>
+              <option value="none">none</option>
+              <option value="minimal">minimal</option>
+              <option value="low">low</option>
+              <option value="medium">medium</option>
+              <option value="high">high</option>
+              <option value="xhigh">xhigh</option>
+            </Select>
+            <p className="text-muted-foreground text-xs">
+              Reasoning models only (gpt-5*, o-series). Ignored elsewhere.
+            </p>
+          </div>
+
+          {/* Reasoning summary */}
+          <div className="flex flex-col gap-1">
+            <label className="text-sm font-medium" htmlFor="reasoning-summary">
+              reasoning.summary
+            </label>
+            <Select
+              value={reasoningSummary}
+              onChange={(e) => setReasoningSummary(e.target.value)}
+            >
+              <option value="">default (omit)</option>
+              <option value="auto">auto</option>
+              <option value="concise">concise</option>
+              <option value="detailed">detailed</option>
+            </Select>
+          </div>
+
+          {/* Text verbosity */}
+          <div className="flex flex-col gap-1">
+            <label className="text-sm font-medium" htmlFor="text-verbosity">
+              text.verbosity
+            </label>
+            <Select
+              value={textVerbosity}
+              onChange={(e) => setTextVerbosity(e.target.value)}
+            >
+              <option value="">default (omit)</option>
+              <option value="low">low</option>
+              <option value="medium">medium</option>
+              <option value="high">high</option>
+            </Select>
+          </div>
+
+          {/* Web search tool toggle */}
+          <div className="flex flex-col gap-1">
+            <label className="text-sm font-medium" htmlFor="web-search">
+              tools.web_search
+            </label>
+            <Select
+              value={webSearchOverride}
+              onChange={(e) =>
+                setWebSearchOverride(e.target.value as "default" | "on" | "off")
+              }
+            >
+              <option value="default">
+                default ({stage === "evidence-pack" ? "on" : "off"})
+              </option>
+              <option value="on">force on</option>
+              <option value="off">force off</option>
+            </Select>
+          </div>
+
+          {/* Web search context size */}
+          <div className="flex flex-col gap-1">
+            <label className="text-sm font-medium" htmlFor="web-search-size">
+              web_search.search_context_size
+            </label>
+            <Select
+              value={webSearchContextSize}
+              onChange={(e) => setWebSearchContextSize(e.target.value)}
+            >
+              <option value="">default (omit)</option>
+              <option value="low">low</option>
+              <option value="medium">medium</option>
+              <option value="high">high</option>
+            </Select>
+            <p className="text-muted-foreground text-xs">
+              Only applied when web_search is active.
+            </p>
+          </div>
+
+          {/* Request timeout */}
+          <div className="flex flex-col gap-1">
+            <label className="text-sm font-medium" htmlFor="timeout-override">
+              timeout (seconds)
+            </label>
+            <input
+              id="timeout-override"
+              type="number"
+              min={1}
+              max={600}
+              step={10}
+              className="border-input bg-background h-9 rounded-md border px-3 font-mono text-xs"
+              placeholder="default: 60"
+              value={timeoutSecondsOverride}
+              onChange={(e) => setTimeoutSecondsOverride(e.target.value)}
+            />
+            <p className="text-muted-foreground text-xs">
+              Bump for reasoning models / high web search context (e.g. 240).
+            </p>
+          </div>
+
           {/* Input JSON textarea */}
           <div className="flex flex-1 flex-col gap-1">
             <label className="text-sm font-medium">Input JSON</label>
@@ -553,6 +896,64 @@ export function PlaygroundClient() {
 
         {/* Right column — output panels */}
         <div className="flex flex-1 flex-col gap-4 overflow-auto p-4">
+          {/* Editable prompts (sent verbatim on Run) */}
+          <Card className="gap-0 py-0">
+            <CardHeader className="border-b px-4 py-3">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-sm font-medium">
+                  Editable prompts
+                  <Badge variant="secondary" className="ml-2 text-xs">
+                    sent verbatim on Run
+                  </Badge>
+                </CardTitle>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-7 px-2 text-xs"
+                  onClick={() => rebuildPromptsFor(stage, inputJson)}
+                  title="Re-derive system + user prompts from the current Input JSON"
+                >
+                  ↻ Rebuild from JSON
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3 p-4">
+              {promptBuildError && (
+                <p className="text-destructive text-xs">{promptBuildError}</p>
+              )}
+              <div className="flex flex-col gap-1">
+                <label
+                  className="text-muted-foreground text-xs uppercase"
+                  htmlFor="system-prompt-draft"
+                >
+                  System Prompt
+                </label>
+                <Textarea
+                  id="system-prompt-draft"
+                  className="font-mono text-xs min-h-[160px] resize-y"
+                  value={systemPromptDraft}
+                  onChange={(e) => setSystemPromptDraft(e.target.value)}
+                  spellCheck={false}
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label
+                  className="text-muted-foreground text-xs uppercase"
+                  htmlFor="user-prompt-draft"
+                >
+                  User Prompt
+                </label>
+                <Textarea
+                  id="user-prompt-draft"
+                  className="font-mono text-xs min-h-[200px] resize-y"
+                  value={userPromptDraft}
+                  onChange={(e) => setUserPromptDraft(e.target.value)}
+                  spellCheck={false}
+                />
+              </div>
+            </CardContent>
+          </Card>
+
           {/* API error banner */}
           {error && (
             <Alert variant="destructive">

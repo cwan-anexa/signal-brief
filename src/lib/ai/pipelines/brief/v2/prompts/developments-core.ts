@@ -13,7 +13,16 @@ export function buildDevelopmentsCoreSystemPrompt(): string {
 - Prefer facts with dates/numbers for bullets
 - Merge overlapping events into single developments
 - sourceCount = number of unique sources across linked facts
-- Return JSON matching schema exactly`,
+- Return JSON matching schema exactly
+
+## ID FORMAT — STRICT
+- developmentId: short alphanumeric token, MAX 40 CHARS. Use sequential IDs like "d1", "d2". NEVER a slug, headline, or hash.
+- evidenceFactIds and sourceIds: copy verbatim from the input facts/sources — they are already short.
+
+## STRING LENGTH CAPS — DO NOT EXCEED
+- headlineNeutral ≤ 120
+- previewBulletsNeutral ≤ 180 each (2–4 bullets)
+- 3–7 developments total. Outputs that exceed any cap will be rejected.`,
   );
 }
 

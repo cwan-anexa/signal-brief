@@ -69,12 +69,95 @@ export interface PlaygroundResult {
   latencyMs: number;
 }
 
+export interface RunStageOptions {
+  /** If provided, send this verbatim — skips buildXxxSystemPrompt(). */
+  systemPrompt?: string;
+  /** If provided, send this verbatim — skips buildXxxUserMessage(). */
+  userPrompt?: string;
+  /** If provided, override the default model for the stage. */
+  model?: string;
+  /** If provided, override the default maxOutputTokens for the stage. */
+  maxOutputTokens?: number;
+  /** Sampling temperature (0–2). Omit to use OpenAI default. */
+  temperature?: number;
+  /** Reasoning effort for reasoning models (gpt-5, o-series). */
+  reasoningEffort?: "none" | "minimal" | "low" | "medium" | "high" | "xhigh";
+  /** Reasoning summary detail. Only meaningful when reasoningEffort is set. */
+  reasoningSummary?: "auto" | "concise" | "detailed";
+  /** Response verbosity hint. */
+  textVerbosity?: "low" | "medium" | "high";
+  /** Force-enable web_search tool on stages that don't normally use it (or disable on evidence-pack). */
+  enableWebSearch?: boolean;
+  /** Web search context window size — applied whenever the web_search tool is enabled. */
+  webSearchContextSize?: "low" | "medium" | "high";
+  /** Per-call request timeout in milliseconds. Overrides AI_TIMEOUT_MS (60s default). */
+  timeoutMs?: number;
+}
+
 export async function runStageDry(
   stage: PlaygroundStage,
   input: unknown,
+  options: RunStageOptions = {},
 ): Promise<PlaygroundResult> {
-  // 1. Validate input against per-stage schema — throws ZodError on malformed input
-  const validated = PlaygroundStageInputSchemas[stage].parse(input);
+  const {
+    systemPrompt: sysOverride,
+    userPrompt: userOverride,
+    model: modelOverride,
+    maxOutputTokens: maxTokOverride,
+    temperature,
+    reasoningEffort,
+    reasoningSummary,
+    textVerbosity,
+    enableWebSearch,
+    webSearchContextSize,
+    timeoutMs,
+  } = options;
+
+  // Build the playground-only call-tuning overrides; only set fields that the
+  // user opted into so we don't override OpenAI defaults.
+  const tuning: {
+    temperature?: number;
+    reasoningEffort?: typeof reasoningEffort;
+    reasoningSummary?: typeof reasoningSummary;
+    textVerbosity?: typeof textVerbosity;
+    timeoutMs?: number;
+  } = {};
+  if (typeof temperature === "number") tuning.temperature = temperature;
+  if (reasoningEffort) tuning.reasoningEffort = reasoningEffort;
+  if (reasoningSummary) tuning.reasoningSummary = reasoningSummary;
+  if (textVerbosity) tuning.textVerbosity = textVerbosity;
+  if (typeof timeoutMs === "number" && timeoutMs > 0)
+    tuning.timeoutMs = timeoutMs;
+
+  // Resolve tools. The web_search tool's search_context_size is parameterized
+  // (defaults to "high"). enableWebSearch flips presence; the size override
+  // applies whenever web_search ends up active.
+  type ToolList = import("openai/resources/responses/responses").Tool[];
+  const resolveTools = (
+    defaultTools: ToolList | undefined,
+  ): ToolList | undefined => {
+    const stageHasWebSearch = defaultTools?.some(
+      (t) => t.type === "web_search",
+    );
+    const useWebSearch =
+      enableWebSearch === true ||
+      (enableWebSearch !== false && stageHasWebSearch);
+    if (!useWebSearch) return undefined;
+    return [
+      {
+        type: "web_search",
+        search_context_size: webSearchContextSize ?? "high",
+      },
+    ];
+  };
+
+  // 1. Validate input only when we still need it to build prompts.
+  // If both prompt overrides are present, input is unused and skipped — lets the
+  // user run with hand-edited prompts even if the structured input is stale.
+  const needsInputForPrompts = !sysOverride || !userOverride;
+  const validated = needsInputForPrompts
+    ? PlaygroundStageInputSchemas[stage].parse(input)
+    : null;
 
   // 2. Unique trace ID for this playground run
   const traceId = `playground-${Date.now()}`;
@@ -82,6 +165,16 @@ export async function runStageDry(
   // 3. Enable pipeline tracing for this call; restore on exit
   const priorTrace = process.env.PIPELINE_TRACE;
   process.env.PIPELINE_TRACE = "1";
+
+  const overrideOrDefault = (configModel: string) =>
+    modelOverride && modelOverride.trim().length > 0
+      ? modelOverride.trim()
+      : configModel;
+
+  const tokensOrDefault = (configMaxTokens: number) =>
+    typeof maxTokOverride === "number" && maxTokOverride > 0
+      ? maxTokOverride
+      : configMaxTokens;
 
   try {
     // 4. Dispatch per stage
@@ -94,17 +187,21 @@ export async function runStageDry(
 
     switch (stage) {
       case "evidence-pack": {
-        const v = validated as import("./input-schemas").EvidencePackInput;
-        systemPrompt = buildEvidencePackSystemPrompt();
-        userPrompt = buildEvidencePackUserMessage(
-          v.trackerDescription,
-          v.geographicFocus,
-          v.timeframe,
-          v.maxSources,
-          v.maxFacts,
-        );
+        const v = validated as
+          | import("./input-schemas").EvidencePackInput
+          | null;
+        systemPrompt = sysOverride ?? buildEvidencePackSystemPrompt();
+        userPrompt =
+          userOverride ??
+          buildEvidencePackUserMessage(
+            v!.trackerDescription,
+            v!.geographicFocus,
+            v!.timeframe,
+            v!.maxSources,
+            v!.maxFacts,
+          );
         schemaName = "evidence_pack";
-        model = EVIDENCE_PACK_CONFIG.model;
+        model = overrideOrDefault(EVIDENCE_PACK_CONFIG.model);
         result = await structuredOutput(
           [
             { role: "system", content: systemPrompt },
@@ -113,7 +210,16 @@ export async function runStageDry(
               content: [{ type: "input_text", text: userPrompt }],
             },
           ],
-          { ...EVIDENCE_PACK_CONFIG, traceId },
+          {
+            ...EVIDENCE_PACK_CONFIG,
+            tools: resolveTools(EVIDENCE_PACK_CONFIG.tools),
+            model,
+            maxOutputTokens: tokensOrDefault(
+              EVIDENCE_PACK_CONFIG.maxOutputTokens,
+            ),
+            traceId,
+            ...tuning,
+          },
           EvidencePackOutputSchema,
           schemaName,
         );
@@ -121,11 +227,14 @@ export async function runStageDry(
       }
 
       case "developments-core": {
-        const v = validated as import("./input-schemas").DevelopmentsCoreInput;
-        systemPrompt = buildDevelopmentsCoreSystemPrompt();
-        userPrompt = buildDevelopmentsCoreUserMessage(v.evidence);
+        const v = validated as
+          | import("./input-schemas").DevelopmentsCoreInput
+          | null;
+        systemPrompt = sysOverride ?? buildDevelopmentsCoreSystemPrompt();
+        userPrompt =
+          userOverride ?? buildDevelopmentsCoreUserMessage(v!.evidence);
         schemaName = "developments_core";
-        model = DEVELOPMENTS_CORE_CONFIG.model;
+        model = overrideOrDefault(DEVELOPMENTS_CORE_CONFIG.model);
         result = await structuredOutput(
           [
             { role: "system", content: systemPrompt },
@@ -134,7 +243,16 @@ export async function runStageDry(
               content: [{ type: "input_text", text: userPrompt }],
             },
           ],
-          { ...DEVELOPMENTS_CORE_CONFIG, traceId },
+          {
+            ...DEVELOPMENTS_CORE_CONFIG,
+            tools: resolveTools(undefined),
+            model,
+            maxOutputTokens: tokensOrDefault(
+              DEVELOPMENTS_CORE_CONFIG.maxOutputTokens,
+            ),
+            traceId,
+            ...tuning,
+          },
           DevelopmentsCoreOutputSchema,
           schemaName,
         );
@@ -142,15 +260,19 @@ export async function runStageDry(
       }
 
       case "brief-output": {
-        const v = validated as import("./input-schemas").BriefOutputInput;
-        systemPrompt = buildBriefOutputSystemPrompt();
-        userPrompt = buildBriefOutputUserMessage(
-          v.developments,
-          v.topFacts,
-          v.userContext,
-        );
+        const v = validated as
+          | import("./input-schemas").BriefOutputInput
+          | null;
+        systemPrompt = sysOverride ?? buildBriefOutputSystemPrompt();
+        userPrompt =
+          userOverride ??
+          buildBriefOutputUserMessage(
+            v!.developments,
+            v!.topFacts,
+            v!.userContext,
+          );
         schemaName = "brief_output";
-        model = BRIEF_OUTPUT_CONFIG.model;
+        model = overrideOrDefault(BRIEF_OUTPUT_CONFIG.model);
         result = await structuredOutput(
           [
             { role: "system", content: systemPrompt },
@@ -159,7 +281,16 @@ export async function runStageDry(
               content: [{ type: "input_text", text: userPrompt }],
             },
           ],
-          { ...BRIEF_OUTPUT_CONFIG, traceId },
+          {
+            ...BRIEF_OUTPUT_CONFIG,
+            tools: resolveTools(undefined),
+            model,
+            maxOutputTokens: tokensOrDefault(
+              BRIEF_OUTPUT_CONFIG.maxOutputTokens,
+            ),
+            traceId,
+            ...tuning,
+          },
           BriefOutputSchemaV2,
           schemaName,
         );
@@ -167,17 +298,21 @@ export async function runStageDry(
       }
 
       case "development-detail": {
-        const v = validated as import("./input-schemas").DevelopmentDetailInput;
-        systemPrompt = buildDevelopmentDetailSystemPrompt();
-        userPrompt = buildDevelopmentDetailUserMessage(
-          v.headline,
-          v.bullets,
-          v.facts,
-          v.sources,
-          v.userContext,
-        );
+        const v = validated as
+          | import("./input-schemas").DevelopmentDetailInput
+          | null;
+        systemPrompt = sysOverride ?? buildDevelopmentDetailSystemPrompt();
+        userPrompt =
+          userOverride ??
+          buildDevelopmentDetailUserMessage(
+            v!.headline,
+            v!.bullets,
+            v!.facts,
+            v!.sources,
+            v!.userContext,
+          );
         schemaName = "development_detail";
-        model = DEVELOPMENT_DETAIL_CONFIG.model;
+        model = overrideOrDefault(DEVELOPMENT_DETAIL_CONFIG.model);
         result = await structuredOutput(
           [
             { role: "system", content: systemPrompt },
@@ -186,7 +321,16 @@ export async function runStageDry(
               content: [{ type: "input_text", text: userPrompt }],
             },
           ],
-          { ...DEVELOPMENT_DETAIL_CONFIG, traceId },
+          {
+            ...DEVELOPMENT_DETAIL_CONFIG,
+            tools: resolveTools(undefined),
+            model,
+            maxOutputTokens: tokensOrDefault(
+              DEVELOPMENT_DETAIL_CONFIG.maxOutputTokens,
+            ),
+            traceId,
+            ...tuning,
+          },
           DevelopmentDetailOutputSchema,
           schemaName,
         );
@@ -194,16 +338,18 @@ export async function runStageDry(
       }
 
       case "qa-response": {
-        const v = validated as import("./input-schemas").QAResponseInput;
-        systemPrompt = buildQAResponseSystemPrompt();
-        userPrompt = buildQAResponseUserMessage(
-          v.question,
-          v.facts,
-          v.digestContext,
-          v.conversationHistory,
-        );
+        const v = validated as import("./input-schemas").QAResponseInput | null;
+        systemPrompt = sysOverride ?? buildQAResponseSystemPrompt();
+        userPrompt =
+          userOverride ??
+          buildQAResponseUserMessage(
+            v!.question,
+            v!.facts,
+            v!.digestContext,
+            v!.conversationHistory,
+          );
         schemaName = "qa_response";
-        model = QA_RESPONSE_CONFIG.model;
+        model = overrideOrDefault(QA_RESPONSE_CONFIG.model);
         result = await structuredOutput(
           [
             { role: "system", content: systemPrompt },
@@ -212,7 +358,16 @@ export async function runStageDry(
               content: [{ type: "input_text", text: userPrompt }],
             },
           ],
-          { ...QA_RESPONSE_CONFIG, traceId },
+          {
+            ...QA_RESPONSE_CONFIG,
+            tools: resolveTools(undefined),
+            model,
+            maxOutputTokens: tokensOrDefault(
+              QA_RESPONSE_CONFIG.maxOutputTokens,
+            ),
+            traceId,
+            ...tuning,
+          },
           QAResponseSchema,
           schemaName,
         );

@@ -106,6 +106,47 @@ describe("POST /api/dev/v2/run-stage", () => {
       expect(mockRunStageDry).toHaveBeenCalledWith(
         VALID_BODY.stage,
         VALID_BODY.input,
+        {
+          model: undefined,
+          systemPrompt: undefined,
+          userPrompt: undefined,
+          maxOutputTokens: undefined,
+        },
+      );
+    });
+
+    it("should forward model override from body to runStageDry", async () => {
+      mockRunStageDry.mockResolvedValue(MOCK_RESULT);
+
+      await POST(makeRequest({ ...VALID_BODY, model: "gpt-4o" }));
+
+      expect(mockRunStageDry).toHaveBeenCalledWith(
+        VALID_BODY.stage,
+        VALID_BODY.input,
+        expect.objectContaining({ model: "gpt-4o" }),
+      );
+    });
+
+    it("should forward systemPrompt, userPrompt, and maxOutputTokens overrides", async () => {
+      mockRunStageDry.mockResolvedValue(MOCK_RESULT);
+
+      await POST(
+        makeRequest({
+          ...VALID_BODY,
+          systemPrompt: "custom sys",
+          userPrompt: "custom user",
+          maxOutputTokens: 4242,
+        }),
+      );
+
+      expect(mockRunStageDry).toHaveBeenCalledWith(
+        VALID_BODY.stage,
+        VALID_BODY.input,
+        expect.objectContaining({
+          systemPrompt: "custom sys",
+          userPrompt: "custom user",
+          maxOutputTokens: 4242,
+        }),
       );
     });
   });

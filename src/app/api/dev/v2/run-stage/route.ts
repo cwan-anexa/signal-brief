@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { serverEnv } from "@/lib/env";
 import { generateRequestId } from "@/lib/api-response";
 import { createLogger } from "@/lib/logging/logger";
+import { AiError } from "@/lib/ai/errors";
 import {
   runStageDry,
   type PlaygroundStage,
@@ -20,7 +21,19 @@ const PLAYGROUND_STAGES = [
 
 const requestBodySchema = z.object({
   stage: z.enum(PLAYGROUND_STAGES),
-  input: z.unknown(),
+  input: z.unknown().optional(),
+  model: z.string().trim().min(1).max(80).optional(),
+  systemPrompt: z.string().min(1).max(20000).optional(),
+  userPrompt: z.string().min(1).max(200000).optional(),
+  maxOutputTokens: z.number().int().min(100).max(32000).optional(),
+  reasoningEffort: z
+    .enum(["none", "minimal", "low", "medium", "high", "xhigh"])
+    .optional(),
+  reasoningSummary: z.enum(["auto", "concise", "detailed"]).optional(),
+  textVerbosity: z.enum(["low", "medium", "high"]).optional(),
+  enableWebSearch: z.boolean().optional(),
+  webSearchContextSize: z.enum(["low", "medium", "high"]).optional(),
+  timeoutMs: z.number().int().min(1000).max(600000).optional(),
 });
 
 /**
@@ -63,11 +76,43 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { stage, input } = parsed.data;
+    const {
+      stage,
+      input,
+      model,
+      systemPrompt,
+      userPrompt,
+      maxOutputTokens,
+      reasoningEffort,
+      reasoningSummary,
+      textVerbosity,
+      enableWebSearch,
+      webSearchContextSize,
+      timeoutMs,
+    } = parsed.data;
 
-    const result = await runStageDry(stage as PlaygroundStage, input);
+    const result = await runStageDry(stage as PlaygroundStage, input, {
+      model,
+      systemPrompt,
+      userPrompt,
+      maxOutputTokens,
+      reasoningEffort,
+      reasoningSummary,
+      textVerbosity,
+      enableWebSearch,
+      webSearchContextSize,
+      timeoutMs,
+    });
 
-    log.info({ stage, traceId: result.traceId }, "playground_run_stage_ok");
+    log.info(
+      {
+        stage,
+        model: result.model,
+        traceId: result.traceId,
+        promptOverridden: !!systemPrompt || !!userPrompt,
+      },
+      "playground_run_stage_ok",
+    );
 
     return NextResponse.json(
       { success: true, data: result, requestId },
@@ -86,6 +131,28 @@ export async function POST(request: NextRequest) {
           requestId,
         },
         { status: 400 },
+      );
+    }
+
+    // AiError wraps OpenAI/provider failures. The wrapper message is generic
+    // ("An unexpected error occurred...") — surface the underlying cause so
+    // the playground shows the real reason (e.g. "model X does not exist").
+    if (error instanceof AiError) {
+      const cause = error.cause;
+      const detail = cause?.message ?? error.message;
+      log.error(
+        error,
+        { aiCode: error.code, status: error.status, cause: cause?.message },
+        "playground_provider_error",
+      );
+      return NextResponse.json(
+        {
+          success: false,
+          code: "PROVIDER_ERROR",
+          message: `[${error.code}${error.status ? ` ${error.status}` : ""}] ${detail}`,
+          requestId,
+        },
+        { status: 502 },
       );
     }
 

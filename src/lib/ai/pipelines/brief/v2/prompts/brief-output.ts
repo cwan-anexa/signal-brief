@@ -18,7 +18,17 @@ export function buildBriefOutputSystemPrompt(): string {
 ## PERSONALIZATION
 - Frame everything through the user's industry, role, and interests
 - actionHint should be concrete (name teams/roles)
-- significance should synthesize facts with business impact`,
+- significance should synthesize facts with business impact
+
+## ID FORMAT — STRICT
+- developmentId: copy verbatim from the input developments. Do NOT mint new IDs.
+
+## STRING LENGTH CAPS — DO NOT EXCEED
+- executiveSummary: bottomLine ≤ 320, whyItMatters ≤ 320, actionNeeded ≤ 240, whatToWatch ≤ 240
+- developmentCards: significance ≤ 360, actionHint ≤ 200
+- fullSummary bullets ≤ 260 each (3–5 bullets)
+- whyItMatters bullets ≤ 260 each (3–5 bullets)
+- 3–7 developmentCards total. Outputs that exceed any cap will be rejected.`,
   );
 }
 
