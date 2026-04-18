@@ -19,14 +19,10 @@ jest.mock("@/lib/logging/logger", () => ({
 // Mock fs/promises so we don't touch the real filesystem
 jest.mock("fs/promises");
 
-// @clerk/nextjs/server is mocked globally in jest.setup.ts
-import { auth } from "@clerk/nextjs/server";
 import { GET } from "../route";
 import { serverEnv } from "@/lib/env";
-import { createMockAuth } from "@/test-utils";
 import * as fsp from "fs/promises";
 
-const mockAuth = jest.mocked(auth);
 const mockReaddir = jest.mocked(fsp.readdir);
 const mockReadFile = jest.mocked(fsp.readFile);
 
@@ -53,11 +49,6 @@ async function callRoute(traceId: string) {
 describe("GET /api/dev/v2/traces/[traceId]", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockAuth.mockResolvedValue(
-      createMockAuth({ userId: "user-123" }) as Awaited<
-        ReturnType<typeof auth>
-      >,
-    );
     jest.mocked(serverEnv).NODE_ENV = "development";
   });
 
@@ -68,20 +59,6 @@ describe("GET /api/dev/v2/traces/[traceId]", () => {
       const response = await callRoute("playground-1234567890");
 
       expect(response.status).toBe(404);
-    });
-  });
-
-  describe("auth guard", () => {
-    it("should return 401 when unauthenticated", async () => {
-      mockAuth.mockResolvedValue(
-        createMockAuth({ userId: null }) as Awaited<ReturnType<typeof auth>>,
-      );
-
-      const response = await callRoute("playground-1234567890");
-      const data = await response.json();
-
-      expect(response.status).toBe(401);
-      expect(data.success).toBe(false);
     });
   });
 

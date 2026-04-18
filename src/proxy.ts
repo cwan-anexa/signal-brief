@@ -61,7 +61,7 @@ const isProtectedRoute = createRouteMatcher([
   "/onboarding(.*)",
   "/watch(.*)",
   "/tracker/create(.*)",
-  "/dev(.*)",
+  // /dev/* is dev-only (404s in production) — no auth required for local iteration
   // /explore, /signal, /digest, /development are intentionally public — anon users can
   // read briefs and signals; each page surfaces a CTA to sign up
 ]);

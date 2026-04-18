@@ -1,7 +1,6 @@
 import path from "path";
 import fs from "fs/promises";
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@clerk/nextjs/server";
 import { serverEnv } from "@/lib/env";
 import { generateRequestId } from "@/lib/api-response";
 import { createLogger } from "@/lib/logging/logger";
@@ -28,23 +27,9 @@ export async function GET(
     path: request.nextUrl.pathname,
   });
 
-  // Guard 1: block in production
+  // Production guard: NODE_ENV is the critical safety — dev-only tool
   if (serverEnv.NODE_ENV === "production") {
     return new Response(null, { status: 404 });
-  }
-
-  // Guard 2: require authenticated user
-  const { userId } = await auth();
-  if (!userId) {
-    return NextResponse.json(
-      {
-        success: false,
-        code: "UNAUTHORIZED",
-        message: "Authentication required",
-        requestId,
-      },
-      { status: 401 },
-    );
   }
 
   const { traceId } = await params;

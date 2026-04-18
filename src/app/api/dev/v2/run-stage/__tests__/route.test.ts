@@ -20,14 +20,10 @@ jest.mock("@/lib/ai/pipelines/brief/v2/playground/run-stage", () => ({
   runStageDry: jest.fn(),
 }));
 
-// @clerk/nextjs/server is mocked globally in jest.setup.ts
-import { auth } from "@clerk/nextjs/server";
 import { POST } from "../route";
 import { runStageDry } from "@/lib/ai/pipelines/brief/v2/playground/run-stage";
 import { serverEnv } from "@/lib/env";
-import { createMockAuth } from "@/test-utils";
 
-const mockAuth = jest.mocked(auth);
 const mockRunStageDry = jest.mocked(runStageDry);
 
 const VALID_BODY = {
@@ -63,12 +59,6 @@ function makeRequest(body: unknown) {
 describe("POST /api/dev/v2/run-stage", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    // Default: authenticated
-    mockAuth.mockResolvedValue(
-      createMockAuth({ userId: "user-123" }) as Awaited<
-        ReturnType<typeof auth>
-      >,
-    );
     // Default: development
     jest.mocked(serverEnv).NODE_ENV = "development";
   });
@@ -84,18 +74,14 @@ describe("POST /api/dev/v2/run-stage", () => {
     });
   });
 
-  describe("auth guard", () => {
-    it("should return 401 when unauthenticated", async () => {
-      mockAuth.mockResolvedValue(
-        createMockAuth({ userId: null }) as Awaited<ReturnType<typeof auth>>,
-      );
+  describe("no auth required", () => {
+    it("should succeed without authentication (dev-only tool)", async () => {
+      mockRunStageDry.mockResolvedValue(MOCK_RESULT);
 
       const response = await POST(makeRequest(VALID_BODY));
-      const data = await response.json();
 
-      expect(response.status).toBe(401);
-      expect(data.success).toBe(false);
-      expect(mockRunStageDry).not.toHaveBeenCalled();
+      expect(response.status).toBe(200);
+      expect(mockRunStageDry).toHaveBeenCalled();
     });
   });
 
