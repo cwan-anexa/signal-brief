@@ -93,6 +93,87 @@ const STAGE_OPTIONS: { value: PlaygroundStage; label: string }[] = [
 ];
 
 // ---------------------------------------------------------------------------
+// Stage piping: given the source stage's parsed output (+ any cached upstream
+// outputs), build the JSON input the target stage expects.
+// ---------------------------------------------------------------------------
+
+type CachedOutputs = Partial<Record<PlaygroundStage, unknown>>;
+
+interface PipeTarget {
+  target: PlaygroundStage;
+  label: string;
+  build: (
+    sourceOutput: unknown,
+    cached: CachedOutputs,
+  ) => { input: unknown; missing?: string[] };
+}
+
+const STAGE_PIPES: Partial<Record<PlaygroundStage, PipeTarget[]>> = {
+  "evidence-pack": [
+    {
+      target: "developments-core",
+      label: "Pipe → B1 (developments-core)",
+      build: (out) => ({ input: { evidence: out } }),
+    },
+  ],
+  "developments-core": [
+    {
+      target: "brief-output",
+      label: "Pipe → B2 (brief-output)",
+      build: (out, cached) => {
+        const evidence = cached["evidence-pack"] as
+          | { facts?: unknown[] }
+          | undefined;
+        const missing = evidence?.facts ? undefined : ["evidence-pack"];
+        return {
+          input: {
+            developments: out,
+            topFacts: evidence?.facts ?? [],
+            userContext: {
+              industry: "Technology",
+              role: "CTO",
+              companySize: "201-1000",
+            },
+          },
+          missing,
+        };
+      },
+    },
+  ],
+  "brief-output": [
+    {
+      target: "development-detail",
+      label: "Pipe first card → C (development-detail)",
+      build: (out, cached) => {
+        const brief = out as BriefOutputV2;
+        const evidence = cached["evidence-pack"] as
+          | { facts?: unknown[]; sources?: unknown[] }
+          | undefined;
+        const card = brief.developmentCards?.[0];
+        const missing: string[] = [];
+        if (!card) missing.push("brief-output (no developmentCards)");
+        if (!evidence?.facts || !evidence?.sources)
+          missing.push("evidence-pack");
+        return {
+          input: {
+            headline: card?.developmentId ?? "",
+            bullets: card ? [card.fullSummary] : [],
+            facts: evidence?.facts ?? [],
+            sources: evidence?.sources ?? [],
+            userContext: {
+              industry: "Technology",
+              role: "CTO",
+              companySize: "201-1000",
+            },
+          },
+          missing: missing.length ? missing : undefined,
+        };
+      },
+    },
+  ],
+};
+
+// ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
@@ -178,10 +259,11 @@ export function PlaygroundClient() {
   const [loadingTrace, setLoadingTrace] = useState(false);
   const [parseError, setParseError] = useState<string | null>(null);
 
-  // Rendered tab: cache the last successful brief-output parse for development-detail previews
-  const [lastBriefOutput, setLastBriefOutput] = useState<BriefOutputV2 | null>(
-    null,
-  );
+  // Per-stage cache of most recent successful parsed output — used for piping
+  // downstream and (in the case of brief-output) seeding the Rendered tab.
+  const [cachedOutputs, setCachedOutputs] = useState<CachedOutputs>({});
+  const lastBriefOutput =
+    (cachedOutputs["brief-output"] as BriefOutputV2 | undefined) ?? null;
   // Paste-JSON fallback for development-detail Rendered tab when no cached brief-output
   const [pastedBriefJson, setPastedBriefJson] = useState<string>("");
   const [pastedBriefOutput, setPastedBriefOutput] =
@@ -262,9 +344,13 @@ export function PlaygroundClient() {
         setError(`[${body.code}] ${body.message}`);
       } else {
         setResult(body.data);
-        // Cache brief-output for use in development-detail Rendered tab
-        if (stage === "brief-output" && body.data.parsed) {
-          setLastBriefOutput(body.data.parsed as BriefOutputV2);
+        // Cache parsed output keyed by stage — enables Pipe → buttons
+        // and seeds the Rendered tab for development-detail.
+        if (body.data.parsed !== undefined) {
+          setCachedOutputs((prev) => ({
+            ...prev,
+            [stage]: body.data.parsed,
+          }));
         }
         void refreshTraces();
       }
@@ -272,6 +358,26 @@ export function PlaygroundClient() {
       setError(`Network error: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       setLoading(false);
+    }
+  }
+
+  // Pipe the current parsed output into the input of `pipe.target` and switch
+  // the active stage. Uses cachedOutputs to fill any extra upstream data the
+  // target stage needs (e.g. B2 needs evidence-pack facts alongside B1).
+  function handlePipe(pipe: PipeTarget) {
+    if (!result || result.parsed === undefined) return;
+    const built = pipe.build(result.parsed, cachedOutputs);
+    setStage(pipe.target);
+    setFixture("default");
+    setInputJson(JSON.stringify(built.input, null, 2));
+    setResult(null);
+    setError(null);
+    setParseError(null);
+    setSelectedTrace(null);
+    if (built.missing && built.missing.length > 0) {
+      setParseError(
+        `Heads up — no cached ${built.missing.join(", ")} run; piped with empty placeholders. Run those stages first for a real chain.`,
+      );
     }
   }
 
@@ -491,12 +597,29 @@ export function PlaygroundClient() {
                   />
                 </TabsContent>
 
-                <TabsContent value="parsed" className="mt-4">
+                <TabsContent
+                  value="parsed"
+                  className="mt-4 flex flex-col gap-3"
+                >
                   <OutputPanel
                     title="Parsed Output"
                     content={JSON.stringify(result.parsed, null, 2)}
                     badge={result.schemaName}
                   />
+                  {STAGE_PIPES[result.stage] && (
+                    <div className="flex flex-wrap gap-2">
+                      {STAGE_PIPES[result.stage]!.map((pipe) => (
+                        <Button
+                          key={pipe.target}
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handlePipe(pipe)}
+                        >
+                          {pipe.label}
+                        </Button>
+                      ))}
+                    </div>
+                  )}
                 </TabsContent>
 
                 <TabsContent value="raw" className="mt-4">
