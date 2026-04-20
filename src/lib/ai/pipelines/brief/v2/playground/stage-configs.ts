@@ -15,9 +15,29 @@
 // Production stages still use AI_MODEL ("gpt-4o-mini") via their own configs.
 export const PLAYGROUND_MODEL = "gpt-5.4-nano";
 
+// ---------------------------------------------------------------------------
+// max_output_tokens budget math
+// ---------------------------------------------------------------------------
+// max_output_tokens caps reasoning + visible output COMBINED. At reasoning
+// effort=medium, OpenRouter's published rule-of-thumb is ~50% of the budget
+// is consumed by reasoning, leaving ~50% for the JSON we actually parse.
+// So: budget = target_output_tokens × 2  (then add headroom).
+//
+// If you raise reasoning effort to high, the reasoning share rises to ~80%,
+// so the same target_output requires ~5× tokens (×4 vs medium).
+// Source: https://openrouter.ai/docs/guides/best-practices/reasoning-tokens
+//
+// Per-stage target_output is estimated from the schema caps + max counts.
+// Defaults below are sized for reasoning.effort=medium + the playground's
+// default fixture sizes (e.g. evidence-pack maxFacts=60, maxSources=20).
+// Bump these if you crank the upstream limits.
+// ---------------------------------------------------------------------------
+
 export const EVIDENCE_PACK_CONFIG = {
   model: PLAYGROUND_MODEL,
-  maxOutputTokens: 6000,
+  // ~60 facts (×120 tok) + ~20 sources (×80 tok) ≈ 9k target output → 18k cap,
+  // padded for tool-call ingestion of web_search results.
+  maxOutputTokens: 24000,
   // Tool is shaped here without options; resolveTools() in run-stage.ts
   // applies search_context_size from the per-call playground knob.
   tools: [
@@ -30,22 +50,27 @@ export const EVIDENCE_PACK_CONFIG = {
 
 export const DEVELOPMENTS_CORE_CONFIG = {
   model: PLAYGROUND_MODEL,
-  maxOutputTokens: 3000,
+  // 7 developments × ~400 tok JSON ≈ 3k target output → 6k cap + headroom.
+  maxOutputTokens: 8000,
 } as const;
 
 export const BRIEF_OUTPUT_CONFIG = {
   model: PLAYGROUND_MODEL,
-  maxOutputTokens: 5000,
+  // executiveSummary (~300 tok) + 7 cards × ~800 tok ≈ 6k target output → 12k
+  // cap + headroom for personalization reasoning.
+  maxOutputTokens: 14000,
 } as const;
 
 export const DEVELOPMENT_DETAIL_CONFIG = {
   model: PLAYGROUND_MODEL,
+  // Small payload (~700 target tok) but generous floor since cost is tiny.
   maxOutputTokens: 2500,
 } as const;
 
 export const QA_RESPONSE_CONFIG = {
   model: PLAYGROUND_MODEL,
-  maxOutputTokens: 2000,
+  // analysis + bottomLine + implications + follow-ups ≈ 1.5k target → 3k cap.
+  maxOutputTokens: 4000,
 } as const;
 
 import type { PlaygroundStage } from "./run-stage";

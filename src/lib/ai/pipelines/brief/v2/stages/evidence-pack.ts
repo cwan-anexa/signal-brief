@@ -14,8 +14,23 @@ import {
 } from "../prompts/evidence-pack";
 import * as pipelineRepo from "@/lib/db/repositories/pipeline-repository";
 import * as evidenceRepo from "@/lib/db/repositories/evidence-repository";
-import { AI_MODEL } from "@/lib/ai/config";
 import type { EvidenceData } from "../types";
+
+// ---------------------------------------------------------------------------
+// Stage 1 (evidence-pack) production tuning — locked in 2026-04-20.
+//
+// Calibrated against gpt-5.4-nano via the /dev/pipeline playground.
+// See docs/engineering/v2-pipeline-playground-plan.md for the rationale and
+// stage-configs.ts for the budget math (effort=medium → ~50% reasoning share,
+// so cap = target_output × 2 + headroom for web_search ingestion).
+// ---------------------------------------------------------------------------
+const STAGE_MODEL = "gpt-5.4-nano";
+const STAGE_MAX_OUTPUT_TOKENS = 24_000;
+const STAGE_REASONING_EFFORT = "medium" as const;
+const STAGE_TEXT_VERBOSITY = "high" as const;
+const STAGE_MAX_TOOL_CALLS = 1;
+const STAGE_TIMEOUT_MS = 300_000;
+const STAGE_WEB_SEARCH_CONTEXT_SIZE = "high" as const;
 
 interface EvidencePackInput {
   briefId: string;
@@ -68,10 +83,19 @@ export class EvidencePackStage {
         { role: "user", content: [{ type: "input_text", text: userMessage }] },
       ],
       {
-        model: AI_MODEL,
-        maxOutputTokens: 6000,
-        tools: [{ type: "web_search" }],
+        model: STAGE_MODEL,
+        maxOutputTokens: STAGE_MAX_OUTPUT_TOKENS,
+        tools: [
+          {
+            type: "web_search",
+            search_context_size: STAGE_WEB_SEARCH_CONTEXT_SIZE,
+          },
+        ],
         include: ["web_search_call.action.sources"],
+        timeoutMs: STAGE_TIMEOUT_MS,
+        reasoningEffort: STAGE_REASONING_EFFORT,
+        textVerbosity: STAGE_TEXT_VERBOSITY,
+        maxToolCalls: STAGE_MAX_TOOL_CALLS,
         traceId: runId,
       },
       EvidencePackOutputSchema,

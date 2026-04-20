@@ -405,8 +405,14 @@ export function PlaygroundClient() {
   const [fixture, setFixture] = useState<string>("default");
   const [modelOverride, setModelOverride] = useState<string>("");
   const [maxTokensOverride, setMaxTokensOverride] = useState<string>("");
-  const [reasoningEffort, setReasoningEffort] = useState<string>("high");
-  const [reasoningSummary, setReasoningSummary] = useState<string>("auto");
+  // Default effort=medium: extraction-heavy stages (A/Q) and clustering stages
+  // (B1/B2/C) all sit in the "medium is the sweet spot" band per Artificial
+  // Analysis (Intelligence Index 67 vs 68 for high, ~1.8× cost) and the
+  // gpt-5.4 task guide (extract→low-medium, synthesis→medium-high).
+  const [reasoningEffort, setReasoningEffort] = useState<string>("medium");
+  // Summary defaults to off — it's billed as output tokens. Flip to "auto"
+  // when actively debugging the reasoning trace in the playground.
+  const [reasoningSummary, setReasoningSummary] = useState<string>("");
   const [textVerbosity, setTextVerbosity] = useState<string>("high");
   const [webSearchOverride, setWebSearchOverride] = useState<
     "default" | "on" | "off"
