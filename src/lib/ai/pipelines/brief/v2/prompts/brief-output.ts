@@ -22,15 +22,27 @@ export function buildBriefOutputSystemPrompt(): string {
 - actionHint should be concrete (name teams/roles)
 - significance should synthesize facts with business impact
 
-## ID FORMAT — STRICT
-- developmentId: copy verbatim from the input developments. Do NOT mint new IDs.
+## WRITING STYLE — NO INLINE REFERENCES
+- Every narrative string (significance, actionHint, executiveSummary fields, fullSummary bullets, whyItMatters bullets) must read as a clean declarative statement.
+- Do NOT include inline source citations, publisher names, URLs, bracketed refs (e.g. "(Reuters)", "[techcrunch.com]", "per Bloomberg"), fact IDs, or "according to ..." attributions.
+- Sources are rendered separately by the UI from the underlying facts/sources; the reader does not need them inline.
+- Numbers, dates, and named entities from the facts ARE expected — just drop the citation around them.
 
-## STRING LENGTH CAPS — DO NOT EXCEED
+## STRING LENGTH BUDGETS — PLAN COMPLETE SENTENCES WITHIN THE CAP
+Treat each cap as a budget you must finish a complete thought inside, not a guillotine.
+- Decide the scope of each string BEFORE writing so it lands as a complete sentence (or sentences) ending with proper punctuation.
+- If a thought won't fit, narrow the scope, drop a qualifier, or split it across the next bullet — never let a string end mid-clause or mid-word.
+- Strings that end with truncated/dangling text will be rejected even if under the cap.
+
+Caps (hard upper bounds):
 - executiveSummary: bottomLine ≤ 320, whyItMatters ≤ 320, actionNeeded ≤ 240, whatToWatch ≤ 240
 - developmentCards: significance ≤ 360, actionHint ≤ 200
 - fullSummary bullets ≤ 260 each (3–5 bullets)
 - whyItMatters bullets ≤ 260 each (3–5 bullets)
-- 3–7 developmentCards total. Outputs that exceed any cap will be rejected.`;
+- 3–7 developmentCards total.
+
+## ID FORMAT — STRICT
+- developmentId: copy verbatim from the input developments. Do NOT mint new IDs.`;
 }
 
 export function buildBriefOutputUserMessage(

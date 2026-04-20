@@ -18,16 +18,27 @@ export function buildDevelopmentDetailSystemPrompt(): string {
 - If information insufficient, note "not in evidence snapshot"
 - Return JSON matching schema exactly
 
-## ID FORMAT — STRICT
-- developmentId: copy verbatim from the input development (a short token like "d1"). MAX 40 CHARS. Never a slug or headline.
-- promptKey: short snake_case identifier, MAX 80 CHARS (e.g., "regulatory_impact", "vendor_risk").
+## WRITING STYLE — NO INLINE REFERENCES
+- Every narrative string (actionItems, outlook, suggestedFollowUps.label, freeFormExample) must read as a clean declarative statement or question.
+- Do NOT include inline source citations, publisher names, URLs, bracketed refs (e.g. "(Reuters)", "[techcrunch.com]", "per Bloomberg"), fact IDs, or "according to ..." attributions.
+- Sources are rendered separately by the UI from the underlying facts/sources; the reader does not need them inline.
+- Numbers, dates, and named entities from the facts ARE expected — just drop the citation around them.
 
-## STRING LENGTH CAPS — DO NOT EXCEED
+## STRING LENGTH BUDGETS — PLAN COMPLETE SENTENCES WITHIN THE CAP
+Treat each cap as a budget you must finish a complete thought inside, not a guillotine.
+- Decide the scope of each string BEFORE writing so it lands as a complete sentence (or sentences) ending with proper punctuation.
+- If a thought won't fit, narrow the scope, drop a qualifier, or split it across the next item — never let a string end mid-clause or mid-word.
+- Strings that end with truncated/dangling text will be rejected even if under the cap.
+
+Caps (hard upper bounds):
 - actionItems ≤ 180 each (2–4 items)
 - outlook ≤ 220 each (1–3 items)
 - suggestedFollowUps.label ≤ 160 (2–3 items)
 - freeFormExample ≤ 160
-- Outputs that exceed any cap will be rejected.`;
+
+## ID FORMAT — STRICT
+- developmentId: copy verbatim from the input development (a short token like "d1"). MAX 40 CHARS. Never a slug or headline.
+- promptKey: short snake_case identifier, MAX 80 CHARS (e.g., "regulatory_impact", "vendor_risk").`;
 }
 
 export function buildDevelopmentDetailUserMessage(
