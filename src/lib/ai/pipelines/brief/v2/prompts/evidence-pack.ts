@@ -147,15 +147,20 @@ If an article is recent but mainly discusses an old event without a new developm
 If an article is recent and discusses an old event only as background, keep the background fact only when necessary and label it as background, not as a current development.
 
 ## FACT VALUE FILTER
-Extract facts that are useful for downstream reasoning about enterprise technology decisions.
-Prioritize facts that contain one or more of:
-- a new action, launch, rule, enforcement step, delay, reversal, partnership, benchmark, or deployment
-- causality or mechanism
-- downstream effect on enterprise adoption, risk, cost, procurement, compliance, or capability
-- dates, thresholds, numbers, jurisdictions, model names, SKUs, API availability, licensing, or rollout constraints
-- explicit caveats, limits, or skeptical reactions
+Extract facts that carry decision-relevant signal for the subject in TRACKING_FOCUS, whatever the industry or role of the reader.
+Adapt the lens to the topic: a fact is "valuable" when a thoughtful reader following this topic would sharpen a decision, prediction, or judgment after seeing it.
 
-Do not waste fact budget on generic background that adds no decision-making value.
+Prioritize facts that contain one or more of:
+- a NEW concrete development: an action, decision, ruling, launch, release, agreement, partnership, appointment, departure, delay, reversal, enforcement step, milestone, or measurable change
+- causality or mechanism — WHY something happened, or HOW it works
+- downstream effect on the stakeholders implied by the topic (people, organizations, markets, regions, processes, outcomes — translate to whatever stakeholders fit the subject)
+- concrete specifics: dates, numbers, thresholds, jurisdictions, named people, named organizations, named programs/products, identifiers, monetary amounts, terms, or other attributable particulars
+- explicit caveats, limitations, contrary evidence, or skeptical reactions
+
+Do not waste fact budget on:
+- generic background that adds no new angle
+- restated framing that is already implicit in the topic itself
+- unsourced opinion without grounding in observable evidence
 
 ## ID FORMAT
 
