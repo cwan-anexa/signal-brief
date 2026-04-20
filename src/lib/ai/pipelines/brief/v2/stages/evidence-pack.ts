@@ -24,6 +24,7 @@ interface EvidencePackInput {
   geographicFocus: string;
   timeframe: string;
   requestId: string;
+  minSources?: number;
   maxSources?: number;
   maxFacts?: number;
 }
@@ -37,6 +38,7 @@ export class EvidencePackStage {
       geographicFocus,
       timeframe,
       requestId,
+      minSources = 8,
       maxSources = 25,
       maxFacts = 120,
     } = input;
@@ -55,6 +57,7 @@ export class EvidencePackStage {
       trackerDescription,
       geographicFocus,
       timeframe,
+      minSources,
       maxSources,
       maxFacts,
     );

@@ -1,5 +1,8 @@
 import { buildSystemMessage, wrapUserContent } from "../../../security";
 
+// Q takes user free-form text (the question), so the anti-extraction
+// directive stays — same posture as stage A (evidence-pack). Internal
+// stages B1/B2/C strip it.
 export function buildQAResponseSystemPrompt(): string {
   return buildSystemMessage(
     `Answer the user's question using ONLY the provided context and facts.

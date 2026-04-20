@@ -13,14 +13,15 @@ import { DevelopmentsCoreOutputSchema } from "../schemas/developments-core";
 
 // ---------------------------------------------------------------------------
 // evidence-pack
-// Matches buildEvidencePackUserMessage(trackerDescription, geographicFocus, timeframe, maxSources, maxFacts)
+// Matches buildEvidencePackUserMessage(trackerDescription, geographicFocus, timeframe, minSources, maxSources, maxFacts)
 // ---------------------------------------------------------------------------
 export const EvidencePackInputSchema = z.object({
   trackerDescription: z.string().min(1),
   geographicFocus: z.string().min(1),
   timeframe: z.string().min(1),
-  maxSources: z.number().int().positive().optional().default(25),
-  maxFacts: z.number().int().positive().optional().default(120),
+  minSources: z.number().int().positive().optional().default(8),
+  maxSources: z.number().int().positive().optional().default(20),
+  maxFacts: z.number().int().positive().optional().default(60),
 });
 
 export type EvidencePackInput = z.infer<typeof EvidencePackInputSchema>;

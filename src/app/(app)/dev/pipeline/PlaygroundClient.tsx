@@ -19,7 +19,6 @@ import { RenderedSignalPreview } from "./RenderedSignalPreview";
 import {
   EVIDENCE_PACK_OUTPUT_FIXTURE,
   DEVELOPMENTS_CORE_OUTPUT_FIXTURE,
-  BRIEF_OUTPUT_FIXTURE,
   DEVELOPMENT_DETAIL_INPUT_FIXTURE,
   QA_RESPONSE_INPUT_FIXTURE,
 } from "@/lib/ai/pipelines/brief/v2/__tests__/fixtures";
@@ -77,9 +76,10 @@ const EVIDENCE_PACK_DEFAULT_INPUT = {
   trackerDescription:
     "Global AI regulation and major model releases affecting enterprise technology decisions",
   geographicFocus: "Global",
-  timeframe: "24h",
-  maxSources: 10,
-  maxFacts: 40,
+  timeframe: "7d",
+  minSources: 8,
+  maxSources: 20,
+  maxFacts: 60,
 };
 
 const STAGE_FIXTURES: Record<PlaygroundStage, Record<string, unknown>> = {
@@ -171,19 +171,73 @@ const STAGE_PIPES: Partial<Record<PlaygroundStage, PipeTarget[]>> = {
       build: (out, cached) => {
         const brief = out as BriefOutputV2;
         const evidence = cached["evidence-pack"] as
-          | { facts?: unknown[]; sources?: unknown[] }
+          | {
+              facts?: Array<{ factId?: string }>;
+              sources?: Array<{ sourceId?: string }>;
+            }
+          | undefined;
+        // B1 cache holds the per-development evidenceFactIds / sourceIds — B2
+        // cards don't carry them. Mirrors the production filter at
+        // stages/development-detail.ts:79-95.
+        const b1 = cached["developments-core"] as
+          | {
+              developments?: Array<{
+                developmentId: string;
+                headlineNeutral?: string;
+                previewBulletsNeutral?: string[];
+                evidenceFactIds?: string[];
+                sourceIds?: string[];
+              }>;
+            }
           | undefined;
         const card = brief.developmentCards?.[0];
         const missing: string[] = [];
         if (!card) missing.push("brief-output (no developmentCards)");
         if (!evidence?.facts || !evidence?.sources)
           missing.push("evidence-pack");
+        if (!b1?.developments) missing.push("developments-core");
+
+        // Find the matching B1 development for this card to know which
+        // facts/sources actually support it.
+        const matchingDev = b1?.developments?.find(
+          (d) => d.developmentId === card?.developmentId,
+        );
+        const factIds = new Set(matchingDev?.evidenceFactIds ?? []);
+        const sourceIds = new Set(matchingDev?.sourceIds ?? []);
+
+        // If we don't know which facts support this development, fall back to
+        // all facts (better than nothing) — surface a hint to the user.
+        const useAllEvidence = factIds.size === 0 && sourceIds.size === 0;
+        if (useAllEvidence && b1?.developments) {
+          missing.push(
+            `B1 development "${card?.developmentId}" not found — using full evidence (unfiltered)`,
+          );
+        }
+
+        const filteredFacts = useAllEvidence
+          ? (evidence?.facts ?? [])
+          : (evidence?.facts ?? []).filter(
+              (f) => f.factId && factIds.has(f.factId),
+            );
+        const filteredSources = useAllEvidence
+          ? (evidence?.sources ?? [])
+          : (evidence?.sources ?? []).filter(
+              (s) => s.sourceId && sourceIds.has(s.sourceId),
+            );
+
+        // Use the B1 neutral headline + bullets if available — they carry the
+        // factual content; B2's developmentId alone isn't a useful headline.
+        const headline =
+          matchingDev?.headlineNeutral ?? card?.developmentId ?? "";
+        const bullets =
+          matchingDev?.previewBulletsNeutral ?? (card ? card.fullSummary : []);
+
         return {
           input: {
-            headline: card?.developmentId ?? "",
-            bullets: card ? [card.fullSummary] : [],
-            facts: evidence?.facts ?? [],
-            sources: evidence?.sources ?? [],
+            headline,
+            bullets,
+            facts: filteredFacts,
+            sources: filteredSources,
             userContext: {
               industry: "Technology",
               role: "CTO",
@@ -221,9 +275,10 @@ function buildPromptsFromInput(
         userPrompt: buildEvidencePackUserMessage(
           String(input.trackerDescription ?? ""),
           String(input.geographicFocus ?? ""),
-          String(input.timeframe ?? "24h"),
-          Number(input.maxSources ?? 10),
-          Number(input.maxFacts ?? 40),
+          String(input.timeframe ?? "7d"),
+          Number(input.minSources ?? 8),
+          Number(input.maxSources ?? 20),
+          Number(input.maxFacts ?? 60),
         ),
       };
     case "developments-core":
@@ -358,6 +413,7 @@ export function PlaygroundClient() {
   >("default");
   const [webSearchContextSize, setWebSearchContextSize] =
     useState<string>("high");
+  const [maxToolCallsOverride, setMaxToolCallsOverride] = useState<string>("");
   const [timeoutSecondsOverride, setTimeoutSecondsOverride] =
     useState<string>("300");
   const [inputJson, setInputJson] = useState<string>(() =>
@@ -513,6 +569,13 @@ export function PlaygroundClient() {
             ? { enableWebSearch: webSearchOverride === "on" }
             : {}),
           ...(webSearchContextSize ? { webSearchContextSize } : {}),
+          ...(() => {
+            const trimmed = maxToolCallsOverride.trim();
+            if (!trimmed) return {};
+            const n = Number(trimmed);
+            if (!Number.isFinite(n) || n < 1) return {};
+            return { maxToolCalls: Math.floor(n) };
+          })(),
           ...(() => {
             const trimmed = timeoutSecondsOverride.trim();
             if (!trimmed) return {};
@@ -786,6 +849,27 @@ export function PlaygroundClient() {
             </Select>
             <p className="text-muted-foreground text-xs">
               Only applied when web_search is active.
+            </p>
+          </div>
+
+          {/* Max tool calls cap */}
+          <div className="flex flex-col gap-1">
+            <label className="text-sm font-medium" htmlFor="max-tool-calls">
+              max_tool_calls
+            </label>
+            <input
+              id="max-tool-calls"
+              type="number"
+              min={1}
+              max={20}
+              step={1}
+              className="border-input bg-background h-9 rounded-md border px-3 font-mono text-xs"
+              placeholder="default: 3"
+              value={maxToolCallsOverride}
+              onChange={(e) => setMaxToolCallsOverride(e.target.value)}
+            />
+            <p className="text-muted-foreground text-xs">
+              Cap tool calls per response. Only applied when tools are active.
             </p>
           </div>
 

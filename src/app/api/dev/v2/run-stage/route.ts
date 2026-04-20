@@ -33,6 +33,7 @@ const requestBodySchema = z.object({
   textVerbosity: z.enum(["low", "medium", "high"]).optional(),
   enableWebSearch: z.boolean().optional(),
   webSearchContextSize: z.enum(["low", "medium", "high"]).optional(),
+  maxToolCalls: z.number().int().min(1).max(20).optional(),
   timeoutMs: z.number().int().min(1000).max(600000).optional(),
 });
 
@@ -88,6 +89,7 @@ export async function POST(request: NextRequest) {
       textVerbosity,
       enableWebSearch,
       webSearchContextSize,
+      maxToolCalls,
       timeoutMs,
     } = parsed.data;
 
@@ -101,6 +103,7 @@ export async function POST(request: NextRequest) {
       textVerbosity,
       enableWebSearch,
       webSearchContextSize,
+      maxToolCalls,
       timeoutMs,
     });
 

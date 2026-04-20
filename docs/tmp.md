@@ -18,6 +18,57 @@ Research behavior:
 - Do not invent sources or claims.
 - If coverage is still thin, explicitly record the gap.
 
+## SOURCE PRIORITY POLICY
+
+Prioritize high-value sources over generic topical matches.
+
+High-value sources are:
+
+1. official / primary sources (regulators, company blogs, product release notes, research labs, filings, standards bodies)
+2. major reputable news outlets with original reporting
+3. specialist trade / industry publications with concrete reporting
+4. research / data sources
+5. secondary commentary only if needed for context or skeptical framing
+
+Low-value sources are:
+
+- AI-generated content farms
+- SEO-heavy summaries
+- low-substance reposts
+- articles that mainly restate another article without adding new reporting
+- pages with little concrete evidence, dates, numbers, or attributable claims
+
+Selection rule:
+
+- Prefer fewer high-value sources over more low-value sources.
+- When two sources cover the same development, keep the one with more original reporting, more concrete facts, and clearer attribution.
+- Use commentary sources only after primary and high-quality reporting sources are represented.
+
+## SOURCE MIX REQUIREMENTS
+
+For MAX_SOURCES=N, target this mix where available:
+
+- at least 2 official / primary sources
+- at least 2 major news or trade sources with concrete reporting
+- at most 2 commentary / analysis sources
+- at least 1 skeptical / limitation-oriented source if one exists
+- number of sources should meed MIN_SOURCES requirement
+
+## SOURCE SCORING
+
+For each source, internally evaluate:
+
+- sourceAuthority: high / medium / low
+- originality: original-reporting / primary-source / summary / commentary
+- informationDensity: high / medium / low
+- currentDevelopmentValue: high / medium / low
+
+Prefer sources with:
+
+- sourceAuthority = high
+- informationDensity = high
+- currentDevelopmentValue = high
+
 ## OUTPUT REQUIREMENTS
 
 - Be concrete and specific
@@ -87,6 +138,41 @@ Each fact must include factType:
 - comparison
 - skepticism
 
+## DATE SEMANTICS
+
+Treat source publication date and event date as separate fields.
+
+- publishedAt = when the source page/article was published
+- eventDate = when the underlying event actually happened, if explicitly stated
+- eventRecency = one of:
+  - new-within-window
+  - older-event-within-window-followup
+  - older-event-background-reference
+  - unknown
+
+Only include a source if publishedAt is within TIME_WINDOW.
+
+Only extract a fact as a "current development" if:
+
+- the underlying eventDate is within TIME_WINDOW, OR
+- the source publishes a materially new follow-up, consequence, enforcement action, release detail, or enterprise-relevant update within TIME_WINDOW.
+
+If an article is recent but mainly discusses an old event without a new development, exclude it.
+If an article is recent and discusses an old event only as background, keep the background fact only when necessary and label it as background, not as a current development.
+
+## FACT VALUE FILTER
+
+Extract facts that are useful for downstream reasoning about enterprise technology decisions.
+Prioritize facts that contain one or more of:
+
+- a new action, launch, rule, enforcement step, delay, reversal, partnership, benchmark, or deployment
+- causality or mechanism
+- downstream effect on enterprise adoption, risk, cost, procurement, compliance, or capability
+- dates, thresholds, numbers, jurisdictions, model names, SKUs, API availability, licensing, or rollout constraints
+- explicit caveats, limits, or skeptical reactions
+
+Do not waste fact budget on generic background that adds no decision-making value.
+
 ## ID FORMAT
 
 - sourceId: stable token identifying a source. Sequential ("s1", "s2") preferred. MAX 200 CHARS.
@@ -103,8 +189,6 @@ Each fact must include factType:
 
 user prompt
 
-Build a comprehensive evidence pack for this query:
-
 Build a comprehensive evidence database for this query.
 
 ---BEGIN TRACKING_FOCUS---
@@ -117,15 +201,25 @@ Global
 
 ## TIME_WINDOW
 
-Last 24 hours
+Last Week
 
-## EXTRACTION INSTRUCTIONS
+## CURRENT-DEVELOPMENT RULE
 
-- Extract source-grounded facts, not source summaries.
-- For each selected source, preserve multiple distinct ideas where available.
-- Capture causality, implications, caveats, reactions, and adjacent supporting ideas.
+Prefer sources that contain genuinely new developments within the last 24 hours.
+Exclude recent articles that only recap older events unless they contain a materially new update, consequence, enforcement action, or release detail relevant to enterprise decisions.
+
+## SOURCE PRIORITY
+
+Prefer:
+
+1. official / primary sources
+2. major news with original reporting
+3. specialist trade reporting
+4. research / data
+   Use commentary mainly for skeptical framing or additional interpretat
 
 ## LIMITS
 
-MAX_SOURCES=6
+MIN_SOURCES=10
+MAX_SOURCES=20
 MAX_FACTS=60

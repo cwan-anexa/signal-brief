@@ -51,6 +51,8 @@ export interface ResponsesConfig {
   reasoningSummary?: "auto" | "concise" | "detailed";
   /** Verbosity hint for response text. Omit to use OpenAI default. */
   textVerbosity?: "low" | "medium" | "high";
+  /** Cap on tool calls per response. Only applied when tools are configured. Default 3. */
+  maxToolCalls?: number;
 }
 
 /**
@@ -84,6 +86,7 @@ export async function structuredOutput<T extends z.ZodType>(
     reasoningEffort,
     reasoningSummary,
     textVerbosity,
+    maxToolCalls,
   } = config;
 
   const textFormat = zodTextFormat(schema, schemaName);
@@ -104,7 +107,8 @@ export async function structuredOutput<T extends z.ZodType>(
   // cap how many tool calls it can make per response.
   if (tools && tools.length > 0) {
     apiParams.tool_choice = "required";
-    apiParams.max_tool_calls = 3;
+    apiParams.max_tool_calls =
+      typeof maxToolCalls === "number" && maxToolCalls > 0 ? maxToolCalls : 1;
   }
   if (typeof temperature === "number") apiParams.temperature = temperature;
   if (reasoningEffort) {

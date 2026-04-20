@@ -1,9 +1,11 @@
-import { buildSystemMessage, wrapUserContent } from "../../../security";
+import { wrapUserContent } from "../../../security";
 import type { EvidencePackOutput } from "../schemas/evidence-pack";
 
+// Internal stage: input is pipeline-internal (B2 development + A facts/sources).
+// User context (industry/role/companySize) is structured, not free-form.
+// Anti-extraction directive intentionally omitted to save tokens.
 export function buildDevelopmentDetailSystemPrompt(): string {
-  return buildSystemMessage(
-    `Expand one development using ONLY the provided facts and sources.
+  return `Expand one development using ONLY the provided facts and sources.
 
 ## RULES
 - Generate actionItems (2-4): specific, role-attributed tasks (e.g., "Engineering: Review API changes")
@@ -25,8 +27,7 @@ export function buildDevelopmentDetailSystemPrompt(): string {
 - outlook ≤ 220 each (1–3 items)
 - suggestedFollowUps.label ≤ 160 (2–3 items)
 - freeFormExample ≤ 160
-- Outputs that exceed any cap will be rejected.`,
-  );
+- Outputs that exceed any cap will be rejected.`;
 }
 
 export function buildDevelopmentDetailUserMessage(

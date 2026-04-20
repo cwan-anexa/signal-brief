@@ -1,10 +1,12 @@
-import { buildSystemMessage, wrapUserContent } from "../../../security";
+import { wrapUserContent } from "../../../security";
 import type { DevelopmentsCoreOutput } from "../schemas/developments-core";
 import type { EvidencePackOutput } from "../schemas/evidence-pack";
 
+// Internal stage: input is pipeline-internal (B2 consumes B1 + A outputs).
+// User context (industry/role/companySize) is structured, not free-form.
+// Anti-extraction directive intentionally omitted to save tokens.
 export function buildBriefOutputSystemPrompt(): string {
-  return buildSystemMessage(
-    `Generate a personalized executive digest from the provided developments and facts.
+  return `Generate a personalized executive digest from the provided developments and facts.
 
 ## RULES
 - Do NOT change developments or facts. Only add personalized layers.
@@ -28,8 +30,7 @@ export function buildBriefOutputSystemPrompt(): string {
 - developmentCards: significance ≤ 360, actionHint ≤ 200
 - fullSummary bullets ≤ 260 each (3–5 bullets)
 - whyItMatters bullets ≤ 260 each (3–5 bullets)
-- 3–7 developmentCards total. Outputs that exceed any cap will be rejected.`,
-  );
+- 3–7 developmentCards total. Outputs that exceed any cap will be rejected.`;
 }
 
 export function buildBriefOutputUserMessage(

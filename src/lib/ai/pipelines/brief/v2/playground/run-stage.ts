@@ -90,6 +90,8 @@ export interface RunStageOptions {
   enableWebSearch?: boolean;
   /** Web search context window size — applied whenever the web_search tool is enabled. */
   webSearchContextSize?: "low" | "medium" | "high";
+  /** Cap on tool calls per response. Default 3 (applied when tools are active). */
+  maxToolCalls?: number;
   /** Per-call request timeout in milliseconds. Overrides AI_TIMEOUT_MS (60s default). */
   timeoutMs?: number;
 }
@@ -110,6 +112,7 @@ export async function runStageDry(
     textVerbosity,
     enableWebSearch,
     webSearchContextSize,
+    maxToolCalls,
     timeoutMs,
   } = options;
 
@@ -120,12 +123,15 @@ export async function runStageDry(
     reasoningEffort?: typeof reasoningEffort;
     reasoningSummary?: typeof reasoningSummary;
     textVerbosity?: typeof textVerbosity;
+    maxToolCalls?: number;
     timeoutMs?: number;
   } = {};
   if (typeof temperature === "number") tuning.temperature = temperature;
   if (reasoningEffort) tuning.reasoningEffort = reasoningEffort;
   if (reasoningSummary) tuning.reasoningSummary = reasoningSummary;
   if (textVerbosity) tuning.textVerbosity = textVerbosity;
+  if (typeof maxToolCalls === "number" && maxToolCalls > 0)
+    tuning.maxToolCalls = maxToolCalls;
   if (typeof timeoutMs === "number" && timeoutMs > 0)
     tuning.timeoutMs = timeoutMs;
 
@@ -197,6 +203,7 @@ export async function runStageDry(
             v!.trackerDescription,
             v!.geographicFocus,
             v!.timeframe,
+            v!.minSources,
             v!.maxSources,
             v!.maxFacts,
           );
