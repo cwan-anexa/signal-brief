@@ -20,6 +20,26 @@ import * as detailRepo from "@/lib/db/repositories/detail-repository";
 import * as evidenceRepo from "@/lib/db/repositories/evidence-repository";
 import * as devCoreRepo from "@/lib/db/repositories/development-core-repository";
 
+// ---------------------------------------------------------------------------
+// Stage C (development-detail) production tuning — 2026-04-20.
+//
+// Task: on-demand expansion of ONE development — action items, outlook,
+// follow-ups, example question. Scoped, cached, per-development.
+// Medium effort: same class of task as B2 (structured synthesis with user
+// context) at smaller scale. No novel reasoning that would justify high.
+// Verbosity=high because the complete-sentence cap rule (same as B2) needs
+// the model to plan within tight per-item budgets.
+//
+// Budget math (effort=medium, cap = target × 2):
+//   4×180 actions + 3×220 outlook + 3×(160+80) follow-ups + 160 example
+//   ≈ 2.6k chars ≈ 650 target → ×2 = 1.3k + generous headroom → 2.5k cap.
+// ---------------------------------------------------------------------------
+const STAGE_MODEL = "gpt-5.4-nano";
+const STAGE_MAX_OUTPUT_TOKENS = 2_500;
+const STAGE_REASONING_EFFORT = "medium" as const;
+const STAGE_TEXT_VERBOSITY = "high" as const;
+const STAGE_TIMEOUT_MS = 180_000;
+
 interface DevelopmentDetailInput {
   runId: string;
   developmentId: string;
@@ -118,8 +138,11 @@ export class DevelopmentDetailStage {
         { role: "user", content: [{ type: "input_text", text: userMessage }] },
       ],
       {
-        model: "gpt-4o-mini",
-        maxOutputTokens: 2500,
+        model: STAGE_MODEL,
+        maxOutputTokens: STAGE_MAX_OUTPUT_TOKENS,
+        timeoutMs: STAGE_TIMEOUT_MS,
+        reasoningEffort: STAGE_REASONING_EFFORT,
+        textVerbosity: STAGE_TEXT_VERBOSITY,
         traceId: runId,
       },
       DevelopmentDetailOutputSchema,

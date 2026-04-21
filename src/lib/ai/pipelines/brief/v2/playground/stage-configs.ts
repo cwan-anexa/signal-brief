@@ -50,27 +50,31 @@ export const EVIDENCE_PACK_CONFIG = {
 
 export const DEVELOPMENTS_CORE_CONFIG = {
   model: PLAYGROUND_MODEL,
-  // 7 developments × ~400 tok JSON ≈ 3k target output → 6k cap + headroom.
-  maxOutputTokens: 8000,
+  // 7 devs × (120 headline + 4×180 bullets + ~200 factIds + ~120 sourceIds)
+  // ≈ 2k target → ×2 at medium = 4k + headroom → 6k. Matches production.
+  maxOutputTokens: 6000,
 } as const;
 
 export const BRIEF_OUTPUT_CONFIG = {
   model: PLAYGROUND_MODEL,
-  // executiveSummary (~300 tok) + 7 cards × ~800 tok ≈ 6k target output → 12k
-  // cap + headroom for personalization reasoning.
+  // exec summary + 7 cards × (sig + action + 5×260 fullSum + 5×260 why)
+  // ≈ 6k target → ×2 at medium = 12k + headroom → 14k. Matches production.
   maxOutputTokens: 14000,
 } as const;
 
 export const DEVELOPMENT_DETAIL_CONFIG = {
   model: PLAYGROUND_MODEL,
-  // Small payload (~700 target tok) but generous floor since cost is tiny.
+  // 4×180 actions + 3×220 outlook + 3×(160+80) follow-ups + 160 example
+  // ≈ 650 target → ×2 at medium = 1.3k + headroom → 2.5k. Matches production.
   maxOutputTokens: 2500,
 } as const;
 
 export const QA_RESPONSE_CONFIG = {
   model: PLAYGROUND_MODEL,
-  // analysis + bottomLine + implications + follow-ups ≈ 1.5k target → 3k cap.
-  maxOutputTokens: 4000,
+  // analysis (2000) + implications + bottomLine + web queries + follow-ups
+  // ≈ 1.3k target → ×5 at HIGH = 6.5k + headroom → 8.5k. Q runs high effort
+  // (only stage that does) — cached by questionHash so cost amortizes.
+  maxOutputTokens: 8500,
 } as const;
 
 import type { PlaygroundStage } from "./run-stage";

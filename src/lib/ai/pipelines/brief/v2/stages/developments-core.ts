@@ -19,6 +19,24 @@ import {
 import * as devCoreRepo from "@/lib/db/repositories/development-core-repository";
 import type { EvidencePackOutput } from "../schemas/evidence-pack";
 
+// ---------------------------------------------------------------------------
+// Stage B1 (developments-core) production tuning — 2026-04-20.
+//
+// Task: cluster ~120 facts into 3-7 developments with neutral headlines +
+// evidence linkage. Structured clustering with hard schema constraints, not
+// novel reasoning — medium effort is the sweet spot (per Artificial Analysis,
+// high = +1pt Intelligence Index for ~1.8× cost).
+//
+// Budget math (effort=medium → ~50% reasoning share, cap = target × 2):
+//   7 devs × (120 headline + 4×180 bullets + ~200 factIds + ~120 sourceIds)
+//   ≈ 8.2k chars ≈ 2k target output → ×2 = 4k + headroom for reasoning → 6k cap.
+// ---------------------------------------------------------------------------
+const STAGE_MODEL = "gpt-5.4-nano";
+const STAGE_MAX_OUTPUT_TOKENS = 6_000;
+const STAGE_REASONING_EFFORT = "medium" as const;
+const STAGE_TEXT_VERBOSITY = "high" as const;
+const STAGE_TIMEOUT_MS = 180_000;
+
 interface DevelopmentsCoreInput {
   runId: string;
   evidence: EvidencePackOutput;
@@ -51,8 +69,11 @@ export class DevelopmentsCoreStage {
         { role: "user", content: [{ type: "input_text", text: userMessage }] },
       ],
       {
-        model: "gpt-4o-mini",
-        maxOutputTokens: 3000,
+        model: STAGE_MODEL,
+        maxOutputTokens: STAGE_MAX_OUTPUT_TOKENS,
+        timeoutMs: STAGE_TIMEOUT_MS,
+        reasoningEffort: STAGE_REASONING_EFFORT,
+        textVerbosity: STAGE_TEXT_VERBOSITY,
         traceId: runId,
       },
       DevelopmentsCoreOutputSchema,
