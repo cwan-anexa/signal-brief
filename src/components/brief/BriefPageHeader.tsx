@@ -93,8 +93,9 @@ export function BriefPageHeader({
       )}
 
       <h1
-        className="text-2xl md:text-2xl font-bold tracking-tight text-foreground truncate mb-2"
+        className="text-2xl md:text-2xl font-bold tracking-tight text-foreground line-clamp-2 mb-2"
         data-testid="brief-header-title"
+        title={trackerTitle}
       >
         {trackerTitle}
       </h1>

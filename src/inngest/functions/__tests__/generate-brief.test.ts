@@ -147,7 +147,6 @@ describe("Generate Brief Inngest Function", () => {
             {
               id: "dev-1",
               title: "Test Development",
-              bullets: ["Bullet 1", "Bullet 2"],
               fullSummary: [
                 "Summary point 1",
                 "Summary point 2",
@@ -385,7 +384,6 @@ describe("Generate Brief Inngest Function", () => {
             {
               id: "dev-1",
               title: "AI Breakthrough",
-              bullets: ["Major AI advancement", "Industry impact"],
               fullSummary: [
                 "Major AI advancement",
                 "Could change industry",

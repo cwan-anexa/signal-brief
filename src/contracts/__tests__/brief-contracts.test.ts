@@ -110,10 +110,6 @@ describe("Brief Contracts", () => {
     const validSignal: Signal = {
       id: "dev_abc123",
       title: "Major AI Breakthrough in Healthcare",
-      bullets: [
-        "AI model achieves 95% accuracy in early cancer detection",
-        "FDA approves first AI diagnostic tool for clinical use",
-      ],
       fullSummary: [
         "Researchers have developed an AI system that can detect early-stage cancer with unprecedented accuracy.",
         "The FDA has granted approval for the first AI-powered diagnostic tool to be used in clinical settings.",
@@ -151,7 +147,7 @@ describe("Brief Contracts", () => {
       }
     });
 
-    it("requires id, title, bullets, fullSummary, whyItMatters, sources, sourceCount", () => {
+    it("requires id, title, fullSummary, whyItMatters, sources, sourceCount", () => {
       const incomplete = {
         id: "dev_abc123",
         title: "Title",
@@ -160,32 +156,6 @@ describe("Brief Contracts", () => {
 
       const result = SignalSchema.safeParse(incomplete);
       expect(result.success).toBe(false);
-    });
-
-    it("validates bullets array (2-4 items)", () => {
-      // Too few bullets
-      const tooFew = {
-        ...validSignal,
-        bullets: ["Only one bullet"],
-      };
-      expect(SignalSchema.safeParse(tooFew).success).toBe(false);
-
-      // Valid range
-      const twoItems = { ...validSignal, bullets: ["One", "Two"] };
-      expect(SignalSchema.safeParse(twoItems).success).toBe(true);
-
-      const fourItems = {
-        ...validSignal,
-        bullets: ["One", "Two", "Three", "Four"],
-      };
-      expect(SignalSchema.safeParse(fourItems).success).toBe(true);
-
-      // Too many bullets
-      const tooMany = {
-        ...validSignal,
-        bullets: ["One", "Two", "Three", "Four", "Five"],
-      };
-      expect(SignalSchema.safeParse(tooMany).success).toBe(false);
     });
 
     it("validates fullSummary array (min 3 items)", () => {
@@ -242,7 +212,6 @@ describe("Brief Contracts", () => {
       const minimal: Signal = {
         id: "dev_abc123",
         title: "Title",
-        bullets: ["One", "Two"],
         fullSummary: ["One", "Two", "Three"],
         whyItMatters: ["One", "Two", "Three"],
         sources: [
@@ -337,7 +306,6 @@ describe("Brief Contracts", () => {
       const noImportance = {
         id: "dev_abc123",
         title: "Title",
-        bullets: ["One", "Two"],
         fullSummary: ["One", "Two", "Three"],
         whyItMatters: ["One", "Two", "Three"],
         sources: [
@@ -435,7 +403,6 @@ describe("Brief Contracts", () => {
     const validSignal: Signal = {
       id: "dev_abc123",
       title: "AI Breakthrough",
-      bullets: ["First bullet", "Second bullet"],
       fullSummary: ["Summary one", "Summary two", "Summary three"],
       whyItMatters: ["Reason one", "Reason two", "Reason three"],
       sources: [

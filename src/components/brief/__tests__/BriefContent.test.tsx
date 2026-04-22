@@ -57,7 +57,6 @@ const createMockData = (
       signals: Array.from({ length: developmentCount }, (_, i) => ({
         id: `dev-${i}`,
         title: `Development ${i}`,
-        bullets: ["Bullet 1", "Bullet 2"],
         fullSummary: ["Full 1", "Full 2", "Full 3"],
         whyItMatters: ["Matters 1", "Matters 2", "Matters 3"],
         sources: [{ url: "https://example.com", title: null, publisher: null }],

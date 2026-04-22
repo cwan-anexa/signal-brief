@@ -4,7 +4,7 @@ export const EvidencePackOutputSchema = z.object({
   sources: z
     .array(
       z.object({
-        sourceId: z.string().max(40),
+        sourceId: z.string().max(200),
         url: z.string().max(500),
         title: z.string().max(200),
         publisher: z.string().max(80),
@@ -16,8 +16,8 @@ export const EvidencePackOutputSchema = z.object({
   facts: z
     .array(
       z.object({
-        factId: z.string().max(40),
-        text: z.string().max(220),
+        factId: z.string().max(200),
+        text: z.string().max(600),
         sourceIds: z.array(z.string()).min(1).max(5),
         entities: z.array(z.string().max(60)).max(10),
         tags: z.array(z.string().max(40)).max(8),

@@ -50,7 +50,6 @@ describe("BriefResponse Factory", () => {
         {
           id: "dev-1",
           title: "New EU AI Act regulations",
-          bullets: ["Key point 1", "Key point 2"],
           fullSummary: ["Detail 1", "Detail 2", "Detail 3"],
           whyItMatters: ["Reason 1", "Reason 2", "Reason 3"],
           sources: [

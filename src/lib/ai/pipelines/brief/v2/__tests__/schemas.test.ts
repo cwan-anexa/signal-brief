@@ -49,7 +49,6 @@ function makeDevelopment(overrides?: object) {
   return {
     developmentId: "dev-1",
     headlineNeutral: "Central bank keeps rates unchanged",
-    previewBulletsNeutral: ["Rates held", "Markets respond"],
     evidenceFactIds: ["fact-1", "fact-2", "fact-3", "fact-4"],
     sourceIds: ["src-1"],
     sourceCount: 1,
@@ -61,10 +60,37 @@ function makeDevelopmentCard(overrides?: object) {
   return {
     developmentId: "dev-1",
     importanceTier: "high" as const,
-    significance: "This signals a pause in rate hikes.",
-    actionHint: "Review bond allocations.",
-    fullSummary: ["Line one", "Line two", "Line three"],
-    whyItMatters: ["Reason one", "Reason two", "Reason three"],
+    significance:
+      "The Federal Reserve's decision to hold rates steady at 5.25% signals an extended pause in the tightening cycle.",
+    actionHint:
+      "Review bond allocations with your portfolio manager this week.",
+    fullSummary: [
+      "Fed kept the federal funds target unchanged at 5.25% at its March meeting.",
+      "Chair Powell cited softening inflation data as justification for the pause.",
+      "Forward guidance signals the committee expects at least two holds before any cut.",
+    ],
+    whyItMatters: [
+      "Bond yields are likely to stabilize as rate uncertainty decreases near term.",
+      "Fixed-income allocations benefit from the implied duration tailwind this quarter.",
+      "Currency strategists should expect continued dollar firmness versus major pairs.",
+    ],
+    ...overrides,
+  };
+}
+
+function makeExecutiveSummary(overrides?: object) {
+  return {
+    bottomLine:
+      "Fed holds rates at 5.25%, signaling an extended pause in the tightening cycle.",
+    whyItMatters: [
+      "Bond yields stabilize as near-term rate uncertainty falls.",
+      "Fixed-income allocations gain a duration tailwind this quarter.",
+      "Equity volatility typically compresses once the rate path flattens.",
+    ],
+    actionNeeded:
+      "Brief your CIO on portfolio duration positioning before next week's allocation call.",
+    whatToWatch:
+      "Next FOMC meeting minutes for any shift in the committee's rate path language.",
     ...overrides,
   };
 }
@@ -163,18 +189,6 @@ describe("DevelopmentsCoreOutputSchema", () => {
     expect(result.success).toBe(false);
   });
 
-  it("should reject development with fewer than 2 preview bullets", () => {
-    const result = DevelopmentsCoreOutputSchema.safeParse({
-      developments: Array.from({ length: 3 }, (_, i) =>
-        makeDevelopment({
-          developmentId: `dev-${i}`,
-          previewBulletsNeutral: ["only one bullet"],
-        }),
-      ),
-    });
-    expect(result.success).toBe(false);
-  });
-
   it("should reject development with fewer than 4 evidence fact IDs", () => {
     const result = DevelopmentsCoreOutputSchema.safeParse({
       developments: Array.from({ length: 3 }, (_, i) =>
@@ -193,29 +207,21 @@ describe("DevelopmentsCoreOutputSchema", () => {
 // ---------------------------------------------------------------------------
 
 describe("BriefOutputSchemaV2", () => {
+  const validBrief = () => ({
+    executiveSummary: makeExecutiveSummary(),
+    developmentCards: Array.from({ length: 3 }, (_, i) =>
+      makeDevelopmentCard({ developmentId: `dev-${i}` }),
+    ),
+  });
+
   it("should parse valid brief output", () => {
-    const result = BriefOutputSchemaV2.safeParse({
-      executiveSummary: {
-        bottomLine: "Rates unchanged.",
-        whyItMatters: "Signals pause in tightening.",
-        actionNeeded: "Review bond positions.",
-        whatToWatch: "Next FOMC meeting.",
-      },
-      developmentCards: Array.from({ length: 3 }, (_, i) =>
-        makeDevelopmentCard({ developmentId: `dev-${i}` }),
-      ),
-    });
+    const result = BriefOutputSchemaV2.safeParse(validBrief());
     expect(result.success).toBe(true);
   });
 
   it("should reject fewer than 3 development cards", () => {
     const result = BriefOutputSchemaV2.safeParse({
-      executiveSummary: {
-        bottomLine: "B",
-        whyItMatters: "W",
-        actionNeeded: "A",
-        whatToWatch: "W",
-      },
+      ...validBrief(),
       developmentCards: [makeDevelopmentCard()],
     });
     expect(result.success).toBe(false);
@@ -223,12 +229,7 @@ describe("BriefOutputSchemaV2", () => {
 
   it("should reject importanceTier outside the enum", () => {
     const result = BriefOutputSchemaV2.safeParse({
-      executiveSummary: {
-        bottomLine: "B",
-        whyItMatters: "W",
-        actionNeeded: "A",
-        whatToWatch: "W",
-      },
+      ...validBrief(),
       developmentCards: Array.from({ length: 3 }, (_, i) =>
         makeDevelopmentCard({
           developmentId: `dev-${i}`,
@@ -241,20 +242,115 @@ describe("BriefOutputSchemaV2", () => {
 
   it("should reject a development card with fewer than 3 fullSummary items", () => {
     const result = BriefOutputSchemaV2.safeParse({
-      executiveSummary: {
-        bottomLine: "B",
-        whyItMatters: "W",
-        actionNeeded: "A",
-        whatToWatch: "W",
-      },
+      ...validBrief(),
       developmentCards: Array.from({ length: 3 }, (_, i) =>
         makeDevelopmentCard({
           developmentId: `dev-${i}`,
-          fullSummary: ["only one"],
+          fullSummary: [
+            "One complete sentence that meets the minimum length floor.",
+          ],
         }),
       ),
     });
     expect(result.success).toBe(false);
+  });
+
+  describe("executiveSummary.whyItMatters — bullet array shape", () => {
+    it("should reject a legacy string (must be an array now)", () => {
+      const result = BriefOutputSchemaV2.safeParse({
+        ...validBrief(),
+        executiveSummary: makeExecutiveSummary({
+          whyItMatters:
+            "This is a legacy paragraph shape that should be rejected.",
+        }),
+      });
+      expect(result.success).toBe(false);
+    });
+
+    it("should reject fewer than 2 bullets", () => {
+      const result = BriefOutputSchemaV2.safeParse({
+        ...validBrief(),
+        executiveSummary: makeExecutiveSummary({
+          whyItMatters: ["Only one bullet is not enough for this field."],
+        }),
+      });
+      expect(result.success).toBe(false);
+    });
+
+    it("should reject more than 3 bullets", () => {
+      const result = BriefOutputSchemaV2.safeParse({
+        ...validBrief(),
+        executiveSummary: makeExecutiveSummary({
+          whyItMatters: [
+            "Bullet one of four exceeds the expected cap for this field.",
+            "Bullet two of four would make the exec summary too dense.",
+            "Bullet three of four is still within reason for most readers.",
+            "Bullet four should trigger a schema rejection at the writer.",
+          ],
+        }),
+      });
+      expect(result.success).toBe(false);
+    });
+  });
+
+  describe("Truncation detection — complete-phrase refinement", () => {
+    const truncatedExamples = [
+      // Mid-clause endings we saw in the PDF
+      "…teacher tools, L",
+      "Signals pause before July 30, 202",
+      "Engineering and vendor owners will confirm (",
+      // Stray CJK at the tail (max_output_tokens cut mid-UTF-8)
+      "For education teams, this creates continuity,替",
+      // Dangling conjunctions
+      "Review exposure across fixed income and",
+      "The committee will likely pause while",
+      // Trailing open bracket — model trailed off into a sub-clause
+      "Map current workloads to AWS Bedrock and identify fit points as the planning[",
+    ];
+
+    truncatedExamples.forEach((truncated) => {
+      it(`should reject executiveSummary.actionNeeded ending with "${truncated.slice(
+        -12,
+      )}"`, () => {
+        const result = BriefOutputSchemaV2.safeParse({
+          executiveSummary: makeExecutiveSummary({ actionNeeded: truncated }),
+          developmentCards: Array.from({ length: 3 }, (_, i) =>
+            makeDevelopmentCard({ developmentId: `dev-${i}` }),
+          ),
+        });
+        expect(result.success).toBe(false);
+      });
+    });
+
+    it("should reject a developmentCard actionHint ending with an open paren", () => {
+      const result = BriefOutputSchemaV2.safeParse({
+        executiveSummary: makeExecutiveSummary(),
+        developmentCards: Array.from({ length: 3 }, (_, i) =>
+          makeDevelopmentCard({
+            developmentId: `dev-${i}`,
+            actionHint: "Coordinate with your engineering or vendor owners (",
+          }),
+        ),
+      });
+      expect(result.success).toBe(false);
+    });
+
+    it("should reject a fullSummary bullet ending with a stray CJK character", () => {
+      const result = BriefOutputSchemaV2.safeParse({
+        executiveSummary: makeExecutiveSummary(),
+        developmentCards: Array.from({ length: 3 }, (_, i) =>
+          makeDevelopmentCard({
+            developmentId: `dev-${i}`,
+            fullSummary: [
+              "Fed kept the federal funds target unchanged at 5.25% this month.",
+              "Powell cited softening inflation data as justification for the pause.",
+              "Forward guidance signals the committee expects more holds before any cut,替",
+            ],
+          }),
+        ),
+      });
+      expect(result.success).toBe(false);
+    });
   });
 });
 
@@ -263,47 +359,76 @@ describe("BriefOutputSchemaV2", () => {
 // ---------------------------------------------------------------------------
 
 describe("DevelopmentDetailOutputSchema", () => {
+  const validDetail = () => ({
+    developmentId: "dev-1",
+    actionItems: [
+      "Review fixed-income exposure with your portfolio manager this week.",
+      "Consult your external advisor on duration positioning for the next 90 days.",
+    ],
+    outlook: [
+      "Short-term rates are likely to stay stable through the next two FOMC meetings.",
+    ],
+    suggestedFollowUps: [
+      {
+        label: "What is the expected impact on bond prices this quarter?",
+        promptKey: "bonds-impact",
+        contextAnswerable: true,
+      },
+      {
+        label: "What's the timeline for the next policy decision cycle?",
+        promptKey: "timeline",
+        contextAnswerable: false,
+      },
+    ],
+    freeFormExample: "What happens to long-duration mortgage rates?",
+  });
+
   it("should parse valid development detail output", () => {
-    const result = DevelopmentDetailOutputSchema.safeParse({
-      developmentId: "dev-1",
-      actionItems: ["Review exposure", "Consult advisor"],
-      outlook: ["Short term stable"],
-      suggestedFollowUps: [
-        {
-          label: "Impact on bonds?",
-          promptKey: "bonds-impact",
-          contextAnswerable: true,
-        },
-        { label: "Timeline?", promptKey: "timeline", contextAnswerable: false },
-      ],
-      freeFormExample: "What happens to mortgages?",
-    });
+    const result = DevelopmentDetailOutputSchema.safeParse(validDetail());
     expect(result.success).toBe(true);
   });
 
   it("should reject fewer than 2 action items", () => {
     const result = DevelopmentDetailOutputSchema.safeParse({
-      developmentId: "dev-1",
-      actionItems: ["Only one"],
-      outlook: ["stable"],
-      suggestedFollowUps: [
-        { label: "Q1", promptKey: "k1", contextAnswerable: true },
-        { label: "Q2", promptKey: "k2", contextAnswerable: true },
+      ...validDetail(),
+      actionItems: [
+        "Only one action item will not meet the minimum count of two.",
       ],
-      freeFormExample: "Example",
     });
     expect(result.success).toBe(false);
   });
 
   it("should reject fewer than 2 suggested follow-ups", () => {
     const result = DevelopmentDetailOutputSchema.safeParse({
-      developmentId: "dev-1",
-      actionItems: ["Action one", "Action two"],
-      outlook: ["stable"],
+      ...validDetail(),
       suggestedFollowUps: [
-        { label: "Only one", promptKey: "k1", contextAnswerable: true },
+        {
+          label: "Only one follow-up is insufficient for this field.",
+          promptKey: "k1",
+          contextAnswerable: true,
+        },
       ],
-      freeFormExample: "Example",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("should reject action items ending with dangling conjunctions", () => {
+    const result = DevelopmentDetailOutputSchema.safeParse({
+      ...validDetail(),
+      actionItems: [
+        "Review your fixed-income exposure across bonds and",
+        "Consult your advisor on duration positioning for the next 90 days.",
+      ],
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("should reject outlook items with stray CJK tail bytes", () => {
+    const result = DevelopmentDetailOutputSchema.safeParse({
+      ...validDetail(),
+      outlook: [
+        "Short-term rates are likely to stay stable through the next cycle,替",
+      ],
     });
     expect(result.success).toBe(false);
   });

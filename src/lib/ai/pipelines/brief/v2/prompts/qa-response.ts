@@ -1,5 +1,8 @@
 import { buildSystemMessage, wrapUserContent } from "../../../security";
 
+// Q takes user free-form text (the question), so the anti-extraction
+// directive stays — same posture as stage A (evidence-pack). Internal
+// stages B1/B2/C strip it.
 export function buildQAResponseSystemPrompt(): string {
   return buildSystemMessage(
     `Answer the user's question using ONLY the provided context and facts.
@@ -12,7 +15,18 @@ export function buildQAResponseSystemPrompt(): string {
 - analysis: 2-4 sentences synthesizing the answer
 - bottomLine: 1-2 sentence BLUF summary
 - implications: optional, 1-4 specific impacts with quantification
-- Return JSON matching schema exactly`,
+- Return JSON matching schema exactly
+
+## ID FORMAT — STRICT
+- usedFactIds: copy verbatim from RETRIEVED_FACTS — already short tokens.
+
+## STRING LENGTH CAPS — DO NOT EXCEED
+- analysis ≤ 2000
+- implications ≤ 260 each (max 4)
+- bottomLine ≤ 320
+- suggestedWebQueries ≤ 200 each (max 3)
+- followUps.question ≤ 200 (2–3 items)
+- Outputs that exceed any cap will be rejected.`,
   );
 }
 

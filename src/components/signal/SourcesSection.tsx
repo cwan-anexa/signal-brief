@@ -22,7 +22,11 @@ export function SourcesSection({
   className,
 }: SourcesSectionProps) {
   return (
-    <div data-testid="signal-sources-section" className={cn("mt-8", className)}>
+    <div
+      data-testid="signal-sources-section"
+      data-print-block
+      className={cn("mt-8", className)}
+    >
       <div className="flex items-center justify-between mb-3">
         <SectionLabel label="SOURCES" />
         <span className="text-xs text-muted-foreground">
@@ -32,12 +36,13 @@ export function SourcesSection({
 
       <div className="space-y-3">
         {sources.map((source, index) => (
-          <SourceCard
-            key={index}
-            url={source.url}
-            title={source.title}
-            publisher={source.publisher}
-          />
+          <div key={index} data-print-block>
+            <SourceCard
+              url={source.url}
+              title={source.title}
+              publisher={source.publisher}
+            />
+          </div>
         ))}
       </div>
     </div>

@@ -220,3 +220,28 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Print styles — keep the brief and signal detail pages legible when the
+   user saves as PDF. Without these, section headers (e.g. SOURCES) split
+   across page breaks and bullets get orphaned. */
+@media print {
+  section,
+  [data-print-block] {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  h1, h2, h3, h4,
+  [data-section-label] {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  /* Don't let the browser append every link's href after it — the URL
+     cards already show their own href. */
+  a[href]::after {
+    content: "";
+  }
+  /* Hide UI chrome that isn't useful on paper. */
+  [data-print-hide] {
+    display: none !important;
+  }
+}

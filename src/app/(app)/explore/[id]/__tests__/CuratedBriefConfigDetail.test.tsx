@@ -116,14 +116,12 @@ describe("CuratedBriefConfigDetail - ShareButton Integration", () => {
             {
               id: "dev_1",
               title: "New AI Model Released",
-              bullets: ["Improved performance", "Lower costs"],
               summary: ["Details about the release"],
               whyItMatters: ["Significant impact on industry"],
             },
             {
               id: "dev_2",
               title: "AI Regulation Update",
-              bullets: ["New policies announced"],
               summary: ["Policy details"],
               whyItMatters: ["Affects AI development"],
             },

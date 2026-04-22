@@ -20,6 +20,22 @@ import * as detailRepo from "@/lib/db/repositories/detail-repository";
 import * as evidenceRepo from "@/lib/db/repositories/evidence-repository";
 import * as devCoreRepo from "@/lib/db/repositories/development-core-repository";
 
+// ---------------------------------------------------------------------------
+// Stage C (development-detail) production tuning — 2026-04-21.
+//
+// Task: on-demand expansion of ONE development — action items, outlook,
+// follow-ups, example question. Scoped, cached, per-development.
+//
+// Same truncation class as B2: medium effort at 2.5k cap starved the output
+// budget (reasoning ate ~50%, leaving ~1.25k for 2.6k chars of JSON). Dropped
+// to low effort + 4k cap so the model finishes complete sentences.
+// ---------------------------------------------------------------------------
+const STAGE_MODEL = "gpt-5.4-nano";
+const STAGE_MAX_OUTPUT_TOKENS = 4_000;
+const STAGE_REASONING_EFFORT = "low" as const;
+const STAGE_TEXT_VERBOSITY = "high" as const;
+const STAGE_TIMEOUT_MS = 180_000;
+
 interface DevelopmentDetailInput {
   runId: string;
   developmentId: string;
@@ -105,7 +121,6 @@ export class DevelopmentDetailStage {
     const systemMessage = buildDevelopmentDetailSystemPrompt();
     const userMessage = buildDevelopmentDetailUserMessage(
       devCore.headline_neutral,
-      devCore.preview_bullets,
       supportingFacts,
       devSources,
       userContext,
@@ -118,8 +133,11 @@ export class DevelopmentDetailStage {
         { role: "user", content: [{ type: "input_text", text: userMessage }] },
       ],
       {
-        model: "gpt-4o-mini",
-        maxOutputTokens: 2500,
+        model: STAGE_MODEL,
+        maxOutputTokens: STAGE_MAX_OUTPUT_TOKENS,
+        timeoutMs: STAGE_TIMEOUT_MS,
+        reasoningEffort: STAGE_REASONING_EFFORT,
+        textVerbosity: STAGE_TEXT_VERBOSITY,
         traceId: runId,
       },
       DevelopmentDetailOutputSchema,

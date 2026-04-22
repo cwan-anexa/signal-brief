@@ -82,7 +82,7 @@ export const SourceSchema = z
  *
  * Aligned with feed UI that displays:
  * - Title (describes the development, not individual articles)
- * - Bullets (2-4 concise preview bullets for feed card)
+ * - Significance (one-sentence feed card summary)
  * - Full summary (3+ comprehensive bullets for detail page)
  * - "Why it matters" bullets (3+ bullets explaining significance)
  * - Sources (1-5+ sources that discuss this development)
@@ -93,12 +93,6 @@ export const SignalSchema = z
   .object({
     id: z.string().min(1, "Signal ID cannot be empty"),
     title: z.string().min(1, "Signal title cannot be empty"),
-
-    // Feed card preview (concise)
-    bullets: z
-      .array(z.string().min(1, "Bullet cannot be empty"))
-      .min(2, "At least 2 preview bullets required")
-      .max(4, "Maximum 4 preview bullets allowed"),
 
     // Detail page content (comprehensive)
     fullSummary: z
@@ -167,14 +161,24 @@ const TopicSchema = z.string().min(1);
 
 /**
  * Executive Summary schema with 4 decision-first fields
- * Provides structured summary for digest-level overview
+ * Provides structured summary for digest-level overview.
+ *
+ * `whyItMatters` is a union to stay backward-compatible with briefs
+ * generated before 2026-04-21 (single string) while accepting the new
+ * bullet-array shape from Stage B2. Readers should normalize via
+ * `normalizeWhyItMatters()` below.
  */
 export const ExecutiveSummarySchema = z.object({
   bottomLine: z.string().min(1),
-  whyItMatters: z.string().min(1),
+  whyItMatters: z.union([z.string().min(1), z.array(z.string().min(1)).min(1)]),
   actionNeeded: z.string().min(1),
   whatToWatch: z.string().min(1),
 });
+
+/** Normalize legacy string `whyItMatters` to the bullet-array shape. */
+export function normalizeWhyItMatters(value: string | string[]): string[] {
+  return Array.isArray(value) ? value : [value];
+}
 
 export type ExecutiveSummary = z.infer<typeof ExecutiveSummarySchema>;
 

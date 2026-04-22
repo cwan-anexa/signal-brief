@@ -16,6 +16,11 @@ const config: Config = {
     "**/?(*.)+(spec|test).+(ts|tsx|js)",
   ],
 
+  // Skip fixture barrel files and fixture JSON under __tests__/fixtures/ —
+  // they are test data, not test suites, and Jest will otherwise complain
+  // that they "must contain at least one test".
+  testPathIgnorePatterns: ["/node_modules/", "/__tests__/fixtures/"],
+
   // Module path aliases (must match tsconfig.json paths)
   moduleNameMapper: {
     "^@/(.*)$": "<rootDir>/src/$1",

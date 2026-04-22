@@ -45,12 +45,10 @@ jest.mock("@/lib/supabase/server", () => ({
     from: jest.fn().mockReturnThis(),
     select: jest.fn().mockReturnThis(),
     eq: jest.fn().mockReturnThis(),
-    single: jest
-      .fn()
-      .mockResolvedValue({
-        data: { first_brief_used: true, subscription_tier: "pro" },
-        error: null,
-      }),
+    single: jest.fn().mockResolvedValue({
+      data: { first_brief_used: true, subscription_tier: "pro" },
+      error: null,
+    }),
   }),
 }));
 
@@ -77,10 +75,6 @@ describe("generateBriefAction", () => {
       {
         id: "dev_abc123",
         title: "AI Breakthrough in Healthcare",
-        bullets: [
-          "AI achieves 95% accuracy in early detection",
-          "FDA approves first AI diagnostic tool",
-        ],
         fullSummary: [
           "Full summary line one",
           "Full summary line two",

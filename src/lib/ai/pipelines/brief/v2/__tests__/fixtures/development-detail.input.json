@@ -1,0 +1,71 @@
+{
+  "headline": "Global AI Regulation Enters Enforcement Phase",
+  "bullets": [
+    "EU AI Act enforcement begins March 15 with mandatory risk assessments",
+    "Fines up to 7% of global revenue for non-compliance",
+    "Asia-Pacific nations announce harmonized AI governance framework"
+  ],
+  "facts": [
+    {
+      "factId": "f-1",
+      "text": "EU AI Act enforcement begins March 15 2026 with mandatory risk assessments for high-risk AI systems",
+      "sourceIds": ["src-1"],
+      "entities": ["EU", "European Commission"],
+      "tags": ["regulation", "compliance"],
+      "eventDate": "2026-03-15",
+      "numbers": null,
+      "confidence": "high"
+    },
+    {
+      "factId": "f-2",
+      "text": "Companies face fines up to 7% of global revenue for non-compliance with EU AI Act provisions",
+      "sourceIds": ["src-1"],
+      "entities": ["EU"],
+      "tags": ["regulation", "penalties"],
+      "eventDate": null,
+      "numbers": ["7% of global revenue"],
+      "confidence": "high"
+    },
+    {
+      "factId": "f-9",
+      "text": "Japan Singapore and Australia announce harmonized AI governance framework effective Q3 2026",
+      "sourceIds": ["src-5"],
+      "entities": ["Japan", "Singapore", "Australia"],
+      "tags": ["regulation", "international"],
+      "eventDate": "2026-Q3",
+      "numbers": null,
+      "confidence": "high"
+    },
+    {
+      "factId": "f-11",
+      "text": "EU expects 85% of high-risk AI deployers to submit risk assessments within first 90 days",
+      "sourceIds": ["src-1"],
+      "entities": ["EU"],
+      "tags": ["regulation", "compliance"],
+      "eventDate": null,
+      "numbers": ["85%", "90 days"],
+      "confidence": "medium"
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "src-1",
+      "url": "https://reuters.com/tech/eu-ai-act-2026",
+      "title": "EU AI Act Enforcement Begins",
+      "publisher": "Reuters",
+      "publishedAt": "2026-03-15"
+    },
+    {
+      "sourceId": "src-5",
+      "url": "https://ft.com/ai-regulation-asia",
+      "title": "Asia-Pacific Nations Harmonize AI Rules",
+      "publisher": "Financial Times",
+      "publishedAt": "2026-03-16"
+    }
+  ],
+  "userContext": {
+    "industry": "Manufacturing",
+    "role": "VP of Operations",
+    "companySize": "201-1000"
+  }
+}

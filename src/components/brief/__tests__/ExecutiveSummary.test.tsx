@@ -7,12 +7,15 @@ import { render, screen } from "@testing-library/react";
 import { ExecutiveSummary } from "../ExecutiveSummary";
 
 describe("ExecutiveSummary", () => {
-  describe("Structured summary", () => {
+  describe("Structured summary — new array shape", () => {
     const structuredSummary = {
       bottomLine:
         "SEC finalized new AI disclosure requirements for all public companies.",
-      whyItMatters:
-        "Companies must update compliance procedures and risk disclosures by Q3 2026.",
+      whyItMatters: [
+        "Compliance teams must update disclosure procedures before the Q3 2026 deadline.",
+        "Audit costs are expected to rise 8–12% in the first reporting cycle.",
+        "Investor relations will need new talking points on model governance.",
+      ],
       actionNeeded:
         "Legal and compliance teams should review current AI disclosures immediately.",
       whatToWatch: "SEC enforcement actions expected to begin in Q4 2026.",
@@ -28,14 +31,27 @@ describe("ExecutiveSummary", () => {
       expect(element).toHaveTextContent("LOOK AHEAD");
     });
 
-    it("renders content for each field", () => {
+    it("renders bottomLine, actionNeeded, and whatToWatch as text", () => {
       render(<ExecutiveSummary summary={structuredSummary} />);
 
       const element = screen.getByTestId("digest-executive-summary");
       expect(element).toHaveTextContent(structuredSummary.bottomLine);
-      expect(element).toHaveTextContent(structuredSummary.whyItMatters);
       expect(element).toHaveTextContent(structuredSummary.actionNeeded);
       expect(element).toHaveTextContent(structuredSummary.whatToWatch);
+    });
+
+    it("renders whyItMatters array as a bulleted list", () => {
+      const { container } = render(
+        <ExecutiveSummary summary={structuredSummary} />,
+      );
+
+      const list = container.querySelector("ul");
+      expect(list).toBeInTheDocument();
+      const items = list!.querySelectorAll("li");
+      expect(items).toHaveLength(structuredSummary.whyItMatters.length);
+      structuredSummary.whyItMatters.forEach((bullet, i) => {
+        expect(items[i]).toHaveTextContent(bullet);
+      });
     });
 
     it("applies highlight color to ACTION NEEDED label", () => {
@@ -48,7 +64,27 @@ describe("ExecutiveSummary", () => {
     });
   });
 
-  describe("Legacy string summary (backwards compatibility)", () => {
+  describe("Legacy structured summary — whyItMatters as string", () => {
+    it("renders string whyItMatters as a paragraph (backward compat)", () => {
+      const legacySummary = {
+        bottomLine: "Legacy brief headline.",
+        whyItMatters:
+          "A single paragraph rendering preserves the look of briefs generated before 2026-04-21.",
+        actionNeeded: "Legacy action.",
+        whatToWatch: "Legacy watch.",
+      };
+      const { container } = render(
+        <ExecutiveSummary summary={legacySummary} />,
+      );
+
+      expect(container.querySelector("ul")).not.toBeInTheDocument();
+      expect(screen.getByTestId("digest-executive-summary")).toHaveTextContent(
+        legacySummary.whyItMatters,
+      );
+    });
+  });
+
+  describe("Legacy string summary (pre-structured)", () => {
     it("renders string summary as single paragraph", () => {
       const summary =
         "7 developments this period. The headline: SEC finalized new AI disclosure requirements affecting all public companies, with a Q3 2026 compliance deadline.";

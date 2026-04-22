@@ -34,7 +34,6 @@ export function DigestDevelopmentListV2({
                 <DigestDevelopmentCardV2
                   id={development.id}
                   title={development.title}
-                  bullets={development.bullets}
                   significance={development.significance}
                   actionHint={development.actionHint}
                   sourceCount={development.sourceCount}
@@ -65,7 +64,6 @@ export function DigestDevelopmentListV2({
                       <DigestDevelopmentCardV2
                         id={development.id}
                         title={development.title}
-                        bullets={development.bullets}
                         significance={development.significance}
                         actionHint={development.actionHint}
                         sourceCount={development.sourceCount}
@@ -100,7 +98,6 @@ export function DigestDevelopmentListV2({
                         <DigestDevelopmentCardV2
                           id={development.id}
                           title={development.title}
-                          bullets={development.bullets}
                           significance={development.significance}
                           actionHint={development.actionHint}
                           sourceCount={development.sourceCount}

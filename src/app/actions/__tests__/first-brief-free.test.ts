@@ -150,7 +150,6 @@ describe("First Brief Free Logic", () => {
               {
                 id: "dev-1",
                 title: "Development 1",
-                bullets: ["Bullet 1", "Bullet 2"],
                 fullSummary: ["Summary 1", "Summary 2", "Summary 3"],
                 whyItMatters: ["Reason 1", "Reason 2", "Reason 3"],
                 sources: [
@@ -237,7 +236,6 @@ describe("First Brief Free Logic", () => {
               {
                 id: "dev-1",
                 title: "Development 1",
-                bullets: ["Bullet 1", "Bullet 2"],
                 fullSummary: ["Summary 1", "Summary 2", "Summary 3"],
                 whyItMatters: ["Reason 1", "Reason 2", "Reason 3"],
                 sources: [
@@ -322,7 +320,6 @@ describe("First Brief Free Logic", () => {
               {
                 id: "dev-1",
                 title: "Development 1",
-                bullets: ["Bullet 1", "Bullet 2"],
                 fullSummary: ["Summary 1", "Summary 2", "Summary 3"],
                 whyItMatters: ["Reason 1", "Reason 2", "Reason 3"],
                 sources: [
@@ -403,7 +400,6 @@ describe("First Brief Free Logic", () => {
               {
                 id: "dev-1",
                 title: "Development 1",
-                bullets: ["Bullet 1", "Bullet 2"],
                 fullSummary: ["Summary 1", "Summary 2", "Summary 3"],
                 whyItMatters: ["Reason 1", "Reason 2", "Reason 3"],
                 sources: [
@@ -594,7 +590,6 @@ describe("First Brief Free Logic", () => {
               {
                 id: "dev-1",
                 title: "Development 1",
-                bullets: ["Bullet 1", "Bullet 2"],
                 fullSummary: ["Summary 1", "Summary 2", "Summary 3"],
                 whyItMatters: ["Reason 1", "Reason 2", "Reason 3"],
                 sources: [

@@ -16,6 +16,10 @@ import { ShareButton } from "@/components/ShareButton";
 interface SignalDetailContentProps {
   signalId: string;
   briefId?: string;
+  // Playground-only: when provided, skips the internal fetch and renders from
+  // these values directly. Production callers never set these props.
+  initialSignal?: Signal;
+  initialDetail?: DevelopmentDetailOutput;
 }
 
 /** Skeleton row shown while detail is loading */
@@ -37,8 +41,12 @@ function DetailSkeleton() {
 export function SignalDetailContent({
   signalId,
   briefId,
+  initialSignal,
+  initialDetail,
 }: SignalDetailContentProps) {
-  const [development, setDevelopment] = useState<Signal | null>(null);
+  const [development, setDevelopment] = useState<Signal | null>(
+    initialSignal ?? null,
+  );
   const [trackerDescription, setTrackerDescription] = useState<
     string | undefined
   >(undefined);
@@ -46,11 +54,13 @@ export function SignalDetailContent({
     undefined,
   );
   const [isCuratedTracker, setIsCuratedTracker] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(!initialSignal);
   const [error, setError] = useState<string | null>(null);
 
   // Progressive detail state (ACTION / OUTLOOK / FOLLOW-UPS — Call C)
-  const [detail, setDetail] = useState<DevelopmentDetailOutput | null>(null);
+  const [detail, setDetail] = useState<DevelopmentDetailOutput | null>(
+    initialDetail ?? null,
+  );
   const [isDetailLoading, setIsDetailLoading] = useState(false);
   const isDetailRequestInFlightRef = useRef(false);
 
@@ -59,6 +69,12 @@ export function SignalDetailContent({
   const isRequestInFlightRef = useRef(false);
 
   useEffect(() => {
+    // Playground fast-path: skip network fetch when signal is pre-seeded
+    if (initialSignal) {
+      setIsLoading(false);
+      return;
+    }
+
     async function loadSignal() {
       // Prevent duplicate requests (React 19 Strict Mode double-mount)
       if (isRequestInFlightRef.current) {
@@ -113,10 +129,15 @@ export function SignalDetailContent({
     }
 
     loadSignal();
+    // initialSignal is a one-time mount seed; intentionally omitted from deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signalId, briefId]);
 
   // Once the B2 development is loaded, fetch Call C detail if action fields are absent
   useEffect(() => {
+    // Playground fast-path: detail pre-seeded, skip Call C fetch
+    if (initialDetail) return;
+
     if (!development || !briefId || !isAuthenticated) {
       return;
     }
@@ -159,6 +180,8 @@ export function SignalDetailContent({
     }
 
     fetchDetail();
+    // initialDetail is a one-time mount seed; intentionally omitted from deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [development, briefId, signalId, isAuthenticated]);
 
   if (isLoading) {

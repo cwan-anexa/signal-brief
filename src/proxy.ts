@@ -61,6 +61,7 @@ const isProtectedRoute = createRouteMatcher([
   "/onboarding(.*)",
   "/watch(.*)",
   "/tracker/create(.*)",
+  // /dev/* is dev-only (404s in production) — no auth required for local iteration
   // /explore, /signal, /digest, /development are intentionally public — anon users can
   // read briefs and signals; each page surfaces a CTA to sign up
 ]);
@@ -105,8 +106,7 @@ export const proxy = clerkMiddleware(async (auth, request) => {
   // Routes requests to /preview/* pages when preview mode is enabled.
   // Only active in development - automatically disabled in production.
   if (process.env.NODE_ENV === "development") {
-    const isPreviewEnabled =
-      process.env.NEXT_PUBLIC_ENABLE_PREVIEW === "true";
+    const isPreviewEnabled = process.env.NEXT_PUBLIC_ENABLE_PREVIEW === "true";
     const previewModeCookie = request.cookies.get("preview-mode");
 
     // Check if preview mode is active and route should use preview
@@ -116,7 +116,7 @@ export const proxy = clerkMiddleware(async (auth, request) => {
       !pathname.startsWith("/preview/")
     ) {
       const shouldUsePreview = PREVIEW_ROUTES.some(
-        (route) => pathname === route || pathname.startsWith(`${route}/`)
+        (route) => pathname === route || pathname.startsWith(`${route}/`),
       );
 
       if (shouldUsePreview) {
@@ -132,7 +132,9 @@ export const proxy = clerkMiddleware(async (auth, request) => {
   // ============================================================================
   // PRE-AUTH LEGACY ROUTE REDIRECTS (public paths, no auth needed)
   // ============================================================================
-  for (const [oldPrefix, newPrefix] of Object.entries(PRE_AUTH_LEGACY_REDIRECTS)) {
+  for (const [oldPrefix, newPrefix] of Object.entries(
+    PRE_AUTH_LEGACY_REDIRECTS,
+  )) {
     if (pathname === oldPrefix || pathname.startsWith(`${oldPrefix}/`)) {
       const redirectUrl = request.nextUrl.clone();
       redirectUrl.pathname = pathname.replace(oldPrefix, newPrefix);
@@ -171,7 +173,9 @@ export const proxy = clerkMiddleware(async (auth, request) => {
   // ============================================================================
   // These run after auth/onboarding guards so authenticated users are properly
   // redirected to onboarding before being sent to the new route.
-  for (const [oldPrefix, newPrefix] of Object.entries(POST_AUTH_LEGACY_REDIRECTS)) {
+  for (const [oldPrefix, newPrefix] of Object.entries(
+    POST_AUTH_LEGACY_REDIRECTS,
+  )) {
     if (pathname === oldPrefix || pathname.startsWith(`${oldPrefix}/`)) {
       const redirectUrl = request.nextUrl.clone();
       redirectUrl.pathname = pathname.replace(oldPrefix, newPrefix);

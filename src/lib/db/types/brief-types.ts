@@ -16,7 +16,9 @@ export interface BriefContent {
   summary?:
     | {
         bottomLine?: string;
-        whyItMatters?: string;
+        // Array is the new Stage B2 shape (bullets). String is retained for
+        // briefs persisted before 2026-04-21.
+        whyItMatters?: string | string[];
         actionNeeded?: string;
         whatToWatch?: string;
       }

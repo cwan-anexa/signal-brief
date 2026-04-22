@@ -48,7 +48,6 @@ function makeDevelopmentsCoreOutput(): DevelopmentsCoreOutput {
     developments: Array.from({ length: 3 }, (_, i) => ({
       developmentId: `dev-${i + 1}`,
       headlineNeutral: `Development ${i + 1}`,
-      previewBulletsNeutral: ["Bullet A", "Bullet B"],
       evidenceFactIds: ["fact-1", "fact-2", "fact-3", "fact-4"],
       sourceIds: ["src-1"],
       sourceCount: 1,
@@ -76,14 +75,15 @@ describe("DevelopmentsCoreStage", () => {
     mockInsertDevelopments.mockResolvedValue(undefined as never);
   });
 
-  it("should call structuredOutput with gpt-4o-mini and 3000 maxOutputTokens", async () => {
+  it("should call structuredOutput with gpt-5.4-nano, effort=medium, and 6k maxOutputTokens", async () => {
     const stage = new DevelopmentsCoreStage();
     await stage.execute(defaultInput);
 
     const [, config] = mockStructuredOutput.mock.calls[0];
     const cfg = config as Record<string, unknown>;
-    expect(cfg.model).toBe("gpt-4o-mini");
-    expect(cfg.maxOutputTokens).toBe(3000);
+    expect(cfg.model).toBe("gpt-5.4-nano");
+    expect(cfg.maxOutputTokens).toBe(6_000);
+    expect(cfg.reasoningEffort).toBe("medium");
   });
 
   it("should call structuredOutput with no tools (pure text call)", async () => {

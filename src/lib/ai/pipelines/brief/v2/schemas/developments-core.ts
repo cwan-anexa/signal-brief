@@ -6,7 +6,6 @@ export const DevelopmentsCoreOutputSchema = z.object({
       z.object({
         developmentId: z.string().max(40),
         headlineNeutral: z.string().max(120),
-        previewBulletsNeutral: z.array(z.string().max(180)).min(2).max(4),
         evidenceFactIds: z.array(z.string()).min(4).max(20),
         sourceIds: z.array(z.string()).min(1).max(15),
         sourceCount: z.number().int().min(1),

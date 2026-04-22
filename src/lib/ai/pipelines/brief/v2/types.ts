@@ -63,7 +63,6 @@ export interface EvidenceData {
 export interface DevelopmentCoreData {
   developmentId: string;
   headlineNeutral: string;
-  previewBulletsNeutral: string[];
   evidenceFactIds: string[];
   sourceIds: string[];
   sourceCount: number;
@@ -73,7 +72,6 @@ export interface DevelopmentCoreData {
 export interface AssembledDevelopmentCard {
   developmentId: string;
   headlineNeutral: string;
-  previewBulletsNeutral: string[];
   evidenceFactIds: string[];
   sourceIds: string[];
   sourceCount: number;
@@ -126,7 +124,6 @@ export interface DevelopmentsCoreRow {
   run_id: string;
   development_id: string;
   headline_neutral: string;
-  preview_bullets: string[];
   evidence_fact_ids: string[];
   source_ids: string[];
   source_count: number;

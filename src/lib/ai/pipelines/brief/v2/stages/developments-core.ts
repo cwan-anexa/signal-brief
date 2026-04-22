@@ -3,7 +3,7 @@
  *
  * Clusters evidence facts into 3-7 key developments.
  * Input: sources + facts from Call A.
- * Output: neutral headlines, preview bullets, evidence linkage.
+ * Output: neutral headlines + evidence linkage (factIds, sourceIds, sourceCount).
  */
 
 import { createLogger } from "@/lib/logging/logger";
@@ -18,6 +18,26 @@ import {
 } from "../prompts/developments-core";
 import * as devCoreRepo from "@/lib/db/repositories/development-core-repository";
 import type { EvidencePackOutput } from "../schemas/evidence-pack";
+
+// ---------------------------------------------------------------------------
+// Stage B1 (developments-core) production tuning — 2026-04-20 (revised 2026-04-21).
+//
+// Task: cluster ~120 facts into 3-7 developments with neutral headlines +
+// evidence linkage. Structured clustering with hard schema constraints, not
+// novel reasoning — medium effort is the sweet spot (per Artificial Analysis,
+// high = +1pt Intelligence Index for ~1.8× cost).
+//
+// Budget math (effort=medium → ~50% reasoning share, cap = target × 2):
+//   7 devs × (120 headline + ~200 factIds + ~120 sourceIds)
+//   ≈ 3.1k chars ≈ 800 target output → ×2 = 1.6k + headroom for reasoning → 6k cap.
+//   (Preview bullets removed 2026-04-21 — were unused downstream. Cap kept at
+//   6k for safety margin; can be tightened after observing real runs.)
+// ---------------------------------------------------------------------------
+const STAGE_MODEL = "gpt-5.4-nano";
+const STAGE_MAX_OUTPUT_TOKENS = 6_000;
+const STAGE_REASONING_EFFORT = "medium" as const;
+const STAGE_TEXT_VERBOSITY = "high" as const;
+const STAGE_TIMEOUT_MS = 180_000;
 
 interface DevelopmentsCoreInput {
   runId: string;
@@ -51,8 +71,11 @@ export class DevelopmentsCoreStage {
         { role: "user", content: [{ type: "input_text", text: userMessage }] },
       ],
       {
-        model: "gpt-4o-mini",
-        maxOutputTokens: 3000,
+        model: STAGE_MODEL,
+        maxOutputTokens: STAGE_MAX_OUTPUT_TOKENS,
+        timeoutMs: STAGE_TIMEOUT_MS,
+        reasoningEffort: STAGE_REASONING_EFFORT,
+        textVerbosity: STAGE_TEXT_VERBOSITY,
         traceId: runId,
       },
       DevelopmentsCoreOutputSchema,
@@ -64,7 +87,6 @@ export class DevelopmentsCoreStage {
       parsed.developments.map((d) => ({
         development_id: d.developmentId,
         headline_neutral: d.headlineNeutral,
-        preview_bullets: d.previewBulletsNeutral,
         evidence_fact_ids: d.evidenceFactIds,
         source_ids: d.sourceIds,
         source_count: d.sourceCount,

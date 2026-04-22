@@ -109,10 +109,6 @@ export async function POST(request: NextRequest) {
         {
           id: "dev-1",
           title: "AI Breakthroughs in Healthcare",
-          bullets: [
-            "Major progress in diagnostic accuracy",
-            "FDA approval pending",
-          ],
           fullSummary: [
             "New AI system shows 95% accuracy in early cancer detection",
             "Clinical trials completed across 5 hospitals",
@@ -132,10 +128,6 @@ export async function POST(request: NextRequest) {
         {
           id: "dev-2",
           title: "Global Market Shifts",
-          bullets: [
-            "Stock markets react to new policies",
-            "Emerging markets show growth",
-          ],
           fullSummary: [
             "Major indices up 3% following economic announcement",
             "Investor confidence reaches new highs",
