@@ -184,7 +184,6 @@ const STAGE_PIPES: Partial<Record<PlaygroundStage, PipeTarget[]>> = {
               developments?: Array<{
                 developmentId: string;
                 headlineNeutral?: string;
-                previewBulletsNeutral?: string[];
                 evidenceFactIds?: string[];
                 sourceIds?: string[];
               }>;
@@ -225,17 +224,14 @@ const STAGE_PIPES: Partial<Record<PlaygroundStage, PipeTarget[]>> = {
               (s) => s.sourceId && sourceIds.has(s.sourceId),
             );
 
-        // Use the B1 neutral headline + bullets if available — they carry the
-        // factual content; B2's developmentId alone isn't a useful headline.
+        // Use the B1 neutral headline if available — it carries the
+        // factual framing; B2's developmentId alone isn't a useful headline.
         const headline =
           matchingDev?.headlineNeutral ?? card?.developmentId ?? "";
-        const bullets =
-          matchingDev?.previewBulletsNeutral ?? (card ? card.fullSummary : []);
 
         return {
           input: {
             headline,
-            bullets,
             facts: filteredFacts,
             sources: filteredSources,
             userContext: {
@@ -308,16 +304,15 @@ function buildPromptsFromInput(
         systemPrompt: buildDevelopmentDetailSystemPrompt(),
         userPrompt: buildDevelopmentDetailUserMessage(
           String(input.headline ?? ""),
-          (input.bullets as string[]) ?? [],
           input.facts as Parameters<
             typeof buildDevelopmentDetailUserMessage
-          >[2],
+          >[1],
           input.sources as Parameters<
             typeof buildDevelopmentDetailUserMessage
-          >[3],
+          >[2],
           input.userContext as Parameters<
             typeof buildDevelopmentDetailUserMessage
-          >[4],
+          >[3],
         ),
       };
     case "qa-response":

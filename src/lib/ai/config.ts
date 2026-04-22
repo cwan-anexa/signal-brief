@@ -63,11 +63,3 @@ export const AI_RETRY_ATTEMPTS = 2;
  * Actual delays: 250ms, 500ms, 1000ms (with jitter)
  */
 export const AI_RETRY_BASE_DELAY_MS = 250;
-
-/**
- * Pipeline version selector
- * "v1" = single-call pipeline (current default)
- * "v2" = staged pipeline (evidence → cluster → digest)
- */
-export const AI_PIPELINE_VERSION: "v1" | "v2" =
-  (process.env.AI_PIPELINE_VERSION as "v1" | "v2") || "v1";

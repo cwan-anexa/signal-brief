@@ -6,7 +6,6 @@ import { cn } from "@/lib/utils";
 interface DigestDevelopmentCardV2Props {
   id: string;
   title: string;
-  bullets: string[];
   significance?: string;
   actionHint?: string;
   sourceCount: number;
@@ -18,7 +17,6 @@ interface DigestDevelopmentCardV2Props {
 export function DigestDevelopmentCardV2({
   id,
   title,
-  bullets,
   significance,
   actionHint,
   sourceCount,
@@ -53,24 +51,10 @@ export function DigestDevelopmentCardV2({
           </Badge>
         </div>
 
-        {significance ? (
+        {significance && (
           <p className="text-sm text-muted-foreground leading-relaxed">
             {significance}
           </p>
-        ) : (
-          <ul className="space-y-1">
-            {bullets.map((bullet, index) => (
-              <li
-                key={index}
-                className="flex items-start gap-1.5 text-sm text-muted-foreground leading-relaxed"
-              >
-                <span className="text-muted-foreground/50 select-none shrink-0">
-                  •
-                </span>
-                <span className="line-clamp-2">{bullet}</span>
-              </li>
-            ))}
-          </ul>
         )}
 
         {showAction && actionHint && (

@@ -90,7 +90,6 @@ const mockDevelopmentsOutput = {
     {
       developmentId: "dev-1",
       headlineNeutral: "Major Development One",
-      previewBulletsNeutral: ["Bullet 1", "Bullet 2"],
       evidenceFactIds: ["fact-1", "fact-2", "fact-3", "fact-4"],
       sourceIds: ["src-1", "src-2"],
       sourceCount: 2,
@@ -98,7 +97,6 @@ const mockDevelopmentsOutput = {
     {
       developmentId: "dev-2",
       headlineNeutral: "Major Development Two",
-      previewBulletsNeutral: ["Bullet A", "Bullet B"],
       evidenceFactIds: ["fact-5", "fact-6", "fact-7", "fact-8"],
       sourceIds: ["src-2", "src-3"],
       sourceCount: 2,
@@ -106,7 +104,6 @@ const mockDevelopmentsOutput = {
     {
       developmentId: "dev-3",
       headlineNeutral: "Minor Development Three",
-      previewBulletsNeutral: ["Bullet X", "Bullet Y"],
       evidenceFactIds: ["fact-9", "fact-10", "fact-11", "fact-12"],
       sourceIds: ["src-1", "src-3"],
       sourceCount: 2,

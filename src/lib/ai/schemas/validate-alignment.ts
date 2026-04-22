@@ -122,7 +122,6 @@ function validateAlignment() {
     validated.signals.forEach((development, idx) => {
       console.log(`  Development ${idx + 1}:`);
       console.log(`    - Title: ${development.title}`);
-      console.log(`    - Preview bullets: ${development.bullets.length}`);
       console.log(
         `    - Full summary bullets: ${development.fullSummary.length}`,
       );

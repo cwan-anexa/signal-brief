@@ -3,7 +3,7 @@
  *
  * Clusters evidence facts into 3-7 key developments.
  * Input: sources + facts from Call A.
- * Output: neutral headlines, preview bullets, evidence linkage.
+ * Output: neutral headlines + evidence linkage (factIds, sourceIds, sourceCount).
  */
 
 import { createLogger } from "@/lib/logging/logger";
@@ -20,7 +20,7 @@ import * as devCoreRepo from "@/lib/db/repositories/development-core-repository"
 import type { EvidencePackOutput } from "../schemas/evidence-pack";
 
 // ---------------------------------------------------------------------------
-// Stage B1 (developments-core) production tuning — 2026-04-20.
+// Stage B1 (developments-core) production tuning — 2026-04-20 (revised 2026-04-21).
 //
 // Task: cluster ~120 facts into 3-7 developments with neutral headlines +
 // evidence linkage. Structured clustering with hard schema constraints, not
@@ -28,8 +28,10 @@ import type { EvidencePackOutput } from "../schemas/evidence-pack";
 // high = +1pt Intelligence Index for ~1.8× cost).
 //
 // Budget math (effort=medium → ~50% reasoning share, cap = target × 2):
-//   7 devs × (120 headline + 4×180 bullets + ~200 factIds + ~120 sourceIds)
-//   ≈ 8.2k chars ≈ 2k target output → ×2 = 4k + headroom for reasoning → 6k cap.
+//   7 devs × (120 headline + ~200 factIds + ~120 sourceIds)
+//   ≈ 3.1k chars ≈ 800 target output → ×2 = 1.6k + headroom for reasoning → 6k cap.
+//   (Preview bullets removed 2026-04-21 — were unused downstream. Cap kept at
+//   6k for safety margin; can be tightened after observing real runs.)
 // ---------------------------------------------------------------------------
 const STAGE_MODEL = "gpt-5.4-nano";
 const STAGE_MAX_OUTPUT_TOKENS = 6_000;
@@ -85,7 +87,6 @@ export class DevelopmentsCoreStage {
       parsed.developments.map((d) => ({
         development_id: d.developmentId,
         headline_neutral: d.headlineNeutral,
-        preview_bullets: d.previewBulletsNeutral,
         evidence_fact_ids: d.evidenceFactIds,
         source_ids: d.sourceIds,
         source_count: d.sourceCount,

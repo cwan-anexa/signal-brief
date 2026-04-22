@@ -10,11 +10,6 @@ describe("BriefSignalCard", () => {
   const baseProps = {
     id: "dev-1",
     title: "SEC Finalizes AI Disclosure Requirements",
-    bullets: [
-      "All public companies must disclose AI usage in operations",
-      "Compliance deadline set for Q3 2026 fiscal filings",
-      "Penalties up to $500K for material omissions",
-    ],
     sourceCount: 5,
     briefId: "digest-123",
   };
@@ -57,15 +52,14 @@ describe("BriefSignalCard", () => {
       expect(screen.getByText(significance)).toBeInTheDocument();
     });
 
-    it("falls back to bullets when significance is missing", () => {
+    it("renders only title and source count when significance is missing", () => {
       render(<BriefSignalCard {...baseProps} />);
-      expect(
-        screen.getByText(/All public companies must disclose/),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByText(/Compliance deadline set for Q3 2026/),
-      ).toBeInTheDocument();
-      expect(screen.getByText(/Penalties up to \$500K/)).toBeInTheDocument();
+      // Card shell still renders
+      expect(screen.getByTestId("brief-signal-card")).toBeInTheDocument();
+      // No body paragraph when significance absent (no legacy bullets fallback)
+      expect(screen.getByTestId("brief-signal-card")).not.toHaveTextContent(
+        /disclose AI usage/,
+      );
     });
 
     it("renders ACTION label and hint when actionHint is provided", () => {

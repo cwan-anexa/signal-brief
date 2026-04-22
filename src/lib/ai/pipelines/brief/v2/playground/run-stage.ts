@@ -313,7 +313,6 @@ export async function runStageDry(
           userOverride ??
           buildDevelopmentDetailUserMessage(
             v!.headline,
-            v!.bullets,
             v!.facts,
             v!.sources,
             v!.userContext,

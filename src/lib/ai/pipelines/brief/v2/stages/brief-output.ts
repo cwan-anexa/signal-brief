@@ -23,23 +23,23 @@ import type { EvidencePackOutput } from "../schemas/evidence-pack";
 import type { UserContext } from "../types";
 
 // ---------------------------------------------------------------------------
-// Stage B2 (brief-output) production tuning — 2026-04-20.
+// Stage B2 (brief-output) production tuning — 2026-04-21.
 //
 // Task: personalize developments with tier + significance + prose bullets +
-// executive summary. Heavy prose synthesis, not novel reasoning. Medium effort
-// gives the reasoning headroom the per-card structure needs without paying
-// the 2.5× high-effort tax (B2 runs once per brief — cost scales with users).
-// Verbosity=high because bullet caps (≤260) and summary caps tend to under-fill
-// at default verbosity.
+// executive summary. Heavy prose synthesis, not novel reasoning.
 //
-// Budget math (effort=medium, cap = target × 2):
-//   exec summary ~1.2k chars + 7 cards × (360 sig + 200 action + 5×260 fullSum
-//   + 5×260 whyItMatters + overhead) ≈ 24k chars ≈ 6k target → ×2 = 12k +
-//   headroom for reasoning + personalization → 14k cap.
+// Why effort=low: prior medium-effort runs at 14k cap silently hit the
+// ceiling mid-JSON, producing mid-clause cutoffs ("teacher tools, L") and
+// mid-UTF-8 garbage tails ("替"). B2 is structured synthesis over an already-
+// reasoned evidence pack — the hard reasoning happened upstream in A/B1.
+// Low effort halves the reasoning-token tax so the schema fits.
+//
+// Why cap=20k: headroom for the full JSON even at verbosity=high, so the
+// output finishes complete sentences instead of truncating.
 // ---------------------------------------------------------------------------
 const STAGE_MODEL = "gpt-5.4-nano";
-const STAGE_MAX_OUTPUT_TOKENS = 14_000;
-const STAGE_REASONING_EFFORT = "medium" as const;
+const STAGE_MAX_OUTPUT_TOKENS = 20_000;
+const STAGE_REASONING_EFFORT = "low" as const;
 const STAGE_TEXT_VERBOSITY = "high" as const;
 const STAGE_TIMEOUT_MS = 240_000;
 

@@ -159,14 +159,15 @@ describe("DevelopmentDetailStage", () => {
     );
   });
 
-  it("should call structuredOutput with gpt-4o-mini and 2500 maxOutputTokens on cache miss", async () => {
+  it("should call structuredOutput with gpt-5.4-nano, effort=low, and 4k maxOutputTokens on cache miss", async () => {
     const stage = new DevelopmentDetailStage();
     await stage.execute(defaultInput);
 
     const [, config] = mockStructuredOutput.mock.calls[0];
     const cfg = config as Record<string, unknown>;
-    expect(cfg.model).toBe("gpt-4o-mini");
-    expect(cfg.maxOutputTokens).toBe(2500);
+    expect(cfg.model).toBe("gpt-5.4-nano");
+    expect(cfg.maxOutputTokens).toBe(4_000);
+    expect(cfg.reasoningEffort).toBe("low");
   });
 
   it("should throw when development core is not found", async () => {

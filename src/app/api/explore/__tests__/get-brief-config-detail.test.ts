@@ -131,7 +131,6 @@ describe("GET /api/explore/[id]", () => {
             {
               id: "dev-1",
               title: "Quantum Computing Advance",
-              bullets: ["Point 1", "Point 2"],
               fullSummary: ["Summary 1", "Summary 2", "Summary 3"],
               whyItMatters: ["Why 1", "Why 2", "Why 3"],
               sources: [

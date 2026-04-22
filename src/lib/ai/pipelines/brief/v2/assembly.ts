@@ -71,7 +71,6 @@ export function assembleV2Output(input: AssemblyInput): BriefContent {
     return {
       id: `dev_${idHash.slice(0, 12)}`,
       title: dev.headlineNeutral,
-      bullets: dev.previewBulletsNeutral,
       fullSummary: card?.fullSummary ?? [],
       whyItMatters: card?.whyItMatters ?? [],
       sources:

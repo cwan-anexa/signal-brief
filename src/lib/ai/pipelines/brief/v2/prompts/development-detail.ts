@@ -30,11 +30,11 @@ Treat each cap as a budget you must finish a complete thought inside, not a guil
 - If a thought won't fit, narrow the scope, drop a qualifier, or split it across the next item — never let a string end mid-clause or mid-word.
 - Strings that end with truncated/dangling text will be rejected even if under the cap.
 
-Caps (hard upper bounds):
-- actionItems ≤ 180 each (2–4 items)
-- outlook ≤ 220 each (1–3 items)
-- suggestedFollowUps.label ≤ 160 (2–3 items)
-- freeFormExample ≤ 160
+Caps (must land between the lower and upper bound — lower bound enforces substantive content, upper bound prevents run-ons):
+- actionItems: 20–180 chars each (2–4 items)
+- outlook: 20–220 chars each (1–3 items)
+- suggestedFollowUps.label: 10–160 chars (2–3 items)
+- freeFormExample: 15–160 chars
 
 ## ID FORMAT — STRICT
 - developmentId: copy verbatim from the input development (a short token like "d1"). MAX 40 CHARS. Never a slug or headline.
@@ -43,7 +43,6 @@ Caps (hard upper bounds):
 
 export function buildDevelopmentDetailUserMessage(
   developmentHeadline: string,
-  developmentBullets: string[],
   supportingFacts: EvidencePackOutput["facts"],
   sources: EvidencePackOutput["sources"],
   userContext?: { industry?: string; role?: string; companySize?: string },
@@ -64,10 +63,7 @@ export function buildDevelopmentDetailUserMessage(
 
   parts.push(
     JSON.stringify({
-      development: {
-        headline: developmentHeadline,
-        bullets: developmentBullets,
-      },
+      development: { headline: developmentHeadline },
       supportingFacts,
       sources,
     }),

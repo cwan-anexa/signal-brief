@@ -21,22 +21,18 @@ import * as evidenceRepo from "@/lib/db/repositories/evidence-repository";
 import * as devCoreRepo from "@/lib/db/repositories/development-core-repository";
 
 // ---------------------------------------------------------------------------
-// Stage C (development-detail) production tuning — 2026-04-20.
+// Stage C (development-detail) production tuning — 2026-04-21.
 //
 // Task: on-demand expansion of ONE development — action items, outlook,
 // follow-ups, example question. Scoped, cached, per-development.
-// Medium effort: same class of task as B2 (structured synthesis with user
-// context) at smaller scale. No novel reasoning that would justify high.
-// Verbosity=high because the complete-sentence cap rule (same as B2) needs
-// the model to plan within tight per-item budgets.
 //
-// Budget math (effort=medium, cap = target × 2):
-//   4×180 actions + 3×220 outlook + 3×(160+80) follow-ups + 160 example
-//   ≈ 2.6k chars ≈ 650 target → ×2 = 1.3k + generous headroom → 2.5k cap.
+// Same truncation class as B2: medium effort at 2.5k cap starved the output
+// budget (reasoning ate ~50%, leaving ~1.25k for 2.6k chars of JSON). Dropped
+// to low effort + 4k cap so the model finishes complete sentences.
 // ---------------------------------------------------------------------------
 const STAGE_MODEL = "gpt-5.4-nano";
-const STAGE_MAX_OUTPUT_TOKENS = 2_500;
-const STAGE_REASONING_EFFORT = "medium" as const;
+const STAGE_MAX_OUTPUT_TOKENS = 4_000;
+const STAGE_REASONING_EFFORT = "low" as const;
 const STAGE_TEXT_VERBOSITY = "high" as const;
 const STAGE_TIMEOUT_MS = 180_000;
 
@@ -125,7 +121,6 @@ export class DevelopmentDetailStage {
     const systemMessage = buildDevelopmentDetailSystemPrompt();
     const userMessage = buildDevelopmentDetailUserMessage(
       devCore.headline_neutral,
-      devCore.preview_bullets,
       supportingFacts,
       devSources,
       userContext,

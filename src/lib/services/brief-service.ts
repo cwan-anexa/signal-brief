@@ -15,7 +15,7 @@
  * 3. If miss → generate + upsert + return
  *
  * @see src/lib/db/repositories/brief-repository.ts
- * @see src/lib/ai/generate-brief.ts
+ * @see src/lib/ai/pipelines/brief/v2 (pipeline stages)
  */
 
 import * as briefRepo from "@/lib/db/repositories/brief-repository";
@@ -26,7 +26,6 @@ import { createLogger } from "@/lib/logging/logger";
 import { AiError } from "@/lib/ai/errors";
 import { getSupabaseServerClient } from "@/lib/db/client";
 import { extractBriefSettings } from "@/lib/services/settings-extractor";
-import { AI_PIPELINE_VERSION } from "@/lib/ai/config";
 
 /**
  * Input parameters for getOrGenerateBrief
@@ -198,7 +197,6 @@ export async function getOrGenerateBrief(
 
   // Step 5: Generate brief via AI gateway
   let aiContent: BriefGenerationResult;
-  const tokenUsage = 0;
 
   try {
     const ai = createAIGateway();
@@ -269,44 +267,17 @@ export async function getOrGenerateBrief(
     throw error;
   }
 
-  // Step 7 (success path): Save completed brief
-  // V2 pipeline already persists to brief_deliveries with richer content —
-  // only save here for V1 to avoid clobbering V2's assembled output.
-  let savedBrief: briefRepo.Brief;
-
-  if (AI_PIPELINE_VERSION === "v2") {
-    // V2 saved during pipeline execution; fetch the persisted delivery
-    const existing = await briefRepo.findByBriefAndDate(
-      briefConfigId,
-      normalizedDate,
+  // Step 7 (success path): Fetch the brief the pipeline just persisted.
+  // V2 writes to brief_deliveries during pipeline execution with the fully
+  // assembled content; we just re-read it as the source of truth.
+  const savedBrief = await briefRepo.findByBriefAndDate(
+    briefConfigId,
+    normalizedDate,
+  );
+  if (!savedBrief) {
+    throw new Error(
+      "Pipeline completed but brief delivery not found in database",
     );
-    if (!existing) {
-      throw new Error(
-        "V2 pipeline completed but brief delivery not found in database",
-      );
-    }
-    savedBrief = existing;
-  } else {
-    savedBrief = await briefRepo.upsert({
-      brief_id: briefConfigId,
-      run_date: normalizedDate,
-      status: "completed",
-      content: {
-        signals: aiContent.developments,
-        summary: aiContent.summary,
-        generatedAt: aiContent.generatedAt,
-        trackerTitle: briefConfig.title,
-        trackerDescription: briefConfig.description ?? undefined,
-      },
-      sources: aiContent.developments.flatMap((development) =>
-        development.sources.map((source) => ({
-          url: source.url,
-          title: source.title,
-          publisher: source.publisher,
-        })),
-      ),
-      token_usage: tokenUsage,
-    });
   }
 
   log.info(

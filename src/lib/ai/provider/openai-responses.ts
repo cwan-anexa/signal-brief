@@ -133,43 +133,64 @@ export async function structuredOutput<T extends z.ZodType>(
 
   const parsed = response.output_parsed as z.infer<T>;
 
-  if (parsed === null || parsed === undefined) {
-    // Trace the empty-parse case so the developer can inspect what came back.
+  // Always inspect OpenAI's completion signal — even when output_parsed is
+  // non-null. Partial JSON that ends with a closing `}` / `]` can satisfy
+  // zodTextFormat and max-length-only schemas while still containing
+  // mid-clause or mid-UTF-8 truncation. Treat incomplete responses as
+  // retryable upstream errors.
+  const diagnostics = response as {
+    status?: string;
+    incomplete_details?: { reason?: string } | null;
+    output?: Array<{
+      type?: string;
+      content?: Array<{ type?: string; refusal?: string; text?: string }>;
+    }>;
+  };
+  const isIncomplete =
+    diagnostics.status === "incomplete" ||
+    !!diagnostics.incomplete_details?.reason;
+
+  if (parsed === null || parsed === undefined || isIncomplete) {
+    // Trace the failed/incomplete case so the developer can inspect what came back.
     if (shouldTrace) {
-      writeTrace(schemaName, apiParams, null, response, traceId).catch(
-        () => {},
-      );
+      writeTrace(
+        schemaName,
+        apiParams,
+        parsed ?? null,
+        response,
+        traceId,
+      ).catch(() => {});
     }
 
     // Surface OpenAI's diagnostic fields. Common causes:
     // - status === "incomplete" with reason "max_output_tokens"
     // - the model returned a refusal instead of the structured output
     // - all max_tool_calls were spent before the model could emit JSON
-    const r = response as {
-      status?: string;
-      incomplete_details?: { reason?: string } | null;
-      output?: Array<{
-        type?: string;
-        content?: Array<{ type?: string; refusal?: string; text?: string }>;
-      }>;
-    };
-    const refusal = r.output
+    const refusal = diagnostics.output
       ?.flatMap((item) => item.content ?? [])
       .find((c) => c?.type === "refusal")?.refusal;
     const detail = [
-      r.status ? `status=${r.status}` : null,
-      r.incomplete_details?.reason
-        ? `reason=${r.incomplete_details.reason}`
+      diagnostics.status ? `status=${diagnostics.status}` : null,
+      diagnostics.incomplete_details?.reason
+        ? `reason=${diagnostics.incomplete_details.reason}`
         : null,
       refusal ? `refusal="${refusal}"` : null,
     ]
       .filter(Boolean)
       .join(" ");
 
-    throw new AiError(
-      `No output_parsed in OpenAI Responses API response${detail ? ` — ${detail}` : ""}`,
-      { code: AiErrorCode.UPSTREAM_5XX, retryable: false },
-    );
+    const isBudgetHit =
+      diagnostics.incomplete_details?.reason === "max_output_tokens";
+    const message = isBudgetHit
+      ? `Output truncated by max_output_tokens — increase cap or lower reasoning.effort${detail ? ` — ${detail}` : ""}`
+      : parsed === null || parsed === undefined
+        ? `No output_parsed in OpenAI Responses API response${detail ? ` — ${detail}` : ""}`
+        : `OpenAI Responses API returned incomplete response${detail ? ` — ${detail}` : ""}`;
+
+    throw new AiError(message, {
+      code: AiErrorCode.UPSTREAM_5XX,
+      retryable: isBudgetHit,
+    });
   }
 
   // Trace request + response to disk (best-effort, won't block)

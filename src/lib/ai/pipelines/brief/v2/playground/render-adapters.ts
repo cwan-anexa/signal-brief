@@ -96,7 +96,6 @@ export function toBriefDeliveryResponse(args: {
     return {
       id: card.developmentId,
       title: card.developmentId, // B2 has no headline — use ID as fallback
-      bullets: card.fullSummary.slice(0, 3), // min 2 bullets
       fullSummary: card.fullSummary,
       whyItMatters: card.whyItMatters,
       sources: resolvedSources,
@@ -167,7 +166,6 @@ export function toSignal(args: {
   return {
     id: card.developmentId,
     title: card.developmentId, // B2 schema has no headline; caller can override with B1 headline
-    bullets: card.fullSummary.slice(0, 3),
     fullSummary: card.fullSummary,
     whyItMatters: card.whyItMatters,
     sources: resolvedSources,

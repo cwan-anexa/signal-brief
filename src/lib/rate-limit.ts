@@ -235,16 +235,29 @@ export async function checkRateLimit(
     }
   }
 
-  // If Redis is unavailable and this is an expensive operation, reject
+  // If Redis is unavailable and this is an expensive operation, reject.
+  // Exception: in development, fall through to the in-memory limiter so
+  // local work doesn't require running Upstash. Production/test still
+  // fail closed to preserve the atomic-counter guarantee.
   if (REQUIRES_REDIS.has(resource)) {
-    log.error({ resource }, "redis_unavailable_rejecting_expensive_operation");
-    return {
-      exceeded: true,
-      used: -1,
-      limit: tier.daily,
-      remaining: 0,
-      tier,
-    };
+    if (process.env.NODE_ENV !== "development") {
+      log.error(
+        { resource },
+        "redis_unavailable_rejecting_expensive_operation",
+      );
+      return {
+        exceeded: true,
+        used: -1,
+        limit: tier.daily,
+        remaining: 0,
+        tier,
+      };
+    }
+    if (!inMemoryWarningLogged) {
+      log.warn(
+        `Redis unavailable — using in-memory fallback for "${resource}" (dev mode only)`,
+      );
+    }
   }
 
   // --- In-memory fallback (atomic: check + increment) ---

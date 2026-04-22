@@ -30,7 +30,6 @@ export async function insertDevelopments(
   developments: Array<{
     development_id: string;
     headline_neutral: string;
-    preview_bullets: string[];
     evidence_fact_ids: string[];
     source_ids: string[];
     source_count: number;

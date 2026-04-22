@@ -6,7 +6,6 @@ import { cn } from "@/lib/utils";
 interface BriefSignalCardProps {
   id: string;
   title: string;
-  bullets: string[];
   significance?: string;
   actionHint?: string;
   sourceCount: number;
@@ -17,7 +16,6 @@ interface BriefSignalCardProps {
 export function BriefSignalCard({
   id,
   title,
-  bullets,
   significance,
   actionHint,
   sourceCount,
@@ -30,6 +28,7 @@ export function BriefSignalCard({
     <Link href={`/signal/${id}?briefId=${briefId}`} className="block">
       <Card
         data-testid="brief-signal-card"
+        data-print-block
         className={cn(
           "p-4 sm:p-5 transition-shadow hover:shadow-md cursor-pointer",
           isHighImpact && "border-l-4 border-highlight",
@@ -39,6 +38,7 @@ export function BriefSignalCard({
           <h3
             className="text-base font-semibold text-foreground leading-snug line-clamp-2 flex-1"
             data-testid="brief-signal-card-title"
+            title={title}
           >
             {title}
           </h3>
@@ -51,24 +51,10 @@ export function BriefSignalCard({
           </Badge>
         </div>
 
-        {significance ? (
+        {significance && (
           <p className="text-sm text-muted-foreground leading-relaxed">
             {significance}
           </p>
-        ) : (
-          <ul className="space-y-1">
-            {bullets.map((bullet, index) => (
-              <li
-                key={index}
-                className="flex items-start gap-1.5 text-sm text-muted-foreground leading-relaxed"
-              >
-                <span className="text-muted-foreground/50 select-none shrink-0">
-                  •
-                </span>
-                <span className="line-clamp-2">{bullet}</span>
-              </li>
-            ))}
-          </ul>
         )}
 
         {actionHint && (

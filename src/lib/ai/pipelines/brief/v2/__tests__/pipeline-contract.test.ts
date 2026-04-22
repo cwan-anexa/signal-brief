@@ -542,8 +542,6 @@ describe("Pipeline V2 Contract Tests", () => {
       for (const signal of assembled.signals!) {
         expect(signal.id).toBeTruthy();
         expect(signal.title).toBeTruthy();
-        expect(Array.isArray(signal.bullets)).toBe(true);
-        expect(signal.bullets.length).toBeGreaterThanOrEqual(2);
         expect(Array.isArray(signal.fullSummary)).toBe(true);
         expect(signal.fullSummary.length).toBeGreaterThanOrEqual(3);
         expect(Array.isArray(signal.whyItMatters)).toBe(true);
@@ -693,8 +691,7 @@ describe("Pipeline V2 Contract Tests", () => {
           run_id: MOCK_RUN_ID,
           development_id: "dev-regulation",
           headline_neutral: "Global AI Regulation Enters Enforcement Phase",
-          preview_bullets:
-            DEVELOPMENTS_CORE_FIXTURE.developments[0].previewBulletsNeutral,
+          preview_bullets: [],
           evidence_fact_ids:
             DEVELOPMENTS_CORE_FIXTURE.developments[0].evidenceFactIds,
           source_ids: DEVELOPMENTS_CORE_FIXTURE.developments[0].sourceIds,
@@ -776,8 +773,7 @@ describe("Pipeline V2 Contract Tests", () => {
           run_id: MOCK_RUN_ID,
           development_id: "dev-regulation",
           headline_neutral: "Global AI Regulation Enters Enforcement Phase",
-          preview_bullets:
-            DEVELOPMENTS_CORE_FIXTURE.developments[0].previewBulletsNeutral,
+          preview_bullets: [],
           evidence_fact_ids:
             DEVELOPMENTS_CORE_FIXTURE.developments[0].evidenceFactIds,
           source_ids: DEVELOPMENTS_CORE_FIXTURE.developments[0].sourceIds,
@@ -996,8 +992,6 @@ describe("Pipeline V2 Contract Tests", () => {
       for (const dev of result.developments) {
         expect(dev.id).toBeTruthy();
         expect(dev.title).toBeTruthy();
-        expect(Array.isArray(dev.bullets)).toBe(true);
-        expect(dev.bullets.length).toBeGreaterThanOrEqual(2);
         expect(Array.isArray(dev.fullSummary)).toBe(true);
         expect(dev.fullSummary.length).toBeGreaterThanOrEqual(3);
         expect(Array.isArray(dev.sources)).toBe(true);

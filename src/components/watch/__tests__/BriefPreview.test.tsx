@@ -59,7 +59,9 @@ describe("BriefPreview", () => {
     const actionText = screen.getByText((content, element) => {
       return (
         element?.tagName === "DIV" &&
-        content.includes("Specific recommendations personalized for Legal and Compliance Teams")
+        content.includes(
+          "Specific recommendations personalized for Legal and Compliance Teams",
+        )
       );
     });
 
@@ -70,7 +72,10 @@ describe("BriefPreview", () => {
     render(<BriefPreview {...defaultProps} />);
 
     const geoText = screen.getByText((content, element) => {
-      return element?.tagName === "DIV" && content.includes("in US that could affect what you're watching");
+      return (
+        element?.tagName === "DIV" &&
+        content.includes("in US that could affect what you're watching")
+      );
     });
 
     expect(geoText).toBeInTheDocument();
@@ -81,7 +86,8 @@ describe("BriefPreview", () => {
 
     const actionText = screen.getByText((content, element) => {
       return (
-        element?.tagName === "DIV" && content.includes("Specific recommendations personalized for your team")
+        element?.tagName === "DIV" &&
+        content.includes("Specific recommendations personalized for your team")
       );
     });
 
@@ -92,7 +98,12 @@ describe("BriefPreview", () => {
     render(<BriefPreview {...defaultProps} geographicFocus={null} />);
 
     const geoText = screen.getByText((content, element) => {
-      return element?.tagName === "DIV" && content.includes("in your market that could affect what you're watching");
+      return (
+        element?.tagName === "DIV" &&
+        content.includes(
+          "in your market that could affect what you're watching",
+        )
+      );
     });
 
     expect(geoText).toBeInTheDocument();
@@ -103,7 +114,10 @@ describe("BriefPreview", () => {
 
     const industryText = screen.getByText((content, element) => {
       return (
-        element?.tagName === "DIV" && content.includes("tailored to Legal and Compliance Teams in Financial Services")
+        element?.tagName === "DIV" &&
+        content.includes(
+          "tailored to Legal and Compliance Teams in Financial Services",
+        )
       );
     });
 
@@ -115,44 +129,41 @@ describe("BriefPreview", () => {
 
     const industryText = screen.getByText((content, element) => {
       return (
-        element?.tagName === "DIV" && content.includes("tailored to Legal and Compliance Teams in your industry")
+        element?.tagName === "DIV" &&
+        content.includes(
+          "tailored to Legal and Compliance Teams in your industry",
+        )
       );
     });
 
     expect(industryText).toBeInTheDocument();
   });
 
-  it("displays whyItMatters when provided", () => {
+  it("displays whyItMatters when provided (as first bullet)", () => {
     render(<BriefPreview {...defaultProps} />);
 
-    const whyItMattersText = screen.getByText((content, element) => {
-      return (
-        element?.tagName === "DIV" &&
-        content.includes("Impacts compliance and product development timelines")
-      );
-    });
+    const whyItMattersBullet = screen.getByText(
+      "Impacts compliance and product development timelines",
+    );
 
-    expect(whyItMattersText).toBeInTheDocument();
+    expect(whyItMattersBullet).toBeInTheDocument();
+    expect(whyItMattersBullet.tagName).toBe("LI");
   });
 
-  it("handles empty whyItMatters gracefully", () => {
+  it("falls back to a templated first bullet when whyItMatters is empty", () => {
     render(<BriefPreview {...defaultProps} whyItMatters="" />);
 
-    const whyItMattersText = screen.getByText((content, element) => {
-      return (
-        element?.tagName === "DIV" &&
-        content.includes("Each signal is analyzed for relevance")
-      );
-    });
+    const fallback = screen.getByText(/Framed for .* in .*, not generic news/);
 
-    expect(whyItMattersText).toBeInTheDocument();
+    expect(fallback).toBeInTheDocument();
+    expect(fallback.tagName).toBe("LI");
   });
 
   it("renders correct header text", () => {
     render(<BriefPreview {...defaultProps} />);
 
     expect(
-      screen.getByText("Here's what your daily brief will look like:")
+      screen.getByText("Here's what your daily brief will look like:"),
     ).toBeInTheDocument();
   });
 
@@ -163,9 +174,12 @@ describe("BriefPreview", () => {
       return (
         element?.className?.includes("uppercase") &&
         element?.className?.includes("tracking-wider") &&
-        ["BOTTOM LINE", "WHY IT MATTERS", "ACTION NEEDED", "WHAT TO WATCH"].includes(
-          content
-        )
+        [
+          "BOTTOM LINE",
+          "WHY IT MATTERS",
+          "ACTION NEEDED",
+          "WHAT TO WATCH",
+        ].includes(content)
       );
     });
 

@@ -8,10 +8,9 @@ export function buildDevelopmentsCoreSystemPrompt(): string {
 
 ## RULES
 - Use ONLY the provided facts. Do not invent information.
-- Each development: neutral headline (max 120 chars), 2-4 factual bullets (max 180 chars each)
+- Each development: neutral headline (max 120 chars) + evidence linkage
 - Link evidenceFactIds (min 4, max 20 per development) — cite by factId
 - Link sourceIds from the facts' sourceIds
-- Prefer facts with dates/numbers for bullets
 - Merge overlapping events into single developments
 - sourceCount = number of unique sources across linked facts
 - Return JSON matching schema exactly
@@ -22,7 +21,6 @@ export function buildDevelopmentsCoreSystemPrompt(): string {
 
 ## STRING LENGTH CAPS — DO NOT EXCEED
 - headlineNeutral ≤ 120
-- previewBulletsNeutral ≤ 180 each (2–4 bullets)
 - 3–7 developments total. Outputs that exceed any cap will be rejected.`;
 }
 

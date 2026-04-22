@@ -61,7 +61,6 @@ describe("Share Page", () => {
       {
         id: "dev-1",
         title: "Breaking News Story",
-        bullets: ["News bullet 1", "News bullet 2"],
         fullSummary: ["Summary point 1", "Summary point 2", "Summary point 3"],
         whyItMatters: ["Reason 1", "Reason 2", "Reason 3"],
         sources: [
@@ -79,7 +78,6 @@ describe("Share Page", () => {
       {
         id: "dev-2",
         title: "Second Story",
-        bullets: ["Bullet 1", "Bullet 2"],
         fullSummary: ["Summary 1", "Summary 2", "Summary 3"],
         whyItMatters: ["Reason 1", "Reason 2", "Reason 3"],
         sources: [

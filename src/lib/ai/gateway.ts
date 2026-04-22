@@ -27,11 +27,9 @@ import type {
   TitlePipeline,
   AnalysisPipeline,
 } from "./pipelines/types";
-import { BriefPipelineV1 } from "./pipelines/brief/v1";
 import { BriefPipelineV2 } from "./pipelines/brief/v2";
 import { TitlePipelineV1 } from "./pipelines/title/v1";
 import { AnalysisPipelineV1 } from "./pipelines/intelligence-assist/v1";
-import { AI_PIPELINE_VERSION } from "./config";
 
 // ============================================================================
 // Gateway interface
@@ -58,7 +56,7 @@ interface PipelineConfig {
 }
 
 /**
- * Create an AIGateway with default v1 pipelines.
+ * Create an AIGateway with default pipelines.
  * Override any pipeline by passing it explicitly.
  *
  * @param pipelines - Optional partial set of pipeline overrides
@@ -67,11 +65,7 @@ export function createAIGateway(
   pipelines?: Partial<PipelineConfig>,
 ): AIGateway {
   const config: PipelineConfig = {
-    brief:
-      pipelines?.brief ??
-      (AI_PIPELINE_VERSION === "v2"
-        ? new BriefPipelineV2()
-        : new BriefPipelineV1()),
+    brief: pipelines?.brief ?? new BriefPipelineV2(),
     developmentDetail:
       pipelines?.developmentDetail ??
       notConfiguredPipeline("developmentDetail"),

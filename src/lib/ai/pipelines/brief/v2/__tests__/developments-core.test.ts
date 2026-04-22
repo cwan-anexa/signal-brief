@@ -48,7 +48,6 @@ function makeDevelopmentsCoreOutput(): DevelopmentsCoreOutput {
     developments: Array.from({ length: 3 }, (_, i) => ({
       developmentId: `dev-${i + 1}`,
       headlineNeutral: `Development ${i + 1}`,
-      previewBulletsNeutral: ["Bullet A", "Bullet B"],
       evidenceFactIds: ["fact-1", "fact-2", "fact-3", "fact-4"],
       sourceIds: ["src-1"],
       sourceCount: 1,

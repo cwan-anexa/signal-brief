@@ -13,7 +13,6 @@ function makeDevelopmentsCore(overrides?: object): DevelopmentsCoreOutput {
       {
         developmentId: "dev-1",
         headlineNeutral: "Central bank holds rates",
-        previewBulletsNeutral: ["Rates unchanged", "Markets calm"],
         evidenceFactIds: ["fact-1", "fact-2", "fact-3", "fact-4"],
         sourceIds: ["src-1", "src-2"],
         sourceCount: 2,
@@ -21,7 +20,6 @@ function makeDevelopmentsCore(overrides?: object): DevelopmentsCoreOutput {
       {
         developmentId: "dev-2",
         headlineNeutral: "Tech layoffs continue",
-        previewBulletsNeutral: ["1000 jobs cut", "Shares drop 3%"],
         evidenceFactIds: ["fact-5", "fact-6", "fact-7", "fact-8"],
         sourceIds: ["src-3"],
         sourceCount: 1,
@@ -29,7 +27,6 @@ function makeDevelopmentsCore(overrides?: object): DevelopmentsCoreOutput {
       {
         developmentId: "dev-3",
         headlineNeutral: "Oil prices rise",
-        previewBulletsNeutral: ["OPEC cuts supply", "Brent above $90"],
         evidenceFactIds: ["fact-9", "fact-10", "fact-11", "fact-12"],
         sourceIds: ["src-1"],
         sourceCount: 1,

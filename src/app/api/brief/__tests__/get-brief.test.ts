@@ -75,7 +75,6 @@ describe("GET /api/brief/[id]", () => {
             {
               id: "dev_001",
               title: "AI Breakthrough",
-              bullets: ["Point 1", "Point 2"],
               fullSummary: ["Summary 1", "Summary 2", "Summary 3"],
               whyItMatters: ["Why 1", "Why 2", "Why 3"],
               sources: [
@@ -163,7 +162,6 @@ describe("GET /api/brief/[id]", () => {
             {
               id: "dev_001",
               title: "Test",
-              bullets: ["Point 1", "Point 2"],
               fullSummary: ["Summary 1", "Summary 2", "Summary 3"],
               whyItMatters: ["Why 1", "Why 2", "Why 3"],
               sources: [

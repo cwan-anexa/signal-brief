@@ -12,10 +12,6 @@ describe("Brief Detail Fields - Phase 2", () => {
   const baseValidSignal: Signal = {
     id: "dev_123",
     title: "FDA Approves First AI Diagnostic Tool",
-    bullets: [
-      "FDA granted 510(k) clearance to CardioAI on Jan 28, 2025",
-      "First AI diagnostic tool cleared for clinical cardiology use",
-    ],
     fullSummary: [
       "The FDA granted 510(k) clearance to CardioAI with 94% accuracy",
       "MedTech Corp plans deployment in 200 US hospitals by Q3 2025",
