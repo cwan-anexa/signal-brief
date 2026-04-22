@@ -94,18 +94,19 @@ describe("EvidencePackStage", () => {
     const [, config, , label] = mockStructuredOutput.mock.calls[0];
     expect(label).toBe("evidence_pack");
     expect((config as Record<string, unknown>).tools).toEqual([
-      { type: "web_search" },
+      { type: "web_search", search_context_size: "high" },
     ]);
   });
 
-  it("should call structuredOutput with the AI_MODEL and 6000 maxOutputTokens", async () => {
+  it("should call structuredOutput with gpt-5.4-nano, effort=medium, and 24k maxOutputTokens", async () => {
     const stage = new EvidencePackStage();
     await stage.execute(defaultInput);
 
     const [, config] = mockStructuredOutput.mock.calls[0];
     const cfg = config as Record<string, unknown>;
-    expect(typeof cfg.model).toBe("string");
-    expect(cfg.maxOutputTokens).toBe(6000);
+    expect(cfg.model).toBe("gpt-5.4-nano");
+    expect(cfg.maxOutputTokens).toBe(24_000);
+    expect(cfg.reasoningEffort).toBe("medium");
   });
 
   it("should store sources via evidenceRepo.insertSources", async () => {

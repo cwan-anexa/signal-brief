@@ -123,14 +123,15 @@ describe("QAResponseStage", () => {
     expect(mockInsertQACache).toHaveBeenCalledTimes(1);
   });
 
-  it("should call structuredOutput with gpt-4o-mini and 2000 maxOutputTokens", async () => {
+  it("should call structuredOutput with gpt-5.4-nano, effort=high, and 8.5k maxOutputTokens", async () => {
     const stage = new QAResponseStage();
     await stage.execute(defaultInput);
 
     const [, config] = mockStructuredOutput.mock.calls[0];
     const cfg = config as Record<string, unknown>;
-    expect(cfg.model).toBe("gpt-4o-mini");
-    expect(cfg.maxOutputTokens).toBe(2000);
+    expect(cfg.model).toBe("gpt-5.4-nano");
+    expect(cfg.maxOutputTokens).toBe(8_500);
+    expect(cfg.reasoningEffort).toBe("high");
   });
 
   it("should include scopeType and scopeId in the cache key (different scope → different hash)", async () => {
