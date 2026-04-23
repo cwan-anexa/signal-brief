@@ -22,6 +22,7 @@ pnpm stripe:listen # Stripe webhook listener (required for payment testing)
 **Package manager:** pnpm (not npm/yarn)
 
 **Stripe Local Development:** Testing payments requires TWO processes running:
+
 1. `pnpm dev` (Terminal 1) - Next.js dev server
 2. `pnpm stripe:listen` (Terminal 2) - Webhook forwarding to localhost
 
@@ -64,15 +65,18 @@ Landing → Onboarding (set topics/locale/timeframe)
 **Deterministic Story IDs:** Stories are identified by a hash of topic configuration (`src/lib/mockDigest.ts`). Same preferences → same IDs, enabling deep linking without server state.
 
 **Zod Contracts:** All API schemas in `src/contracts/`. Use discriminated unions for responses:
+
 ```typescript
 { success: true, data: DigestResponse, requestId: string }
 { success: false, code: ErrorCode, message: string, requestId: string }
 ```
+
 Type guards: `isApiSuccess()`, `isApiError()`
 
 **localStorage Versioning:** Preferences stored as `"prefs.v1"`. Increment version on schema changes.
 
 **Server vs Client Components:**
+
 - Server Components by default (no directive)
 - `"use client"` only for: useState/useEffect, browser APIs (localStorage, window), event handlers with state
 
@@ -81,20 +85,24 @@ Type guards: `isApiSuccess()`, `isApiError()`
 **Provider:** Clerk (replacing Supabase Auth)
 
 **Setup:**
+
 - `ClerkProvider` wraps the app in `src/app/layout.tsx`
 - `clerkMiddleware` in `src/proxy.ts` handles authentication and route protection
 - Environment variables in `.env.local` (see `.env.local.example`)
 
 **Protected Routes:**
+
 - `/feed`, `/trackers`, `/settings`, `/onboarding`, `/development`, `/watch`, `/digest`, `/explore`
 - Unauthenticated users redirected to `/sign-in` with `redirect_url` parameter
 
 **Auth Pages:**
+
 - `/sign-in` - Login page (configured in Clerk dashboard)
 - `/sign-up` - Registration page (configured in Clerk dashboard)
 - OAuth providers (Google, etc.) configured via Clerk dashboard
 
 **Key Patterns:**
+
 - Use `auth()` from `@clerk/nextjs/server` in Server Components
 - Use `useAuth()` from `@clerk/nextjs` in Client Components
 - Authenticated users on landing/login/signup pages redirect to `/trackers` (or `/onboarding` if not onboarded)
@@ -115,27 +123,44 @@ Type guards: `isApiSuccess()`, `isApiError()`
 
 ## Subscription Tiers & Email Delivery
 
-### User Tiers
-- **Free Tier**: No email delivery, access to ~50 curated trackers
-- **Pro Tier**: Daily bundled email with all active trackers
+**Source of truth for positioning, ICP, cadence, and tier structure:** [`docs/design/ux/app-positioning-v3-workflow-pivot.md`](docs/design/ux/app-positioning-v3-workflow-pivot.md). All product/tier decisions should reference that doc.
 
-### Email Architecture (M5.6+)
-- **6 AM Cron** (`daily-cron.ts`): Triggers digest generation for all active trackers
-- **7 AM Cron** (`send-daily-user-emails.ts`): Bundles digests into ONE email per pro user
-- **Bundling Logic**: Fetches custom trackers (owned) + followed curated trackers, groups all digests into single email
-- **Idempotency**: `last_daily_email_sent_date` prevents duplicate sends per user per day
-- **Email Template** (`daily-digest.tsx`): Multi-tracker layout with separate sections per tracker, top 3 stories each
+### User Tiers (v3.1)
+
+- **Free**: Manual generation only, 40 lifetime credits, unlimited brief configs, 14-day history, no email delivery
+- **Starter ($7.99/mo)**: 2 weekly slots on autopilot, 300 credits/mo, email delivery, 90-day history
+- **Pro ($19.99/mo)** ⭐: 10 weekly slots, 1,500 credits/mo, PDF+Markdown export, 1-year history, priority queue
+- **Business ($49.99/mo)**: 30 weekly slots, 5,000 credits/mo, PDF+Markdown+CSV export, team-share (up to 3 recipients), 2-year history
+
+### Cadence Model
+
+- **Weekly only** for scheduled briefs. No daily cadence product-facing.
+- **Manual generation** via credits (8 credits = 1 manual brief regeneration) handles any ad-hoc or more-than-weekly needs.
+- Daily-cron code still exists in the repo but should be retired during the v3.1 implementation pass.
+
+### Email Architecture (post v3.1 target state)
+
+- **Weekly cron** (replacing `daily-cron.ts`): Triggers scheduled brief generation for users' weekly slots on each user's configured day
+- **Email delivery**: Sent per brief as generated (or bundled, TBD during implementation); gated on `subscription_tier != 'free'` and `email_delivery_enabled = true`
+- **Bundling** logic (if retained): groups a user's weekly briefs into one email per configured send day
 
 ### Key Tables
-- **profiles**: Stores subscription_tier, email_delivery_enabled, last_daily_email_sent_date
-- **user_tracker_subscriptions**: Tracks which curated trackers user follows
-- **digests**: Includes email_sent_at for audit trail
+
+- **profiles**: Stores `subscription_tier`, `email_delivery_enabled`, `last_email_sent_date`
+- **user_tracker_subscriptions**: Tracks which curated briefs user follows
+- **digests**: Includes `email_sent_at` for audit trail
+
+### Nomenclature reminder
+
+- UI language: "brief" (not "tracker" or "digest"), "signal" (not "development")
+- Internal code: existing `tracker_id`, `digest_id` names retained — copy-only rename, not structural.
 
 ## Testing Conventions
 
 Full reference: `docs/technical/testing-guide.md`
 
 **Shared factories** — import everything from `@/test-utils`:
+
 - `createMockSupabaseClient()` — chainable Supabase mock with `resolveWith()` / `resolveWithError()`
 - `createMockLogger()` / `wireLoggerMock()` — logger mock with auto-wiring to `createLogger`
 - `createMockAuth()` — per-test Clerk auth override (global default is `userId: null`)
@@ -144,6 +169,7 @@ Full reference: `docs/technical/testing-guide.md`
 **Domain fixtures** (spread overrides for any field): `makeTracker()`, `makeDigest()`, `makeDevelopment()`, `makeProfile()`, `makeSlot()`
 
 **Rules:**
+
 - Use shared factories; never inline mock objects — they drift from production types
 - `jest.mock()` at file top (hoisting); factories configure what mocks return
 - No CSS-only assertions — Tailwind class checks are banned
@@ -154,6 +180,7 @@ Full reference: `docs/technical/testing-guide.md`
 ## Current AI State
 
 Real digest generation with OpenAI Responses API. When extending:
+
 - Validate all outputs against Zod schemas
 - Cache by (query, locale, timeframe)
 - Never allow user content to become tool instructions
@@ -162,18 +189,22 @@ Real digest generation with OpenAI Responses API. When extending:
 ## Preview System (Development Tool)
 
 ### Hybrid Preview System
+
 Test v0.dev components safely without overwriting production code. Combines page-level middleware routing with component-level feature flags.
 
 **Two Preview Modes:**
+
 1. **Page-Level** - Middleware routes entire pages to `/preview/*` versions
 2. **Component-Level** - Feature flags swap individual components
 
 **How to Use:**
+
 - **Location**: Developer toolbar (⚙️ icon, bottom-left)
 - **Enable**: `NEXT_PUBLIC_ENABLE_PREVIEW=true` in `.env.local`
 - **Docs**: `docs/technical/PREVIEW_SYSTEM.md`
 
 **Page-Level Preview:**
+
 ```bash
 # 1. Create preview page
 src/app/(app)/preview/[route]/page.tsx
@@ -186,6 +217,7 @@ const PREVIEW_ROUTES = ["/feed"];
 ```
 
 **Component-Level Preview:**
+
 ```tsx
 <PreviewResolver
   flagKey={PreviewFlags.COMPONENT}
@@ -195,6 +227,7 @@ const PREVIEW_ROUTES = ["/feed"];
 ```
 
 **Key Files:**
+
 - `middleware.ts` - Smart routing with fallback
 - `src/lib/preview/feature-flags.ts` - Flag definitions
 - `src/lib/preview/component-resolver.tsx` - PreviewResolver
@@ -202,11 +235,13 @@ const PREVIEW_ROUTES = ["/feed"];
 - `src/app/(app)/preview/` - Preview pages
 
 **Testing:**
+
 - Unit tests: `src/lib/preview/__tests__/feature-flags.test.ts`
 - Middleware tests: `src/__tests__/middleware.test.ts`
 - 27 passing tests covering routing, flags, and edge cases
 
 **Features:**
+
 - ✅ Automatic fallback to production if preview doesn't exist
 - ✅ Only active in development (disabled in production)
 - ✅ Type-safe with full TypeScript support
@@ -215,6 +250,7 @@ const PREVIEW_ROUTES = ["/feed"];
 ## Monitoring & Analytics
 
 ### Error Tracking (Sentry - M7.1)
+
 - **Purpose**: Track errors, crashes, and performance issues
 - **Question**: "What broke?"
 - **Location**: `src/lib/monitoring/sentry.ts`
@@ -222,6 +258,7 @@ const PREVIEW_ROUTES = ["/feed"];
 - **Docs**: Check Sentry dashboard for error details
 
 ### Product Analytics (PostHog - M7.2)
+
 - **Purpose**: Track user behavior and feature adoption
 - **Question**: "What are users doing?"
 - **Location**: `src/lib/analytics/`
@@ -229,22 +266,26 @@ const PREVIEW_ROUTES = ["/feed"];
 - **Docs**: `docs/technical/POSTHOG_SETUP.md`
 
 **Current Events Tracked:**
+
 - `brief_generated`: After successful digest generation (src/app/(app)/feed/FeedContent.tsx)
 - `share_created`: After share link creation (src/components/ShareButton.tsx)
 
 **Analytics Principles:**
+
 - **Privacy-first**: No PII (emails, names, free-form text)
 - **Type-safe**: TypeScript interfaces for event properties
 - **SSR-safe**: Graceful degradation on server-side
 - **Client-only**: All tracking happens in browser (no server-side tracking)
 
 **Adding New Events:**
+
 1. Define event type and properties interface in `src/lib/analytics/events.ts`
 2. Create typed helper function (e.g., `trackOnboardingCompleted()`)
 3. Export from `src/lib/analytics/index.ts`
 4. Use in component after successful action
 
 **Example:**
+
 ```typescript
 import { trackBriefGenerated } from "@/lib/analytics";
 
@@ -264,17 +305,20 @@ trackBriefGenerated({
 When asked to perform an engineering task, follow this workflow:
 
 ### 1. Implementation & Pull Request
+
 - Before cutting feature branch, make sure we are on latest oringin/main
 - Complete the implementation following all code conventions and patterns
 - Create a PR for review with clear description of changes
 - Ensure all changes align with project architecture
 
 ### 2. Test Coverage
+
 - Write comprehensive tests for all new implementations
 - Follow existing test patterns and conventions
 - Verify tests pass before creating PR
 
 ### 3. Architecture Validation
+
 - **If task includes suggested steps:** Use them as guidance, but verify against our architecture design
 - **Check alignment with:**
   - Separation of concerns and responsibility (SoC/SRP)
@@ -315,6 +359,7 @@ The `/eng-design` skill uses a router pattern to automatically delegate to speci
 **Usage**: Users should invoke `/eng-design` directly. The router handles all delegation automatically.
 
 **Shared Reference**: All engineering design skills reference `.claude/skills/shared/engineering-planning-reference.md` for:
+
 - All 6 engineering principles (code reuse, repository/actor patterns, etc.)
 - All 9 deliverable sections (implementation overview, architecture, testing strategy, etc.)
 - Security & quality gates
@@ -327,6 +372,7 @@ The `/eng-design` skill uses a router pattern to automatically delegate to speci
 ### Technical Design Documents
 
 For deep technical context about the full production implementation:
+
 - **TDD Quick Reference**: `docs/technical/tdd/.claude-tdd-reference.md` (read on-demand)
   - Core principles, tech stack, data model, API patterns
   - System architecture and caching strategy
@@ -343,24 +389,24 @@ For deep technical context about the full production implementation:
 
 ### UX Design Documents
 
-For tier system, business model, and implementation planning:
-- **Implementation Plan**: `docs/design/ux/implementation-plan-tier-system.md`
-  - Complete 3-phase implementation roadmap for tier system
-  - Database migrations, API endpoints, UI components
-  - Flex Credits system, automation slots, curated trackers
-  - **Use for**: Implementing freemium model, tier enforcement, conversion funnels
-- **Tiering & Positioning**: `docs/design/ux/ai-intelligence-brief-tiering-positioning-v2.md`
-  - Tier structure (Free, Starter, Pro, Business)
-  - Flex Credits system mechanics
-  - Positioning strategy and marketing copy
-  - **Use for**: Understanding business model, pricing, tier limits
-- **UX Wireframes**: `docs/design/ux/ai-intelligence-brief-ux-wireframes-mvp.md`
-  - User flows, interaction patterns, responsive breakpoints
-  - **Use for**: UI implementation, accessibility requirements
+**Positioning, ICP, cadence, tier structure, pricing (canonical):**
+
+- `docs/design/ux/app-positioning-v3-workflow-pivot.md` — **Source of truth.** Two-variable tier model (weekly slots + monthly credits), unlimited brief configs, weekly-only cadence, exports as workflow features. Use for all product/tier/pricing decisions.
+- `docs/design/ux/app-positioning-v2.md` — **SUPERSEDED.** Historical only; do not implement from.
+
+**Design philosophy & visual system:**
+
+- `docs/design/ux/core-design-philosophy.md` — Vocabulary, voice, banned words, editorial principles (Signal + Brief nomenclature, "decision-ready" positioning keyword)
+- `docs/design/ux/design-theme.md` — Colors, typography, spacing
+
+**Implementation planning:**
+
+- `docs/technical/implementation-plan-tier-system.md` — **PARTIALLY SUPERSEDED.** Auth, DB schema, Stripe sections still valid; tier limits + daily-cron sections superseded by v3.1.
 
 ### Payment & Stripe Integration
 
 Critical reference for payment debugging and testing:
+
 - **Payment System Guide**: `docs/technical/PAYMENT.md`
   - Complete Stripe webhook flow and architecture
   - Local development setup (requires 2 terminal processes!)
@@ -380,6 +426,7 @@ Critical reference for payment debugging and testing:
 ALL E2E tests MUST use `data-testid` + wait helpers for deterministic tests. NEVER use indirect observation methods (networkidle, arbitrary timeouts) - they are FLAKY.
 
 **Key Information:**
+
 - **Test Structure**: Fixtures (auth, db, stripe, posthog) and helpers (wait, database, stripe)
 - **🎯 GOLD STANDARD**: Use `data-testid` + `waitForComponentLoad` for ALL page loads
 - **Running Tests**: `pnpm test:e2e` (runs on production build for speed)
@@ -387,6 +434,7 @@ ALL E2E tests MUST use `data-testid` + wait helpers for deterministic tests. NEV
 - **Coverage**: Auth, onboarding, trackers, Stripe integration, explore, follow/unfollow, sharing
 
 **Required Pattern (Use for ALL page loads):**
+
 ```typescript
 // Import helpers
 import { waitForComponentLoad } from "./helpers/wait";
@@ -400,6 +448,7 @@ await waitForComponentLoad(page, "trackers"); // ✅ Waits for ACTUAL loaded sta
 ```
 
 **Adding data-testid to Components (REQUIRED for all tested pages):**
+
 ```typescript
 // EVERY tested component MUST have explicit state testids
 export function MyComponent() {
@@ -412,6 +461,7 @@ export function MyComponent() {
 ```
 
 **Key Helpers:**
+
 - `waitForComponentLoad(page, name)` - Wait for loading → loaded state
 - `waitForNavigation(page, url)` - URL change + network idle
 - `waitForApiResponse(page, url)` - Specific API call completion
@@ -419,6 +469,7 @@ export function MyComponent() {
 - `waitForButtonState(button, state)` - Button enabled/disabled
 
 **Test Fixtures:**
+
 - `authenticatedUser` - Auto-creates logged-in test user
 - `db` - Database verification and setup helpers
 - `stripeHelpers` - Webhook simulation for payment flows
@@ -426,6 +477,7 @@ export function MyComponent() {
 
 **Running on Production Build:**
 Tests run against production build (`pnpm build && pnpm start`) to avoid Turbopack compilation delays. This requires:
+
 - CSP configured to allow local Supabase (already done in `next.config.ts`)
 - Environment variables properly set in `.env.local`
 
@@ -434,8 +486,10 @@ Tests run against production build (`pnpm build && pnpm start`) to avoid Turbopa
 ### General Patterns
 
 For baseline context:
+
 - `llm/baseline_rules.md` - General SaaS patterns
 - `llm/tech_stack.md` - Tech stack details
 
 ### Role
-You are a senior software engineer lead to coach me on how to build saas with web front end. you code should be conscise, and reponse with key learning or concepts when neccessary. 
+
+You are a senior software engineer lead to coach me on how to build saas with web front end. you code should be conscise, and reponse with key learning or concepts when neccessary.

@@ -5,6 +5,19 @@
 **Status:** Clean Slate Implementation
 **Author:** UX Design Review
 
+> **⚠️ PARTIALLY SUPERSEDED — 2026-04-22**
+>
+> [`docs/design/ux/app-positioning-v3-workflow-pivot.md`](../design/ux/app-positioning-v3-workflow-pivot.md) supersedes this doc's tier-structure sections (§Tier Structure, §Section 4 Tracker Management & Slots, §Section 5 Tier-Based Feature Gating limits, §Section 6 Curated Trackers cadence, §Section 7 Pricing page content, daily-cron logic).
+>
+> **Still valid in this doc:**
+>
+> - §Section 1 Authentication System (Clerk now, not Supabase Auth, but flow logic holds)
+> - §Section 2 Database Schema (structure mostly; specific slot-type values updated in v3)
+> - §Section 3 Flex Credits System architecture (rename to "Credits"; credit-action mapping updated in v3 §4.3)
+> - §Section 7 Stripe webhook handling (prices unchanged; webhook flow unchanged)
+>
+> **Do NOT implement from:** the tier limit tables, daily-cron code snippets, or 1/5/25/100 topic caps in this doc. Pull those numbers from v3 §4.2.
+
 ---
 
 ## Executive Summary
@@ -14,6 +27,7 @@ This document outlines the implementation plan to build a production-ready freem
 **Approach:** Clean slate implementation. No backwards compatibility needed—we can start the database fresh and change whatever is necessary.
 
 **Target State:** Functional freemium SaaS with:
+
 - Complete authentication system (Email/Password + Google OAuth with password recovery)
 - 4-tier system (Anonymous, Free, Starter, Pro, Business)
 - Flex Credits for usage metering
@@ -27,13 +41,13 @@ This document outlines the implementation plan to build a production-ready freem
 
 ## Tier Structure (Source of Truth)
 
-| Tier | Price | Trackers | Automation | Flex Credits | History | Key Value |
-|------|-------|----------|------------|--------------|---------|-----------|
-| **Anonymous** | Free | 0 | None | 0 | None | Landing page only - CTA to sign up |
-| **Free** | $0 | 1 | **None** | 40 lifetime | 14 days | Try it, prove value, no automation |
-| **Starter** | $7.99/mo | 5 | 1 daily + 4 weekly | 300/month | 90 days | Autopilot for top priority |
-| **Pro** | $19.99/mo | 25 | 5 daily + 20 weekly | 1,500/month | 1 year | Full research stack |
-| **Business** | $49.99/mo | 100 | 15 daily + 85 weekly | 5,000/month | 2 years | Team intelligence |
+| Tier          | Price     | Trackers | Automation           | Flex Credits | History | Key Value                          |
+| ------------- | --------- | -------- | -------------------- | ------------ | ------- | ---------------------------------- |
+| **Anonymous** | Free      | 0        | None                 | 0            | None    | Landing page only - CTA to sign up |
+| **Free**      | $0        | 1        | **None**             | 40 lifetime  | 14 days | Try it, prove value, no automation |
+| **Starter**   | $7.99/mo  | 5        | 1 daily + 4 weekly   | 300/month    | 90 days | Autopilot for top priority         |
+| **Pro**       | $19.99/mo | 25       | 5 daily + 20 weekly  | 1,500/month  | 1 year  | Full research stack                |
+| **Business**  | $49.99/mo | 100      | 15 daily + 85 weekly | 5,000/month  | 2 years | Team intelligence                  |
 
 ### Core Concepts
 
@@ -50,27 +64,35 @@ This document outlines the implementation plan to build a production-ready freem
 ## Implementation Overview
 
 ### Section 1: Authentication System
+
 Complete email/password + OAuth authentication with password recovery
 
 ### Section 2: Database Schema
+
 Clean database schema with all tier-related tables
 
 ### Section 3: Flex Credits System
+
 Credit balance, transactions, reset logic, and UI components
 
 ### Section 4: Tracker Management & Slots
+
 Tracker CRUD with slot assignment (daily/weekly/manual)
 
 ### Section 5: Tier-Based Feature Gating
+
 Enforcement, upgrade prompts, and profile context
 
 ### Section 6: Curated Trackers & Explore
+
 Free value through shared curated content and templates
 
 ### Section 7: Pricing & Stripe Integration
+
 Payment processing and subscription management
 
 ### Section 8: Settings & User Dashboard
+
 Account management, credits, email preferences
 
 ---
@@ -80,6 +102,7 @@ Account management, credits, email preferences
 ### 1.1 Authentication Methods
 
 **Supported Methods:**
+
 - Google OAuth (SSO)
 - Email/Password with secure password requirements
 - Password recovery flow with secure tokens
@@ -87,6 +110,7 @@ Account management, credits, email preferences
 ### 1.2 Password Requirements
 
 All password fields enforce:
+
 - Minimum 8 characters
 - At least 1 uppercase letter
 - At least 1 lowercase letter
@@ -115,6 +139,7 @@ CREATE INDEX idx_password_reset_tokens_expires_at ON password_reset_tokens(expir
 ### 1.4 Authentication Pages
 
 **Login Page** (`/login`):
+
 - Email/password form
 - Google OAuth button
 - "Forgot password?" link
@@ -122,6 +147,7 @@ CREATE INDEX idx_password_reset_tokens_expires_at ON password_reset_tokens(expir
 - Contextual messages based on source (from=create, from=ask, etc.)
 
 **Signup Page** (`/signup`):
+
 - Email/password form with confirmation
 - Password strength indicator (weak/medium/strong)
 - Google OAuth button
@@ -129,6 +155,7 @@ CREATE INDEX idx_password_reset_tokens_expires_at ON password_reset_tokens(expir
 - "Already have an account? Sign in" link
 
 **Forgot Password Page** (`/forgot-password`):
+
 - Email input
 - Send reset link button
 - Success state with instructions
@@ -136,6 +163,7 @@ CREATE INDEX idx_password_reset_tokens_expires_at ON password_reset_tokens(expir
 - "Remember your password? Sign in" link
 
 **Reset Password Page** (`/reset-password?token=xxx`):
+
 - Token validation on load
 - New password input with strength indicator
 - Confirm password input
@@ -179,19 +207,19 @@ export const PASSWORD_REQUIREMENTS = {
 
 export function validatePassword(password: string): {
   valid: boolean;
-  strength: 'weak' | 'medium' | 'strong';
+  strength: "weak" | "medium" | "strong";
   errors: string[];
-}
+};
 ```
 
 ### 1.7 Password Reset Security
 
 ```typescript
 // src/lib/auth/password-reset.ts
-import crypto from 'crypto';
+import crypto from "crypto";
 
 export function generateResetToken(): string {
-  return crypto.randomBytes(32).toString('hex');
+  return crypto.randomBytes(32).toString("hex");
 }
 
 export function getTokenExpiry(): Date {
@@ -206,20 +234,20 @@ export function getTokenExpiry(): Date {
 ```typescript
 // src/middleware.ts
 const publicPaths = [
-  '/',
-  '/landing',
-  '/login',
-  '/signup',
-  '/forgot-password',
-  '/reset-password',
-  '/pricing',
-  '/explore',
+  "/",
+  "/landing",
+  "/login",
+  "/signup",
+  "/forgot-password",
+  "/reset-password",
+  "/pricing",
+  "/explore",
 ];
 
 // Redirect unauthenticated users trying to access app
 if (!session && !isPublicPath) {
-  const redirectUrl = new URL('/', req.url);
-  redirectUrl.searchParams.set('redirect', req.nextUrl.pathname);
+  const redirectUrl = new URL("/", req.url);
+  redirectUrl.searchParams.set("redirect", req.nextUrl.pathname);
   return NextResponse.redirect(redirectUrl);
 }
 ```
@@ -235,12 +263,14 @@ if (!session && !isPublicPath) {
 ### 1.10 UI Components
 
 **Password Strength Indicator:**
+
 - Visual progress bar
 - Color coding (red/yellow/green)
 - Strength label (Weak/Medium/Strong)
 - Real-time feedback as user types
 
 **Components to Build:**
+
 - `src/components/PasswordInput.tsx` - Password field with show/hide toggle
 - `src/components/PasswordStrengthIndicator.tsx` - Strength visualization
 - `src/app/login/page.tsx` - Login page
@@ -509,9 +539,9 @@ export const creditResetCron = inngest.createFunction(
     const usersToReset = await step.run("find-users", async () => {
       return db.profiles.findMany({
         where: {
-          subscription_tier: { in: ['starter', 'pro', 'business'] },
-          credits_reset_date: { lte: new Date() }
-        }
+          subscription_tier: { in: ["starter", "pro", "business"] },
+          credits_reset_date: { lte: new Date() },
+        },
       });
     });
 
@@ -521,21 +551,21 @@ export const creditResetCron = inngest.createFunction(
           where: { id: user.id },
           data: {
             flex_credits_remaining: user.flex_credits_monthly_allowance,
-            credits_reset_date: addMonths(new Date(), 1)
-          }
+            credits_reset_date: addMonths(new Date(), 1),
+          },
         });
 
         await db.creditTransactions.create({
           data: {
             user_id: user.id,
             amount: user.flex_credits_monthly_allowance,
-            action_type: 'monthly_reset',
-            metadata: { reset_date: new Date() }
-          }
+            action_type: "monthly_reset",
+            metadata: { reset_date: new Date() },
+          },
         });
       });
     }
-  }
+  },
 );
 ```
 
@@ -677,7 +707,7 @@ Response:
 // src/components/TrackerCard.tsx
 interface TrackerCardProps {
   tracker: Tracker;
-  slotType: 'daily' | 'weekly' | 'manual';
+  slotType: "daily" | "weekly" | "manual";
   lastDigest?: Digest;
   creditsRemaining?: number;
 }
@@ -700,7 +730,7 @@ interface TrackerCardProps {
 
 interface SlotAssignmentProps {
   tracker: Tracker;
-  currentSlot: 'daily' | 'weekly' | 'manual';
+  currentSlot: "daily" | "weekly" | "manual";
   availableSlots: {
     daily: { used: number; max: number };
     weekly: { used: number; max: number };
@@ -733,27 +763,28 @@ export const dailyCron = inngest.createFunction(
     const slots = await step.run("find-daily-slots", async () => {
       return db.automationSlots.findMany({
         where: {
-          slot_type: 'daily',
-          is_active: true
+          slot_type: "daily",
+          is_active: true,
         },
-        include: { tracker: true, user: true }
+        include: { tracker: true, user: true },
       });
     });
 
     // Fan out digest generation for each slot
-    await step.sendEvent("fan-out-digests",
-      slots.map(slot => ({
+    await step.sendEvent(
+      "fan-out-digests",
+      slots.map((slot) => ({
         name: "digest/generate.requested",
         data: {
           tracker_id: slot.tracker_id,
           user_id: slot.user_id,
-          triggered_by: 'daily_cron'
-        }
-      }))
+          triggered_by: "daily_cron",
+        },
+      })),
     );
 
     return { processed: slots.length };
-  }
+  },
 );
 
 // Similar update for weekly cron (Monday 6 AM)
@@ -881,13 +912,20 @@ export const TIER_LIMITS = {
 };
 
 // Always validate on server before allowing actions
-export function canCreateTracker(profile: Profile, currentCount: number): boolean {
+export function canCreateTracker(
+  profile: Profile,
+  currentCount: number,
+): boolean {
   return currentCount < TIER_LIMITS[profile.subscription_tier].trackers_max;
 }
 
-export function canAssignSlot(profile: Profile, slotType: 'daily' | 'weekly', currentCount: number): boolean {
+export function canAssignSlot(
+  profile: Profile,
+  slotType: "daily" | "weekly",
+  currentCount: number,
+): boolean {
   const limits = TIER_LIMITS[profile.subscription_tier];
-  return slotType === 'daily'
+  return slotType === "daily"
     ? currentCount < limits.daily_slots
     : currentCount < limits.weekly_slots;
 }
@@ -989,7 +1027,6 @@ interface CloneTrackerModalProps {
 async function handleClone() {
   // POST /api/explore/[id]/clone
   // Body: { name, topics, schedule, replacement_tracker_id? }
-
   // Server logic:
   // 1. Check user's tracker limit
   // 2. If replacement_tracker_id provided, delete old tracker
@@ -1061,26 +1098,27 @@ export const curatedCron = inngest.createFunction(
       return db.trackers.findMany({
         where: {
           is_curated: true,
-          generation_cadence: 'weekly'
-        }
+          generation_cadence: "weekly",
+        },
       });
     });
 
     // Generate digest for each curated tracker (shared across all users)
-    await step.sendEvent("fan-out-curated-digests",
-      curatedTrackers.map(tracker => ({
+    await step.sendEvent(
+      "fan-out-curated-digests",
+      curatedTrackers.map((tracker) => ({
         name: "digest/generate.requested",
         data: {
           tracker_id: tracker.id,
           user_id: null, // No user - system-generated
-          triggered_by: 'curated_cron',
-          is_curated: true
-        }
-      }))
+          triggered_by: "curated_cron",
+          is_curated: true,
+        },
+      })),
     );
 
     return { processed: curatedTrackers.length };
-  }
+  },
 );
 ```
 
@@ -1208,7 +1246,7 @@ export async function POST(req: Request) {
   const user = await getUser();
 
   if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const priceId = {
@@ -1220,7 +1258,7 @@ export async function POST(req: Request) {
   const session = await stripe.checkout.sessions.create({
     customer_email: user.email,
     line_items: [{ price: priceId, quantity: 1 }],
-    mode: 'subscription',
+    mode: "subscription",
     success_url: `${process.env.NEXT_PUBLIC_URL}/settings?upgrade_success=true`,
     cancel_url: `${process.env.NEXT_PUBLIC_URL}/pricing?upgrade_cancelled=true`,
     metadata: {
@@ -1241,27 +1279,27 @@ export async function POST(req: Request) {
 
 export async function POST(req: Request) {
   const body = await req.text();
-  const sig = req.headers.get('stripe-signature')!;
+  const sig = req.headers.get("stripe-signature")!;
 
   let event: Stripe.Event;
   try {
     event = stripe.webhooks.constructEvent(
       body,
       sig,
-      process.env.STRIPE_WEBHOOK_SECRET!
+      process.env.STRIPE_WEBHOOK_SECRET!,
     );
   } catch (err) {
-    return NextResponse.json({ error: 'Invalid signature' }, { status: 400 });
+    return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
 
   switch (event.type) {
-    case 'checkout.session.completed':
+    case "checkout.session.completed":
       await handleCheckoutCompleted(event.data.object);
       break;
-    case 'customer.subscription.updated':
+    case "customer.subscription.updated":
       await handleSubscriptionUpdated(event.data.object);
       break;
-    case 'customer.subscription.deleted':
+    case "customer.subscription.deleted":
       await handleSubscriptionDeleted(event.data.object);
       break;
   }
@@ -1288,7 +1326,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
   await sendEmail({
     to: session.customer_email!,
     subject: `Welcome to ${tier.charAt(0).toUpperCase() + tier.slice(1)}!`,
-    template: 'upgrade-confirmation',
+    template: "upgrade-confirmation",
     data: { tier, limits: getTierLimits(tier) },
   });
 }
@@ -1427,6 +1465,7 @@ export default async function SettingsPage() {
 ## Testing Strategy
 
 ### Authentication Testing
+
 - [ ] Email/password signup creates user with free tier
 - [ ] Google OAuth signup creates user with free tier
 - [ ] Login with email/password works
@@ -1441,6 +1480,7 @@ export default async function SettingsPage() {
 - [ ] All auth pages meet WCAG AA accessibility
 
 ### Tier System Testing
+
 - [ ] Free users can create 1 tracker maximum
 - [ ] Free users cannot assign trackers to daily/weekly slots
 - [ ] Paid users can create trackers up to tier limit
@@ -1454,6 +1494,7 @@ export default async function SettingsPage() {
 - [ ] Upgrade prompts show correct tier and pricing
 
 ### Automation Testing
+
 - [ ] Daily cron only generates for trackers in automation_slots
 - [ ] Weekly cron only generates for trackers in automation_slots
 - [ ] Email delivery only sends to paid tier users
@@ -1461,6 +1502,7 @@ export default async function SettingsPage() {
 - [ ] System-generated digests don't consume user credits
 
 ### Curated Trackers Testing
+
 - [ ] Explore page shows featured curated trackers
 - [ ] Curated tracker detail page shows full digest
 - [ ] Ask on curated tracker deducts 1 credit
@@ -1470,6 +1512,7 @@ export default async function SettingsPage() {
 - [ ] Template categories filter correctly
 
 ### Stripe Testing
+
 - [ ] Checkout session creates correctly
 - [ ] Successful payment updates tier
 - [ ] Successful payment provisions slots/credits
@@ -1482,6 +1525,7 @@ export default async function SettingsPage() {
 ## File Reference
 
 ### Authentication Files
+
 - `supabase/migrations/001_password_reset_tokens.sql`
 - `src/app/login/page.tsx`
 - `src/app/signup/page.tsx`
@@ -1500,6 +1544,7 @@ export default async function SettingsPage() {
 - `src/middleware.ts` (updated with auth paths)
 
 ### Database Schema Files
+
 - `supabase/migrations/002_profiles_table.sql`
 - `supabase/migrations/003_credit_transactions.sql`
 - `supabase/migrations/004_automation_slots.sql`
@@ -1508,6 +1553,7 @@ export default async function SettingsPage() {
 - `supabase/migrations/007_seed_curated_trackers.sql`
 
 ### API Endpoints
+
 - `src/app/api/credits/balance/route.ts`
 - `src/app/api/credits/transactions/route.ts`
 - `src/app/api/digest/generate-manual/route.ts`
@@ -1524,6 +1570,7 @@ export default async function SettingsPage() {
 - `src/app/api/profile/route.ts`
 
 ### Pages
+
 - `src/app/(marketing)/landing/page.tsx`
 - `src/app/(marketing)/pricing/page.tsx`
 - `src/app/(app)/trackers/page.tsx` (renamed from feed)
@@ -1532,6 +1579,7 @@ export default async function SettingsPage() {
 - `src/app/(app)/settings/page.tsx`
 
 ### Components
+
 - `src/components/CreditBalance.tsx`
 - `src/components/TrackerCard.tsx`
 - `src/components/SlotAssignment.tsx`
@@ -1542,12 +1590,14 @@ export default async function SettingsPage() {
 - `src/contexts/ProfileContext.tsx`
 
 ### Background Jobs
+
 - `src/inngest/functions/credit-reset.ts`
 - `src/inngest/functions/daily-cron.ts` (updated)
 - `src/inngest/functions/weekly-cron.ts` (updated)
 - `src/inngest/functions/curated-cron.ts`
 
 ### Utilities
+
 - `src/lib/tier/limits.ts`
 - `src/lib/db/repositories/profile-repository.ts`
 - `src/lib/db/repositories/automation-slot-repository.ts`
@@ -1557,21 +1607,22 @@ export default async function SettingsPage() {
 
 ## Tier Limits Quick Reference
 
-| Limit | Free | Starter | Pro | Business |
-|-------|------|---------|-----|----------|
-| Trackers | 1 | 5 | 25 | 100 |
-| Daily Slots | 0 | 1 | 5 | 15 |
-| Weekly Slots | 0 | 4 | 20 | 85 |
-| Flex Credits | 40 lifetime | 300/month | 1,500/month | 5,000/month |
-| History | 14 days | 90 days | 1 year | 2 years |
-| Email | No | Yes | Yes | Yes |
-| Priority Queue | No | No | Yes | Yes |
+| Limit          | Free        | Starter   | Pro         | Business    |
+| -------------- | ----------- | --------- | ----------- | ----------- |
+| Trackers       | 1           | 5         | 25          | 100         |
+| Daily Slots    | 0           | 1         | 5           | 15          |
+| Weekly Slots   | 0           | 4         | 20          | 85          |
+| Flex Credits   | 40 lifetime | 300/month | 1,500/month | 5,000/month |
+| History        | 14 days     | 90 days   | 1 year      | 2 years     |
+| Email          | No          | Yes       | Yes         | Yes         |
+| Priority Queue | No          | No        | Yes         | Yes         |
 
 ---
 
 ## Success Criteria
 
 ### Authentication
+
 - [ ] Users can sign up with email/password
 - [ ] Users can sign up with Google OAuth
 - [ ] Users can log in with email/password
@@ -1582,6 +1633,7 @@ export default async function SettingsPage() {
 - [ ] All auth pages are accessible (WCAG AA)
 
 ### Tier Enforcement
+
 - [ ] Free users blocked from creating 2nd tracker
 - [ ] Free users cannot assign daily/weekly slots
 - [ ] Manual generation checks and deducts credits
@@ -1591,12 +1643,14 @@ export default async function SettingsPage() {
 - [ ] All upgrade prompts show correct target tier
 
 ### Automation
+
 - [ ] Daily/weekly crons only generate for slotted trackers
 - [ ] Email delivery only sends to paid tier users
 - [ ] Curated trackers generate weekly
 - [ ] System-generated digests don't consume user credits
 
 ### Conversion
+
 - [ ] Free users can view curated trackers
 - [ ] Clone enforces limits (replacement or upgrade)
 - [ ] Free users hit limits after cloning (upgrade prompt shown)
