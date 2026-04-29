@@ -399,7 +399,7 @@ The cron itself can still tick daily; the **logic inside** filters to users whos
     nextBriefArrival: Date;
     exportEnabled: boolean; // tier-gated
     briefId: string;
-    user: { tier: string; jtbd?: string };
+    user: { tier: string };
   }
   ```
 
@@ -416,7 +416,7 @@ The cron itself can still tick daily; the **logic inside** filters to users whos
 ## Out of scope for v1 of this doc
 
 - Bundled multi-brief digest email (v3.2 if data shows demand)
-- Personalized email opening line based on profile JTBD (v3.2)
+<!-- Personalized email opening line based on user JTBD removed: JTBD picker dropped from product entirely (2026-04-22). Tone tuning happens via brief-recipe context only. -->
 - A/B testing subject line variants (v3.2 — focus is on baseline ship first)
 - HTML/plain-text dual rendering (HTML only at launch; plain-text fallback is engineering minimum)
 - Re-engagement emails ("you haven't opened the last 3 briefs") — v3.2

@@ -196,6 +196,7 @@ Recommended default: omit cadence label entirely. Discovery cards focus on topic
 
 ## Out of scope
 
-- Personalized "For you" filter (auto-selects workflow based on profile JTBD) — v3.2
+<!-- Personalized "For you" filter removed: relied on a profile JTBD field that no longer exists per 2026-04-22 product decision. If a future personalization feature returns, it should derive from the user's existing brief recipes (not from a separate intent question). -->
+
 - Sort options (popularity / recency) — v1 already has, unchanged
 - Curated brief preview embed on hover — v3.2

@@ -47,18 +47,23 @@ This is the first comprehensive settings-page design. It also covers profile edi
 
 ### 2.1 Profile
 
-**Purpose:** Edit fields collected in onboarding. Add JTBD here for users who skipped during onboarding.
+**Purpose:** Display the user's identity. Optional demographic fields are retained from v1 for back-compat but are visually demoted and clearly marked as not used by the brief generation pipeline.
 
-**Fields:**
+**Fields (in order of prominence):**
 
-- Display name (text input, defaults to Clerk name)
-- Industry (select)
-- Role (select)
-- Company size (select)
-- Primary market (select)
-- Primary JTBD (select with "Skip" option) — same options as onboarding §4.3
+- Display name (text input, defaults to Clerk name) — **primary**
+- Industry (select) — **optional, demoted**
+- Role (select) — **optional, demoted**
+- Company size (select) — **optional, demoted**
+- Primary market (select) — **optional, demoted**
 
-**Save behavior:** Auto-save on blur (no Save button per field), or single "Save changes" button at bottom — implementation choice. Recommendation: auto-save with subtle "Saved" indicator next to each field for 2 seconds after change.
+**No JTBD field.** Per the 2026-04-22 product decision, the JTBD/intent picker is dropped from the product entirely. User intent for outputs is expressed via page-level Share / Export PDF / Export Markdown / Copy citation buttons on the brief and signal pages — see `brief-page-design-v2-addendum.md` and `signal-detail-page-design-v4-addendum.md`.
+
+**Helper text under demographic fields:**
+
+> These fields are optional and not used to generate your briefs. Brief relevance is set per-brief on the brief recipe.
+
+**Save behavior:** Auto-save on blur with a subtle "Saved ✓" indicator next to each field for 2 seconds after change. Display name uses the same pattern.
 
 ### 2.2 Brief preferences (NEW for v3.1)
 
@@ -209,7 +214,7 @@ Type your email to confirm: [_______________]
 | --------------------------------- | ----------------------------------------------------------------------------------------- |
 | Page title (browser metadata)     | "Settings"                                                                                |
 | Profile section heading           | "Profile"                                                                                 |
-| Profile JTBD label                | "What do you produce with SignalBrief?"                                                   |
+| Profile demographic helper        | "These fields are optional and not used to generate your briefs."                         |
 | Brief preferences section heading | "Brief preferences"                                                                       |
 | Brief preferences helper          | "These defaults apply to new briefs. Existing briefs keep their own settings."            |
 | Email section heading             | "Email"                                                                                   |
@@ -318,7 +323,8 @@ Type your email to confirm: [_______________]
   - `default_brief_audience` (string enum)
   - `default_export_format` (string enum: pdf / markdown / csv / all)
   - `email_delivery_enabled` (bool, already exists)
-  - `primary_jtbd` (string, added in onboarding-v2)
+- `profiles.industry / role / company_size / primary_market` columns retained from v1 (back-compat); demoted in UI; not consumed by generation pipeline
+- **No `primary_jtbd` column** — JTBD/intent picker dropped from product entirely (2026-04-22)
 
 ### Authentication boundaries
 

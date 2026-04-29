@@ -10,31 +10,36 @@
 
 ## Context
 
-v1 onboarding correctly chose 2 steps, profile-first, custom-watch-first. That structural framework holds.
+v1 onboarding chose 2 steps: profile (industry/role/company size/primary market) → first watch. That structure was wrong for two reasons:
 
-What v1 doesn't reflect is the v3.1 cadence model. Specifically:
+1. **Cadence model mismatch (v3.1 surface issue).** v1 still offers Daily / Weekly / Manual cadence + a 24h/7d/30d timeframe picker. v3.1 is weekly-only; both pickers are bugs, not copy issues. Day-of-week selection is missing; should be framed as a workflow question, not a delivery setting.
 
-1. **Cadence picker still offers daily.** v3.1 is weekly-only for scheduled briefs. The picker is a bug, not a copy issue.
-2. **Timeframe selection (24h / 7d / 30d) is leftover from v1's daily-monitoring product.** Scheduled briefs are weekly by definition; the timeframe is "the past week."
-3. **Day-of-week selection is missing.** A weekly product needs to know which day to deliver. Asking the user as a workflow question ("when do you typically produce your weekly output?") aligns delivery to the user's existing cadence.
-4. **Optional job-to-be-done framing is missing.** Knowing what the user produces (LinkedIn post / client email / board update) lets us tune downstream copy, sample data, and example briefs.
+2. **Profile collection adds friction without pipeline value (the bigger insight).** Industry / role / company size / primary market were collected so briefs could be "tailored." In practice the brief generation pipeline derives all relevance from the brief config itself — specifically the "What to track" + "Why it matters" + "Audience for actions" + "Geographic focus" fields on the brief recipe. Asking for industry/role at signup adds a step the user can't skip cleanly without feeling they've degraded the product, but adds no measurable lift to brief quality.
 
-This v2 keeps the 2-step structure, removes cadence + timeframe pickers, adds a delivery-day workflow question, adds an optional JTBD picker, and updates first-run copy to match the v3.1 weekly artifact promise.
+**v2 collapses onboarding to a single step: create your first brief.** Profile demographic fields are removed from onboarding entirely. Relevance comes from the brief config (recipe), not from the user's profile.
+
+The "What do you produce?" (JTBD) picker — proposed in earlier drafts — is also dropped. The product has no JTBD-conditional output paths (we have web brief, email, shared link, PDF/Markdown/CSV exports, all the same regardless of JTBD answer). User intent for outputs is captured by **page-level action buttons** on the brief/signal pages where the user is consuming the content, not by an upfront declaration.
+
+Cadence + timeframe pickers are removed. A workflow-framed delivery-day picker is added. The first-run copy ("Your first brief arrives next Monday at 6 AM") sets weekly rhythm.
 
 ---
 
 ## Changes from v1
 
-| #   | Change                                                                                                                 | Section | Why                                                                                                                                                                    |
-| --- | ---------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | **Remove cadence picker entirely** (was: Daily / Weekly / Manual)                                                      | §4      | Weekly is the single scheduled cadence post-v3.1. Removing the picker eliminates a bug surface and reduces choice burden.                                              |
-| 2   | **Replace cadence picker with delivery-day picker** framed as workflow question                                        | §4      | "When do you typically produce your weekly output?" matches the user's existing rhythm and frames the product as workflow-fit, not new commitment.                     |
-| 3   | **Drop timeframe picker** (was: 24h / 7d / 30d)                                                                        | §4      | Weekly briefs cover the past week by definition. The picker exposes implementation detail with no user value.                                                          |
-| 4   | **Add optional job-to-be-done picker** (1-step, can skip): "What do you produce with this?"                            | §4      | Identifies the artifact destination (LinkedIn post / client email / board update / etc.). Conditions downstream copy and example briefs.                               |
-| 5   | **First-run copy update**: "Your first brief arrives next [DayName] at 6 AM"                                           | §4      | Replaces "first delivery tomorrow at 6 AM" (v1's daily implication). Sets weekly rhythm expectation explicitly.                                                        |
-| 6   | **Vocabulary sweep**: tracker → brief; watch → brief; Daily / Weekly / Manual labels removed                           | All     | Per philosophy nomenclature §2 + alignment-tasks §1 word-level audit.                                                                                                  |
-| 7   | **Default day-picker selection: Sunday or Monday (whichever is a v3.1 default)**, defended by "Sunday Scaries" insight | §4      | The "Sunday night research" pain point in landing-page-v2 informs the default — proactively delivering Sunday evening or Monday morning solves the recurring scramble. |
-| 8   | **Step indicator stays text-based**, but step labels updated: "Profile → First brief"                                  | §3      | "First brief" replaces "First watch"; structural unchanged.                                                                                                            |
+| #   | Change                                                                                                      | Section | Why                                                                                                                                                                                                                                                                                                                                                                             |
+| --- | ----------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Drop the Profile step entirely** (industry / role / company size / primary market collection removed)     | §3, §5  | Empirical insight: the brief generation pipeline derives all relevance from the brief config (recipe fields), not from user demographic profile. Profile collection added onboarding friction with zero measurable lift to brief quality. **Strategic shift, not just copy.**                                                                                                   |
+| 2   | **Onboarding collapses to 1 step** = "Create your first brief"                                              | §3, §4  | Without the profile step, there's nothing else to collect before brief creation. Single-step onboarding maximizes activation.                                                                                                                                                                                                                                                   |
+| 3   | **Relevance derives from brief config, not profile** — explicitly documented in microcopy                   | §6      | "Industry context" + "Audience for actions" + "Geographic focus" already exist as fields on the brief recipe. They're per-brief, not per-user — which is correct because users may run multiple briefs across domains.                                                                                                                                                          |
+| 4   | **Remove cadence picker entirely** (was: Daily / Weekly / Manual)                                           | §4      | Weekly is the single scheduled cadence post-v3.1. Removing eliminates a bug surface and reduces choice burden.                                                                                                                                                                                                                                                                  |
+| 5   | **Replace cadence picker with delivery-day picker** framed as workflow question                             | §4      | "When do you typically produce your weekly output?" matches the user's existing rhythm.                                                                                                                                                                                                                                                                                         |
+| 6   | **Drop timeframe picker** (was: 24h / 7d / 30d)                                                             | §4      | Weekly briefs cover the past week by definition.                                                                                                                                                                                                                                                                                                                                |
+| 7   | **Drop the JTBD picker entirely** (no "What do you produce with this brief?" question)                      | §4      | Decided 2026-04-22 (same conversation as #1): the product has no JTBD-conditional output paths. We have web brief, email, shared link, PDF/Markdown/CSV — none vary based on JTBD answer. Replaced by page-level action buttons on brief/signal pages (Share, Export PDF, Copy citation) per `brief-page-design-v2-addendum.md` and `signal-detail-page-design-v4-addendum.md`. |
+| 8   | **First-run copy update**: "Your first brief arrives next [DayName] at 6 AM"                                | §4      | Sets weekly rhythm expectation explicitly.                                                                                                                                                                                                                                                                                                                                      |
+| 9   | **Vocabulary sweep**: tracker → brief; watch → brief; Daily / Weekly / Manual labels removed                | All     | Per philosophy nomenclature §2 + alignment-tasks §1 word-level audit.                                                                                                                                                                                                                                                                                                           |
+| 10  | **Default day-picker selection**: Monday morning (most universally fits "Monday team sync prep" pain point) | §4      | Removed the role-based default-selection logic from the prior v2 draft (since role is no longer collected). Monday morning serves the "Sunday Scaries" pain across the broadest persona set.                                                                                                                                                                                    |
+| 11  | **Step indicator removed** (since 1 step, no progress to indicate)                                          | §3      | "Step 1 of 1" is noise.                                                                                                                                                                                                                                                                                                                                                         |
+| 12  | **Profile editing retained at `/settings`** but de-emphasized                                               | §10     | Existing `profiles` columns (industry/role/company_size/primary_market) stay in DB for back-compat. Settings exposes them as optional. Generation pipeline ignores them.                                                                                                                                                                                                        |
 
 ---
 
@@ -53,27 +58,31 @@ In both cases, the onboarding flow is the **first hands-on product moment**. A s
 
 ### Job-to-be-done
 
-1. Get the user's profile context (industry, role, primary market) for downstream personalization
-2. Get the user's first brief topic and recipe
-3. Get the user's delivery cadence (day of week)
-4. (Optional) Get the user's artifact destination (JTBD) for downstream copy tuning
-5. Confirm with rhythm cue: "Your first brief arrives next [Day]"
+1. Get the user's first brief topic and recipe (relevance comes from this, not from a separate profile step)
+2. Get the user's delivery day-of-week (workflow-framed)
+3. Confirm with rhythm cue: "Your first brief arrives next [Day]"
 
-### Why v1 fails JTBD #3
+(No JTBD/intent collection — page-level action buttons on the brief/signal pages handle output choice.)
 
-v1 asks for a cadence (daily/weekly/manual) and a timeframe (24h/7d/30d). v3.1 has neither concept exposed. The product is weekly. The picker creates choice friction with no value, and the daily option creates a bug.
+### Why v1 fails
+
+- v1 asks for a cadence (daily/weekly/manual) and a timeframe (24h/7d/30d) — v3.1 has neither concept exposed; daily is a bug.
+- v1 collects industry/role/company size/primary market to "tailor" briefs — but the brief generation pipeline derives relevance from the brief recipe (What to track + Why it matters + Audience + Geographic focus), not from the user's profile. Profile collection is friction with no value.
+
+### Strategic shift (v2)
+
+**Brief relevance is per-brief, not per-user.** A single user may run a brief on EU Fintech Regulation and another on competitive AI Safety positioning. Their "industry" and "role" are constant; the recipes that drive relevance are different. Collecting industry/role at the user level over-generalizes and under-serves multi-brief users. Collecting it at the brief level (which already happens via the recipe fields) is the correct granularity.
 
 ---
 
 ## 2. Research Foundation (additive)
 
-| Pattern                                          | Evidence                                                                                                    | Application                                                                 |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Workflow framing > feature framing in onboarding | Pendo State of PLG 2024: framing setup as "fit my workflow" vs "configure features" lifts completion 22%    | Day picker framed as "when do you typically produce…" not "delivery day"    |
-| Default selection beats forced choice            | Hick's law / Choice overload (Iyengar 2000): defaults reduce cognitive load                                 | Pre-select Sunday or Monday based on JTBD answer                            |
-| Optional JTBD picker drives D7 retention         | Heap 2023 onboarding study: optional job-to-be-done step lifts D7 retention 12% when it conditions later UX | JTBD picker is optional; defaults to "general"                              |
-| Concrete first-run promise > abstract welcome    | NN/g "First-Run Experience" (2019)                                                                          | "Your first brief arrives next Monday at 6 AM" — concrete, dated            |
-| Pre-population from landing page query           | Amplitude 2023: prefilling first-run forms from landing-page query lifts activation 18%                     | Carry `?prefill=` from landing recipe-showcase input into first brief topic |
+| Pattern                                          | Evidence                                                                                                 | Application                                                                 |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Workflow framing > feature framing in onboarding | Pendo State of PLG 2024: framing setup as "fit my workflow" vs "configure features" lifts completion 22% | Day picker framed as "when do you typically produce…" not "delivery day"    |
+| Default selection beats forced choice            | Hick's law / Choice overload (Iyengar 2000): defaults reduce cognitive load                              | Pre-select Monday morning as universal default                              |
+| Concrete first-run promise > abstract welcome    | NN/g "First-Run Experience" (2019)                                                                       | "Your first brief arrives next Monday at 6 AM" — concrete, dated            |
+| Pre-population from landing page query           | Amplitude 2023: prefilling first-run forms from landing-page query lifts activation 18%                  | Carry `?prefill=` from landing recipe-showcase input into first brief topic |
 
 ---
 
@@ -87,25 +96,21 @@ Proxy detects: has_completed_onboarding === false
 Redirect to /onboarding
     ↓
 ┌────────────────────────────────────────────────────┐
-│ STEP 1: Your Profile (unchanged from v1)           │
-│ Industry · Role · Company size · Primary market    │
-│  [Continue]   [Skip for now]                       │
-└────────────────────────────────────────────────────┘
-    ↓
-┌────────────────────────────────────────────────────┐
-│ STEP 2: Your First Brief                           │
+│  Welcome, {first name}.                            │
+│  Set up your first brief — it takes about 2 min.   │
 │                                                     │
-│ Brief topic + recipe (5 fields, unchanged from v1) │
+│  RECIPE (5 fields)                                 │
+│  • What to track  (required)                       │
+│  • Why it matters (recommended)                    │
+│  • Industry context (optional)                     │
+│  • Audience for actions (optional)                 │
+│  • Geographic focus (optional)                     │
 │                                                     │
-│ ─── DELIVERY ───                                   │
-│ "When do you typically produce your weekly output?"│
+│  ─── DELIVERY ───                                  │
+│  "When do you typically produce your weekly       │
+│   output?"                                          │
 │  [Mon] [Tue] [Wed] [Thu] [Fri] [Sat] [Sun]        │
 │  Default: Monday morning (before team sync)        │
-│                                                     │
-│ ─── OPTIONAL ───                                   │
-│ "What do you produce with this brief?" (skip OK)  │
-│  [LinkedIn post] [Client update] [Slide / memo]   │
-│  [Board update] [Competitor review] [Other]       │
 │                                                     │
 │  [Create my brief]                                 │
 └────────────────────────────────────────────────────┘
@@ -115,16 +120,26 @@ Success state: "Your first brief arrives next Monday at 6 AM"
 Redirect to /trackers
 ```
 
+**Single-step flow.** No Step 1/Step 2 progress indicator. The user lands on a single page with the brief recipe form + delivery picker. The page header sets context ("Welcome, {first name}. Set up your first brief…") instead of a multi-step wizard.
+
+> The brief recipe's "Industry context", "Audience for actions", and "Geographic focus" fields ARE relevance carriers — they're per-brief, asked at brief creation. There's no separate user-level profile collection.
+
 ---
 
-## 4. Step 2 Specification (the v2-changed step)
+## 4. Single-Step Specification
 
-### 4.1 Brief topic + recipe (unchanged from v1)
+### 4.1 Page header
 
-5-field structured form:
+- Heading: `text-2xl font-bold tracking-tight` — "Welcome, {first_name}." (falls back to "Welcome." if name not available)
+- Sub: `text-sm text-muted-foreground` — "Set up your first brief — it takes about 2 minutes."
+- No step indicator
 
-- **What to track** (textarea, primary)
-- **Why it matters** (textarea, optional but recommended)
+### 4.2 Brief topic + recipe (recipe fields = relevance source)
+
+5-field structured form (these ARE the relevance signals):
+
+- **What to track** (textarea, primary, required)
+- **Why it matters** (textarea, recommended)
 - **Industry context** (select, prefilled from profile)
 - **Audience for actions** (select: yourself / your team / your clients / leadership)
 - **Geographic focus** (select, prefilled from profile)
@@ -188,45 +203,26 @@ otherwise → default: Monday morning
 - A user planning to write a LinkedIn post Friday morning should get the brief Thursday evening or Friday at 6 AM, not "whenever Monday."
 - Asking as "when do you produce" rather than "when do you want delivery" makes the product fit the existing workflow rather than impose a new commitment.
 
-### 4.3 NEW: Optional job-to-be-done picker
+### 4.3 ~~Optional job-to-be-done picker~~ — REMOVED (2026-04-22)
 
-**Section header:**
+**The JTBD picker is dropped from onboarding entirely.**
 
-> **Optional**
-> What do you produce with this brief?
+**Why removed:**
 
-**UI:**
+- The product has no JTBD-conditional output paths. Real outputs are: web brief, email, shared link, PDF/Markdown/CSV export. None of those vary based on whether the user said "LinkedIn post" or "board update."
+- Asking the user to pre-declare intent before they've seen the artifact is friction with no payoff.
+- The downstream copy/example tuning rationale was hand-wavy at best (footer microcopy variants don't justify the collection cost).
 
-```
-┌──────────────────────────────────────────────────────┐
-│ What do you produce with this brief? (optional)     │
-│                                                       │
-│ ○ LinkedIn / social post                             │
-│ ○ Client update / weekly email                       │
-│ ○ Internal slide / memo                              │
-│ ○ Board update                                       │
-│ ○ Competitor / market review                         │
-│ ○ Regulatory digest                                  │
-│ ○ Other / general                                    │
-│                                                       │
-│ [Skip this]                                         │
-└──────────────────────────────────────────────────────┘
-```
+**What replaces it:** Page-level action buttons on the brief and signal pages, where the user is already consuming the content and has actual context to choose:
 
-**Specs:**
+- Brief page: `Share` · `Export PDF` · `Export Markdown` · `Ask` (per `brief-page-design-v2-addendum.md` §3)
+- Signal page: `Copy citation` · `Export Markdown` · `Share signal` · `Ask` (per `signal-detail-page-design-v4-addendum.md` §3)
 
-- Section label: `text-xs font-semibold uppercase tracking-wider text-muted-foreground` — "OPTIONAL"
-- Question: `text-base font-medium text-foreground`
-- Radio list: same pattern as delivery picker
-- "Skip this" link: `Button variant="link" size="sm" className="text-muted-foreground"` — submits with `jtbd: null`
+The user picks an action when they need it, not in advance.
 
-**Storage:**
+**No `primary_jtbd` column or field anywhere** — the schema, repositories, services, and APIs do NOT include this field.
 
-- `profiles.primary_jtbd` (new column, nullable) — used by downstream surfaces:
-  - Brief-page footer copy ("Now go write that LinkedIn post →" if `jtbd === 'linkedin'`)
-  - Sample-brief teaser personalization
-  - Email-opening line tuning
-  - Future: persona-tuned curated brief recommendations
+If we ever want JTBD as a research signal (PM data: "what do users produce?"), it should be a single optional question on `/trackers` after the user's first brief delivers — when they have actual context. Not v3.1 scope.
 
 ### 4.4 Removed from v1
 
@@ -236,14 +232,14 @@ otherwise → default: Monday morning
 
 ### 4.5 Submit / success state
 
-**CTA on Step 2:**
+**Submit CTA:**
 
 ```
 [Create my brief]
 ```
 
 - `Button variant="default" size="lg" className="w-full mt-8"`
-- Disabled until "What to track" + delivery day are populated; JTBD is optional
+- Disabled until "What to track" + delivery day are populated
 
 **Success state (in-page after submit, before redirect):**
 
@@ -270,22 +266,25 @@ otherwise → default: Monday morning
 
 ---
 
-## 5. Step 1 Specification (unchanged structurally; minor copy)
+## 5. Profile Step REMOVED in v2
 
-### 5.1 Profile fields (unchanged from v1)
+The v1 Profile step (industry / role / company size / primary market) is **deleted** in v2. Rationale:
 
-- Industry (select)
-- Role (select)
-- Company size (select)
-- Primary market (select)
+- The brief generation pipeline derives all relevance from the brief recipe (`What to track` + `Why it matters` + `Audience for actions` + `Geographic focus`), not from user profile demographics.
+- Empirical observation: profile collection adds onboarding friction and does not measurably lift brief quality.
+- Per-brief relevance is the correct granularity. A user may run multiple briefs across domains; one user-level "industry" over-generalizes.
 
-All optional; user can [Skip for now]. Storage in `profiles` table.
+### What happens to the existing `profiles` columns?
 
-### 5.2 Copy adjustments
+- `profiles.industry` / `profiles.role` / `profiles.company_size` / `profiles.primary_market` columns **stay in the database** (not dropped — back-compat for users who set them under v1).
+- The brief generation pipeline **stops reading them** (already the case in practice).
+- `/settings` continues to expose them as **optional** profile fields, demoted in visual priority. See `settings-page-design.md` §2.1.
+- `Step1Profile.tsx` component is **deleted** from the onboarding flow but may live on (or be deleted) — see eng plan §6.
 
-- v1 heading: "Your Profile" → kept
-- v1 sub: "Tell us about yourself so we can tailor your briefs to your business context." → kept
-- v1 step indicator: "Step 1 of 2 · Your Profile" → updated to "Step 1 of 2 · Profile"
+### What we keep
+
+- `display_name` — pulled from Clerk on signup, no separate collection needed.
+- ~~`primary_jtbd`~~ — JTBD field is NOT collected (per Change #7); page-level Share/Export/Copy-citation buttons on brief and signal pages express user intent post-consumption.
 
 ---
 
@@ -301,19 +300,14 @@ All optional; user can [Skip for now]. Storage in `profiles` table.
 
 | Surface                 | Copy                                                                                 |
 | ----------------------- | ------------------------------------------------------------------------------------ |
-| Step 1 heading          | "Your Profile"                                                                       |
-| Step 1 sub              | "Tell us about yourself so we can tailor your briefs to your business context."      |
-| Step 1 skip             | "Skip for now"                                                                       |
-| Step 2 heading          | "Your First Brief"                                                                   |
-| Step 2 sub              | "Describe what you want to track — we'll deliver it on the day you choose."          |
+| Page heading            | "Welcome, {first_name}." (fallback "Welcome.")                                       |
+| Page sub                | "Set up your first brief — it takes about 2 minutes."                                |
+| Section header (recipe) | "Your first brief"                                                                   |
 | Brief topic field label | "What to track"                                                                      |
 | Brief topic placeholder | "Track regulatory developments in EU fintech licensing and MiCA enforcement weekly." |
 | Delivery section label  | "DELIVERY"                                                                           |
 | Delivery question       | "When do you typically produce your weekly output?"                                  |
 | Delivery helper         | "Your brief will arrive a few hours before this so you have it when you need it."    |
-| JTBD section label      | "OPTIONAL"                                                                           |
-| JTBD question           | "What do you produce with this brief?"                                               |
-| JTBD skip link          | "Skip this"                                                                          |
 | Submit CTA              | "Create my brief"                                                                    |
 | Success heading         | "✓ Your brief is set up."                                                            |
 | Success rhythm cue      | "Your first brief arrives next [DayName] at [Time]."                                 |
@@ -342,11 +336,8 @@ No anonymous variant.
 | Element              | Desktop             | Mobile                                   |
 | -------------------- | ------------------- | ---------------------------------------- |
 | Form container       | `max-w-2xl mx-auto` | Full width with `px-4`                   |
-| Step indicator       | Top-right           | Top-center                               |
-| Profile fields       | 2-col grid          | 1-col stack                              |
 | Brief topic textarea | Full width          | Full width, `min-h-32`                   |
 | Delivery picker      | Vertical radio list | Same vertical list, `h-11` touch targets |
-| JTBD picker          | Vertical radio list | Same                                     |
 | Submit CTA           | `w-full` (already)  | `h-12` for thumb comfort                 |
 | Success state        | Centered card       | Full-width card with vertical padding    |
 
@@ -354,7 +345,6 @@ No anonymous variant.
 
 - All radio rows: `h-11` minimum for the entire row to be tappable (not just the radio dot)
 - Submit + Skip buttons: `h-12` on mobile
-- Continue / Skip on Step 1: `h-12` on mobile
 
 ---
 
@@ -366,20 +356,26 @@ No anonymous variant.
 - [ ] No timeframe picker (24h / 7d / 30d)
 - [ ] Delivery section header reads "DELIVERY" + workflow question
 - [ ] 7 day options render with parenthetical workflow context where applicable
-- [ ] Default selection driven by `profiles.role` per §4.2 logic
+- [ ] Default selection: Monday morning (universal; no role-based logic)
 - [ ] Helper text under picker explains implicit timing
 
-### Step 2 — JTBD picker
+### Profile step removal
 
-- [ ] JTBD section header reads "OPTIONAL"
-- [ ] 7 JTBD options render
-- [ ] "Skip this" link submits with `jtbd: null`
-- [ ] `profiles.primary_jtbd` column populates on submit (if not skipped)
+- [ ] No `Step1Profile` component rendered in `/onboarding`
+- [ ] No industry / role / company size / primary market fields collected during onboarding
+- [ ] `profiles` table columns retained but not written by onboarding flow
 
-### Step 2 — submit / success
+### JTBD removal (Change #7)
+
+- [ ] No JTBD/intent picker anywhere in onboarding
+- [ ] No `primary_jtbd` field in API request payload
+- [ ] No `primary_jtbd` column on `trackers` (or `briefs`) — schema does NOT include it
+- [ ] No JTBD-conditional output paths anywhere in the codebase
+
+### Submit / success
 
 - [ ] CTA disabled until "What to track" + delivery day populated
-- [ ] On submit: brief saved, profile updated, success state renders
+- [ ] On submit: brief saved, success state renders
 - [ ] Success copy: "Your first brief arrives next [Day] at [Time]" — date computed correctly
 - [ ] Auto-redirect to `/trackers` after 2 seconds
 - [ ] User lands on Briefs page with the new brief in Zone 2 (pipeline) and "Next delivery [Day]" cue
@@ -414,29 +410,25 @@ No anonymous variant.
 
 ### Component changes
 
-| Component (path)                                                      | Status        | Notes                                                                                |
-| --------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------ |
-| `src/app/(app)/onboarding/page.tsx`                                   | **MODIFIED**  | Step 2 form structure — remove cadence/timeframe; add delivery + JTBD                |
-| `src/components/onboarding/Step1Profile.tsx`                          | **UNCHANGED** | Profile form unchanged                                                               |
-| `src/components/onboarding/Step2FirstBrief.tsx` (was Step2FirstWatch) | **MODIFIED**  | Rename + restructure; remove cadence/timeframe; add delivery picker; add JTBD picker |
-| `src/components/onboarding/DeliveryDayPicker.tsx`                     | **NEW**       | Reusable; also used in Create/Edit Brief (§2.6)                                      |
-| `src/components/onboarding/JtbdPicker.tsx`                            | **NEW**       | Optional, can be skipped                                                             |
-| `src/components/onboarding/SuccessState.tsx`                          | **NEW**       | "Your first brief arrives…" rhythm cue + auto-redirect                               |
-| `src/components/onboarding/CadencePicker.tsx`                         | **DELETED**   | Or keep file as deprecated stub                                                      |
-| `src/components/onboarding/TimeframePicker.tsx`                       | **DELETED**   | Or keep as deprecated stub                                                           |
+| Component (path)                                  | Status        | Notes                                                                 |
+| ------------------------------------------------- | ------------- | --------------------------------------------------------------------- |
+| `src/app/(app)/onboarding/page.tsx`               | **REWRITTEN** | Single-step flow — render OnboardingForm directly; no Step 1/2 wizard |
+| `src/components/onboarding/Step1Profile.tsx`      | **DELETED**   | Profile collection removed from onboarding entirely                   |
+| `src/components/onboarding/Step2FirstWatch.tsx`   | **REPLACED**  | → `OnboardingForm.tsx` (single-step form: recipe + delivery)          |
+| `src/components/onboarding/DeliveryDayPicker.tsx` | **NEW**       | Reusable; also used in Create/Edit Brief (§2.6)                       |
+| `src/components/onboarding/SuccessState.tsx`      | **NEW**       | "Your first brief arrives…" rhythm cue + auto-redirect                |
+| `src/components/onboarding/CadencePicker.tsx`     | **DELETED**   | Or keep file as deprecated stub                                       |
+| `src/components/onboarding/TimeframePicker.tsx`   | **DELETED**   | Or keep as deprecated stub                                            |
 
 ### Data needs
 
-- Add `profiles.primary_jtbd` column (nullable string) — values: `linkedin`, `client_email`, `slide_memo`, `board_update`, `competitor_review`, `regulatory_digest`, `other`
 - Brief / tracker creation API accepts `delivery_day_of_week` (0-6) + `delivery_time` (HH:MM 24h)
 - Successor: `weekly-cron.ts` reads these fields to schedule first delivery
+- **No `primary_jtbd` column** — JTBD picker dropped entirely; output intent expressed via page-level action buttons on brief/signal pages
 
 ### Analytics
 
-- `onboarding_step1_completed` (with profile fields)
-- `onboarding_step2_completed` (with delivery_day, jtbd_or_null)
-- `onboarding_completed` (overall, fires after success state renders)
-- `onboarding_jtbd_skipped` (when JTBD picker is skipped explicitly)
+- `onboarding_completed` (overall, fires after success state renders) — properties: `delivery_day_of_week`, `delivery_time_slot`, `recipe_field_count_filled`
 
 ---
 
@@ -451,8 +443,8 @@ No anonymous variant.
 
 ## Open questions
 
-1. **Pre-select day from JTBD instead of role?** If user picks "LinkedIn post", we know Thursday is likely. But JTBD is optional and below day picker — chicken-and-egg. v2 uses role as default; v3.2 could move JTBD above and pre-select day from it.
-2. **Allow user to set delivery time independent of "morning/afternoon/evening" presets?** Power-user request anticipated. v3.2.
-3. **Show a preview of the first brief inside onboarding?** Currently the brief generates on the next scheduled cron tick. Preview-on-demand at the cost of 8 credits could lift "aha moment" but requires UX care for the credit deduction (or use a free first brief allowance — already exists in v1).
+1. **Allow user to set delivery time independent of "morning/afternoon/evening" presets?** Power-user request anticipated. v3.2.
+2. **Show a preview of the first brief inside onboarding?** Currently the brief generates on the next scheduled cron tick. Preview-on-demand at the cost of 8 credits could lift "aha moment" but requires UX care for the credit deduction (or use a free first brief allowance — already exists in v1).
+3. **Post-first-brief research touchpoint** for "what did you produce with this brief?" — captures the JTBD signal at the moment the user has actual context. Not a v3.1 requirement; defer to v3.2 if PM team wants the data.
 
 These do not block v3.1 launch.

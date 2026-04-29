@@ -1,18 +1,20 @@
-# Landing Page Design v2: Workflow-Pivot Conversion
+# Landing Page Design v4: Workflow-Pivot Conversion
 
-**Supersedes:** [`landing-page-design.md`](./landing-page-design.md) (v1)
+**Supersedes:** `landing-page-design-v3.md` (v3, shipped — see [`../../technical/implementation/landing-page-v3-implementation-plan.md`](../../technical/implementation/landing-page-v3-implementation-plan.md)) and `Pending/landing-page-design-v4-productvisual-chrome-superseded.md` (a parallel ProductVisual-chrome iteration that this v4 obsoletes — its concerns are rolled into this doc's §3.6 product-visual rewrite)
 **Aligned with:** [`core-design-philosophy.md`](./core-design-philosophy.md) and [`app-positioning-v3-workflow-pivot.md`](./app-positioning-v3-workflow-pivot.md)
 **Driven by:** [`v3.1-design-alignment-tasks.md`](./v3.1-design-alignment-tasks.md) §2.4
 **Date:** 2026-04-22
 **Priority:** P0 (launch-blocking — single biggest conversion risk per alignment-tasks §4)
 
+> **Version history note:** This doc was originally drafted as "v2" during the v3.1 design sprint (before acknowledging that v3 had already shipped). Renamed to v4 on 2026-04-22 to reflect the actual version sequence: v1 (original) → v2 (preview) → v3 (shipped to prod) → v4 (this doc, v3.1 positioning rewrite).
+
 ---
 
 ## Context
 
-v1 landing page was crafted for a different positioning thesis: **"Clarity before your morning meeting."** That hero is daily-implicit (morning) and meeting-specific. It excludes content creators, consultants, PMs, policy professionals — none of whom frame work around "morning meetings."
+v1–v3 landing pages were crafted for a different positioning thesis: **"Clarity before your morning meeting"** (v1), shifted to **"Clarity on what matters. Before you have to look for it"** (v3, currently live). Both hero variants are daily-implicit and miss the v3.1 ICP — content creators, consultants, PMs, policy professionals who frame work around weekly cadence, not daily monitoring.
 
-The v3.1 positioning pivot reframes the product around **cadence-bound knowledge workers** producing periodic outputs (weekly LinkedIn posts, weekly client emails, bi-weekly competitor reviews, Monday team syncs, weekly regulatory digests). The hero, persona section, pricing block, and product visual all need rewriting.
+The v3.1 positioning pivot reframes the product around **cadence-bound knowledge workers** producing periodic outputs (weekly LinkedIn posts, weekly client emails, bi-weekly competitor reviews, Monday team syncs, weekly regulatory digests). The hero, persona section, pricing block, and product visual all need rewriting — a more substantive change than any prior landing-page iteration.
 
 Three additional v1 problems compound:
 
@@ -24,20 +26,22 @@ This v2 rebuilds the page around the v3.1 ICP, with a real rendered weekly brief
 
 ---
 
-## Changes from v1
+## Changes from v3 (current production)
 
-| #   | Change                                                                                                                                                | Section | Why                                                                                                                                                        |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | **Hero headline**: A/B test 3 candidates, default "Stop researching on Sunday night. SignalBrief delivers the brief you were about to make yourself." | §3      | v1 hero excludes the v3.1 ICP. New copy names the painful workflow that the product replaces.                                                              |
-| 2   | **Hero subheadline**: "Clarity before you write, report, or plan."                                                                                    | §3      | Replaces "Clarity before your morning meeting" — generalizes to all cadence-bound producers, not just meeting-prep readers.                                |
-| 3   | **Hero product visual**: render a real weekly brief artifact (post-v2 brief-page design), not the legacy ExecutiveSummary                             | §3      | "Show product OUTPUT" principle (philosophy §3). v1's executive-summary visual was retired in brief-page-v2. Mismatch is misleading.                       |
-| 4   | **Add "See a sample weekly brief" CTA** above the fold, deep-linking to a public sample brief                                                         | §3      | Artifact-first conversion path. Lets prospects experience the artifact before signup. Matches alignment-tasks §2.4.                                        |
-| 5   | **New Persona section** (was: Watch Showcase): 3-5 cadence-bound persona cards with usage hints                                                       | §4      | Persona-mapped landing pages convert 30-50% better than generic (Unbounce 2024). Names workflow at the surface where ICP self-identification matters most. |
-| 6   | **Pricing block rewrite**: 2-variable tier table (weekly slots + monthly credits), "Unlimited brief configs" called out per tier                      | §6      | v3.1 §4.2 tier model. Eliminates 4-variable cognitive load.                                                                                                |
-| 7   | **Vocabulary sweep**: "watches" → "briefs"; remove "morning meeting" / "daily" framing                                                                | All     | Philosophy nomenclature §2; alignment-tasks §1 word-level audit.                                                                                           |
-| 8   | **Trust line update**: "50+ curated briefs · Free to follow · No credit card"                                                                         | §3      | v1 "watches" → "briefs"; otherwise unchanged.                                                                                                              |
-| 9   | **Section reordering**: Hero → Personas → Sample brief teaser → Recipe showcase → Pricing → Final CTA → Footer                                        | §2      | Persona section earns its place above the recipe showcase because ICP self-identification gates downstream attention.                                      |
-| 10  | **Drop "no testimonials" stance carefully**: introduce a trust strip (logos / metrics) only if real assets exist by launch                            | §5      | v1 correctly avoided fake testimonials. v3.1 launch may have early users — open the door without forcing fake content.                                     |
+(Historical note: v2 and v3 iterations also departed from v1 in various ways; this table lists deltas against v3, since v3 is what's live today per `docs/technical/implementation/landing-page-v3-implementation-plan.md`.)
+
+| #   | Change                                                                                                                                                | Section | Why                                                                                                                                                                                             |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Hero headline**: A/B test 3 candidates, default "Stop researching on Sunday night. SignalBrief delivers the brief you were about to make yourself." | §3      | v3 hero ("Clarity on what matters. Before you have to look for it.") still implies passive monitoring and excludes the v3.1 ICP. New copy names the painful workflow that the product replaces. |
+| 2   | **Hero subheadline**: "Clarity before you write, report, or plan."                                                                                    | §3      | Replaces "Clarity before your morning meeting" — generalizes to all cadence-bound producers, not just meeting-prep readers.                                                                     |
+| 3   | **Hero product visual**: render a real weekly brief artifact (post-v2 brief-page design), not the legacy ExecutiveSummary                             | §3      | "Show product OUTPUT" principle (philosophy §3). v1's executive-summary visual was retired in brief-page-v2. Mismatch is misleading.                                                            |
+| 4   | **Add "See a sample weekly brief" CTA** above the fold, deep-linking to a public sample brief                                                         | §3      | Artifact-first conversion path. Lets prospects experience the artifact before signup. Matches alignment-tasks §2.4.                                                                             |
+| 5   | **New Persona section** (was: Watch Showcase): 3-5 cadence-bound persona cards with usage hints                                                       | §4      | Persona-mapped landing pages convert 30-50% better than generic (Unbounce 2024). Names workflow at the surface where ICP self-identification matters most.                                      |
+| 6   | **Pricing block rewrite**: 2-variable tier table (weekly slots + monthly credits), "Unlimited brief configs" called out per tier                      | §6      | v3.1 §4.2 tier model. Eliminates 4-variable cognitive load.                                                                                                                                     |
+| 7   | **Vocabulary sweep**: "watches" → "briefs"; remove "morning meeting" / "daily" framing                                                                | All     | Philosophy nomenclature §2; alignment-tasks §1 word-level audit.                                                                                                                                |
+| 8   | **Trust line update**: "50+ curated briefs · Free to follow · No credit card"                                                                         | §3      | v1 "watches" → "briefs"; otherwise unchanged.                                                                                                                                                   |
+| 9   | **Section reordering**: Hero → Personas → Sample brief teaser → Recipe showcase → Pricing → Final CTA → Footer                                        | §2      | Persona section earns its place above the recipe showcase because ICP self-identification gates downstream attention.                                                                           |
+| 10  | **Drop "no testimonials" stance carefully**: introduce a trust strip (logos / metrics) only if real assets exist by launch                            | §5      | v1 correctly avoided fake testimonials. v3.1 launch may have early users — open the door without forcing fake content.                                                                          |
 
 ---
 
