@@ -493,19 +493,20 @@ z.object({
 **Title**: Verify cron pause behavior — `is_active=false` skips brief (Change #2 supporting)
 **Description**:
 
-- Inspect `src/inngest/functions/weekly-cron.ts` and `daily-cron.ts`:
+- Inspect `src/inngest/functions/weekly-cron.ts`:
   - Confirm SELECT query filters by `is_active = TRUE`.
   - If not, surface as Gap Task G1 (add the filter).
+- **Conditional inspect of `daily-cron.ts`** — only if the file still exists at the time this task runs. Daily cron is being deprecated by the Weekly Email plan (T10) and deleted 48h post-launch. If `daily-cron.ts` is already gone, skip its inspection and move on; do not block on it. If still present, apply the same `is_active = TRUE` check.
 - Add an integration test (or extend existing) for the cron query asserting:
   - Active brief at the right delivery day/time → included
   - Paused brief at the right delivery day/time → excluded
 - This is a **verification task**, not necessarily a code change. If verified clean, mark complete; if not, G1 captures the fix.
-  **Dependencies**: None (parallel-safe)
+  **Dependencies**: None (parallel-safe). **Cross-plan note:** the daily-cron portion is gated on whether Weekly Email plan T10 has already executed deletion — see Weekly Email plan §T10 for ownership.
   **Estimated Complexity**: Small
   **Files**:
   - `src/inngest/functions/weekly-cron.ts` (inspect)
   - `src/inngest/functions/__tests__/weekly-cron.test.ts` (extend)
-    **Verification**: Test asserts paused brief skipped; if grep shows `WHERE is_active = TRUE` already present, no code change needed.
+    **Verification**: Test asserts paused brief skipped; if grep shows `WHERE is_active = TRUE` already present, no code change needed. Daily-cron file presence is **not** required for this task to pass.
 
 ---
 
@@ -880,4 +881,4 @@ See T12 — 9 flows covering all delta surfaces.
 - `PauseResumeButton` + `StatusPill` available for Briefs Page v4 Zone 2 inline use
 - `DeleteBriefSection` modal pattern reusable for other destructive flows
 - Weekly Email plan reads the same `is_active` + `is_scheduled` + `delivery_day_of_week` fields for cron query
-- Pricing page plan defines tier slot caps; this plan reads them via existing `TIER_LIMITS`
+- Pricing page plan defines tier slot caps; this plan reads them via the new `TIERS` constant in `src/lib/tiers.ts` (Pricing T1). Prefer `import { TIERS } from "@/lib/tiers"` directly. The `TIER_LIMITS` back-compat alias re-exported from `tiers.ts` remains valid until Pricing T2 sweeps callers; do not rely on the legacy `src/lib/tier/limits.ts` path.

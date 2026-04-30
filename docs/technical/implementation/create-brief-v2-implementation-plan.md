@@ -770,5 +770,5 @@ See T10 above.
 
 - Edit Brief v2 plan reuses `ScheduleToggle` + `ManualModeNotice` + `DeliveryDayPicker` introduced here / by onboarding-v2.
 - Briefs Page v4 plan cleans up `CadenceBadge.tsx` once render path is removed from cards.
-- Pricing page plan defines tier slot caps; this plan reads them via existing `TIER_LIMITS`.
+- Pricing page plan defines tier slot caps; this plan reads them via the new `TIERS` constant in `src/lib/tiers.ts` (Pricing T1). Prefer `import { TIERS } from "@/lib/tiers"` directly. The `TIER_LIMITS` back-compat alias re-exported from `tiers.ts` remains valid until Pricing T2 sweeps callers; do not rely on the legacy `src/lib/tier/limits.ts` path.
 - Weekly Email plan consumes `is_scheduled / delivery_day_of_week / delivery_time_slot` columns for cron query.

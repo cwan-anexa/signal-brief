@@ -38,7 +38,7 @@
 
 **No new columns.** `profiles.subscription_tier` continues as the tier identifier.
 
-**Potentially stale data:** users on "pro" with current tier semantics (trackers_max=25, daily_slots=5) need to be mapped to the new model. **Mapping rule:** existing pro users keep Pro tier; the new `weekly_slots: 10` is a regression from `20`, but should be communicated as "10 weekly autopilot briefs + unlimited configs" which is actually an _improvement_ in flexibility. **Decision**: ship new caps as-is; legacy users may have 15-20 active weekly slots — grandfather them (do not force-downgrade), surface notice in Settings. Listed as G1 Gap Task.
+**Potentially stale data:** users on "pro" with current tier semantics (trackers*max=25, daily_slots=5) need to be mapped to the new model. **Mapping rule:** existing pro users keep Pro tier; the new `weekly_slots: 10` is a regression from `20`, but should be communicated as "10 weekly autopilot briefs + unlimited configs" which is actually an \_improvement* in flexibility. **Decision**: ship new caps as-is; legacy users may have 15-20 active weekly slots — grandfather them (do not force-downgrade), surface notice in Settings. Listed as G1 Gap Task.
 
 ### API / Stripe
 
@@ -105,7 +105,20 @@ N/A — no new queries.
 
 **T1**: Create `src/lib/tiers.ts` with `TIERS` constant per design §5. Export types + helper functions (`getTier`, `hasFeature`, `canAssignWeeklySlot`, etc.). Unit tests. **Medium.**
 
+> **Canonical numbers (must match `app-positioning-v3-workflow-pivot.md` exactly):**
+>
+> | Tier     | Price/mo | Weekly slots | Monthly credits | History | Exports              | Team-share   | Priority queue |
+> | -------- | -------- | ------------ | --------------- | ------- | -------------------- | ------------ | -------------- |
+> | Free     | $0       | 0            | 40 (lifetime)   | 14d     | none                 | no           | no             |
+> | Starter  | $7.99    | 2            | 300             | 90d     | none                 | no           | no             |
+> | Pro ⭐   | $19.99   | 10           | 1,500           | 365d    | PDF + Markdown       | no           | yes            |
+> | Business | $49.99   | 30           | 5,000           | 730d    | PDF + Markdown + CSV | 3 recipients | yes            |
+>
+> Manual regen cost = **8 credits** (lives in `CREDIT_COSTS`, not `TIERS`).
+
 **T2**: Migrate internal callers of `TIER_LIMITS` from `src/lib/tier/limits.ts` to new `TIERS` + helpers. Keep `CREDIT_COSTS` util. Grep: `TIER_LIMITS`, `canCreateTracker`, `canAssignSlot`, `getTierLimits`. **Medium.** Files: multiple repos + routes + components.
+
+> **Migration strategy — back-compat re-export during downstream rollout:** During T1, re-export the old name from the new module (`export { TIERS as TIER_LIMITS } from './tiers'` with shape adapter) so downstream v3.1 plans (Create Brief v2, Edit Brief v2, Briefs Page v4) can ship in either order. T2 then sweeps the codebase to the new name and removes the back-compat alias as the final step before `src/lib/tier/limits.ts` is deleted.
 
 **T3**: Handle `daily_slots` deprecation — existing callers receive `canAssignWeeklySlot()` (no-op for daily path). Daily-slot branches in API routes removed per Create/Edit Brief v2 plans. **Small** — mostly a grep + replace.
 
@@ -178,8 +191,16 @@ Coverage target: >85% on new code.
 
 - [ ] `src/lib/tiers.ts` exports `TIERS` with 4 entries (free/starter/pro/business)
 - [ ] Each tier has: price, cadence, weekly_slots, credits, features{emailDelivery, export, teamShare, history, priorityQueue}, stripeProductId, highlighted flag
+- [ ] Canonical values match positioning doc exactly:
+  - [ ] Free: $0 / 0 slots / 40 lifetime credits / 14d history / no exports / no team-share / no priority
+  - [ ] Starter: $7.99 / 2 slots / 300 credits / 90d history / no exports / no team-share / no priority
+  - [ ] Pro: $19.99 / 10 slots / 1500 credits / 365d history / PDF+Markdown / no team-share / priority queue
+  - [ ] Business: $49.99 / 30 slots / 5000 credits / 730d history / PDF+Markdown+CSV / 3-recipient team-share / priority queue
+- [ ] CSV export gated to Business tier ONLY (not Pro+)
 - [ ] Pro tier has `highlighted: true`
+- [ ] `CREDIT_COSTS.MANUAL_BRIEF_REGEN === 8`
 - [ ] All consumers (~14 plans) migrated from `TIER_LIMITS` to `TIERS`
+- [ ] Back-compat alias (`TIER_LIMITS` re-export from `tiers.ts`) exists during T2 sweep, removed at end of T2
 - [ ] No `daily_slots` references in new code
 - [ ] `/pricing` page renders hero + 4 cards + explainer strip + FAQ + final CTA
 - [ ] Pro card shows ⭐ ribbon + primary border

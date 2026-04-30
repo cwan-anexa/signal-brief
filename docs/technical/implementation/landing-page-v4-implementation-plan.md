@@ -34,12 +34,15 @@
 
 ### Database Changes
 
-None directly, but **prerequisite data seeding**:
+Optional 1-row schema bump (`digests.is_curated_sample BOOLEAN`); **prerequisite data seeding is owned by T11 (elevated to blocking)** — see §5 Workstream Breakdown:
 
-- **Curated public sample brief**: a single `digests` row with `is_public=true`, high-quality content, tied to a `trackers` row with a recognizable title (e.g., "EU Fintech Regulation — Sample"). Needed for:
-  - Hero "See a sample brief" CTA → `/share/[sample-id]`
-  - Sample Brief Teaser section (embedded read-only preview)
-- **Seed script**: add to `supabase/seed.sql` or create `scripts/seed-sample-brief.ts`
+- **ONE curated public sample brief** (per cost-control decision — not multiple, not per-persona): a single `digests` row with `is_public=true` + `is_curated_sample=true`, generated **one time** via the production V2 pipeline and then persisted as literal INSERT statements in `supabase/seed.sql` keyed by deterministic UUIDs. Re-seeding any environment reproduces the same brief from SQL without re-calling the AI pipeline → zero ongoing API cost, wipe-resilient.
+- **Consumers (both link to the same brief):**
+  - Hero "See a sample brief" CTA → `/share/[sample-id]` (T3)
+  - Sample Brief Teaser embedded preview (T5)
+- **Seed mechanism**: literal INSERTs in `supabase/seed.sql` with `ON CONFLICT (id) DO UPDATE`; resulting `digest_id` exported as `NEXT_PUBLIC_SAMPLE_BRIEF_ID`
+- **Sequencing rule:** T11 must complete before T3 and T5 can be functionally verified end-to-end. T2 (SampleBriefVisual) does NOT depend on T11 — it uses hardcoded sample data baked into the component.
+- **Persona-tuned sample briefs** (one per persona) explicitly **deferred to v3.2** — not in scope for this rework.
 
 ### API Changes
 
@@ -48,6 +51,20 @@ None. All data is fetched server-side during page render via existing repositori
 ### Component Hierarchy
 
 **Net-new components** (v3.1):
+
+> **Persona section content (per design §4.3, inlined here so reviewers don't need to cross-reference):**
+>
+> Section heading: **"For people who produce on a cadence:"**
+>
+> | Persona          | lucide icon  | Workflow descriptor                           |
+> | ---------------- | ------------ | --------------------------------------------- |
+> | Content creators | `PenLine`    | "For people who post 2-5 times a week"        |
+> | Solo consultants | `Users`      | "For client updates that go out every Friday" |
+> | Product managers | `BarChart3`  | "For bi-weekly competitor reviews"            |
+> | Founders         | `Building2`  | "For Monday-morning team syncs"               |
+> | Policy pros      | `ScrollText` | "For weekly regulatory digests"               |
+>
+> Cards are **identification cues, not navigation** — no CTA, no click handler. Mobile 2-col, tablet 3-col, desktop 5-col.
 
 | Component           | File                                             | Purpose                                                                                               |
 | ------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
@@ -358,20 +375,31 @@ None. All data is fetched server-side during page render via existing repositori
 ---
 
 **Task ID**: T11
-**Title**: Seed curated public sample brief
+**Title**: Generate ONE curated public sample brief — **PREREQUISITE for T3 + T5**
 **Description**:
 
-- Add seed record: `trackers` row ("EU Fintech Regulation — Sample", custom watch description) + `digests` row with `is_public=true`, linked to that tracker
-- Content should be high-quality, evergreen-ish (avoid dated news references)
-- Seed via `supabase/seed.sql` or dedicated script `scripts/seed-sample-brief.ts`
-- Record the resulting `digest_id` as environment variable `NEXT_PUBLIC_SAMPLE_BRIEF_ID` (or fetched dynamically via `findPublicSampleBrief`)
-- Verify record renders correctly on `/share/[id]`
-  **Dependencies**: None (can run in parallel with component work)
-  **Estimated Complexity**: Small
+> **Scope constraint (per cost-control decision):** Generate exactly **1** curated sample brief for this rework. Not 5 (one per persona — deferred to v3.2), not multiple A/B variants. Both the Hero "See a sample brief" CTA (T3) and the Sample Brief Teaser (T5) link to the **same** brief record. Rationale: minimize OpenAI API cost during this iteration and avoid sunk cost if the dev/staging DB needs to be wiped during v3.1 rollout.
+
+- **One-time generation flow:**
+  1. Pick a single high-quality, evergreen-ish topic that resonates across personas (recommended: "EU Fintech Regulation — Sample" or similar broadly-applicable regulatory/policy topic; avoid dated news references)
+  2. Run the **production V2 pipeline once** against that topic in dev to produce a real signal-quality brief — do not hand-author, since the brief should be representative of actual product output
+  3. Capture the resulting `tracker_id` + `digest_id` and the full payload (signals, action callouts, etc.)
+  4. Persist the captured rows into `supabase/seed.sql` as **literal INSERT statements** keyed by deterministic UUIDs — this means re-seeding any environment reproduces the brief without re-running the AI pipeline (zero API cost on subsequent seeds, immune to DB wipes)
+  5. Mark `digests.is_public = true` and `digests.is_curated_sample = true` on the seeded row (add the boolean column if not present — single-row impact, not a v3.1 schema concern)
+- Export the deterministic `digest_id` as `NEXT_PUBLIC_SAMPLE_BRIEF_ID` and document in `.env.local.example` — preferred over dynamic lookup since landing page is statically rendered
+- Add `DigestRepository.findPublicSampleBrief()` as a fallback lookup path (selects `WHERE is_curated_sample = true LIMIT 1`) for the Sample Brief Teaser server-fetch when env var unavailable
+- Idempotency: seed must use `INSERT ... ON CONFLICT (id) DO UPDATE` so re-running `supabase db reset` reproduces the exact same brief
+- **Run order:** T11 lands **before or with T1**, as the first or second commit in the landing-v4 sequence. Generate-once happens during this task; subsequent environments (staging/prod) seed from the SQL, never re-call the AI pipeline.
+- Verify record renders correctly on `/share/[id]` in dev environment before declaring complete
+  **Dependencies**: None — but **blocks T3 (hero CTA) and T5 (teaser embed) functional verification**. Does not block T2 (SampleBriefVisual uses hardcoded data).
+  **Estimated Complexity**: Small (one pipeline run + commit the SQL fixture). **Content quality is high-leverage** — this single brief is every prospect's first product impression. Allocate review time before committing the SQL.
+  **AI cost budget**: ~1 V2 pipeline run (~$0.10–$0.50). Re-seeds are free.
   **Files**:
-  - `supabase/seed.sql` (or `scripts/seed-sample-brief.ts`)
-  - `.env.local.example` (document new env var if used)
-    **Verification**: `/share/[sample-id]` renders the sample brief; landing hero "See a sample brief" CTA works end-to-end; Sample Brief Teaser fetches this record.
+  - `supabase/seed.sql` (add literal INSERT block with deterministic UUIDs for the tracker + digest + signals)
+  - `src/lib/db/repositories/brief-output-repository.ts` (add `findPublicSampleBrief` method)
+  - `.env.local.example` (document `NEXT_PUBLIC_SAMPLE_BRIEF_ID`)
+  - (Optional) migration adding `digests.is_curated_sample BOOLEAN DEFAULT FALSE` if no equivalent flag exists
+    **Verification**: Seed runs idempotently against a freshly reset DB and reproduces the same `digest_id` without any AI pipeline call; `/share/[sample-id]` renders the sample brief; `NEXT_PUBLIC_SAMPLE_BRIEF_ID` resolved in landing build; landing hero CTA + Sample Brief Teaser both round-trip end-to-end against the seeded record.
 
 ---
 
@@ -398,23 +426,23 @@ None expected at plan-write time (v3 was shipped per `landing-page-v3-implementa
 ### Dependency Graph
 
 ```
-T1 (rename/promote)
-  ↓
-[T2 SampleBriefVisual, T3 Hero A/B, T4 Persona, T5 Teaser, T6 Recipe, T8 FinalCTA] — parallel
-                                           ↓
-                           T7 PricingSectionV4 (requires src/lib/tiers.ts from Pricing plan)
-                                           ↓
-                                T10 PostHog helper (parallel)
-                                           ↓
-                                T11 Sample brief seed (parallel, any time)
-                                           ↓
-                                T9 page.tsx composition (requires T1–T8, T10)
-                                           ↓
-                                T12 Vocabulary sweep (final pass)
+T11 (sample brief seed)  ──┐  PREREQUISITE — must land first or with T1
+T1 (rename/promote)        ──┤
+                             ↓
+[T2 SampleBriefVisual, T4 Persona, T6 Recipe, T8 FinalCTA] — parallel after T1
+[T3 Hero A/B, T5 Teaser]                                    — parallel after T1 + T11
+                             ↓
+                T7 PricingSectionV4 (requires src/lib/tiers.ts from Pricing plan)
+                             ↓
+                T10 PostHog helper (parallel)
+                             ↓
+                T9 page.tsx composition (requires T1–T8, T10, T11)
+                             ↓
+                T12 Vocabulary sweep (final pass)
 ```
 
-**Critical path:** T1 → T7 (pricing) → T9 → T12
-**Parallel lanes:** T2/T3/T4/T5/T6/T8 after T1; T10/T11 any time.
+**Critical path:** T11 → T1 → T7 (pricing) → T9 → T12
+**Parallel lanes after T1:** T2/T4/T6/T8 (no DB dependency); T3/T5 (require T11 done); T10 any time.
 
 ---
 

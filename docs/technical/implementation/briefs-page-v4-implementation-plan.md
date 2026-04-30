@@ -39,7 +39,7 @@
 
 - **Onboarding v2 T1**: schema `briefs.delivery_day_of_week`, `briefs.delivery_time_slot`, `briefs.is_scheduled` + index. Briefs page v4 reads these for the "Next delivery Monday" label.
 - **Create Brief v2 + Edit Brief v2**: shared components available (`ScheduleToggle`, `ManualModeNotice`, `PauseResumeButton`, `StatusPill`) — Zone 2 cards can use `StatusPill` for active/paused state.
-- **Pricing page plan**: `src/lib/tiers.ts` as tier source of truth — `TIER_LIMITS` continues to drive slot caps and history caps.
+- **Pricing page plan**: `src/lib/tiers.ts` as tier source of truth (the new `TIERS` constant from Pricing T1) drives slot caps and history caps. Prefer `import { TIERS } from "@/lib/tiers"` directly. The `TIER_LIMITS` back-compat alias re-exported from `tiers.ts` remains valid until Pricing T2 sweeps callers; do not rely on the legacy `src/lib/tier/limits.ts` path.
 
 ---
 

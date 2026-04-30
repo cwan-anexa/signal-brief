@@ -142,6 +142,8 @@ N/A — server-side only.
 
 **T10**: Deprecate `daily-cron.ts` — add deprecation comment and logging; schedule for deletion 48h post-launch. **Small.**
 
+> **Cross-plan dependency:** Edit Brief v2 plan T9 inspects `daily-cron.ts` for `is_active = TRUE` filtering as a verification step. T10 here owns deprecation/deletion. **Sequencing rule:** if Edit Brief v2 ships first, T10's deprecation comment lands after their verification passes; if Weekly Email ships first, Edit Brief v2 T9 treats the daily-cron inspect as a no-op (file may already be deleted). Either order is safe. Add a one-line note in the deprecation comment pointing back to Edit Brief v2 T9 so anyone reverting can re-run the verification.
+
 **T11**: Analytics events — `weekly_email_sent`, `weekly_email_opened` (tracking pixel), `weekly_email_clicked`, `weekly_email_unsubscribed`, `weekly_email_export_clicked`. **Small.**
 
 **T12**: Vocab sweep — email subject/body/preheader: no "daily"/"today's brief"/"morning brief" — assert zero in template strings. **Small.**
