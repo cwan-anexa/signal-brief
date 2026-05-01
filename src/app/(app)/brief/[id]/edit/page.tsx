@@ -86,7 +86,7 @@ export default async function EditBriefPage({
         weeklySlotsMax: limits.weekly_slots,
         creditsRemaining: 0, // Not needed for edit
       }}
-      currentCadence={currentCadence as "daily" | "weekly" | "manual"}
+      currentCadence={currentCadence as "weekly" | "manual"}
     />
   );
 }

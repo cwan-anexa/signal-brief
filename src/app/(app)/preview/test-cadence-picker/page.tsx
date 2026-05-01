@@ -12,16 +12,23 @@ import type { CadenceType } from "@/contracts/watch";
 import type { SubscriptionTier } from "@/lib/tier/limits";
 
 export default function TestCadencePickerPage() {
-  const [scenario1Value, setScenario1Value] = React.useState<CadenceType>("manual");
-  const [scenario2Value, setScenario2Value] = React.useState<CadenceType>("daily");
-  const [scenario3Value, setScenario3Value] = React.useState<CadenceType>("weekly");
-  const [scenario4Value, setScenario4Value] = React.useState<CadenceType>("manual");
-  const [scenario5Value, setScenario5Value] = React.useState<CadenceType>("manual");
+  const [scenario1Value, setScenario1Value] =
+    React.useState<CadenceType>("manual");
+  const [scenario2Value, setScenario2Value] =
+    React.useState<CadenceType>("manual");
+  const [scenario3Value, setScenario3Value] =
+    React.useState<CadenceType>("weekly");
+  const [scenario4Value, setScenario4Value] =
+    React.useState<CadenceType>("manual");
+  const [scenario5Value, setScenario5Value] =
+    React.useState<CadenceType>("manual");
 
   return (
     <div className="container mx-auto max-w-6xl space-y-12 py-8">
       <div>
-        <h1 className="mb-2 text-3xl font-bold">CadencePicker Component Test</h1>
+        <h1 className="mb-2 text-3xl font-bold">
+          CadencePicker Component Test
+        </h1>
         <p className="text-muted-foreground">
           Visual demonstration of all 5 tier-aware scenarios
         </p>
@@ -51,7 +58,9 @@ export default function TestCadencePickerPage() {
       {/* Scenario 2: Paid with Slots Available */}
       <section className="space-y-4 rounded-lg border p-6">
         <div>
-          <h2 className="text-xl font-semibold">Scenario 2: Paid with Slots Available</h2>
+          <h2 className="text-xl font-semibold">
+            Scenario 2: Paid with Slots Available
+          </h2>
           <p className="text-sm text-muted-foreground">
             Starter: 0/1 daily, 2/4 weekly - All options selectable
           </p>
@@ -72,9 +81,12 @@ export default function TestCadencePickerPage() {
       {/* Scenario 3: Daily Full, Weekly Available */}
       <section className="space-y-4 rounded-lg border p-6">
         <div>
-          <h2 className="text-xl font-semibold">Scenario 3: Daily Full, Weekly Available</h2>
+          <h2 className="text-xl font-semibold">
+            Scenario 3: Daily Full, Weekly Available
+          </h2>
           <p className="text-sm text-muted-foreground">
-            Starter: 1/1 daily (full), 2/4 weekly - Daily disabled with guidance banner
+            Starter: 1/1 daily (full), 2/4 weekly - Daily disabled with guidance
+            banner
           </p>
         </div>
         <CadencePicker
@@ -93,7 +105,9 @@ export default function TestCadencePickerPage() {
       {/* Scenario 4: All Slots Full (Pro) */}
       <section className="space-y-4 rounded-lg border p-6">
         <div>
-          <h2 className="text-xl font-semibold">Scenario 4: All Slots Full (Pro)</h2>
+          <h2 className="text-xl font-semibold">
+            Scenario 4: All Slots Full (Pro)
+          </h2>
           <p className="text-sm text-muted-foreground">
             Pro: 5/5 daily, 20/20 weekly - Both disabled with upgrade option
           </p>
@@ -114,9 +128,12 @@ export default function TestCadencePickerPage() {
       {/* Scenario 5: Business Tier at Max */}
       <section className="space-y-4 rounded-lg border p-6">
         <div>
-          <h2 className="text-xl font-semibold">Scenario 5: Business Tier at Max</h2>
+          <h2 className="text-xl font-semibold">
+            Scenario 5: Business Tier at Max
+          </h2>
           <p className="text-sm text-muted-foreground">
-            Business: 15/15 daily, 85/85 weekly - No upgrade option (already top tier)
+            Business: 15/15 daily, 85/85 weekly - No upgrade option (already top
+            tier)
           </p>
         </div>
         <CadencePicker

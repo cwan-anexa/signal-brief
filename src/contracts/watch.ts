@@ -12,7 +12,7 @@ import { INDUSTRY_OPTIONS } from "./user-profile";
 // DROPDOWN OPTIONS
 // ============================================================================
 
-export const CADENCE_OPTIONS = ["daily", "weekly", "manual"] as const;
+export const CADENCE_OPTIONS = ["weekly", "manual"] as const;
 
 // ============================================================================
 // SCHEMAS

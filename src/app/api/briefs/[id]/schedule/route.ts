@@ -41,7 +41,7 @@ type RouteContext = {
  *
  * Request body:
  * {
- *   slotType: 'daily' | 'weekly' | 'manual'
+ *   slotType: 'weekly' | 'manual'
  * }
  *
  * Response:
@@ -115,11 +115,11 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const { slotType } = body;
 
     // Validate slot type
-    if (!slotType || !["daily", "weekly", "manual"].includes(slotType)) {
+    if (!slotType || !["weekly", "manual"].includes(slotType)) {
       return NextResponse.json(
         {
           success: false,
-          error: "Invalid slotType. Must be 'daily', 'weekly', or 'manual'.",
+          error: "Invalid slotType. Must be 'weekly' or 'manual'.",
         },
         { status: 400 },
       );

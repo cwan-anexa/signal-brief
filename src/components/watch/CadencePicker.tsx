@@ -1,10 +1,9 @@
 "use client";
 
-// TODO Phase 1: redesign per UX plan — daily cadence removed in v3.1; this component shows daily UI as legacy dead code
 /**
  * CadencePicker Component
  *
- * Tier-aware cadence selection for watches (weekly/manual).
+ * Tier-aware cadence selection for briefs (weekly/manual).
  * Daily cadence removed in v3.1.
  */
 
@@ -31,25 +30,16 @@ export function CadencePicker({
   onChange,
   tierContext,
 }: CadencePickerProps) {
-  const {
-    tier,
-    dailySlotsUsed,
-    dailySlotsMax,
-    weeklySlotsUsed,
-    weeklySlotsMax,
-  } = tierContext;
+  const { tier, weeklySlotsUsed, weeklySlotsMax } = tierContext;
 
   // Determine availability
   const isFreeUser = tier === "free";
   const isBusinessTier = tier === "business";
-  const isDailyAvailable = dailySlotsUsed < dailySlotsMax;
   const isWeeklyAvailable = weeklySlotsUsed < weeklySlotsMax;
-  const isDailyFull = dailySlotsUsed >= dailySlotsMax && dailySlotsMax > 0;
   const isWeeklyFull = weeklySlotsUsed >= weeklySlotsMax && weeklySlotsMax > 0;
-  const allSlotsFull = isDailyFull && isWeeklyFull;
+  const allSlotsFull = isWeeklyFull;
 
   // Banner logic (paid users only)
-  const showDailyFullBanner = !isFreeUser && isDailyFull && !allSlotsFull;
   const showAllSlotsFullBanner = !isFreeUser && allSlotsFull;
 
   return (
@@ -107,18 +97,6 @@ export function CadencePicker({
               </p>
               <div
                 className="flex items-center gap-3 py-2 opacity-60"
-                data-testid="cadence-daily"
-              >
-                <Lock className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                <div>
-                  <span className="text-sm font-medium">Daily</span>
-                  <span className="text-sm text-muted-foreground ml-2">
-                    Brief in your inbox at 6 AM, every day
-                  </span>
-                </div>
-              </div>
-              <div
-                className="flex items-center gap-3 py-2 opacity-60"
                 data-testid="cadence-weekly"
               >
                 <Lock className="h-4 w-4 text-muted-foreground flex-shrink-0" />
@@ -130,7 +108,7 @@ export function CadencePicker({
                 </div>
               </div>
               <p className="text-xs text-muted-foreground mt-3">
-                Starter: 1 daily + 4 weekly automated briefs.
+                Starter: 2 weekly automated briefs.
               </p>
               <Link
                 href="/pricing?returnUrl=/brief/create"
@@ -142,52 +120,7 @@ export function CadencePicker({
           </>
         ) : (
           <>
-            {/* === PAID USER: Daily / Weekly / Manual === */}
-
-            {/* Daily Option */}
-            <button
-              type="button"
-              onClick={() => {
-                if (isDailyAvailable) {
-                  onChange("daily");
-                }
-              }}
-              disabled={!isDailyAvailable}
-              className={`w-full rounded-md border p-4 text-left transition-colors ${
-                value === "daily"
-                  ? "border-primary bg-primary/5"
-                  : "border-border hover:border-primary/50"
-              } ${
-                !isDailyAvailable
-                  ? "cursor-not-allowed opacity-50"
-                  : "cursor-pointer"
-              }`}
-              data-testid="cadence-daily"
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="font-medium">Daily</div>
-                  {isDailyFull ? (
-                    <div className="text-sm text-destructive font-medium">
-                      {dailySlotsUsed} of {dailySlotsMax} used
-                    </div>
-                  ) : (
-                    <>
-                      <div className="text-sm text-muted-foreground">
-                        Brief in your inbox at 6 AM — clarity before your
-                        morning meeting
-                      </div>
-                      <div className="text-xs text-muted-foreground mt-0.5">
-                        {dailySlotsUsed} of {dailySlotsMax} used
-                      </div>
-                    </>
-                  )}
-                </div>
-                {value === "daily" && (
-                  <div className="h-4 w-4 rounded-full bg-primary" />
-                )}
-              </div>
-            </button>
+            {/* === PAID USER: Weekly / Manual === */}
 
             {/* Weekly Option */}
             <button
@@ -259,24 +192,6 @@ export function CadencePicker({
           </>
         )}
       </div>
-
-      {/* Daily Full Banner (paid users) */}
-      {showDailyFullBanner && (
-        <div
-          className="rounded-md border border-border bg-muted p-3"
-          data-testid="cadence-upgrade-banner"
-        >
-          <p className="text-sm text-foreground">
-            All daily slots in use. Choose weekly or free up a slot.{" "}
-            <Link
-              href="/briefs"
-              className="font-medium text-primary underline-offset-4 hover:underline"
-            >
-              Manage Briefs
-            </Link>
-          </p>
-        </div>
-      )}
 
       {/* All Slots Full Banner (paid users) */}
       {showAllSlotsFullBanner && (

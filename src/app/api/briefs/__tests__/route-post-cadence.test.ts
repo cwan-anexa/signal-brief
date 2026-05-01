@@ -4,8 +4,8 @@
  * Tests for POST /api/briefs with cadence-based slot assignment.
  * Verifies atomic brief creation + slot assignment for automated cadences.
  *
- * v3.1: Only 'weekly' cadence triggers slot assignment; 'daily' is accepted in
- * the request body but treated as cadence-only (no slot is assigned).
+ * v3.1: Only 'weekly' cadence triggers slot assignment; 'daily' is rejected
+ * at the Zod schema layer (DB CHECK constraint disallows it).
  */
 
 import { POST } from "../route";

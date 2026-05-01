@@ -45,7 +45,7 @@ const UpdateBriefSchema = z
     description: z.string().max(500).nullable().optional(),
     settings: BriefSettingsSchema.optional(),
     is_active: z.boolean().optional(),
-    cadence: z.enum(["daily", "weekly", "manual"]).optional(),
+    cadence: z.enum(["weekly", "manual"]).optional(),
     title_source: z
       .enum(["ai_generated", "user_edited", "user_provided"])
       .optional(),
@@ -149,7 +149,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
  *   description?: string,
  *   settings?: object,
  *   is_active?: boolean,
- *   cadence?: 'daily' | 'weekly' | 'manual',
+ *   cadence?: 'weekly' | 'manual',
  *   title_source?: string
  * }
  *

@@ -24,6 +24,7 @@ import { getOrCreate as getOrCreateProfile } from "@/lib/db/repositories/profile
 import {
   getRecommendedUpgradeTier,
   canAssignWeeklySlot,
+  TIER_LIMITS,
 } from "@/lib/tier/limits";
 import {
   assignSlot,
@@ -123,12 +124,12 @@ export async function GET() {
  *
  * Creates a new brief for the authenticated user.
  * Enforces tier-based brief limits.
- * Atomically creates automation slot if cadence is daily/weekly.
+ * Atomically creates automation slot if cadence is weekly.
  *
  * Request body:
  * {
  *   settings: WatchSettings,
- *   cadence?: 'daily' | 'weekly' | 'manual',
+ *   cadence?: 'weekly' | 'manual',
  *   template_type?: string,
  *   title_source?: string
  * }
@@ -313,7 +314,7 @@ export async function POST(request: NextRequest) {
             meta: {
               slotType: cadence,
               currentCount,
-              maxAllowed: limitCheck.tier === "free" ? 0 : 4,
+              maxAllowed: TIER_LIMITS[limitCheck.tier].weekly_slots,
               currentTier: limitCheck.tier,
               recommendedTier,
             },

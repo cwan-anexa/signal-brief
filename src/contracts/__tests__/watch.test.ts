@@ -167,7 +167,7 @@ describe("Watch Contracts", () => {
     it("validates complete request with settings and cadence", () => {
       const validRequest: CreateWatchRequest = {
         settings: validSettings,
-        cadence: "daily",
+        cadence: "weekly",
         template_type: "custom",
       };
       const result = CreateWatchRequestSchema.safeParse(validRequest);
@@ -205,7 +205,7 @@ describe("Watch Contracts", () => {
     it("defaults template_type to custom when not provided", () => {
       const noTemplateType = {
         settings: validSettings,
-        cadence: "daily" as const,
+        cadence: "weekly" as const,
       };
       const result = CreateWatchRequestSchema.safeParse(noTemplateType);
       expect(result.success).toBe(true);
@@ -233,7 +233,7 @@ describe("Watch Contracts", () => {
           actionsFor: null,
           geographicFocus: null,
         },
-        cadence: "daily" as const,
+        cadence: "weekly" as const,
         template_type: "custom",
       };
       const result = CreateWatchRequestSchema.safeParse(invalidSettings);
@@ -242,7 +242,7 @@ describe("Watch Contracts", () => {
 
     it("requires settings field", () => {
       const noSettings = {
-        cadence: "daily",
+        cadence: "weekly",
         template_type: "custom",
       };
       const result = CreateWatchRequestSchema.safeParse(noSettings);
@@ -251,9 +251,20 @@ describe("Watch Contracts", () => {
   });
 
   describe("CadenceType union", () => {
-    it("accepts daily as valid cadence", () => {
-      const cadence: CadenceType = "daily";
-      expect(CADENCE_OPTIONS).toContain(cadence);
+    it("rejects daily as cadence (removed in v3.1)", () => {
+      const result = CreateWatchRequestSchema.safeParse({
+        settings: {
+          watchFor: "Track major AI regulatory announcements from the EU",
+          whyItMatters:
+            "Our compliance team needs to prepare for upcoming changes",
+          industry: null,
+          actionsFor: null,
+          geographicFocus: null,
+        },
+        cadence: "daily",
+        template_type: "custom",
+      });
+      expect(result.success).toBe(false);
     });
 
     it("accepts weekly as valid cadence", () => {
@@ -266,16 +277,17 @@ describe("Watch Contracts", () => {
       expect(CADENCE_OPTIONS).toContain(cadence);
     });
 
-    it("CADENCE_OPTIONS contains exactly 3 values", () => {
-      expect(CADENCE_OPTIONS).toHaveLength(3);
-      expect(CADENCE_OPTIONS).toEqual(["daily", "weekly", "manual"]);
+    it("CADENCE_OPTIONS contains exactly 2 values (daily removed in v3.1)", () => {
+      expect(CADENCE_OPTIONS).toHaveLength(2);
+      expect(CADENCE_OPTIONS).toEqual(["weekly", "manual"]);
     });
 
     it("rejects other strings via schema validation", () => {
       const invalidRequest = {
         settings: {
           watchFor: "Track major AI regulatory announcements from the EU",
-          whyItMatters: "Our compliance team needs to prepare for upcoming changes",
+          whyItMatters:
+            "Our compliance team needs to prepare for upcoming changes",
           industry: null,
           actionsFor: null,
           geographicFocus: null,
