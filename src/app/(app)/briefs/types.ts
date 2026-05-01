@@ -40,14 +40,13 @@ export interface BriefsPageData {
   // Followed curated briefs
   followed_briefs: BriefStatus[];
 
-  // Slot usage statistics
-  daily_slots_used: number;
+  // Slot usage statistics (daily removed in v3.1)
+  daily_slots_used: number; // always 0 in v3.1
   weekly_slots_used: number;
 
   // Tier limits (from profile)
   tier_limits: {
-    max_briefs: number;
-    daily_automation_slots: number;
+    max_briefs: number; // always Infinity in v3.1 (unlimited brief configs)
     weekly_automation_slots: number;
     flex_credits: number;
     flex_credits_allowance: number;

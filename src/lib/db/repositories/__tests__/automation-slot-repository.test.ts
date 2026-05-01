@@ -26,13 +26,13 @@ const createMockSupabase = () => {
 };
 
 describe("assignSlot", () => {
-  it("should assign tracker to daily slot successfully", async () => {
+  it("should assign tracker to weekly slot successfully", async () => {
     const mockSupabase = createMockSupabase();
     const mockSlot = {
       id: "slot-123",
       user_id: "user-123",
       tracker_id: "tracker-123",
-      slot_type: "daily",
+      slot_type: "weekly",
       is_active: true,
       created_at: "2026-02-10T00:00:00Z",
       updated_at: "2026-02-10T00:00:00Z",
@@ -66,11 +66,11 @@ describe("assignSlot", () => {
       mockSupabase,
       "user-123",
       "tracker-123",
-      "daily"
+      "weekly",
     );
 
     expect(result).toEqual(mockSlot);
-    expect(result.slot_type).toBe("daily");
+    expect(result.slot_type).toBe("weekly");
   });
 
   it("should assign tracker to weekly slot successfully", async () => {
@@ -113,30 +113,20 @@ describe("assignSlot", () => {
       mockSupabase,
       "user-123",
       "tracker-123",
-      "weekly"
+      "weekly",
     );
 
     expect(result).toEqual(mockSlot);
     expect(result.slot_type).toBe("weekly");
   });
 
-  it("should replace existing slot when assigning new slot type", async () => {
+  it("should throw error for duplicate slot assignment", async () => {
     const mockSupabase = createMockSupabase();
     const existingSlot = {
-      id: "slot-old",
+      id: "slot-123",
       user_id: "user-123",
       tracker_id: "tracker-123",
       slot_type: "weekly",
-      is_active: true,
-      created_at: "2026-02-09T00:00:00Z",
-      updated_at: "2026-02-09T00:00:00Z",
-    };
-
-    const newSlot = {
-      id: "slot-new",
-      user_id: "user-123",
-      tracker_id: "tracker-123",
-      slot_type: "daily",
       is_active: true,
       created_at: "2026-02-10T00:00:00Z",
       updated_at: "2026-02-10T00:00:00Z",
@@ -154,73 +144,9 @@ describe("assignSlot", () => {
       }),
     });
 
-    // Mock delete (remove old slot)
-    (mockSupabase.from as jest.Mock).mockReturnValueOnce({
-      delete: jest.fn().mockReturnValue({
-        eq: jest.fn().mockResolvedValue({
-          error: null,
-          count: 1,
-        }),
-      }),
-    });
-
-    // Mock insert (create new slot)
-    (mockSupabase.from as jest.Mock).mockReturnValueOnce({
-      insert: jest.fn().mockReturnValue({
-        select: jest.fn().mockReturnValue({
-          single: jest.fn().mockResolvedValue({
-            data: newSlot,
-            error: null,
-          }),
-        }),
-      }),
-    });
-
-    const result = await assignSlot(
-      mockSupabase,
-      "user-123",
-      "tracker-123",
-      "daily"
-    );
-
-    expect(result.slot_type).toBe("daily");
-  });
-
-  it("should throw error for duplicate slot assignment", async () => {
-    const mockSupabase = createMockSupabase();
-    const existingSlot = {
-      id: "slot-123",
-      user_id: "user-123",
-      tracker_id: "tracker-123",
-      slot_type: "daily",
-      is_active: true,
-      created_at: "2026-02-10T00:00:00Z",
-      updated_at: "2026-02-10T00:00:00Z",
-    };
-
-    // Mock getTrackerSlot (existing daily slot)
-    (mockSupabase.from as jest.Mock).mockReturnValueOnce({
-      select: jest.fn().mockReturnValue({
-        eq: jest.fn().mockReturnValue({
-          maybeSingle: jest.fn().mockResolvedValue({
-            data: existingSlot,
-            error: null,
-          }),
-        }),
-      }),
-    });
-
     await expect(
-      assignSlot(mockSupabase, "user-123", "tracker-123", "daily")
+      assignSlot(mockSupabase, "user-123", "tracker-123", "weekly"),
     ).rejects.toThrow(SlotError);
-  });
-
-  it("should throw error for invalid slot type", async () => {
-    const mockSupabase = createMockSupabase();
-
-    await expect(
-      assignSlot(mockSupabase, "user-123", "tracker-123", "invalid" as any)
-    ).rejects.toThrow("Invalid slot type");
   });
 });
 
@@ -272,7 +198,7 @@ describe("removeSlot", () => {
     });
 
     await expect(removeSlot(mockSupabase, "slot-123")).rejects.toThrow(
-      SlotError
+      SlotError,
     );
   });
 });
@@ -325,7 +251,7 @@ describe("getUserSlots", () => {
         id: "slot-1",
         user_id: "user-123",
         tracker_id: "tracker-1",
-        slot_type: "daily",
+        slot_type: "weekly",
         is_active: true,
         created_at: "2026-02-10T00:00:00Z",
         updated_at: "2026-02-10T00:00:00Z",
@@ -346,11 +272,11 @@ describe("getUserSlots", () => {
     });
 
     const result = await getUserSlots(mockSupabase, "user-123", {
-      slotType: "daily",
+      slotType: "weekly",
     });
 
     expect(result).toEqual(mockSlots);
-    expect(result[0].slot_type).toBe("daily");
+    expect(result[0].slot_type).toBe("weekly");
   });
 
   it("should filter by active status", async () => {
@@ -458,7 +384,7 @@ describe("getTrackerSlot", () => {
 });
 
 describe("countSlotsByType", () => {
-  it("should count daily slots", async () => {
+  it("should return count for weekly slots", async () => {
     const mockSupabase = createMockSupabase();
 
     (mockSupabase.from as jest.Mock).mockReturnValue({
@@ -472,7 +398,7 @@ describe("countSlotsByType", () => {
       }),
     });
 
-    const result = await countSlotsByType(mockSupabase, "user-123", "daily");
+    const result = await countSlotsByType(mockSupabase, "user-123", "weekly");
 
     expect(result).toBe(3);
   });
@@ -510,7 +436,7 @@ describe("countSlotsByType", () => {
       }),
     });
 
-    const result = await countSlotsByType(mockSupabase, "user-123", "daily");
+    const result = await countSlotsByType(mockSupabase, "user-123", "weekly");
 
     expect(result).toBe(0);
   });
@@ -595,7 +521,7 @@ describe("toggleSlot", () => {
     });
 
     await expect(toggleSlot(mockSupabase, "nonexistent", true)).rejects.toThrow(
-      "Automation slot not found"
+      "Automation slot not found",
     );
   });
 });

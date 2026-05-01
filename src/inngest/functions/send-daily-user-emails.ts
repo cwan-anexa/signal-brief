@@ -1,3 +1,4 @@
+// DEFERRED: unregistered in Phase 0 of v3 pivot; rename + rewrite in Phase 4 (master plan E1).
 /**
  * Inngest Function: Send Daily User Emails
  *

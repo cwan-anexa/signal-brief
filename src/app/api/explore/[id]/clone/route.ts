@@ -153,7 +153,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
           const currentTier = profile?.subscription_tier ?? "free";
           const recommendedTier = getRecommendedUpgradeTier(
             currentTier as "free" | "starter" | "pro" | "business",
-            "trackers",
+            "weekly_slots",
           );
 
           return NextResponse.json(

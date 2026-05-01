@@ -7,12 +7,11 @@ import { routes } from "@/lib/routing";
 
 interface WatchesHeaderV3Props {
   userTrackersCount: number;
-  dailyAutomationCount: number;
+  dailyAutomationCount: number; // always 0 in v3.1
   weeklyAutomationCount: number;
   flexCreditsRemaining: number;
   tierLimits: {
     max_briefs: number;
-    daily_automation_slots: number;
     weekly_automation_slots: number;
     flex_credits: number;
     flex_credits_allowance: number;

@@ -3,12 +3,7 @@
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-} from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/PageHeader";
 import { routes } from "@/lib/routing";
@@ -28,7 +23,6 @@ interface SettingsContentProps {
     flex_credits_remaining: number | null;
     flex_credits_monthly_allowance: number | null;
     credits_reset_date: string | null;
-    daily_slots: number | null;
     weekly_slots: number | null;
     email_delivery_enabled: boolean | null;
     history_retention_days: number | null;
@@ -61,10 +55,7 @@ export function SettingsContent({
   }
 
   return (
-    <div
-      className="min-h-screen bg-background"
-      data-testid="settings-loaded"
-    >
+    <div className="min-h-screen bg-background" data-testid="settings-loaded">
       <div className="mx-auto max-w-3xl px-4 py-8">
         <PageHeader title="Settings" borderBottom />
 
@@ -152,7 +143,9 @@ export function SettingsContent({
                 </CardHeader>
                 <CardContent>
                   <EmailPreferencesSection
-                    emailDeliveryEnabled={profile.email_delivery_enabled ?? false}
+                    emailDeliveryEnabled={
+                      profile.email_delivery_enabled ?? false
+                    }
                     subscriptionTier={profile.subscription_tier}
                   />
                 </CardContent>
@@ -210,7 +203,7 @@ export function SettingsContent({
                       </span>
                       <p className="font-medium text-foreground">
                         {new Date(
-                          profile.credits_reset_date
+                          profile.credits_reset_date,
                         ).toLocaleDateString("en-US", {
                           month: "long",
                           day: "numeric",
@@ -228,6 +221,7 @@ export function SettingsContent({
                 </CardContent>
               </Card>
 
+              {/* TODO Phase 1: redesign per UX plan — slot display will be updated */}
               {/* Automation Slots */}
               <Card>
                 <CardHeader>
@@ -236,20 +230,13 @@ export function SettingsContent({
                 <CardContent className="space-y-3">
                   <div>
                     <span className="text-sm text-muted-foreground">
-                      Daily Briefings
-                    </span>
-                    <p className="font-medium text-foreground">
-                      {profile.daily_slots ?? 0}{" "}
-                      {(profile.daily_slots ?? 0) !== 1 ? "briefings" : "briefing"}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="text-sm text-muted-foreground">
                       Weekly Briefings
                     </span>
                     <p className="font-medium text-foreground">
                       {profile.weekly_slots ?? 0}{" "}
-                      {(profile.weekly_slots ?? 0) !== 1 ? "briefings" : "briefing"}
+                      {(profile.weekly_slots ?? 0) !== 1
+                        ? "briefings"
+                        : "briefing"}
                     </p>
                   </div>
                   <Link href="/briefs" className="inline-block pt-1">

@@ -2,11 +2,11 @@
  * Automation Slot Repository
  *
  * Manages automation slot assignments for trackers.
- * Automation slots control when digests are generated (daily/weekly/manual).
+ * Automation slots control when digests are generated (weekly/manual).
  *
  * Key Concepts:
  * - Each tracker can have ONE slot assignment at a time
- * - Slot types: 'daily' (generates daily), 'weekly' (generates weekly)
+ * - Slot types: 'weekly' (generates weekly briefs)
  * - Manual generation doesn't require a slot
  * - Tier-based limits control slot availability
  * - Unique constraint: (user_id, tracker_id, slot_type)
@@ -17,8 +17,10 @@ import type { Database } from "@/lib/db/types";
 
 // Use generated database types
 type AutomationSlot = Database["public"]["Tables"]["automation_slots"]["Row"];
-type AutomationSlotInsert = Database["public"]["Tables"]["automation_slots"]["Insert"];
-type AutomationSlotUpdate = Database["public"]["Tables"]["automation_slots"]["Update"];
+type AutomationSlotInsert =
+  Database["public"]["Tables"]["automation_slots"]["Insert"];
+type AutomationSlotUpdate =
+  Database["public"]["Tables"]["automation_slots"]["Update"];
 
 /**
  * Custom error for slot operations
@@ -27,7 +29,7 @@ export class SlotError extends Error {
   constructor(
     message: string,
     public readonly code?: string,
-    public readonly details?: string
+    public readonly details?: string,
   ) {
     super(message);
     this.name = "SlotError";
@@ -40,35 +42,28 @@ export class SlotError extends Error {
  * @param supabase - Supabase client
  * @param userId - User UUID
  * @param trackerId - Brief UUID (kept as trackerId for backward compat)
- * @param slotType - Slot type ('daily' or 'weekly')
+ * @param slotType - Slot type ('weekly')
  * @returns Created automation slot
  * @throws {SlotError} If assignment fails or unique constraint violated
  *
  * @example
  * ```ts
- * const slot = await assignSlot(supabase, userId, briefId, 'daily');
- * console.log(slot.slot_type); // 'daily'
+ * const slot = await assignSlot(supabase, userId, briefId, 'weekly');
+ * console.log(slot.slot_type); // 'weekly'
  * ```
  */
 export async function assignSlot(
   supabase: SupabaseClient<Database>,
   userId: string,
   trackerId: string,
-  slotType: "daily" | "weekly"
+  slotType: "weekly",
 ): Promise<AutomationSlot> {
-  // Validate slot type
-  if (slotType !== "daily" && slotType !== "weekly") {
-    throw new SlotError(
-      `Invalid slot type: ${slotType}. Must be 'daily' or 'weekly'.`
-    );
-  }
-
   // Check if brief already has a slot of this type
   const existingSlot = await getTrackerSlot(supabase, trackerId);
   if (existingSlot && existingSlot.slot_type === slotType) {
     throw new SlotError(
       `Brief already assigned to ${slotType} slot`,
-      "23505" // PostgreSQL unique violation code
+      "23505", // PostgreSQL unique violation code
     );
   }
 
@@ -95,7 +90,7 @@ export async function assignSlot(
     throw new SlotError(
       `Failed to assign slot: ${error.message}`,
       error.code,
-      error.details
+      error.details,
     );
   }
 
@@ -124,7 +119,7 @@ export async function assignSlot(
  */
 export async function removeSlot(
   supabase: SupabaseClient<Database>,
-  slotId: string
+  slotId: string,
 ): Promise<boolean> {
   const { error, count } = await supabase
     .from("automation_slots")
@@ -135,7 +130,7 @@ export async function removeSlot(
     throw new SlotError(
       `Failed to remove slot: ${error.message}`,
       error.code,
-      error.details
+      error.details,
     );
   }
 
@@ -156,17 +151,17 @@ export async function removeSlot(
  * // Get all slots
  * const allSlots = await getUserSlots(supabase, userId);
  *
- * // Get only active daily slots
- * const activeDaily = await getUserSlots(supabase, userId, {
+ * // Get only active weekly slots
+ * const activeWeekly = await getUserSlots(supabase, userId, {
  *   isActive: true,
- *   slotType: 'daily'
+ *   slotType: 'weekly'
  * });
  * ```
  */
 export async function getUserSlots(
   supabase: SupabaseClient<Database>,
   userId: string,
-  filters?: { isActive?: boolean; slotType?: "daily" | "weekly" }
+  filters?: { isActive?: boolean; slotType?: "weekly" },
 ): Promise<AutomationSlot[]> {
   let query = supabase
     .from("automation_slots")
@@ -189,7 +184,7 @@ export async function getUserSlots(
     throw new SlotError(
       `Failed to get user slots: ${error.message}`,
       error.code,
-      error.details
+      error.details,
     );
   }
 
@@ -216,7 +211,7 @@ export async function getUserSlots(
  */
 export async function getTrackerSlot(
   supabase: SupabaseClient<Database>,
-  trackerId: string
+  trackerId: string,
 ): Promise<AutomationSlot | null> {
   const { data, error } = await supabase
     .from("automation_slots")
@@ -228,7 +223,7 @@ export async function getTrackerSlot(
     throw new SlotError(
       `Failed to get tracker slot: ${error.message}`,
       error.code,
-      error.details
+      error.details,
     );
   }
 
@@ -242,20 +237,20 @@ export async function getTrackerSlot(
  *
  * @param supabase - Supabase client
  * @param userId - User UUID
- * @param slotType - Slot type to count ('daily' or 'weekly')
+ * @param slotType - Slot type to count ('weekly')
  * @returns Number of slots of the specified type
  * @throws {SlotError} If count fails
  *
  * @example
  * ```ts
- * const dailyCount = await countSlotsByType(supabase, userId, 'daily');
- * console.log(`User has ${dailyCount} daily slots`);
+ * const weeklyCount = await countSlotsByType(supabase, userId, 'weekly');
+ * console.log(`User has ${weeklyCount} weekly slots`);
  * ```
  */
 export async function countSlotsByType(
   supabase: SupabaseClient<Database>,
   userId: string,
-  slotType: "daily" | "weekly"
+  slotType: "weekly",
 ): Promise<number> {
   const { count, error } = await supabase
     .from("automation_slots")
@@ -267,7 +262,7 @@ export async function countSlotsByType(
     throw new SlotError(
       `Failed to count slots: ${error.message}`,
       error.code,
-      error.details
+      error.details,
     );
   }
 
@@ -296,7 +291,7 @@ export async function countSlotsByType(
 export async function toggleSlot(
   supabase: SupabaseClient<Database>,
   slotId: string,
-  isActive: boolean
+  isActive: boolean,
 ): Promise<AutomationSlot> {
   const update: AutomationSlotUpdate = {
     is_active: isActive,
@@ -318,7 +313,7 @@ export async function toggleSlot(
     throw new SlotError(
       `Failed to toggle slot: ${error.message}`,
       error.code,
-      error.details
+      error.details,
     );
   }
 

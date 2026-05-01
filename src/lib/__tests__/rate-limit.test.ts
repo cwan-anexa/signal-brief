@@ -35,6 +35,8 @@ describe("Rate Limiting", () => {
       { actorType: "anon", anonId: "anon-2" },
       { actorType: "user", userId: "user-123" },
       { actorType: "user", userId: "pro-user" },
+      { actorType: "user", userId: "free-title-user" },
+      { actorType: "user", userId: "pro-title-user" },
     ];
     for (const actor of actors) {
       await rateLimit.resetRateLimit(actor);
@@ -215,7 +217,9 @@ describe("Rate Limiting", () => {
     });
 
     it("should use burst limit when Redis returns success", async () => {
-      const mockLimit = jest.fn().mockResolvedValue({ success: true, remaining: 4, limit: 5 });
+      const mockLimit = jest
+        .fn()
+        .mockResolvedValue({ success: true, remaining: 4, limit: 5 });
       const mockRedis = {};
       mockGetRedisClient.mockReturnValue(mockRedis);
 
@@ -238,7 +242,11 @@ describe("Rate Limiting", () => {
       // Since Redis is null by default, burst check returns false and daily check proceeds normally.
       // We verify the code path exists by checking that with Redis null, burst doesn't block.
       const actor: Actor = { actorType: "anon", anonId: "anon-123" };
-      const status = await rateLimit.checkRateLimit(actor, "digest", rateLimit.DIGEST_GENERATION_RATE_LIMITS);
+      const status = await rateLimit.checkRateLimit(
+        actor,
+        "digest",
+        rateLimit.DIGEST_GENERATION_RATE_LIMITS,
+      );
 
       // Anon daily limit for digest is 0, so it should be exceeded from daily limit
       expect(status.exceeded).toBe(true);
@@ -254,7 +262,7 @@ describe("Rate Limiting", () => {
       const status = await rateLimit.checkRateLimit(
         actor,
         "digest",
-        rateLimit.DIGEST_GENERATION_RATE_LIMITS
+        rateLimit.DIGEST_GENERATION_RATE_LIMITS,
       );
 
       expect(status.exceeded).toBe(true);
@@ -271,14 +279,14 @@ describe("Rate Limiting", () => {
       const status = await rateLimit.checkRateLimit(
         actor,
         "ai_assist",
-        rateLimit.AI_ASSIST_RATE_LIMITS
+        rateLimit.AI_ASSIST_RATE_LIMITS,
       );
 
       expect(status.exceeded).toBe(true);
       expect(status.used).toBe(-1);
     });
 
-    it("should reject title_generation when Redis is unavailable", async () => {
+    it("should reject title_generation when Redis is unavailable (production)", async () => {
       mockGetRedisClient.mockReturnValue(null);
       mockGetSubscriptionTier.mockResolvedValue("free");
       const actor: Actor = { actorType: "user", userId: "user-123" };
@@ -286,11 +294,12 @@ describe("Rate Limiting", () => {
       const status = await rateLimit.checkRateLimit(
         actor,
         "title_generation",
-        rateLimit.DIGEST_GENERATION_RATE_LIMITS
+        rateLimit.TITLE_GENERATION_RATE_LIMITS,
       );
 
       expect(status.exceeded).toBe(true);
       expect(status.used).toBe(-1);
+      expect(status.limit).toBe(20); // free tier daily limit for title_generation
     });
 
     it("should allow non-critical resources with in-memory fallback when Redis is unavailable", async () => {
@@ -313,11 +322,122 @@ describe("Rate Limiting", () => {
       const status = await rateLimit.checkRateLimit(
         actor,
         "clone",
-        rateLimit.DIGEST_GENERATION_RATE_LIMITS
+        rateLimit.DIGEST_GENERATION_RATE_LIMITS,
       );
 
       expect(status.exceeded).toBe(false);
       expect(status.used).toBe(1);
+    });
+  });
+
+  describe("title_generation rate limits (T4)", () => {
+    // These tests use the in-memory fallback (Redis null) in dev/test environment.
+    // Redis unavailable + test env → in-memory fallback is allowed
+    // (REQUIRES_REDIS fail-closed only fires in NODE_ENV !== 'development')
+
+    it("free actor: 21st title_generation call within 24h returns exceeded (dev in-memory)", async () => {
+      // title_generation is in REQUIRES_REDIS; without Redis and not in dev, it fails-closed immediately.
+      // This test verifies the in-memory fallback path (dev mode) counts correctly up to the limit.
+      const origEnv = process.env.NODE_ENV;
+      Object.defineProperty(process.env, "NODE_ENV", {
+        value: "development",
+        writable: true,
+        configurable: true,
+      });
+      try {
+        mockGetSubscriptionTier.mockResolvedValue("free");
+        const actor: Actor = { actorType: "user", userId: "free-title-user" };
+
+        // Use 20 slots (the limit)
+        for (let i = 0; i < 20; i++) {
+          const status = await rateLimit.checkRateLimit(
+            actor,
+            "title_generation",
+            rateLimit.TITLE_GENERATION_RATE_LIMITS,
+          );
+          expect(status.exceeded).toBe(false);
+        }
+
+        // 21st call should exceed
+        const status = await rateLimit.checkRateLimit(
+          actor,
+          "title_generation",
+          rateLimit.TITLE_GENERATION_RATE_LIMITS,
+        );
+        expect(status.exceeded).toBe(true);
+        expect(status.used).toBe(20); // capped at limit
+        expect(status.limit).toBe(20);
+        expect(status.remaining).toBe(0);
+      } finally {
+        Object.defineProperty(process.env, "NODE_ENV", {
+          value: origEnv,
+          writable: true,
+          configurable: true,
+        });
+      }
+    });
+
+    it("pro actor: 101st title_generation call within 24h returns exceeded (dev in-memory)", async () => {
+      // Same as above but for pro tier (limit=100)
+      const origEnv = process.env.NODE_ENV;
+      Object.defineProperty(process.env, "NODE_ENV", {
+        value: "development",
+        writable: true,
+        configurable: true,
+      });
+      try {
+        mockGetSubscriptionTier.mockResolvedValue("pro");
+        const actor: Actor = { actorType: "user", userId: "pro-title-user" };
+
+        // Use 100 slots (the limit)
+        for (let i = 0; i < 100; i++) {
+          const status = await rateLimit.checkRateLimit(
+            actor,
+            "title_generation",
+            rateLimit.TITLE_GENERATION_RATE_LIMITS,
+          );
+          expect(status.exceeded).toBe(false);
+        }
+
+        // 101st call should exceed
+        const status = await rateLimit.checkRateLimit(
+          actor,
+          "title_generation",
+          rateLimit.TITLE_GENERATION_RATE_LIMITS,
+        );
+        expect(status.exceeded).toBe(true);
+        expect(status.used).toBe(100); // capped at limit
+        expect(status.limit).toBe(100);
+        expect(status.remaining).toBe(0);
+      } finally {
+        Object.defineProperty(process.env, "NODE_ENV", {
+          value: origEnv,
+          writable: true,
+          configurable: true,
+        });
+      }
+    });
+
+    it("anonymous actor: first title_generation call rejected (daily=0)", async () => {
+      const actor: Actor = { actorType: "anon", anonId: "anon-title-test" };
+
+      const status = await rateLimit.checkRateLimit(
+        actor,
+        "title_generation",
+        rateLimit.TITLE_GENERATION_RATE_LIMITS,
+      );
+
+      expect(status.exceeded).toBe(true);
+      // daily=0 means limit is 0; used=1 would exceed
+    });
+
+    it("TITLE_GENERATION_RATE_LIMITS has correct values per tier", () => {
+      const limits = rateLimit.TITLE_GENERATION_RATE_LIMITS;
+      expect(limits.anonymous.daily).toBe(0);
+      expect(limits.free.daily).toBe(20);
+      expect(limits.starter.daily).toBe(100);
+      expect(limits.pro.daily).toBe(100);
+      expect(limits.business.daily).toBe(100);
     });
   });
 });

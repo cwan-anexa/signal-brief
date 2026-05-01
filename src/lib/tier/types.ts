@@ -24,7 +24,6 @@ export interface UserProfile {
   credits_reset_date: Date | null;
 
   // Automation Slots
-  daily_slots: number;
   weekly_slots: number;
 
   // Email & History
@@ -63,7 +62,7 @@ export interface AutomationSlot {
   id: string;
   user_id: string;
   brief_id: string;
-  slot_type: "daily" | "weekly";
+  slot_type: "weekly";
   is_active: boolean;
   created_at: Date;
   updated_at: Date;
@@ -95,7 +94,6 @@ export interface UserBriefClone {
  */
 export interface ProfileWithUsage extends UserProfile {
   briefs_count: number;
-  daily_slots_used: number;
   weekly_slots_used: number;
 }
 

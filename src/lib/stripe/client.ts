@@ -10,7 +10,7 @@ let _stripe: Stripe | null = null;
 export function getStripeClient(): Stripe {
   if (!process.env.STRIPE_SECRET_KEY) {
     throw new Error(
-      "Stripe is not configured. Please set STRIPE_SECRET_KEY environment variable."
+      "Stripe is not configured. Please set STRIPE_SECRET_KEY environment variable.",
     );
   }
 
@@ -55,24 +55,21 @@ export const TIER_CONFIG = {
   starter: {
     name: "Starter",
     price: "$7.99/mo",
-    daily_slots: 1,
-    weekly_slots: 4,
+    weekly_slots: 2, // v3.1: locked per app-positioning-v3-workflow-pivot.md
     flex_credits_monthly: 300,
     history_retention_days: 90,
   },
   pro: {
     name: "Pro",
     price: "$19.99/mo",
-    daily_slots: 5,
-    weekly_slots: 20,
+    weekly_slots: 10,
     flex_credits_monthly: 1500,
     history_retention_days: 365,
   },
   business: {
     name: "Business",
     price: "$49.99/mo",
-    daily_slots: 15,
-    weekly_slots: 85,
+    weekly_slots: 30,
     flex_credits_monthly: 5000,
     history_retention_days: 730,
   },
@@ -86,7 +83,6 @@ export type SubscriptionTier = keyof typeof TIER_CONFIG;
 export function getTierLimits(tier: SubscriptionTier) {
   const config = TIER_CONFIG[tier];
   return {
-    daily_slots: config.daily_slots,
     weekly_slots: config.weekly_slots,
     flex_credits_remaining: config.flex_credits_monthly,
     flex_credits_monthly_allowance: config.flex_credits_monthly,

@@ -3,6 +3,9 @@
  *
  * Tests for POST /api/briefs with cadence-based slot assignment.
  * Verifies atomic brief creation + slot assignment for automated cadences.
+ *
+ * v3.1: Only 'weekly' cadence triggers slot assignment; 'daily' is accepted in
+ * the request body but treated as cadence-only (no slot is assigned).
  */
 
 import { POST } from "../route";
@@ -24,6 +27,29 @@ jest.mock("@/lib/services/content-validation-service", () => ({
 }));
 jest.mock("@/lib/db/repositories/profile-repository", () => ({
   getOrCreate: jest.fn().mockResolvedValue({ user_id: "user-123" }),
+}));
+jest.mock("@/lib/rate-limit", () => ({
+  checkBurstLimit: jest.fn().mockResolvedValue({ exceeded: false }),
+  checkRateLimit: jest.fn().mockResolvedValue({
+    exceeded: false,
+    used: 1,
+    limit: 20,
+    remaining: 19,
+    tier: { daily: 20 },
+  }),
+  TITLE_GENERATION_RATE_LIMITS: {
+    anonymous: { daily: 0 },
+    free: { daily: 20 },
+    starter: { daily: 100 },
+    pro: { daily: 100 },
+    business: { daily: 100 },
+  },
+}));
+jest.mock("@/lib/auth/get-user", () => ({
+  getActor: jest.fn().mockResolvedValue({
+    actorType: "user",
+    userId: "user-123",
+  }),
 }));
 
 const mockCreateServerClient = createServerClient as jest.MockedFunction<
@@ -66,69 +92,6 @@ describe("POST /api/briefs - Cadence Integration", () => {
     });
   });
 
-  describe("Daily cadence", () => {
-    it("creates brief and assigns daily slot atomically", async () => {
-      const mockBrief = {
-        id: "tracker-new",
-        owner_user_id: "user-123",
-        title: "EU AI Regulatory Announcements",
-        description: "Track major AI regulatory announcements from the EU",
-        settings: validWatchSettings,
-        template_type: "custom",
-        is_active: true,
-        is_curated: false,
-        generation_cadence: "daily",
-        title_source: "ai_generated",
-        created_at: "2026-02-10T00:00:00Z",
-        updated_at: "2026-02-10T00:00:00Z",
-      };
-
-      const mockSlot = {
-        id: "slot-1",
-        user_id: "user-123",
-        tracker_id: "tracker-new",
-        slot_type: "daily",
-        is_active: true,
-        created_at: "2026-02-10T00:00:00Z",
-        updated_at: "2026-02-10T00:00:00Z",
-      };
-
-      // Mock slot availability check
-      (slotRepo.countSlotsByType as jest.Mock).mockResolvedValue(0);
-      (tierLimits.canAssignSlot as jest.Mock).mockReturnValue(true);
-
-      // Mock brief creation
-      (trackerRepo.create as jest.Mock).mockResolvedValue(mockBrief);
-
-      // Mock slot assignment
-      (slotRepo.assignSlot as jest.Mock).mockResolvedValue(mockSlot);
-
-      const mockRequest = {
-        json: jest.fn().mockResolvedValue({
-          settings: validWatchSettings,
-          cadence: "daily",
-          template_type: "custom",
-        }),
-      } as any;
-
-      const response = await POST(mockRequest);
-      const data = await response.json();
-
-      expect(response.status).toBe(201);
-      expect(data.success).toBe(true);
-      expect(data.data.id).toBe("tracker-new");
-      expect(data.data.generation_cadence).toBe("daily");
-
-      // Verify slot was assigned
-      expect(slotRepo.assignSlot).toHaveBeenCalledWith(
-        mockSupabase,
-        "user-123",
-        "tracker-new",
-        "daily",
-      );
-    });
-  });
-
   describe("Weekly cadence", () => {
     it("creates brief and assigns weekly slot", async () => {
       const mockBrief = {
@@ -158,7 +121,7 @@ describe("POST /api/briefs - Cadence Integration", () => {
 
       // Mock slot availability check
       (slotRepo.countSlotsByType as jest.Mock).mockResolvedValue(2);
-      (tierLimits.canAssignSlot as jest.Mock).mockReturnValue(true);
+      (tierLimits.canAssignWeeklySlot as jest.Mock).mockReturnValue(true);
 
       // Mock brief creation
       (trackerRepo.create as jest.Mock).mockResolvedValue(mockBrief);
@@ -232,7 +195,7 @@ describe("POST /api/briefs - Cadence Integration", () => {
   });
 
   describe("Slot assignment failure - graceful fallback", () => {
-    it("returns brief with warning when slot assignment fails", async () => {
+    it("returns brief with warning when weekly slot assignment fails", async () => {
       const mockBrief = {
         id: "tracker-new",
         owner_user_id: "user-123",
@@ -242,7 +205,7 @@ describe("POST /api/briefs - Cadence Integration", () => {
         template_type: "custom",
         is_active: true,
         is_curated: false,
-        generation_cadence: "daily",
+        generation_cadence: "weekly",
         title_source: "ai_generated",
         created_at: "2026-02-10T00:00:00Z",
         updated_at: "2026-02-10T00:00:00Z",
@@ -250,7 +213,7 @@ describe("POST /api/briefs - Cadence Integration", () => {
 
       // Mock slot availability check passes
       (slotRepo.countSlotsByType as jest.Mock).mockResolvedValue(0);
-      (tierLimits.canAssignSlot as jest.Mock).mockReturnValue(true);
+      (tierLimits.canAssignWeeklySlot as jest.Mock).mockReturnValue(true);
 
       // Mock brief creation succeeds
       (trackerRepo.create as jest.Mock).mockResolvedValue(mockBrief);
@@ -269,7 +232,7 @@ describe("POST /api/briefs - Cadence Integration", () => {
       const mockRequest = {
         json: jest.fn().mockResolvedValue({
           settings: validWatchSettings,
-          cadence: "daily",
+          cadence: "weekly",
           template_type: "custom",
         }),
       } as any;
@@ -284,7 +247,7 @@ describe("POST /api/briefs - Cadence Integration", () => {
 
       // Warning returned
       expect(data.warning).toBeDefined();
-      expect(data.warning).toContain("daily slot assignment failed");
+      expect(data.warning).toContain("weekly slot assignment failed");
       expect(data.warning).toContain("Defaulting to manual generation");
 
       // CRITICAL: Verify cadence was reset to null (manual) to keep state consistent
@@ -297,45 +260,10 @@ describe("POST /api/briefs - Cadence Integration", () => {
   });
 
   describe("Slot limit exceeded", () => {
-    it("returns 403 when daily slot limit exceeded", async () => {
-      // Mock slot count at limit
-      (slotRepo.countSlotsByType as jest.Mock).mockResolvedValue(1);
-      (tierLimits.canAssignSlot as jest.Mock).mockReturnValue(false);
-      (tierLimits.getRecommendedUpgradeTier as jest.Mock).mockReturnValue(
-        "pro",
-      );
-
-      const mockRequest = {
-        json: jest.fn().mockResolvedValue({
-          settings: validWatchSettings,
-          cadence: "daily",
-          template_type: "custom",
-        }),
-      } as any;
-
-      const response = await POST(mockRequest);
-      const data = await response.json();
-
-      expect(response.status).toBe(403);
-      expect(data.success).toBe(false);
-      expect(data.code).toBe("SLOT_LIMIT_EXCEEDED");
-      expect(data.error).toContain("daily slot limit exceeded");
-      expect(data.meta).toEqual({
-        slotType: "daily",
-        currentCount: 1,
-        maxAllowed: 1,
-        currentTier: "pro",
-        recommendedTier: "pro",
-      });
-
-      // Brief should NOT be created
-      expect(trackerRepo.create).not.toHaveBeenCalled();
-    });
-
     it("returns 403 when weekly slot limit exceeded", async () => {
       // Mock slot count at limit
       (slotRepo.countSlotsByType as jest.Mock).mockResolvedValue(4);
-      (tierLimits.canAssignSlot as jest.Mock).mockReturnValue(false);
+      (tierLimits.canAssignWeeklySlot as jest.Mock).mockReturnValue(false);
       (tierLimits.getRecommendedUpgradeTier as jest.Mock).mockReturnValue(
         "pro",
       );
@@ -372,7 +300,7 @@ describe("POST /api/briefs - Cadence Integration", () => {
             actionsFor: null,
             geographicFocus: null,
           },
-          cadence: "daily",
+          cadence: "weekly",
           template_type: "custom",
         }),
       } as any;

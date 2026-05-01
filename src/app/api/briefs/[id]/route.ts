@@ -32,7 +32,10 @@ import {
   getTrackerSlot,
   countSlotsByType,
 } from "@/lib/db/repositories/automation-slot-repository";
-import { canAssignSlot, getRecommendedUpgradeTier } from "@/lib/tier/limits";
+import {
+  canAssignWeeklySlot,
+  getRecommendedUpgradeTier,
+} from "@/lib/tier/limits";
 import type { SubscriptionTier } from "@/lib/tier/limits";
 import type { CadenceType } from "@/contracts/watch";
 
@@ -250,8 +253,8 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
           }
         }
 
-        // Create new slot if changing to daily/weekly
-        if (cadence === "daily" || cadence === "weekly") {
+        // Create new slot if changing to weekly (daily removed in v3.1)
+        if (cadence === "weekly") {
           // Get user tier for slot validation
           const { data: profile } = await supabase
             .from("profiles")
@@ -272,12 +275,12 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
             userId,
             cadence,
           );
-          const canAssign = canAssignSlot(tier, cadence, currentCount);
+          const canAssign = canAssignWeeklySlot(tier, currentCount);
 
           if (!canAssign) {
             const recommendedTier = getRecommendedUpgradeTier(
               tier as SubscriptionTier,
-              cadence === "daily" ? "daily_slots" : "weekly_slots",
+              "weekly_slots",
             );
 
             return NextResponse.json(

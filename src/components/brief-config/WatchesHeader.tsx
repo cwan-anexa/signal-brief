@@ -1,3 +1,4 @@
+// TODO Phase 1: redesign per UX plan
 import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -5,12 +6,11 @@ import { Button } from "@/components/ui/button";
 
 interface WatchesHeaderProps {
   userTrackersCount: number;
-  dailyAutomationCount: number;
+  dailyAutomationCount: number; // always 0 in v3.1
   weeklyAutomationCount: number;
   flexCreditsRemaining: number;
   tierLimits: {
-    max_briefs: number;
-    daily_automation_slots: number;
+    max_briefs: number; // Infinity in v3.1 (unlimited)
     weekly_automation_slots: number;
     flex_credits: number;
     flex_credits_allowance: number;
@@ -20,7 +20,7 @@ interface WatchesHeaderProps {
 
 export function WatchesHeader({
   userTrackersCount,
-  dailyAutomationCount,
+  dailyAutomationCount: _dailyAutomationCount, // always 0 in v3.1; kept for API compat
   weeklyAutomationCount,
   flexCreditsRemaining,
   tierLimits,
@@ -41,14 +41,8 @@ export function WatchesHeader({
     tierLimits.max_briefs,
   );
   const watchesAtLimit = isAtLimit(userTrackersCount, tierLimits.max_briefs);
-  const dailyNearLimit = isNearLimit(
-    dailyAutomationCount,
-    tierLimits.daily_automation_slots,
-  );
-  const dailyAtLimit = isAtLimit(
-    dailyAutomationCount,
-    tierLimits.daily_automation_slots,
-  );
+  // Daily slots removed in v3.1
+  const dailyAtLimit = false;
   const weeklyNearLimit = isNearLimit(
     weeklyAutomationCount,
     tierLimits.weekly_automation_slots,
@@ -68,11 +62,8 @@ export function WatchesHeader({
     ? `${userTrackersCount} of ${tierLimits.max_briefs} briefs`
     : `${userTrackersCount} active`;
 
-  const dailyText = dailyNearLimit
-    ? `${dailyAutomationCount} of ${tierLimits.daily_automation_slots} daily`
-    : dailyAutomationCount > 0
-      ? `${dailyAutomationCount} daily`
-      : null;
+  // Daily slots removed in v3.1 — always null
+  const dailyText = null;
 
   const weeklyText = weeklyNearLimit
     ? `${weeklyAutomationCount} of ${tierLimits.weekly_automation_slots} weekly`

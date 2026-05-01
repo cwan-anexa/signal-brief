@@ -1,15 +1,11 @@
 "use client";
 
+// TODO Phase 1: redesign per UX plan — daily cadence removed in v3.1; this component shows daily UI as legacy dead code
 /**
  * CadencePicker Component
  *
- * Tier-aware cadence selection for watches (daily/weekly/manual).
- * Handles 5 scenarios:
- * 1. Free user - manual only + Automation Value Block (locked daily/weekly)
- * 2. Paid with slots - all options with outcome-first descriptions
- * 3. Daily full, weekly available - weekly + manual only
- * 4. All slots full - manual only
- * 5. Business tier at max - manual only, no upgrade prompt
+ * Tier-aware cadence selection for watches (weekly/manual).
+ * Daily cadence removed in v3.1.
  */
 
 import * as React from "react";
@@ -35,8 +31,13 @@ export function CadencePicker({
   onChange,
   tierContext,
 }: CadencePickerProps) {
-  const { tier, dailySlotsUsed, dailySlotsMax, weeklySlotsUsed, weeklySlotsMax } =
-    tierContext;
+  const {
+    tier,
+    dailySlotsUsed,
+    dailySlotsMax,
+    weeklySlotsUsed,
+    weeklySlotsMax,
+  } = tierContext;
 
   // Determine availability
   const isFreeUser = tier === "free";
@@ -78,7 +79,9 @@ export function CadencePicker({
                   <div className="flex items-center gap-2 font-medium">
                     Manual
                     {value === "manual" && (
-                      <span className="text-xs font-semibold text-primary">[Active]</span>
+                      <span className="text-xs font-semibold text-primary">
+                        [Active]
+                      </span>
                     )}
                   </div>
                   <div className="text-sm text-muted-foreground">
@@ -102,7 +105,10 @@ export function CadencePicker({
               <p className="text-sm text-muted-foreground mb-3">
                 Your brief, delivered before your morning meeting.
               </p>
-              <div className="flex items-center gap-3 py-2 opacity-60" data-testid="cadence-daily">
+              <div
+                className="flex items-center gap-3 py-2 opacity-60"
+                data-testid="cadence-daily"
+              >
                 <Lock className="h-4 w-4 text-muted-foreground flex-shrink-0" />
                 <div>
                   <span className="text-sm font-medium">Daily</span>
@@ -111,7 +117,10 @@ export function CadencePicker({
                   </span>
                 </div>
               </div>
-              <div className="flex items-center gap-3 py-2 opacity-60" data-testid="cadence-weekly">
+              <div
+                className="flex items-center gap-3 py-2 opacity-60"
+                data-testid="cadence-weekly"
+              >
                 <Lock className="h-4 w-4 text-muted-foreground flex-shrink-0" />
                 <div>
                   <span className="text-sm font-medium">Weekly</span>
@@ -165,7 +174,8 @@ export function CadencePicker({
                   ) : (
                     <>
                       <div className="text-sm text-muted-foreground">
-                        Brief in your inbox at 6 AM — clarity before your morning meeting
+                        Brief in your inbox at 6 AM — clarity before your
+                        morning meeting
                       </div>
                       <div className="text-xs text-muted-foreground mt-0.5">
                         {dailySlotsUsed} of {dailySlotsMax} used
@@ -284,7 +294,8 @@ export function CadencePicker({
             </Link>
             {!isBusinessTier && (
               <>
-                {" "}or{" "}
+                {" "}
+                or{" "}
                 <Link
                   href="/pricing?returnUrl=/brief/create"
                   className="font-medium text-primary underline-offset-4 hover:underline"

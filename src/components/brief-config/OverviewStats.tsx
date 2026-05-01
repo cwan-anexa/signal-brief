@@ -1,3 +1,4 @@
+// TODO Phase 1: redesign per UX plan — daily slot stat removed in v3.1
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import type { BriefsPageData } from "@/app/(app)/briefs/types";
@@ -7,20 +8,13 @@ interface OverviewStatsProps {
 }
 
 export function OverviewStats({ data }: OverviewStatsProps) {
-  const { user_briefs, daily_slots_used, weekly_slots_used, tier_limits } =
-    data;
+  const { user_briefs, weekly_slots_used, tier_limits } = data;
 
   const isFree = tier_limits.flex_credits_allowance === 0;
 
   // Calculate percentages for color coding
-  const trackerPercentage =
-    tier_limits.max_briefs > 0
-      ? (user_briefs.length / tier_limits.max_briefs) * 100
-      : 0;
-  const dailyPercentage =
-    tier_limits.daily_automation_slots > 0
-      ? (daily_slots_used / tier_limits.daily_automation_slots) * 100
-      : 0;
+  // max_briefs is Infinity in v3.1 (unlimited), so trackerPercentage is always 0
+  const trackerPercentage = 0;
   const weeklyPercentage =
     tier_limits.weekly_automation_slots > 0
       ? (weekly_slots_used / tier_limits.weekly_automation_slots) * 100
@@ -54,22 +48,6 @@ export function OverviewStats({ data }: OverviewStatsProps) {
               )}
             >
               {user_briefs.length} / {tier_limits.max_briefs}
-            </span>
-          </div>
-
-          {/* Daily Slots */}
-          <div className="flex min-w-[120px] flex-col gap-1 border-l border-border px-4 py-3 max-sm:border-l-0">
-            <span className="text-xs text-muted-foreground">Daily</span>
-            <span
-              className={cn(
-                "text-sm font-semibold",
-                getValueColor(
-                  dailyPercentage,
-                  daily_slots_used >= tier_limits.daily_automation_slots,
-                ),
-              )}
-            >
-              {daily_slots_used} / {tier_limits.daily_automation_slots}
             </span>
           </div>
 

@@ -18,12 +18,7 @@
 import type { Tables, TablesInsert, TablesUpdate } from "@/lib/db/client";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/db/types";
-import {
-  canCreateTracker as checkTrackerLimit,
-  TIER_LIMITS,
-} from "@/lib/tier/limits";
 import type { SubscriptionTier } from "@/lib/tier/limits";
-import { getTrackerSlot } from "./automation-slot-repository";
 
 type AutomationSlot = Database["public"]["Tables"]["automation_slots"]["Row"];
 
@@ -498,7 +493,6 @@ export async function canCreateBriefConfigCheck(
   }
 
   const tier = profile.subscription_tier as SubscriptionTier;
-  const limits = TIER_LIMITS[tier];
 
   // Count user's current brief configs
   const { count: currentCount, error: countError } = await supabase
@@ -516,15 +510,14 @@ export async function canCreateBriefConfigCheck(
   }
 
   const briefConfigCount = currentCount ?? 0;
-  const allowed = checkTrackerLimit(tier, briefConfigCount);
+  // v3.1: brief configs are unlimited — always allowed
+  const allowed = true;
 
   return {
     allowed,
-    reason: allowed
-      ? undefined
-      : `Brief config limit reached (${briefConfigCount}/${limits.trackers_max}). Upgrade to create more.`,
+    reason: undefined,
     currentCount: briefConfigCount,
-    maxAllowed: limits.trackers_max,
+    maxAllowed: Infinity,
     tier,
   };
 }

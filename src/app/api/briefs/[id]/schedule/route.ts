@@ -24,7 +24,7 @@ import {
   countSlotsByType,
 } from "@/lib/db/repositories/automation-slot-repository";
 import {
-  canAssignSlot,
+  canAssignWeeklySlot,
   getRecommendedUpgradeTier,
   TIER_LIMITS,
 } from "@/lib/tier/limits";
@@ -165,14 +165,10 @@ export async function POST(request: NextRequest, context: RouteContext) {
     // If brief already has this slot type, it's a no-op (allowed)
     const isReassignment = existingSlot?.slot_type === slotType;
 
-    if (!isReassignment && !canAssignSlot(tier, slotType, currentSlotCount)) {
+    if (!isReassignment && !canAssignWeeklySlot(tier, currentSlotCount)) {
       const limits = TIER_LIMITS[tier];
-      const maxSlots =
-        slotType === "daily" ? limits.daily_slots : limits.weekly_slots;
-      const recommendedTier = getRecommendedUpgradeTier(
-        tier,
-        slotType === "daily" ? "daily_slots" : "weekly_slots",
-      );
+      const maxSlots = limits.weekly_slots;
+      const recommendedTier = getRecommendedUpgradeTier(tier, "weekly_slots");
 
       return NextResponse.json(
         {

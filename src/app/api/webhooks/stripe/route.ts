@@ -187,7 +187,6 @@ async function handleCheckoutCompleted(
       subscription_tier: tier,
       stripe_customer_id: customerId,
       stripe_subscription_id: subscriptionId,
-      daily_slots: limits.daily_slots,
       weekly_slots: limits.weekly_slots,
       flex_credits_remaining: limits.flex_credits_remaining,
       flex_credits_monthly_allowance: limits.flex_credits_monthly_allowance,
@@ -288,7 +287,6 @@ async function handleSubscriptionUpdated(
     .from("profiles")
     .update({
       subscription_tier: newTier,
-      daily_slots: limits.daily_slots,
       weekly_slots: limits.weekly_slots,
       flex_credits_remaining: limits.flex_credits_remaining,
       flex_credits_monthly_allowance: limits.flex_credits_monthly_allowance,
@@ -347,7 +345,6 @@ async function handleSubscriptionDeleted(
     .update({
       subscription_tier: "free",
       stripe_subscription_id: null,
-      daily_slots: 0,
       weekly_slots: 0,
       flex_credits_monthly_allowance: 0,
       history_retention_days: 14,

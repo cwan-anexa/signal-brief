@@ -123,26 +123,33 @@ Type guards: `isApiSuccess()`, `isApiError()`
 
 ## Subscription Tiers & Email Delivery
 
+Phase-by-phase pivot progress and design plans live under [`docs/design/ux/v3-workflow-pivot/00-master-design-plan.md`](docs/design/ux/v3-workflow-pivot/00-master-design-plan.md).
+
 **Source of truth for positioning, ICP, cadence, and tier structure:** [`docs/design/ux/app-positioning-v3-workflow-pivot.md`](docs/design/ux/app-positioning-v3-workflow-pivot.md). All product/tier decisions should reference that doc.
 
 ### User Tiers (v3.1)
 
-- **Free**: Manual generation only, 40 lifetime credits, unlimited brief configs, 14-day history, no email delivery
-- **Starter ($7.99/mo)**: 2 weekly slots on autopilot, 300 credits/mo, email delivery, 90-day history
-- **Pro ($19.99/mo)** ⭐: 10 weekly slots, 1,500 credits/mo, PDF+Markdown export, 1-year history, priority queue
-- **Business ($49.99/mo)**: 30 weekly slots, 5,000 credits/mo, PDF+Markdown+CSV export, team-share (up to 3 recipients), 2-year history
+|                   | Free                     | Starter  | Pro ⭐    | Business  |
+| ----------------- | ------------------------ | -------- | --------- | --------- |
+| **Price**         | $0                       | $7.99/mo | $19.99/mo | $49.99/mo |
+| `weekly_slots`    | 0                        | 2        | 10        | 30        |
+| `credits_monthly` | 0 (40 lifetime one-time) | 300      | 1,500     | 5,000     |
+| `history_days`    | 14                       | 90       | 365       | 730       |
+| `email_delivery`  | false                    | true     | true      | true      |
+| `priority_queue`  | false                    | false    | true      | true      |
+
+**Credit costs:** 1 credit = 1 cached Q&A · 4 credits = 1 live-web Q&A · 8 credits = 1 manual brief regeneration
 
 ### Cadence Model
 
-- **Weekly only** for scheduled briefs. No daily cadence product-facing.
-- **Manual generation** via credits (8 credits = 1 manual brief regeneration) handles any ad-hoc or more-than-weekly needs.
-- Daily-cron code still exists in the repo but should be retired during the v3.1 implementation pass.
+- **Weekly only** for scheduled briefs.
+- **Manual generation** via credits handles any ad-hoc or more-than-weekly needs.
 
-### Email Architecture (post v3.1 target state)
+### Email Architecture (Phase 0+)
 
-- **Weekly cron** (replacing `daily-cron.ts`): Triggers scheduled brief generation for users' weekly slots on each user's configured day
-- **Email delivery**: Sent per brief as generated (or bundled, TBD during implementation); gated on `subscription_tier != 'free'` and `email_delivery_enabled = true`
-- **Bundling** logic (if retained): groups a user's weekly briefs into one email per configured send day
+- **Weekly cron** is the sole scheduled brief generator; daily-cron has been removed.
+- **Email delivery**: gated on `subscription_tier != 'free'` and `email_delivery_enabled = true`.
+- `send-daily-user-emails.ts` remains in the repo but is unregistered; rename + rewrite deferred to Phase 4.
 
 ### Key Tables
 

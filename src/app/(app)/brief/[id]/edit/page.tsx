@@ -43,11 +43,10 @@ export default async function EditBriefPage({
     subscription_tier: string | null;
   } | null = null;
   let slot: { slot_type: string } | null = null;
-  let dailyCount = 0;
   let weeklyCount = 0;
 
   try {
-    const [profileResult, slotResult, daily, weekly] = await Promise.all([
+    const [profileResult, slotResult, weekly] = await Promise.all([
       supabase
         .from("profiles")
         .select(
@@ -56,13 +55,11 @@ export default async function EditBriefPage({
         .eq("user_id", userId)
         .single(),
       getTrackerSlot(supabase, id),
-      countSlotsByType(supabase, userId, "daily"),
       countSlotsByType(supabase, userId, "weekly"),
     ]);
 
     profile = profileResult.data;
     slot = slotResult;
-    dailyCount = daily;
     weeklyCount = weekly;
   } catch (error) {
     console.error("Failed to load edit brief data:", error);
@@ -83,8 +80,8 @@ export default async function EditBriefPage({
       }}
       tierContext={{
         tier,
-        dailySlotsUsed: dailyCount,
-        dailySlotsMax: limits.daily_slots,
+        dailySlotsUsed: 0,
+        dailySlotsMax: 0, // v3.1: daily slots removed
         weeklySlotsUsed: weeklyCount,
         weeklySlotsMax: limits.weekly_slots,
         creditsRemaining: 0, // Not needed for edit
