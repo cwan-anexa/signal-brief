@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "technical/implementation/landing-page-v4-implementation-plan.md",
+                "file": "technical/implementation/v3_pivots/tier-foundation-eng-plan.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "landing-page-v4-implementation-plan"
+              "title": "tier-foundation-eng-plan"
             }
           }
         ]
@@ -185,6 +185,14 @@
   },
   "active": "929f51624b27de0f",
   "lastOpenFiles": [
+    "technical/implementation/v3_pivots/tier-foundation-eng-plan.md",
+    "technical/implementation/v3_pivots",
+    "technical/implementation/tier-foundation-eng-plan.md",
+    "design/ux/v3-workflow-pivot/00-master-design-plan.md",
+    "design/ux/v3-workflow-pivot",
+    "technical/implementation/onboarding-v2-implementation-plan.md",
+    "technical/implementation/pricing-page-implementation-plan.md",
+    "technical/implementation/landing-page-v4-implementation-plan.md",
     "technical/implementation/landing-page-v3-implementation-plan.md"
   ]
 }
