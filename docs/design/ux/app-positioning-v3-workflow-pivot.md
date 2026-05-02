@@ -29,7 +29,7 @@ After building out the V2 pipeline and actually examining what it produces, two 
 1. **Daily cadence doesn't have enough signal density** to justify daily generation for most briefs. Anything less than global-scope or mega-topic produces thin daily briefs. Weekly is the floor; 2×/week (mid-week + end-of-week) is the ceiling for most interests.
 2. **The product's real job is workflow automation**, not "daily intelligence." Users don't pay for "news that hits faster" — they pay to replace a recurring manual workflow (LinkedIn content input, weekly report prep, competitor sweep) with a scheduled, structured, shareable artifact.
 
-**A third driver initially cited — V2 pipeline cost inflation — does not hold under review.** Only Stage A uses web_search (1 call, ~$0.01). Stages B1/B2/C/Q are token-only on gpt-5.4-nano. A scheduled brief costs ~$0.025 — within the `03-pricing-monetization-plan.md` baseline of $0.03. COGS does **not** force a pricing change. Tier _structure_ (daily-heavy allocation) is what breaks down; tier _prices_ are fine as-is.
+**A third driver initially cited — V2 pipeline cost inflation — does not hold under review.** Only Stage A uses web*search (1 call, ~$0.01). Stages B1/B2/C/Q are token-only on gpt-5.4-nano. A scheduled brief costs ~$0.025 — within the `03-pricing-monetization-plan.md` baseline of $0.03. COGS does **not** force a pricing change. Tier \_structure* (daily-heavy allocation) is what breaks down; tier _prices_ are fine as-is.
 
 The recommended changes:
 
@@ -246,11 +246,11 @@ Everything else is **uncapped or rate-limited**:
 | Action                            | Credits | Our COGS | Notes                                    |
 | --------------------------------- | ------- | -------- | ---------------------------------------- |
 | Ask Q&A (cached evidence)         | **1**   | $0.003   | The atomic unit — 1 credit = $0.003 COGS |
-| Ask Q&A (with live web)           | **4**   | $0.013   | Adds 1 web_search call                   |
+| Ask Q&A (with live web)           | **10**  | $0.013   | Adds 1 web_search call (expensive path)  |
 | Generate brief manually           | **8**   | $0.025   | Full A+B1+B2 pipeline run                |
 | Generate brief title (new config) | **0**   | $0.0005  | Free; rate-limited per day               |
 
-Original pricing plan's credit rates (1 / 8 / 10) hold within rounding. Live-web Q&A drops from 10→4 credits on the corrected Call Q math.
+Credit rates align with the original pricing plan: 1 credit (cached Q&A), 8 credits (manual brief regen), 10 credits (live-web Q&A). Live-web stays at 10 because the web_search call dominates the COGS curve and we want to gate it behind a clear cost signal.
 
 ### 4.4 Research-backed rationale per tier
 
@@ -271,7 +271,7 @@ Original pricing plan's credit rates (1 / 8 / 10) hold within rounding. Live-web
 - **2 weekly slots** chosen for two reasons:
   - **Paradox-of-choice research** (Schwartz 2004, applied in SaaS by Userpilot 2024 tier-design study): 2–3 options feel _focused_; 5+ options feel _diffuse_ and increase churn via analysis paralysis. For the user's "most important" tier, 2 is the cognitive sweet spot.
   - **Competitive anchoring:** Feedly Pro at $6.99/mo provides 100 RSS sources — a fundamentally different unit than SignalBrief slots. Our "slot" = structured weekly brief (closer to "one Bloomberg morning email" than "one RSS feed"). 2 slots reads as generous given the per-slot depth.
-- **300 credits/mo** — practical math: 37 manual brief regenerations OR 300 cached Q&A OR 75 live-web Q&A. At typical 40% usage (~120 credits), comfortably covers: 2–3 ad-hoc manual briefs + ~80 asks.
+- **300 credits/mo** — practical math: 37 manual brief regenerations OR 300 cached Q&A OR 30 live-web Q&A. At typical 40% usage (~120 credits), comfortably covers: 2–3 ad-hoc manual briefs + ~80 cached asks (or a small handful of live-web asks).
 - **Price $7.99** — unchanged; sits on Feedly Pro anchor.
 - **Expected share of paid users: 15–20%** (pricing-plan target, confirmed by Chargebee 2025 SaaS tier-distribution benchmarks).
 
@@ -287,7 +287,7 @@ Original pricing plan's credit rates (1 / 8 / 10) hold within rounding. Live-web
     - PM: 3–5 competitor clusters + 1–2 category trends
     - Founder: 2 competitor + 1 category + 1 regulatory = 4
     - Each persona fits comfortably under 10 with headroom.
-- **1,500 credits/mo** — 187 manual briefs OR 1,500 cached Q&A OR 375 live. At typical 40% (~600 credits), covers heavy Q&A usage (the "ask feels free" threshold, which drives retention) plus several ad-hoc regenerations.
+- **1,500 credits/mo** — 187 manual briefs OR 1,500 cached Q&A OR 150 live-web Q&A. At typical 40% (~600 credits), covers heavy cached-Q&A usage (the "ask feels free" threshold, which drives retention) plus several ad-hoc regenerations and a healthy budget for live-web drill-downs.
 - **Price $19.99** — the prosumer AI anchor point. ChatGPT Plus ($20), Perplexity Pro ($20), Notion Plus Pro ($20) have converged on this. The pricing plan calls it out as a market consensus: "SignalBrief's Pro tier at $19.99 is well-positioned against this."
 - **Expected share of paid users: 60–70%** (hero-tier target; pricing plan §8 "Tier Distribution Health Check" — <60% on Pro is a sign the ladder is miscalibrated).
 

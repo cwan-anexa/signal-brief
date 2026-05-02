@@ -175,7 +175,7 @@ describe("getCreditCost", () => {
   it("should return correct credit costs for actions", () => {
     expect(getCreditCost("ask")).toBe(1);
     expect(getCreditCost("manual_refresh")).toBe(8);
-    expect(getCreditCost("ask_live_web")).toBe(4);
+    expect(getCreditCost("ask_live_web")).toBe(10);
   });
 });
 
@@ -183,11 +183,11 @@ describe("CREDIT_COSTS", () => {
   it("should define costs for all actions", () => {
     expect(CREDIT_COSTS.ask).toBe(1);
     expect(CREDIT_COSTS.manual_refresh).toBe(8);
-    expect(CREDIT_COSTS.ask_live_web).toBe(4);
+    expect(CREDIT_COSTS.ask_live_web).toBe(10);
   });
 
-  it("should have ask_live_web cost of 4 (v3 update from 10)", () => {
-    expect(CREDIT_COSTS.ask_live_web).toBe(4);
+  it("should have ask_live_web cost of 10 (web search is the expensive path)", () => {
+    expect(CREDIT_COSTS.ask_live_web).toBe(10);
   });
 });
 

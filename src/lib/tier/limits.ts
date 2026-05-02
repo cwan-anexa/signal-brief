@@ -146,7 +146,7 @@ export function allowsEmailDelivery(tier: SubscriptionTier): boolean {
 export const CREDIT_COSTS = {
   ask: 1, // Ask question (evidence-only)
   manual_refresh: 8, // Manual digest generation
-  ask_live_web: 4, // Ask question with live web search
+  ask_live_web: 10, // Ask question with live web search (web_search call is the expensive path)
 } as const;
 
 export type CreditAction = keyof typeof CREDIT_COSTS;

@@ -138,7 +138,7 @@ Phase-by-phase pivot progress and design plans live under [`docs/design/ux/v3-wo
 | `email_delivery`  | false                    | true     | true      | true      |
 | `priority_queue`  | false                    | false    | true      | true      |
 
-**Credit costs:** 1 credit = 1 cached Q&A · 4 credits = 1 live-web Q&A · 8 credits = 1 manual brief regeneration
+**Credit costs:** 1 credit = 1 cached Q&A · 10 credits = 1 live-web Q&A · 8 credits = 1 manual brief regeneration
 
 ### Cadence Model
 

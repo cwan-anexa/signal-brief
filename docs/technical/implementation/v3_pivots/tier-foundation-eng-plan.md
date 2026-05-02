@@ -127,7 +127,7 @@ export const TIER_LIMITS: Record<SubscriptionTier, TierLimits> = {
 export const CREDIT_COSTS = {
   ask: 1,
   manual_refresh: 8,
-  ask_live_web: 4, // was 10 — corrected per strategic doc §4.3
+  ask_live_web: 10, // web search is the expensive path
 } as const;
 
 // Helpers DROPPED:  trackers_max, daily_slots, canCreateTracker, getRemainingSlots().daily,
@@ -195,15 +195,15 @@ export const TITLE_GENERATION_RATE_LIMITS: Record<string, RateLimitTier> = {
 
 ## 3. Code Reuse Analysis
 
-| Existing surface                                                           | Reuse strategy                                                                                                      |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `checkRateLimit(actor, resource, limitsConfig)` in `src/lib/rate-limit.ts` | Reuse as-is. Title-gen daily limit follows the same pattern as `SHARE_RATE_LIMITS` etc.                             |
-| `BURST_LIMITS.title_generation`                                            | Already exists (3/min). No change.                                                                                  |
-| `REQUIRES_REDIS.has('title_generation')`                                   | Already set. Fail-closed in production confirmed.                                                                   |
-| `Actor` type from `src/lib/auth/get-user.ts`                               | Reuse — title-gen flow already has actor context at the API route.                                                  |
-| `atomic_deduct_credits_for_digest` SQL fn                                  | Reuse — cost is a parameter (`p_credits_required`), so the 10→4 change for `ask_live_web` is application-side only. |
-| `credit_transactions.action_type` CHECK                                    | Reuse — `'ask_live_web'` is a label, no cost encoded; constraint stays.                                             |
-| Migration tooling (`supabase migration new`)                               | Reuse — one migration file with 4 statements.                                                                       |
+| Existing surface                                                           | Reuse strategy                                                                                                       |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `checkRateLimit(actor, resource, limitsConfig)` in `src/lib/rate-limit.ts` | Reuse as-is. Title-gen daily limit follows the same pattern as `SHARE_RATE_LIMITS` etc.                              |
+| `BURST_LIMITS.title_generation`                                            | Already exists (3/min). No change.                                                                                   |
+| `REQUIRES_REDIS.has('title_generation')`                                   | Already set. Fail-closed in production confirmed.                                                                    |
+| `Actor` type from `src/lib/auth/get-user.ts`                               | Reuse — title-gen flow already has actor context at the API route.                                                   |
+| `atomic_deduct_credits_for_digest` SQL fn                                  | Reuse — cost is a parameter (`p_credits_required`); credit-cost values flow through application-side `CREDIT_COSTS`. |
+| `credit_transactions.action_type` CHECK                                    | Reuse — `'ask_live_web'` is a label, no cost encoded; constraint stays.                                              |
+| Migration tooling (`supabase migration new`)                               | Reuse — one migration file with 4 statements.                                                                        |
 
 **What's net-new:** The single new construct is `TITLE_GENERATION_RATE_LIMITS` config (~10 lines). Everything else is removal, value updates, or call-site adjustments.
 
@@ -336,7 +336,7 @@ T2 and T3 run after T1 in parallel. T6 has two passes: scaffold immediately afte
 - **Coverage target:** >80% on `src/lib/tier/limits.ts` (rewritten) and `src/lib/rate-limit-config.ts` (extended).
 - **Unit tests for T1 (`limits.test.ts`):**
   - `TIER_LIMITS` matches the v3 locked table exactly.
-  - `CREDIT_COSTS` matches `{ ask: 1, manual_refresh: 8, ask_live_web: 4 }`.
+  - `CREDIT_COSTS` matches `{ ask: 1, manual_refresh: 8, ask_live_web: 10 }`.
   - `canAssignWeeklySlot` returns expected results at boundary cases.
   - `getRecommendedUpgradeTier` works for `'weekly_slots' | 'credits'` cases.
   - Negative tests: assert removed helpers are not in the export surface (`expect(canCreateTracker).toBeUndefined()` style — TS guards this anyway, but a runtime check protects against accidental re-introduction).
@@ -426,7 +426,7 @@ If T5's TS-green patches accidentally break an existing E2E test (e.g., a test t
 - [ ] `pnpm tsc --noEmit` passes after T1+T5
 - [ ] `pnpm lint` passes
 - [ ] `TIER_LIMITS` matches the v3 locked table byte-for-byte
-- [ ] `CREDIT_COSTS.ask_live_web === 4`
+- [ ] `CREDIT_COSTS.ask_live_web === 10`
 - [ ] No `daily_slots`, `trackers_max`, `canCreateTracker` references survive in `src/`
 - [ ] No `slot_type === 'daily'` references survive in `src/`
 - [ ] Repository pattern preserved (no direct Supabase access added)
