@@ -15,6 +15,10 @@ import {
   getFeaturedBriefConfigs,
   type BriefConfigWithDelivery,
 } from "@/lib/db/repositories/curated-brief-config-repository";
+import {
+  shouldSkipBuildTimeDbFetch,
+  buildTimeSkipReason,
+} from "@/lib/api/build-time-guards";
 
 /**
  * Fetch the top 3 featured trackers for display on landing page
@@ -35,6 +39,16 @@ import {
 export async function fetchFeaturedWatches(): Promise<
   BriefConfigWithDelivery[]
 > {
+  // Build-time guard: skip when the env is misconfigured for the runtime
+  // environment (e.g., Vercel build with a localhost Supabase URL leaked in).
+  // Returns empty so the landing page still statically generates.
+  if (shouldSkipBuildTimeDbFetch(clientEnv.NEXT_PUBLIC_SUPABASE_URL)) {
+    console.warn(
+      `[fetchFeaturedWatches] Skipping DB fetch: ${buildTimeSkipReason(clientEnv.NEXT_PUBLIC_SUPABASE_URL)}`,
+    );
+    return [];
+  }
+
   try {
     // Use anonymous client (no cookies) for static rendering
     // This allows the landing page to be statically generated
