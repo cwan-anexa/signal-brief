@@ -55,6 +55,14 @@ export const CONTACT_RATE_LIMITS: Record<string, RateLimitTier> = {
   pro: { daily: 10 },
 };
 
+export const TITLE_GENERATION_RATE_LIMITS: Record<string, RateLimitTier> = {
+  anonymous: { daily: 0 }, // not allowed
+  free: { daily: 20 },
+  starter: { daily: 100 },
+  pro: { daily: 100 },
+  business: { daily: 100 },
+};
+
 // ---------------------------------------------------------------------------
 // Resources that require Redis (reject if unavailable)
 // ---------------------------------------------------------------------------

@@ -1,9 +1,10 @@
 "use client";
 
+// TODO Phase 1: redesign per UX plan — daily slots removed in v3.1
 /**
  * SlotAssignmentDialog Component
  *
- * Modal for assigning briefs to automation slots (daily/weekly/manual).
+ * Modal for assigning briefs to automation slots (weekly/manual).
  * Enforces tier-based slot limits and shows upgrade prompts.
  */
 
@@ -55,9 +56,8 @@ export function SlotAssignmentDialog({
 
   const limits = TIER_LIMITS[userTier];
 
-  // Check if daily slot is available
-  const isDailyAvailable =
-    currentSlot?.slot_type === "daily" || usedSlots.daily < limits.daily_slots;
+  // Daily slots removed in v3.1 — always unavailable
+  const isDailyAvailable = false;
 
   // Check if weekly slot is available
   const isWeeklyAvailable =
@@ -103,7 +103,7 @@ export function SlotAssignmentDialog({
               <div>
                 <div className="font-medium">Daily</div>
                 <div className="text-sm text-muted-foreground">
-                  {usedSlots.daily}/{limits.daily_slots} slots used
+                  Not available (daily automation removed in v3.1)
                 </div>
               </div>
               {selectedSlotType === "daily" && (

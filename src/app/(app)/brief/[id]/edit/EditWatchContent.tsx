@@ -11,7 +11,6 @@ import { StickyBottomBar } from "@/components/watch/StickyBottomBar";
 import { useStickyBar } from "@/hooks/use-sticky-bar";
 import type { SubscriptionTier } from "@/lib/tier/limits";
 
-
 interface EditWatchContentProps {
   tracker: {
     id: string;
@@ -33,12 +32,12 @@ interface EditWatchContentProps {
     weeklySlotsMax: number;
     creditsRemaining: number;
   };
-  currentCadence: "daily" | "weekly" | "manual";
+  currentCadence: "weekly" | "manual";
 }
 
 function extractInitialValues(
   tracker: EditWatchContentProps["tracker"],
-  profile: EditWatchContentProps["profileDefaults"]
+  profile: EditWatchContentProps["profileDefaults"],
 ): WatchFormData {
   const settings = (tracker.settings as Record<string, unknown>) ?? {};
 
@@ -47,7 +46,8 @@ function extractInitialValues(
     whyItMatters: String(settings.whyItMatters ?? ""),
     industry: String(settings.industry ?? "") || profile.industry,
     actionsFor: String(settings.actionsFor ?? "") || null,
-    geographicFocus: String(settings.geographicFocus ?? "") || profile.primaryMarket,
+    geographicFocus:
+      String(settings.geographicFocus ?? "") || profile.primaryMarket,
   };
 }
 
@@ -63,7 +63,7 @@ export function EditWatchContent({
 
   const [title, setTitle] = useState(tracker.title);
   const [titleSource, setTitleSource] = useState(
-    tracker.title_source ?? "user_edited"
+    tracker.title_source ?? "user_edited",
   );
   const [hasRegenerated, setHasRegenerated] = useState(false);
   const [isRegenerating, setIsRegenerating] = useState(false);
@@ -80,7 +80,7 @@ export function EditWatchContent({
         `/api/briefs/${tracker.id}/regenerate-title`,
         {
           method: "POST",
-        }
+        },
       );
 
       if (!response.ok) {
@@ -97,7 +97,7 @@ export function EditWatchContent({
       setError(
         err instanceof Error
           ? err.message
-          : "Failed to regenerate title. Please try again."
+          : "Failed to regenerate title. Please try again.",
       );
     } finally {
       setIsRegenerating(false);
@@ -141,13 +141,16 @@ export function EditWatchContent({
       setError(
         err instanceof Error
           ? err.message
-          : "Failed to save changes. Please try again."
+          : "Failed to save changes. Please try again.",
       );
     }
   };
 
   return (
-    <div data-testid="edit-watch-loaded" className="container mx-auto px-4 py-8">
+    <div
+      data-testid="edit-watch-loaded"
+      className="container mx-auto px-4 py-8"
+    >
       <PageHeader
         backHref="/briefs"
         backLabel="Back to My Briefs"
@@ -160,9 +163,7 @@ export function EditWatchContent({
           data-testid="save-success-banner"
           className="mb-6 rounded-lg bg-green-50 border border-green-200 p-4"
         >
-          <p className="text-sm text-green-800">
-            Changes saved successfully
-          </p>
+          <p className="text-sm text-green-800">Changes saved successfully</p>
         </div>
       )}
 
@@ -173,10 +174,7 @@ export function EditWatchContent({
       )}
 
       <div className="mb-6">
-        <label
-          htmlFor="watch-title"
-          className="block text-sm font-medium mb-2"
-        >
+        <label htmlFor="watch-title" className="block text-sm font-medium mb-2">
           Brief Title
         </label>
         <div className="flex gap-2">

@@ -208,8 +208,6 @@ describe("GET /api/briefs/status", () => {
       daily_slots_used: 0,
       weekly_slots_used: 0,
       tier_limits: {
-        max_briefs: 1,
-        daily_automation_slots: 0,
         weekly_automation_slots: 0,
         flex_credits: 40,
         flex_credits_allowance: 0,
@@ -252,7 +250,7 @@ describe("GET /api/briefs/status", () => {
         },
       ],
       subscriptions: [],
-      slots: [{ brief_id: "tracker-1", slot_type: "daily" }],
+      slots: [{ brief_id: "tracker-1", slot_type: "weekly" }],
     });
     mockCreateServerClient.mockResolvedValue(mockSupabase);
 
@@ -265,18 +263,16 @@ describe("GET /api/briefs/status", () => {
     expect(data.data.user_briefs[0]).toMatchObject({
       id: "tracker-1",
       title: "Tech News",
-      cadence: "daily",
-      next_scheduled_at: "2026-02-13T14:00:00.000Z",
+      cadence: "weekly",
+      next_scheduled_at: "2026-02-16T14:00:00.000Z",
       unread_signal_count: 5,
       last_digest_source_count: 12,
     });
     expect(data.data.followed_briefs).toEqual([]);
-    expect(data.data.daily_slots_used).toBe(1);
-    expect(data.data.weekly_slots_used).toBe(0);
+    expect(data.data.daily_slots_used).toBe(0);
+    expect(data.data.weekly_slots_used).toBe(1);
     expect(data.data.tier_limits).toMatchObject({
-      max_briefs: 25,
-      daily_automation_slots: 5,
-      weekly_automation_slots: 20,
+      weekly_automation_slots: 10,
       flex_credits: 1200,
       flex_credits_allowance: 1500,
     });

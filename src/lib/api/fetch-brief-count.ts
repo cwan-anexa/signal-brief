@@ -11,6 +11,10 @@
 import { createClient } from "@supabase/supabase-js";
 import { clientEnv } from "@/lib/env";
 import type { Database } from "@/lib/db/types";
+import {
+  shouldSkipBuildTimeDbFetch,
+  buildTimeSkipReason,
+} from "@/lib/api/build-time-guards";
 
 /**
  * Fetch the total count of completed digests for landing page metrics
@@ -29,12 +33,21 @@ import type { Database } from "@/lib/db/types";
  * ```
  */
 export async function fetchBriefCount(): Promise<number> {
+  // Build-time guard: skip when the env is misconfigured for the runtime
+  // environment (e.g., Vercel build with a localhost Supabase URL leaked in).
+  if (shouldSkipBuildTimeDbFetch(clientEnv.NEXT_PUBLIC_SUPABASE_URL)) {
+    console.warn(
+      `[fetchBriefCount] Skipping DB fetch: ${buildTimeSkipReason(clientEnv.NEXT_PUBLIC_SUPABASE_URL)}`,
+    );
+    return 0;
+  }
+
   try {
     // Use anonymous client (no cookies) for static rendering
     // This allows the landing page to be statically generated
     const supabase = createClient<Database>(
       clientEnv.NEXT_PUBLIC_SUPABASE_URL,
-      clientEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+      clientEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     );
 
     const { count, error } = await supabase

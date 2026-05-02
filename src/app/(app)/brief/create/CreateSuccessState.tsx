@@ -18,8 +18,6 @@ export interface CreateSuccessStateProps {
 
 function getCadenceMessage(cadence: CadenceType): string {
   switch (cadence) {
-    case "daily":
-      return "Your first brief will arrive tomorrow at 6 AM.";
     case "weekly":
       return "Your first brief will arrive next Monday at 6 AM.";
     case "manual":
@@ -92,9 +90,7 @@ export function CreateSuccessState({
   };
 
   return (
-    <div
-      className="bg-card border border-border rounded-md p-6"
-    >
+    <div className="bg-card border border-border rounded-md p-6">
       <div className="text-status-healthy text-sm font-semibold uppercase tracking-wider mb-4">
         ✓ BRIEF CREATED
       </div>
@@ -162,7 +158,10 @@ export function CreateSuccessState({
           <div className="text-sm italic line-clamp-3">{watchFor}</div>
         </div>
 
-        <p className="text-sm text-muted-foreground" data-testid="cadence-message">
+        <p
+          className="text-sm text-muted-foreground"
+          data-testid="cadence-message"
+        >
           {getCadenceMessage(cadence)}
         </p>
       </div>

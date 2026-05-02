@@ -20,8 +20,7 @@ describe("Stripe Client", () => {
       expect(TIER_CONFIG.starter).toEqual({
         name: "Starter",
         price: "$7.99/mo",
-        daily_slots: 1,
-        weekly_slots: 4,
+        weekly_slots: 2,
         flex_credits_monthly: 300,
         history_retention_days: 90,
       });
@@ -31,8 +30,7 @@ describe("Stripe Client", () => {
       expect(TIER_CONFIG.pro).toEqual({
         name: "Pro",
         price: "$19.99/mo",
-        daily_slots: 5,
-        weekly_slots: 20,
+        weekly_slots: 10,
         flex_credits_monthly: 1500,
         history_retention_days: 365,
       });
@@ -42,8 +40,7 @@ describe("Stripe Client", () => {
       expect(TIER_CONFIG.business).toEqual({
         name: "Business",
         price: "$49.99/mo",
-        daily_slots: 15,
-        weekly_slots: 85,
+        weekly_slots: 30,
         flex_credits_monthly: 5000,
         history_retention_days: 730,
       });
@@ -55,8 +52,7 @@ describe("Stripe Client", () => {
       const limits = getTierLimits("starter");
 
       expect(limits).toEqual({
-        daily_slots: 1,
-        weekly_slots: 4,
+        weekly_slots: 2,
         flex_credits_remaining: 300,
         flex_credits_monthly_allowance: 300,
         history_retention_days: 90,
@@ -67,8 +63,7 @@ describe("Stripe Client", () => {
       const limits = getTierLimits("pro");
 
       expect(limits).toEqual({
-        daily_slots: 5,
-        weekly_slots: 20,
+        weekly_slots: 10,
         flex_credits_remaining: 1500,
         flex_credits_monthly_allowance: 1500,
         history_retention_days: 365,
@@ -79,8 +74,7 @@ describe("Stripe Client", () => {
       const limits = getTierLimits("business");
 
       expect(limits).toEqual({
-        daily_slots: 15,
-        weekly_slots: 85,
+        weekly_slots: 30,
         flex_credits_remaining: 5000,
         flex_credits_monthly_allowance: 5000,
         history_retention_days: 730,
@@ -90,17 +84,17 @@ describe("Stripe Client", () => {
     it("should set initial credits equal to monthly allowance", () => {
       const starterLimits = getTierLimits("starter");
       expect(starterLimits.flex_credits_remaining).toBe(
-        starterLimits.flex_credits_monthly_allowance
+        starterLimits.flex_credits_monthly_allowance,
       );
 
       const proLimits = getTierLimits("pro");
       expect(proLimits.flex_credits_remaining).toBe(
-        proLimits.flex_credits_monthly_allowance
+        proLimits.flex_credits_monthly_allowance,
       );
 
       const businessLimits = getTierLimits("business");
       expect(businessLimits.flex_credits_remaining).toBe(
-        businessLimits.flex_credits_monthly_allowance
+        businessLimits.flex_credits_monthly_allowance,
       );
     });
   });
@@ -164,16 +158,17 @@ describe("Stripe Client", () => {
   });
 
   describe("tier progression", () => {
-    it("should show increasing slot counts across tiers", () => {
+    it("should show increasing weekly slot counts across tiers", () => {
       const starterLimits = getTierLimits("starter");
       const proLimits = getTierLimits("pro");
       const businessLimits = getTierLimits("business");
 
-      expect(proLimits.daily_slots).toBeGreaterThan(starterLimits.daily_slots);
-      expect(businessLimits.daily_slots).toBeGreaterThan(proLimits.daily_slots);
-
-      expect(proLimits.weekly_slots).toBeGreaterThan(starterLimits.weekly_slots);
-      expect(businessLimits.weekly_slots).toBeGreaterThan(proLimits.weekly_slots);
+      expect(proLimits.weekly_slots).toBeGreaterThan(
+        starterLimits.weekly_slots,
+      );
+      expect(businessLimits.weekly_slots).toBeGreaterThan(
+        proLimits.weekly_slots,
+      );
     });
 
     it("should show increasing credit allowances across tiers", () => {
@@ -182,10 +177,10 @@ describe("Stripe Client", () => {
       const businessLimits = getTierLimits("business");
 
       expect(proLimits.flex_credits_monthly_allowance).toBeGreaterThan(
-        starterLimits.flex_credits_monthly_allowance
+        starterLimits.flex_credits_monthly_allowance,
       );
       expect(businessLimits.flex_credits_monthly_allowance).toBeGreaterThan(
-        proLimits.flex_credits_monthly_allowance
+        proLimits.flex_credits_monthly_allowance,
       );
     });
 
@@ -195,10 +190,10 @@ describe("Stripe Client", () => {
       const businessLimits = getTierLimits("business");
 
       expect(proLimits.history_retention_days).toBeGreaterThan(
-        starterLimits.history_retention_days
+        starterLimits.history_retention_days,
       );
       expect(businessLimits.history_retention_days).toBeGreaterThan(
-        proLimits.history_retention_days
+        proLimits.history_retention_days,
       );
     });
   });

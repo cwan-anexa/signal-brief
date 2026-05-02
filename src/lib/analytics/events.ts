@@ -126,61 +126,78 @@ export interface BriefClonedProperties {
  * Track brief generation
  */
 export function trackBriefGenerated(
-  properties: BriefGeneratedProperties
+  properties: BriefGeneratedProperties,
 ): void {
-  trackEvent(AnalyticsEvent.BRIEF_GENERATED, properties as unknown as Record<string, unknown>);
+  trackEvent(
+    AnalyticsEvent.BRIEF_GENERATED,
+    properties as unknown as Record<string, unknown>,
+  );
 }
 
 /**
  * Track share creation
  */
 export function trackShareCreated(properties: ShareCreatedProperties): void {
-  trackEvent(AnalyticsEvent.SHARE_CREATED, properties as unknown as Record<string, unknown>);
+  trackEvent(
+    AnalyticsEvent.SHARE_CREATED,
+    properties as unknown as Record<string, unknown>,
+  );
 }
 
 /**
  * Track explore page view
  */
 export function trackExplorePageViewed(
-  properties: ExplorePageViewedProperties
+  properties: ExplorePageViewedProperties,
 ): void {
-  trackEvent(AnalyticsEvent.EXPLORE_PAGE_VIEWED, properties as unknown as Record<string, unknown>);
+  trackEvent(
+    AnalyticsEvent.EXPLORE_PAGE_VIEWED,
+    properties as unknown as Record<string, unknown>,
+  );
 }
 
 /**
  * Track curated brief view
  */
 export function trackCuratedBriefViewed(
-  properties: CuratedBriefViewedProperties
+  properties: CuratedBriefViewedProperties,
 ): void {
-  trackEvent(AnalyticsEvent.CURATED_BRIEF_VIEWED, properties as unknown as Record<string, unknown>);
+  trackEvent(
+    AnalyticsEvent.CURATED_BRIEF_VIEWED,
+    properties as unknown as Record<string, unknown>,
+  );
 }
 
 /**
  * Track brief follow
  */
-export function trackBriefFollowed(
-  properties: BriefFollowedProperties
-): void {
-  trackEvent(AnalyticsEvent.BRIEF_FOLLOWED, properties as unknown as Record<string, unknown>);
+export function trackBriefFollowed(properties: BriefFollowedProperties): void {
+  trackEvent(
+    AnalyticsEvent.BRIEF_FOLLOWED,
+    properties as unknown as Record<string, unknown>,
+  );
 }
 
 /**
  * Track brief unfollow
  */
 export function trackBriefUnfollowed(
-  properties: BriefFollowedProperties
+  properties: BriefFollowedProperties,
 ): void {
-  trackEvent(AnalyticsEvent.BRIEF_UNFOLLOWED, properties as unknown as Record<string, unknown>);
+  trackEvent(
+    AnalyticsEvent.BRIEF_UNFOLLOWED,
+    properties as unknown as Record<string, unknown>,
+  );
 }
 
 /**
  * Track brief clone
  */
-export function trackBriefCloned(
-  properties: BriefClonedProperties
-): void {
-  trackEvent(AnalyticsEvent.BRIEF_CLONED, properties as unknown as Record<string, unknown>);
+export function trackBriefCloned(properties: BriefClonedProperties): void {
+  trackEvent(
+    AnalyticsEvent.BRIEF_CLONED,
+    properties as unknown as Record<string, unknown>,
+  );
 }
 
 /**
@@ -195,7 +212,7 @@ export interface BriefsPageViewedProperties {
   followed_brief_count: number;
   /** User's subscription tier */
   subscription_tier: string;
-  /** Number of daily slots used */
+  /** Number of daily slots used (always 0 in v3.1) */
   daily_slots_used: number;
   /** Number of weekly slots used */
   weekly_slots_used: number;
@@ -263,43 +280,56 @@ export interface BriefUnfollowedFromBriefsProperties {
  * Track briefs page view
  */
 export function trackBriefsPageViewed(
-  properties: BriefsPageViewedProperties
+  properties: BriefsPageViewedProperties,
 ): void {
-  trackEvent(AnalyticsEvent.BRIEFS_PAGE_VIEWED, properties as unknown as Record<string, unknown>);
+  trackEvent(
+    AnalyticsEvent.BRIEFS_PAGE_VIEWED,
+    properties as unknown as Record<string, unknown>,
+  );
 }
 
 /**
  * Track brief delivery opened
  */
 export function trackBriefDeliveryOpened(
-  properties: BriefDeliveryOpenedProperties
+  properties: BriefDeliveryOpenedProperties,
 ): void {
-  trackEvent(AnalyticsEvent.BRIEF_DELIVERY_OPENED, properties as unknown as Record<string, unknown>);
+  trackEvent(
+    AnalyticsEvent.BRIEF_DELIVERY_OPENED,
+    properties as unknown as Record<string, unknown>,
+  );
 }
 
 /**
  * Track brief schedule change
  */
 export function trackBriefScheduleChanged(
-  properties: BriefScheduleChangedProperties
+  properties: BriefScheduleChangedProperties,
 ): void {
-  trackEvent(AnalyticsEvent.BRIEF_SCHEDULE_CHANGED, properties as unknown as Record<string, unknown>);
+  trackEvent(
+    AnalyticsEvent.BRIEF_SCHEDULE_CHANGED,
+    properties as unknown as Record<string, unknown>,
+  );
 }
 
 /**
  * Track brief deletion
  */
-export function trackBriefDeleted(
-  properties: BriefDeletedProperties
-): void {
-  trackEvent(AnalyticsEvent.BRIEF_DELETED, properties as unknown as Record<string, unknown>);
+export function trackBriefDeleted(properties: BriefDeletedProperties): void {
+  trackEvent(
+    AnalyticsEvent.BRIEF_DELETED,
+    properties as unknown as Record<string, unknown>,
+  );
 }
 
 /**
  * Track brief unfollow from briefs page
  */
 export function trackBriefUnfollowedFromBriefs(
-  properties: BriefUnfollowedFromBriefsProperties
+  properties: BriefUnfollowedFromBriefsProperties,
 ): void {
-  trackEvent(AnalyticsEvent.BRIEF_UNFOLLOWED_FROM_BRIEFS, properties as unknown as Record<string, unknown>);
+  trackEvent(
+    AnalyticsEvent.BRIEF_UNFOLLOWED_FROM_BRIEFS,
+    properties as unknown as Record<string, unknown>,
+  );
 }

@@ -198,9 +198,9 @@ describe("Domain Fixtures", () => {
   });
 
   describe("makeSlot", () => {
-    it("returns valid daily slot by default", () => {
+    it("returns valid weekly slot by default", () => {
       const slot = makeSlot();
-      expect(slot.slot_type).toBe("daily");
+      expect(slot.slot_type).toBe("weekly");
       expect(slot.is_active).toBe(true);
     });
 

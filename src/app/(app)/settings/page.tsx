@@ -32,11 +32,10 @@ export default async function SettingsPage() {
       flex_credits_remaining,
       flex_credits_monthly_allowance,
       credits_reset_date,
-      daily_slots,
       weekly_slots,
       email_delivery_enabled,
       history_retention_days
-    `
+    `,
     )
     .eq("user_id", userId)
     .single();

@@ -34,7 +34,7 @@ These are no longer up for debate during the redesign pass. If launch data signa
 | Action                            | Credits | COGS                   |
 | --------------------------------- | ------- | ---------------------- |
 | Ask Q&A (cached evidence)         | **1**   | $0.003                 |
-| Ask Q&A (with live web)           | **4**   | $0.013                 |
+| Ask Q&A (with live web)           | **10**  | $0.013                 |
 | Generate brief manually           | **8**   | $0.025                 |
 | Generate brief title (new config) | **0**   | $0.0005 (rate-limited) |
 

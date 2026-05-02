@@ -25,24 +25,21 @@ jest.mock("@/lib/stripe/client", () => ({
     starter: {
       name: "Starter",
       price: "$7.99/mo",
-      daily_slots: 1,
-      weekly_slots: 4,
+      weekly_slots: 2,
       flex_credits_monthly: 300,
       history_retention_days: 90,
     },
     pro: {
       name: "Pro",
       price: "$19.99/mo",
-      daily_slots: 5,
-      weekly_slots: 20,
+      weekly_slots: 10,
       flex_credits_monthly: 1500,
       history_retention_days: 365,
     },
     business: {
       name: "Business",
       price: "$49.99/mo",
-      daily_slots: 15,
-      weekly_slots: 85,
+      weekly_slots: 30,
       flex_credits_monthly: 5000,
       history_retention_days: 730,
     },
@@ -120,14 +117,12 @@ describe("POST /api/webhooks/stripe", () => {
         from: jest.fn().mockReturnThis(),
         update: jest.fn().mockReturnThis(),
         eq: jest.fn().mockResolvedValue({ error: null }),
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any;
 
       mockCreateServiceRoleClient.mockReturnValue(mockSupabase);
 
       mockGetTierLimits.mockReturnValue({
-        daily_slots: 1,
-        weekly_slots: 4,
+        weekly_slots: 2,
         flex_credits_remaining: 300,
         flex_credits_monthly_allowance: 300,
         history_retention_days: 90,
@@ -149,7 +144,6 @@ describe("POST /api/webhooks/stripe", () => {
             },
           } as Stripe.Checkout.Session,
         },
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any;
 
       mockConstructEvent.mockReturnValue(event);
@@ -176,8 +170,7 @@ describe("POST /api/webhooks/stripe", () => {
         subscription_tier: "starter",
         stripe_customer_id: "cus_123",
         stripe_subscription_id: "sub_123",
-        daily_slots: 1,
-        weekly_slots: 4,
+        weekly_slots: 2,
         flex_credits_remaining: 300,
         flex_credits_monthly_allowance: 300,
         history_retention_days: 90,
@@ -197,7 +190,6 @@ describe("POST /api/webhooks/stripe", () => {
             metadata: {},
           } as Stripe.Checkout.Session,
         },
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any;
 
       mockConstructEvent.mockReturnValue(event);
@@ -238,7 +230,6 @@ describe("POST /api/webhooks/stripe", () => {
             },
           } as Stripe.Checkout.Session,
         },
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any;
 
       mockConstructEvent.mockReturnValue(event);
@@ -279,14 +270,12 @@ describe("POST /api/webhooks/stripe", () => {
           error: null,
         }),
         update: jest.fn().mockReturnThis(),
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any;
 
       mockCreateServiceRoleClient.mockReturnValue(mockSupabase);
 
       mockGetTierLimits.mockReturnValue({
-        daily_slots: 5,
-        weekly_slots: 20,
+        weekly_slots: 10,
         flex_credits_remaining: 1500,
         flex_credits_monthly_allowance: 1500,
         history_retention_days: 365,
@@ -310,10 +299,8 @@ describe("POST /api/webhooks/stripe", () => {
                 },
               ],
             },
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
           } as any,
         },
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any;
 
       mockConstructEvent.mockReturnValue(event);
@@ -337,8 +324,7 @@ describe("POST /api/webhooks/stripe", () => {
 
       expect(mockSupabase.update).toHaveBeenCalledWith({
         subscription_tier: "pro",
-        daily_slots: 5,
-        weekly_slots: 20,
+        weekly_slots: 10,
         flex_credits_remaining: 1500,
         flex_credits_monthly_allowance: 1500,
         history_retention_days: 365,
@@ -365,14 +351,12 @@ describe("POST /api/webhooks/stripe", () => {
             },
           } as Stripe.Checkout.Session,
         },
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any;
 
       mockConstructEvent.mockReturnValue(event);
 
       mockGetTierLimits.mockReturnValue({
-        daily_slots: 5,
-        weekly_slots: 20,
+        weekly_slots: 10,
         flex_credits_remaining: 1500,
         flex_credits_monthly_allowance: 1500,
         history_retention_days: 365,
@@ -389,7 +373,6 @@ describe("POST /api/webhooks/stripe", () => {
             message: "connection to database host 10.0.0.5:5432 refused",
           },
         }),
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any;
 
       mockCreateServiceRoleClient.mockReturnValue(mockSupabase);
@@ -428,7 +411,6 @@ describe("POST /api/webhooks/stripe", () => {
           error: null,
         }),
         update: jest.fn().mockReturnThis(),
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any;
 
       mockCreateServiceRoleClient.mockReturnValue(mockSupabase);
@@ -440,10 +422,8 @@ describe("POST /api/webhooks/stripe", () => {
           object: {
             id: "sub_123",
             customer: "cus_123",
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
           } as any,
         },
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any;
 
       mockConstructEvent.mockReturnValue(event);
@@ -468,7 +448,6 @@ describe("POST /api/webhooks/stripe", () => {
       expect(mockSupabase.update).toHaveBeenCalledWith({
         subscription_tier: "free",
         stripe_subscription_id: null,
-        daily_slots: 0,
         weekly_slots: 0,
         flex_credits_monthly_allowance: 0,
         history_retention_days: 14,

@@ -40,7 +40,7 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
     description: "Test description",
     settings: { watchFor: "test" },
     template_type: "custom",
-    generation_cadence: "daily", // Set to daily so we can test changing it
+    generation_cadence: "weekly", // Set to weekly so we can test changing it
     created_at: "2026-02-10T00:00:00Z",
     updated_at: "2026-02-10T00:00:00Z",
   });
@@ -59,11 +59,11 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
         id: "slot-123",
         user_id: "user-123",
         tracker_id: "tracker-123",
-        slot_type: "daily",
+        slot_type: "weekly",
         is_active: true,
       };
 
-      // Mock existing daily slot
+      // Mock existing weekly slot
       (slotRepo.getTrackerSlot as jest.Mock).mockResolvedValue(existingSlot);
 
       // Mock slot removal failure
@@ -82,7 +82,7 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
         "http://localhost/api/briefs/tracker-123",
         {
           json: jest.fn().mockResolvedValue({
-            cadence: "manual", // Changing from daily to manual
+            cadence: "manual", // Changing from weekly to manual
           }),
         },
       );
@@ -121,7 +121,7 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
 
       // Mock slot availability check (passes)
       (slotRepo.countSlotsByType as jest.Mock).mockResolvedValue(0);
-      (tierLimits.canAssignSlot as jest.Mock).mockReturnValue(true);
+      (tierLimits.canAssignWeeklySlot as jest.Mock).mockReturnValue(true);
 
       // Mock slot assignment failure
       (slotRepo.assignSlot as jest.Mock).mockRejectedValue(
@@ -131,7 +131,7 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
       // Mock brief update success
       const updatedBrief = {
         ...mockBrief,
-        generation_cadence: "daily",
+        generation_cadence: "weekly",
       };
       (trackerRepo.update as jest.Mock).mockResolvedValue(updatedBrief);
 
@@ -139,7 +139,7 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
         "http://localhost/api/briefs/tracker-123",
         {
           json: jest.fn().mockResolvedValue({
-            cadence: "daily", // Changing to daily
+            cadence: "weekly", // Changing to weekly
           }),
         },
       );
@@ -155,7 +155,7 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
       expect(response.status).toBe(200);
       expect(data.success).toBe(true);
       expect(data.warning).toContain(
-        "Brief updated but daily slot assignment failed",
+        "Brief updated but weekly slot assignment failed",
       );
       expect(data.warning).toContain("Defaulting to manual generation");
       expect(data.data).toEqual(updatedBrief);
@@ -165,20 +165,26 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
         mockSupabase,
         "user-123",
         "tracker-123",
-        "daily",
+        "weekly",
       );
     });
 
     it("handles both slot removal and assignment failures gracefully", async () => {
+      // Brief currently has no cadence (manual) but has an orphaned slot
+      (trackerRepo.findById as jest.Mock).mockResolvedValue({
+        ...mockBrief,
+        generation_cadence: null, // manual but has orphaned slot
+      });
+
       const existingSlot = {
         id: "slot-old",
         user_id: "user-123",
         tracker_id: "tracker-123",
-        slot_type: "daily",
+        slot_type: "weekly",
         is_active: true,
       };
 
-      // Mock existing daily slot
+      // Mock orphaned weekly slot exists
       (slotRepo.getTrackerSlot as jest.Mock).mockResolvedValue(existingSlot);
 
       // Mock slot removal failure
@@ -188,7 +194,7 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
 
       // Mock slot availability check (passes)
       (slotRepo.countSlotsByType as jest.Mock).mockResolvedValue(0);
-      (tierLimits.canAssignSlot as jest.Mock).mockReturnValue(true);
+      (tierLimits.canAssignWeeklySlot as jest.Mock).mockReturnValue(true);
 
       // Mock slot assignment failure
       (slotRepo.assignSlot as jest.Mock).mockRejectedValue(
@@ -206,7 +212,7 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
         "http://localhost/api/briefs/tracker-123",
         {
           json: jest.fn().mockResolvedValue({
-            cadence: "weekly", // Changing from daily to weekly
+            cadence: "weekly", // Changing from manual (with orphaned slot) to weekly
           }),
         },
       );
@@ -232,7 +238,7 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
         id: "slot-123",
         user_id: "user-123",
         tracker_id: "tracker-123",
-        slot_type: "daily",
+        slot_type: "weekly",
         is_active: true,
       };
 
@@ -271,7 +277,7 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
   });
 
   describe("Successful slot operations", () => {
-    it("successfully changes cadence from manual to daily", async () => {
+    it("successfully changes cadence from manual to weekly", async () => {
       // Update brief to have null cadence for this test
       (trackerRepo.findById as jest.Mock).mockResolvedValue({
         ...mockBrief,
@@ -283,14 +289,14 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
 
       // Mock slot availability check (passes)
       (slotRepo.countSlotsByType as jest.Mock).mockResolvedValue(0);
-      (tierLimits.canAssignSlot as jest.Mock).mockReturnValue(true);
+      (tierLimits.canAssignWeeklySlot as jest.Mock).mockReturnValue(true);
 
       // Mock successful slot assignment
       const newSlot = {
         id: "slot-new",
         user_id: "user-123",
         tracker_id: "tracker-123",
-        slot_type: "daily",
+        slot_type: "weekly",
         is_active: true,
       };
       (slotRepo.assignSlot as jest.Mock).mockResolvedValue(newSlot);
@@ -298,7 +304,7 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
       // Mock brief update success
       const updatedBrief = {
         ...mockBrief,
-        generation_cadence: "daily",
+        generation_cadence: "weekly",
       };
       (trackerRepo.update as jest.Mock).mockResolvedValue(updatedBrief);
 
@@ -306,7 +312,7 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
         "http://localhost/api/briefs/tracker-123",
         {
           json: jest.fn().mockResolvedValue({
-            cadence: "daily",
+            cadence: "weekly",
           }),
         },
       );
@@ -329,7 +335,7 @@ describe("PATCH /api/briefs/[id] - Error Handling", () => {
         mockSupabase,
         "user-123",
         "tracker-123",
-        "daily",
+        "weekly",
       );
     });
   });

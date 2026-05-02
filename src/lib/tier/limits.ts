@@ -8,10 +8,9 @@
 export type SubscriptionTier = "free" | "starter" | "pro" | "business";
 
 export interface TierLimits {
-  trackers_max: number;
-  daily_slots: number;
   weekly_slots: number;
   credits_monthly: number;
+  lifetime_credits: number;
   history_days: number;
   email_delivery: boolean;
   priority_queue: boolean;
@@ -20,41 +19,37 @@ export interface TierLimits {
 /**
  * Tier Limits Configuration
  *
- * Source: implementation-plan-tier-system.md Section "Tier Structure"
+ * Source: app-positioning-v3-workflow-pivot.md — v3.1 locked tier table
  */
 export const TIER_LIMITS: Record<SubscriptionTier, TierLimits> = {
   free: {
-    trackers_max: 1,
-    daily_slots: 0,
     weekly_slots: 0,
-    credits_monthly: 0, // Lifetime credits only (40 one-time)
+    credits_monthly: 0,
+    lifetime_credits: 40,
     history_days: 14,
     email_delivery: false,
     priority_queue: false,
   },
   starter: {
-    trackers_max: 5,
-    daily_slots: 1,
-    weekly_slots: 4,
+    weekly_slots: 2,
     credits_monthly: 300,
+    lifetime_credits: 0,
     history_days: 90,
     email_delivery: true,
     priority_queue: false,
   },
   pro: {
-    trackers_max: 25,
-    daily_slots: 5,
-    weekly_slots: 20,
+    weekly_slots: 10,
     credits_monthly: 1500,
+    lifetime_credits: 0,
     history_days: 365,
     email_delivery: true,
     priority_queue: true,
   },
   business: {
-    trackers_max: 100,
-    daily_slots: 15,
-    weekly_slots: 85,
+    weekly_slots: 30,
     credits_monthly: 5000,
+    lifetime_credits: 0,
     history_days: 730,
     email_delivery: true,
     priority_queue: true,
@@ -82,27 +77,13 @@ export function getTierLimits(tier: SubscriptionTier): TierLimits {
 }
 
 /**
- * Check if user can create another tracker
+ * Check if user can assign a brief to a weekly slot
  */
-export function canCreateTracker(
+export function canAssignWeeklySlot(
   tier: SubscriptionTier,
-  currentCount: number
+  currentCount: number,
 ): boolean {
-  return currentCount < TIER_LIMITS[tier].trackers_max;
-}
-
-/**
- * Check if user can assign a tracker to a slot
- */
-export function canAssignSlot(
-  tier: SubscriptionTier,
-  slotType: "daily" | "weekly",
-  currentCount: number
-): boolean {
-  const limits = TIER_LIMITS[tier];
-  return slotType === "daily"
-    ? currentCount < limits.daily_slots
-    : currentCount < limits.weekly_slots;
+  return currentCount < TIER_LIMITS[tier].weekly_slots;
 }
 
 /**
@@ -110,7 +91,7 @@ export function canAssignSlot(
  */
 export function hasEnoughCredits(
   creditsRemaining: number,
-  creditsRequired: number
+  creditsRequired: number,
 ): boolean {
   return creditsRemaining >= creditsRequired;
 }
@@ -120,7 +101,7 @@ export function hasEnoughCredits(
  */
 export function getRecommendedUpgradeTier(
   currentTier: SubscriptionTier,
-  feature: "trackers" | "daily_slots" | "weekly_slots" | "credits"
+  feature: "weekly_slots" | "credits",
 ): SubscriptionTier {
   const tierOrder: SubscriptionTier[] = ["free", "starter", "pro", "business"];
   const currentIndex = tierOrder.indexOf(currentTier);
@@ -134,23 +115,17 @@ export function getRecommendedUpgradeTier(
 }
 
 /**
- * Calculate remaining slots for a user
+ * Calculate remaining weekly slots for a user
  */
 export function getRemainingSlots(
   tier: SubscriptionTier,
-  currentDailySlots: number,
-  currentWeeklySlots: number
+  currentWeeklySlots: number,
 ): {
-  daily: { remaining: number; max: number };
   weekly: { remaining: number; max: number };
 } {
   const limits = TIER_LIMITS[tier];
 
   return {
-    daily: {
-      remaining: Math.max(0, limits.daily_slots - currentDailySlots),
-      max: limits.daily_slots,
-    },
     weekly: {
       remaining: Math.max(0, limits.weekly_slots - currentWeeklySlots),
       max: limits.weekly_slots,
@@ -171,7 +146,7 @@ export function allowsEmailDelivery(tier: SubscriptionTier): boolean {
 export const CREDIT_COSTS = {
   ask: 1, // Ask question (evidence-only)
   manual_refresh: 8, // Manual digest generation
-  ask_live_web: 10, // Ask question with live web search
+  ask_live_web: 10, // Ask question with live web search (web_search call is the expensive path)
 } as const;
 
 export type CreditAction = keyof typeof CREDIT_COSTS;

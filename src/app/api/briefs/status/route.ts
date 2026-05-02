@@ -182,10 +182,7 @@ export async function GET() {
       slotMap.set(slot.brief_id, slot.slot_type as "daily" | "weekly");
     });
 
-    // Count slot usage
-    const dailySlotsUsed = (slots ?? []).filter(
-      (s) => s.slot_type === "daily",
-    ).length;
+    // Count slot usage (daily removed in v3.1)
     const weeklySlotsUsed = (slots ?? []).filter(
       (s) => s.slot_type === "weekly",
     ).length;
@@ -240,11 +237,10 @@ export async function GET() {
     const response: BriefsPageData = {
       user_briefs: userBriefStatuses,
       followed_briefs: followedBriefStatuses,
-      daily_slots_used: dailySlotsUsed,
+      daily_slots_used: 0, // v3.1: daily slots removed
       weekly_slots_used: weeklySlotsUsed,
       tier_limits: {
-        max_briefs: tierLimits.trackers_max,
-        daily_automation_slots: tierLimits.daily_slots,
+        max_briefs: Infinity, // v3.1: brief configs are unlimited
         weekly_automation_slots: tierLimits.weekly_slots,
         flex_credits: profile.flex_credits_remaining ?? 0,
         flex_credits_allowance: profile.flex_credits_monthly_allowance ?? 0,

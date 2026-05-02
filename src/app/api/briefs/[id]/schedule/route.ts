@@ -24,7 +24,7 @@ import {
   countSlotsByType,
 } from "@/lib/db/repositories/automation-slot-repository";
 import {
-  canAssignSlot,
+  canAssignWeeklySlot,
   getRecommendedUpgradeTier,
   TIER_LIMITS,
 } from "@/lib/tier/limits";
@@ -41,7 +41,7 @@ type RouteContext = {
  *
  * Request body:
  * {
- *   slotType: 'daily' | 'weekly' | 'manual'
+ *   slotType: 'weekly' | 'manual'
  * }
  *
  * Response:
@@ -115,11 +115,11 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const { slotType } = body;
 
     // Validate slot type
-    if (!slotType || !["daily", "weekly", "manual"].includes(slotType)) {
+    if (!slotType || !["weekly", "manual"].includes(slotType)) {
       return NextResponse.json(
         {
           success: false,
-          error: "Invalid slotType. Must be 'daily', 'weekly', or 'manual'.",
+          error: "Invalid slotType. Must be 'weekly' or 'manual'.",
         },
         { status: 400 },
       );
@@ -165,14 +165,10 @@ export async function POST(request: NextRequest, context: RouteContext) {
     // If brief already has this slot type, it's a no-op (allowed)
     const isReassignment = existingSlot?.slot_type === slotType;
 
-    if (!isReassignment && !canAssignSlot(tier, slotType, currentSlotCount)) {
+    if (!isReassignment && !canAssignWeeklySlot(tier, currentSlotCount)) {
       const limits = TIER_LIMITS[tier];
-      const maxSlots =
-        slotType === "daily" ? limits.daily_slots : limits.weekly_slots;
-      const recommendedTier = getRecommendedUpgradeTier(
-        tier,
-        slotType === "daily" ? "daily_slots" : "weekly_slots",
-      );
+      const maxSlots = limits.weekly_slots;
+      const recommendedTier = getRecommendedUpgradeTier(tier, "weekly_slots");
 
       return NextResponse.json(
         {

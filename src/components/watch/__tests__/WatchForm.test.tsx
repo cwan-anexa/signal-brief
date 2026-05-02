@@ -62,7 +62,7 @@ describe("WatchForm", () => {
         {...defaultProps}
         showCadencePicker={true}
         tierContext={tierContext}
-      />
+      />,
     );
     expect(screen.getByTestId("cadence-picker-loaded")).toBeInTheDocument();
   });
@@ -70,7 +70,7 @@ describe("WatchForm", () => {
   it("hides cadence picker when showCadencePicker is false", () => {
     render(<WatchForm {...defaultProps} showCadencePicker={false} />);
     expect(
-      screen.queryByTestId("cadence-picker-loaded")
+      screen.queryByTestId("cadence-picker-loaded"),
     ).not.toBeInTheDocument();
   });
 
@@ -82,17 +82,17 @@ describe("WatchForm", () => {
       industry: "Healthcare",
       actionsFor: "Executive Team",
       geographicFocus: "US",
-      cadence: "daily" as const,
+      cadence: "weekly" as const,
     };
 
     render(<WatchForm {...defaultProps} initialValues={initialValues} />);
 
     expect(screen.getByDisplayValue("Test Watch")).toBeInTheDocument();
     expect(
-      screen.getByDisplayValue("Track AI developments in healthcare")
+      screen.getByDisplayValue("Track AI developments in healthcare"),
     ).toBeInTheDocument();
     expect(
-      screen.getByDisplayValue("Important for our business strategy")
+      screen.getByDisplayValue("Important for our business strategy"),
     ).toBeInTheDocument();
   });
 
@@ -105,8 +105,12 @@ describe("WatchForm", () => {
 
     render(<WatchForm {...defaultProps} profileDefaults={profileDefaults} />);
 
-    const industrySelect = screen.getByLabelText(/industry/i) as HTMLSelectElement;
-    const geoSelect = screen.getByLabelText(/geographic focus/i) as HTMLSelectElement;
+    const industrySelect = screen.getByLabelText(
+      /industry/i,
+    ) as HTMLSelectElement;
+    const geoSelect = screen.getByLabelText(
+      /geographic focus/i,
+    ) as HTMLSelectElement;
 
     expect(industrySelect.value).toBe("Technology");
     expect(geoSelect.value).toBe("US");
@@ -149,10 +153,7 @@ describe("WatchForm", () => {
     const whyItMattersTextarea = screen.getByTestId("why-it-matters-textarea");
 
     await user.type(watchForTextarea, "Track when major banks announce AI");
-    await user.type(
-      whyItMattersTextarea,
-      "Important for advisory revenue"
-    );
+    await user.type(whyItMattersTextarea, "Important for advisory revenue");
 
     const submitButton = screen.getByTestId("submit-button");
     expect(submitButton).toBeEnabled();
@@ -175,10 +176,10 @@ describe("WatchForm", () => {
     render(<WatchForm {...defaultProps} />);
 
     const watchForTextarea = screen.getByTestId(
-      "watch-for-textarea"
+      "watch-for-textarea",
     ) as HTMLTextAreaElement;
     const whyItMattersTextarea = screen.getByTestId(
-      "why-it-matters-textarea"
+      "why-it-matters-textarea",
     ) as HTMLTextAreaElement;
 
     // Check that maxLength attribute is set to 200
@@ -213,7 +214,7 @@ describe("WatchForm", () => {
           title: "Test Watch",
           watchFor: "Track AI developments in healthcare",
           whyItMatters: "Important for our business strategy",
-        })
+        }),
       );
     });
   });
@@ -225,22 +226,22 @@ describe("WatchForm", () => {
         {...defaultProps}
         showCadencePicker={true}
         tierContext={tierContext}
-      />
+      />,
     );
 
     // Fill in required fields
     await user.type(
       screen.getByTestId("watch-for-textarea"),
-      "Track AI developments"
+      "Track AI developments",
     );
     await user.type(
       screen.getByTestId("why-it-matters-textarea"),
-      "Important for business"
+      "Important for business",
     );
 
-    // Select daily cadence
-    const dailyCadence = screen.getByTestId("cadence-daily");
-    await user.click(dailyCadence);
+    // Select weekly cadence
+    const weeklyCadence = screen.getByTestId("cadence-weekly");
+    await user.click(weeklyCadence);
 
     // Submit form
     const submitButton = screen.getByTestId("submit-button");
@@ -249,8 +250,8 @@ describe("WatchForm", () => {
     await waitFor(() => {
       expect(mockOnSubmit).toHaveBeenCalledWith(
         expect.objectContaining({
-          cadence: "daily",
-        })
+          cadence: "weekly",
+        }),
       );
     });
   });
@@ -258,24 +259,24 @@ describe("WatchForm", () => {
   it("displays loading state during submission", async () => {
     const user = userEvent.setup();
     const slowSubmit = jest.fn(
-      () => new Promise((resolve) => setTimeout(resolve, 100))
+      () => new Promise((resolve) => setTimeout(resolve, 100)),
     );
 
     render(
       <WatchForm
         {...defaultProps}
         onSubmit={slowSubmit as () => Promise<void>}
-      />
+      />,
     );
 
     // Fill in required fields
     await user.type(
       screen.getByTestId("watch-for-textarea"),
-      "Track AI developments"
+      "Track AI developments",
     );
     await user.type(
       screen.getByTestId("why-it-matters-textarea"),
-      "Important for business"
+      "Important for business",
     );
 
     // Submit form
@@ -295,7 +296,7 @@ describe("WatchForm", () => {
     render(<WatchForm {...defaultProps} profileDefaults={profileDefaults} />);
 
     expect(
-      screen.getByText("Pre-filled from your profile, can edit")
+      screen.getByText("Pre-filled from your profile, can edit"),
     ).toBeInTheDocument();
   });
 
@@ -325,7 +326,7 @@ describe("WatchForm", () => {
   it("handles all three modes correctly", () => {
     // Test onboarding mode
     const { rerender } = render(
-      <WatchForm {...defaultProps} mode="onboarding" />
+      <WatchForm {...defaultProps} mode="onboarding" />,
     );
     expect(screen.getByTestId("watch-form-loaded")).toBeInTheDocument();
 
@@ -350,11 +351,11 @@ describe("WatchForm", () => {
     // Fill in required fields
     await user.type(
       screen.getByTestId("watch-for-textarea"),
-      "Track AI developments"
+      "Track AI developments",
     );
     await user.type(
       screen.getByTestId("why-it-matters-textarea"),
-      "Important for business"
+      "Important for business",
     );
 
     // Submit without filling optional fields
@@ -367,7 +368,7 @@ describe("WatchForm", () => {
           industry: null,
           actionsFor: null,
           geographicFocus: null,
-        })
+        }),
       );
     });
   });
@@ -382,11 +383,11 @@ describe("WatchForm", () => {
     // Fill in required fields
     await user.type(
       screen.getByTestId("watch-for-textarea"),
-      "Track AI developments in healthcare sector"
+      "Track AI developments in healthcare sector",
     );
     await user.type(
       screen.getByTestId("why-it-matters-textarea"),
-      "Important for our business strategy and growth"
+      "Important for our business strategy and growth",
     );
 
     // Preview should appear

@@ -23,21 +23,25 @@ export default async function CreateBriefPage() {
   const supabase = await createServerClient();
 
   // Fetch profile and slot data in parallel
-  let profile: { industry: string | null; role: string | null; company_size: string | null; primary_market: string | null; subscription_tier: string | null } | null = null;
-  let dailyCount = 0;
+  let profile: {
+    industry: string | null;
+    role: string | null;
+    company_size: string | null;
+    primary_market: string | null;
+    subscription_tier: string | null;
+  } | null = null;
   let weeklyCount = 0;
   let watchCount = 0;
 
   try {
-    const [profileResult, daily, weekly, trackerCountResult] = await Promise.all([
+    const [profileResult, weekly, trackerCountResult] = await Promise.all([
       supabase
         .from("profiles")
         .select(
-          "industry, role, company_size, primary_market, subscription_tier"
+          "industry, role, company_size, primary_market, subscription_tier",
         )
         .eq("user_id", userId)
         .single(),
-      countSlotsByType(supabase, userId, "daily"),
       countSlotsByType(supabase, userId, "weekly"),
       supabase
         .from("briefs")
@@ -46,7 +50,6 @@ export default async function CreateBriefPage() {
     ]);
 
     profile = profileResult.data;
-    dailyCount = daily;
     weeklyCount = weekly;
     watchCount = trackerCountResult.count ?? 0;
   } catch (error) {
@@ -56,7 +59,8 @@ export default async function CreateBriefPage() {
 
   const tier = (profile?.subscription_tier ?? "free") as SubscriptionTier;
   const limits = TIER_LIMITS[tier];
-  const atLimit = watchCount >= limits.trackers_max;
+  // Brief configs are now unlimited (v3.1: brief count is not capped by tier)
+  const atLimit = false;
 
   return (
     <CreateWatchContent
@@ -67,14 +71,14 @@ export default async function CreateBriefPage() {
       }}
       tierContext={{
         tier,
-        dailySlotsUsed: dailyCount,
-        dailySlotsMax: limits.daily_slots,
+        dailySlotsUsed: 0,
+        dailySlotsMax: 0, // v3.1: daily slots removed
         weeklySlotsUsed: weeklyCount,
         weeklySlotsMax: limits.weekly_slots,
         creditsRemaining: 0,
       }}
       watchCount={watchCount}
-      watchMax={limits.trackers_max}
+      watchMax={Infinity}
       atLimit={atLimit}
     />
   );

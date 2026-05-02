@@ -32,7 +32,10 @@ import {
   getTrackerSlot,
   countSlotsByType,
 } from "@/lib/db/repositories/automation-slot-repository";
-import { canAssignSlot, getRecommendedUpgradeTier } from "@/lib/tier/limits";
+import {
+  canAssignWeeklySlot,
+  getRecommendedUpgradeTier,
+} from "@/lib/tier/limits";
 import type { SubscriptionTier } from "@/lib/tier/limits";
 import type { CadenceType } from "@/contracts/watch";
 
@@ -42,7 +45,7 @@ const UpdateBriefSchema = z
     description: z.string().max(500).nullable().optional(),
     settings: BriefSettingsSchema.optional(),
     is_active: z.boolean().optional(),
-    cadence: z.enum(["daily", "weekly", "manual"]).optional(),
+    cadence: z.enum(["weekly", "manual"]).optional(),
     title_source: z
       .enum(["ai_generated", "user_edited", "user_provided"])
       .optional(),
@@ -146,7 +149,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
  *   description?: string,
  *   settings?: object,
  *   is_active?: boolean,
- *   cadence?: 'daily' | 'weekly' | 'manual',
+ *   cadence?: 'weekly' | 'manual',
  *   title_source?: string
  * }
  *
@@ -250,8 +253,8 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
           }
         }
 
-        // Create new slot if changing to daily/weekly
-        if (cadence === "daily" || cadence === "weekly") {
+        // Create new slot if changing to weekly (daily removed in v3.1)
+        if (cadence === "weekly") {
           // Get user tier for slot validation
           const { data: profile } = await supabase
             .from("profiles")
@@ -272,12 +275,12 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
             userId,
             cadence,
           );
-          const canAssign = canAssignSlot(tier, cadence, currentCount);
+          const canAssign = canAssignWeeklySlot(tier, currentCount);
 
           if (!canAssign) {
             const recommendedTier = getRecommendedUpgradeTier(
               tier as SubscriptionTier,
-              cadence === "daily" ? "daily_slots" : "weekly_slots",
+              "weekly_slots",
             );
 
             return NextResponse.json(

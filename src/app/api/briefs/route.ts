@@ -21,7 +21,11 @@ import {
 } from "@/lib/db/repositories/brief-config-repository";
 import type { BriefConfigInsert } from "@/lib/db/repositories/brief-config-repository";
 import { getOrCreate as getOrCreateProfile } from "@/lib/db/repositories/profile-repository";
-import { getRecommendedUpgradeTier, canAssignSlot } from "@/lib/tier/limits";
+import {
+  getRecommendedUpgradeTier,
+  canAssignWeeklySlot,
+  TIER_LIMITS,
+} from "@/lib/tier/limits";
 import {
   assignSlot,
   countSlotsByType,
@@ -29,7 +33,11 @@ import {
 import { CreateWatchRequestSchema } from "@/contracts/watch";
 import { createAIGateway } from "@/lib/ai/gateway";
 import { validateContent } from "@/lib/services/content-validation-service";
-import { checkBurstLimit } from "@/lib/rate-limit";
+import {
+  checkBurstLimit,
+  checkRateLimit,
+  TITLE_GENERATION_RATE_LIMITS,
+} from "@/lib/rate-limit";
 import { getActor } from "@/lib/auth/get-user";
 import { generateRequestId } from "@/lib/api-response";
 import { createLogger } from "@/lib/logging/logger";
@@ -116,12 +124,12 @@ export async function GET() {
  *
  * Creates a new brief for the authenticated user.
  * Enforces tier-based brief limits.
- * Atomically creates automation slot if cadence is daily/weekly.
+ * Atomically creates automation slot if cadence is weekly.
  *
  * Request body:
  * {
  *   settings: WatchSettings,
- *   cadence?: 'daily' | 'weekly' | 'manual',
+ *   cadence?: 'weekly' | 'manual',
  *   template_type?: string,
  *   title_source?: string
  * }
@@ -214,6 +222,24 @@ export async function POST(request: NextRequest) {
     let title_source: string = "user_edited";
 
     if (settings.watchFor) {
+      // Daily rate-limit check for title generation
+      const titleGenLimit = await checkRateLimit(
+        actor,
+        "title_generation",
+        TITLE_GENERATION_RATE_LIMITS,
+      );
+      if (titleGenLimit.exceeded) {
+        return NextResponse.json(
+          {
+            success: false,
+            code: "RATE_LIMITED",
+            message: "Daily title generation limit exceeded",
+            requestId,
+          },
+          { status: 429 },
+        );
+      }
+
       // Enriched watch format - generate AI title
       try {
         const ai = createAIGateway();
@@ -249,7 +275,7 @@ export async function POST(request: NextRequest) {
     if (!limitCheck.allowed) {
       const recommendedTier = getRecommendedUpgradeTier(
         limitCheck.tier,
-        "trackers",
+        "weekly_slots",
       );
 
       return NextResponse.json(
@@ -268,16 +294,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Validate slot availability if cadence is daily or weekly
+    // Validate slot availability if cadence is weekly (daily removed in v3.1)
     let slotValidationError: string | null = null;
-    if (cadence === "daily" || cadence === "weekly") {
+    if (cadence === "weekly") {
       const currentCount = await countSlotsByType(supabase, userId, cadence);
-      const canAssign = canAssignSlot(limitCheck.tier, cadence, currentCount);
+      const canAssign = canAssignWeeklySlot(limitCheck.tier, currentCount);
 
       if (!canAssign) {
         const recommendedTier = getRecommendedUpgradeTier(
           limitCheck.tier,
-          cadence === "daily" ? "daily_slots" : "weekly_slots",
+          "weekly_slots",
         );
 
         return NextResponse.json(
@@ -288,14 +314,7 @@ export async function POST(request: NextRequest) {
             meta: {
               slotType: cadence,
               currentCount,
-              maxAllowed:
-                cadence === "daily"
-                  ? limitCheck.tier === "free"
-                    ? 0
-                    : 1
-                  : limitCheck.tier === "free"
-                    ? 0
-                    : 4,
+              maxAllowed: TIER_LIMITS[limitCheck.tier].weekly_slots,
               currentTier: limitCheck.tier,
               recommendedTier,
             },
@@ -320,8 +339,8 @@ export async function POST(request: NextRequest) {
 
     const brief = await createBrief(supabase, briefData);
 
-    // Attempt to create automation slot if cadence is daily or weekly
-    if (cadence === "daily" || cadence === "weekly") {
+    // Attempt to create automation slot if cadence is weekly (daily removed in v3.1)
+    if (cadence === "weekly") {
       try {
         await assignSlot(supabase, userId, brief.id, cadence);
       } catch (error) {

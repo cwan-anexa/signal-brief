@@ -23,7 +23,7 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Select } from "@/components/ui/select";
 import { ContentPolicyGuidance } from "@/components/shared/ContentPolicyGuidance";
-import { TIER_LIMITS, type SubscriptionTier } from "@/lib/tier/limits";
+import type { SubscriptionTier } from "@/lib/tier/limits";
 import type { Database } from "@/lib/db/types";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -49,8 +49,8 @@ export function CloneBriefConfigModal({
   onClone,
 }: CloneBriefConfigModalProps) {
   const pathname = usePathname();
-  const limits = TIER_LIMITS[userTier];
-  const isAtLimit = currentTrackerCount >= limits.trackers_max;
+  // v3.1: brief configs are unlimited — isAtLimit is always false
+  const isAtLimit = false;
 
   const settings = tracker.settings as {
     watchFor?: string;
@@ -128,8 +128,8 @@ export function CloneBriefConfigModal({
               <AlertTitle>Tracker Limit Reached</AlertTitle>
               <AlertDescription className="space-y-3">
                 <p data-testid="tracker-count">
-                  You have {currentTrackerCount}/{limits.trackers_max} trackers.
-                  To clone this tracker, select one to replace:
+                  You have {currentTrackerCount} trackers. To clone this
+                  tracker, select one to replace:
                 </p>
 
                 <Select

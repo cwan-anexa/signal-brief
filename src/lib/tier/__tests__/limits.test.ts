@@ -6,8 +6,7 @@ import { describe, it, expect } from "@jest/globals";
 import {
   TIER_LIMITS,
   getTierLimits,
-  canCreateTracker,
-  canAssignSlot,
+  canAssignWeeklySlot,
   hasEnoughCredits,
   getRecommendedUpgradeTier,
   getRemainingSlots,
@@ -25,8 +24,7 @@ describe("TIER_LIMITS", () => {
     expect(TIER_LIMITS.business).toBeDefined();
   });
 
-  it("should enforce free tier has zero automation slots", () => {
-    expect(TIER_LIMITS.free.daily_slots).toBe(0);
+  it("should enforce free tier has zero weekly slots", () => {
     expect(TIER_LIMITS.free.weekly_slots).toBe(0);
   });
 
@@ -34,17 +32,47 @@ describe("TIER_LIMITS", () => {
     expect(TIER_LIMITS.free.credits_monthly).toBe(0);
   });
 
-  it("should enforce correct tracker limits per tier", () => {
-    expect(TIER_LIMITS.free.trackers_max).toBe(1);
-    expect(TIER_LIMITS.starter.trackers_max).toBe(5);
-    expect(TIER_LIMITS.pro.trackers_max).toBe(25);
-    expect(TIER_LIMITS.business.trackers_max).toBe(100);
+  it("should enforce free tier has 40 lifetime credits", () => {
+    expect(TIER_LIMITS.free.lifetime_credits).toBe(40);
   });
 
-  it("should enforce paid tiers have automation slots", () => {
-    expect(TIER_LIMITS.starter.daily_slots).toBeGreaterThan(0);
-    expect(TIER_LIMITS.pro.daily_slots).toBeGreaterThan(0);
-    expect(TIER_LIMITS.business.daily_slots).toBeGreaterThan(0);
+  it("should enforce paid tiers have zero lifetime credits", () => {
+    expect(TIER_LIMITS.starter.lifetime_credits).toBe(0);
+    expect(TIER_LIMITS.pro.lifetime_credits).toBe(0);
+    expect(TIER_LIMITS.business.lifetime_credits).toBe(0);
+  });
+
+  it("should enforce correct weekly slot limits per tier", () => {
+    expect(TIER_LIMITS.free.weekly_slots).toBe(0);
+    expect(TIER_LIMITS.starter.weekly_slots).toBe(2);
+    expect(TIER_LIMITS.pro.weekly_slots).toBe(10);
+    expect(TIER_LIMITS.business.weekly_slots).toBe(30);
+  });
+
+  it("should enforce correct monthly credit limits per tier", () => {
+    expect(TIER_LIMITS.free.credits_monthly).toBe(0);
+    expect(TIER_LIMITS.starter.credits_monthly).toBe(300);
+    expect(TIER_LIMITS.pro.credits_monthly).toBe(1500);
+    expect(TIER_LIMITS.business.credits_monthly).toBe(5000);
+  });
+
+  it("should enforce correct history retention per tier", () => {
+    expect(TIER_LIMITS.free.history_days).toBe(14);
+    expect(TIER_LIMITS.starter.history_days).toBe(90);
+    expect(TIER_LIMITS.pro.history_days).toBe(365);
+    expect(TIER_LIMITS.business.history_days).toBe(730);
+  });
+
+  it("should enforce paid tiers have weekly slots", () => {
+    expect(TIER_LIMITS.starter.weekly_slots).toBeGreaterThan(0);
+    expect(TIER_LIMITS.pro.weekly_slots).toBeGreaterThan(0);
+    expect(TIER_LIMITS.business.weekly_slots).toBeGreaterThan(0);
+  });
+
+  it("should not have trackers_max or daily_slots fields", () => {
+    const freeLimits = TIER_LIMITS.free as Record<string, unknown>;
+    expect(freeLimits["trackers_max"]).toBeUndefined();
+    expect(freeLimits["daily_slots"]).toBeUndefined();
   });
 });
 
@@ -57,41 +85,21 @@ describe("getTierLimits", () => {
   });
 });
 
-describe("canCreateTracker", () => {
-  it("should allow tracker creation when under limit", () => {
-    expect(canCreateTracker("free", 0)).toBe(true);
-    expect(canCreateTracker("starter", 4)).toBe(true);
-    expect(canCreateTracker("pro", 24)).toBe(true);
+describe("canAssignWeeklySlot", () => {
+  it("should allow weekly slot assignment when under limit", () => {
+    expect(canAssignWeeklySlot("starter", 0)).toBe(true);
+    expect(canAssignWeeklySlot("starter", 1)).toBe(true);
+    expect(canAssignWeeklySlot("pro", 9)).toBe(true);
   });
 
-  it("should block tracker creation when at limit", () => {
-    expect(canCreateTracker("free", 1)).toBe(false);
-    expect(canCreateTracker("starter", 5)).toBe(false);
-    expect(canCreateTracker("pro", 25)).toBe(false);
+  it("should block weekly slot assignment when at limit", () => {
+    expect(canAssignWeeklySlot("starter", 2)).toBe(false);
+    expect(canAssignWeeklySlot("pro", 10)).toBe(false);
+    expect(canAssignWeeklySlot("business", 30)).toBe(false);
   });
 
-  it("should block tracker creation when over limit", () => {
-    expect(canCreateTracker("free", 2)).toBe(false);
-    expect(canCreateTracker("starter", 10)).toBe(false);
-  });
-});
-
-describe("canAssignSlot", () => {
-  it("should allow slot assignment when under limit", () => {
-    expect(canAssignSlot("starter", "daily", 0)).toBe(true);
-    expect(canAssignSlot("starter", "weekly", 3)).toBe(true);
-    expect(canAssignSlot("pro", "daily", 4)).toBe(true);
-  });
-
-  it("should block slot assignment when at limit", () => {
-    expect(canAssignSlot("starter", "daily", 1)).toBe(false);
-    expect(canAssignSlot("starter", "weekly", 4)).toBe(false);
-    expect(canAssignSlot("pro", "daily", 5)).toBe(false);
-  });
-
-  it("should block slot assignment for free tier", () => {
-    expect(canAssignSlot("free", "daily", 0)).toBe(false);
-    expect(canAssignSlot("free", "weekly", 0)).toBe(false);
+  it("should block weekly slot assignment for free tier", () => {
+    expect(canAssignWeeklySlot("free", 0)).toBe(false);
   });
 });
 
@@ -108,34 +116,46 @@ describe("hasEnoughCredits", () => {
 });
 
 describe("getRecommendedUpgradeTier", () => {
-  it("should recommend next tier in sequence", () => {
-    expect(getRecommendedUpgradeTier("free", "trackers")).toBe("starter");
-    expect(getRecommendedUpgradeTier("starter", "daily_slots")).toBe("pro");
+  it("should recommend next tier in sequence for weekly_slots", () => {
+    expect(getRecommendedUpgradeTier("free", "weekly_slots")).toBe("starter");
+    expect(getRecommendedUpgradeTier("starter", "weekly_slots")).toBe("pro");
+    expect(getRecommendedUpgradeTier("pro", "weekly_slots")).toBe("business");
+  });
+
+  it("should recommend next tier in sequence for credits", () => {
+    expect(getRecommendedUpgradeTier("free", "credits")).toBe("starter");
+    expect(getRecommendedUpgradeTier("starter", "credits")).toBe("pro");
     expect(getRecommendedUpgradeTier("pro", "credits")).toBe("business");
   });
 
   it("should return current tier when already at max", () => {
-    expect(getRecommendedUpgradeTier("business", "trackers")).toBe("business");
+    expect(getRecommendedUpgradeTier("business", "weekly_slots")).toBe(
+      "business",
+    );
+    expect(getRecommendedUpgradeTier("business", "credits")).toBe("business");
   });
 });
 
 describe("getRemainingSlots", () => {
-  it("should calculate remaining slots correctly", () => {
-    const result = getRemainingSlots("starter", 0, 2);
-    expect(result.daily).toEqual({ remaining: 1, max: 1 });
-    expect(result.weekly).toEqual({ remaining: 2, max: 4 });
+  it("should calculate remaining weekly slots correctly", () => {
+    const result = getRemainingSlots("starter", 1);
+    expect(result.weekly).toEqual({ remaining: 1, max: 2 });
   });
 
   it("should return zero remaining when at limit", () => {
-    const result = getRemainingSlots("starter", 1, 4);
-    expect(result.daily).toEqual({ remaining: 0, max: 1 });
-    expect(result.weekly).toEqual({ remaining: 0, max: 4 });
+    const result = getRemainingSlots("starter", 2);
+    expect(result.weekly).toEqual({ remaining: 0, max: 2 });
   });
 
   it("should handle free tier with zero slots", () => {
-    const result = getRemainingSlots("free", 0, 0);
-    expect(result.daily).toEqual({ remaining: 0, max: 0 });
+    const result = getRemainingSlots("free", 0);
     expect(result.weekly).toEqual({ remaining: 0, max: 0 });
+  });
+
+  it("should return only weekly field (no daily)", () => {
+    const result = getRemainingSlots("pro", 5) as Record<string, unknown>;
+    expect(result["daily"]).toBeUndefined();
+    expect(result.weekly).toBeDefined();
   });
 });
 
@@ -164,5 +184,21 @@ describe("CREDIT_COSTS", () => {
     expect(CREDIT_COSTS.ask).toBe(1);
     expect(CREDIT_COSTS.manual_refresh).toBe(8);
     expect(CREDIT_COSTS.ask_live_web).toBe(10);
+  });
+
+  it("should have ask_live_web cost of 10 (web search is the expensive path)", () => {
+    expect(CREDIT_COSTS.ask_live_web).toBe(10);
+  });
+});
+
+describe("removed helpers — not exported", () => {
+  it("canCreateTracker should not be exported", () => {
+    const mod = require("../limits") as Record<string, unknown>;
+    expect(mod["canCreateTracker"]).toBeUndefined();
+  });
+
+  it("canAssignSlot should not be exported", () => {
+    const mod = require("../limits") as Record<string, unknown>;
+    expect(mod["canAssignSlot"]).toBeUndefined();
   });
 });

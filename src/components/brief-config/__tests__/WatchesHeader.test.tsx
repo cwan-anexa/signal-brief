@@ -2,6 +2,10 @@
  * WatchesHeader Component Tests
  * Tests for the briefs page header with smart escalation logic
  *
+ * v3.1: Daily automation slots removed. All daily-related tests are skipped
+ * with TODO Phase 1 for redesign. Remaining tests cover weekly, credits, and
+ * upgrade visibility.
+ *
  * @jest-environment jsdom
  */
 
@@ -11,12 +15,11 @@ import { WatchesHeader } from "../WatchesHeader";
 
 const defaultProps = {
   userTrackersCount: 3,
-  dailyAutomationCount: 2,
+  dailyAutomationCount: 0, // always 0 in v3.1
   weeklyAutomationCount: 1,
   flexCreditsRemaining: 45,
   tierLimits: {
-    max_briefs: 10,
-    daily_automation_slots: 5,
+    max_briefs: Infinity,
     weekly_automation_slots: 3,
     flex_credits: 45,
     flex_credits_allowance: 50,
@@ -41,14 +44,14 @@ describe("WatchesHeader", () => {
       expect(screen.getByTestId("watches-header-loaded")).toBeInTheDocument();
     });
 
-    it("renders all stats sections", () => {
+    it("renders all stats sections (no daily in v3.1)", () => {
       render(<WatchesHeader {...defaultProps} />);
-      // Should show counts-only format since below 80%
       // Stats appear twice (desktop + mobile), so use getAllByText
       expect(screen.getAllByText(/3 active/)[0]).toBeInTheDocument();
-      expect(screen.getAllByText(/2 daily/)[0]).toBeInTheDocument();
       expect(screen.getAllByText(/1 weekly/)[0]).toBeInTheDocument();
       expect(screen.getAllByText(/45 credits/)[0]).toBeInTheDocument();
+      // Daily should not appear in v3.1
+      expect(screen.queryByText(/daily/i)).not.toBeInTheDocument();
     });
   });
 
@@ -65,12 +68,16 @@ describe("WatchesHeader", () => {
       expect(screen.queryByText(/5 of 10 briefs/)).not.toBeInTheDocument();
     });
 
-    it("shows 'X daily' when below 80% of daily slots", () => {
+    // TODO Phase 1: re-enable after redesign per UX plan (daily slot stat removed in v3.1)
+    it.skip("shows 'X daily' when below 80% of daily slots", () => {
       render(
         <WatchesHeader
           {...defaultProps}
           dailyAutomationCount={2}
-          tierLimits={{ ...defaultProps.tierLimits, daily_automation_slots: 5 }}
+          tierLimits={{
+            ...defaultProps.tierLimits,
+            weekly_automation_slots: 5,
+          }}
         />,
       );
       expect(screen.getAllByText(/2 daily/)[0]).toBeInTheDocument();
@@ -128,24 +135,31 @@ describe("WatchesHeader", () => {
     });
   });
 
+  // TODO Phase 1: re-enable after redesign per UX plan (daily automation removed in v3.1)
   describe("Daily automation near limit", () => {
-    it("shows 'X of Y daily' when daily slots ≥80%", () => {
+    it.skip("shows 'X of Y daily' when daily slots ≥80%", () => {
       render(
         <WatchesHeader
           {...defaultProps}
           dailyAutomationCount={4}
-          tierLimits={{ ...defaultProps.tierLimits, daily_automation_slots: 5 }}
+          tierLimits={{
+            ...defaultProps.tierLimits,
+            weekly_automation_slots: 5,
+          }}
         />,
       );
       expect(screen.getAllByText(/4 of 5 daily/)[0]).toBeInTheDocument();
     });
 
-    it("shows 'X of Y daily' when at daily limit", () => {
+    it.skip("shows 'X of Y daily' when at daily limit", () => {
       render(
         <WatchesHeader
           {...defaultProps}
           dailyAutomationCount={5}
-          tierLimits={{ ...defaultProps.tierLimits, daily_automation_slots: 5 }}
+          tierLimits={{
+            ...defaultProps.tierLimits,
+            weekly_automation_slots: 5,
+          }}
         />,
       );
       expect(screen.getAllByText(/5 of 5 daily/)[0]).toBeInTheDocument();
@@ -183,28 +197,15 @@ describe("WatchesHeader", () => {
   });
 
   describe("Hides zero counts", () => {
-    it("does not show daily text when dailyAutomationCount is 0", () => {
-      render(<WatchesHeader {...defaultProps} dailyAutomationCount={0} />);
-      expect(screen.queryByText(/0 daily/)).not.toBeInTheDocument();
-      expect(screen.queryByText(/daily/)).not.toBeInTheDocument();
-    });
-
     it("does not show weekly text when weeklyAutomationCount is 0", () => {
       render(<WatchesHeader {...defaultProps} weeklyAutomationCount={0} />);
       expect(screen.queryByText(/0 weekly/)).not.toBeInTheDocument();
       expect(screen.queryByText(/weekly/)).not.toBeInTheDocument();
     });
 
-    it("shows only active stats when both daily and weekly are 0", () => {
-      render(
-        <WatchesHeader
-          {...defaultProps}
-          dailyAutomationCount={0}
-          weeklyAutomationCount={0}
-        />,
-      );
+    it("shows only active stats when weekly is 0", () => {
+      render(<WatchesHeader {...defaultProps} weeklyAutomationCount={0} />);
       expect(screen.getAllByText(/3 active/)[0]).toBeInTheDocument();
-      expect(screen.queryByText(/daily/)).not.toBeInTheDocument();
       expect(screen.queryByText(/weekly/)).not.toBeInTheDocument();
     });
   });
@@ -283,12 +284,16 @@ describe("WatchesHeader", () => {
       ).toBeInTheDocument();
     });
 
-    it("shows upgrade button when daily slots at limit", () => {
+    // TODO Phase 1: re-enable after redesign per UX plan (daily slot limit check removed in v3.1)
+    it.skip("shows upgrade button when daily slots at limit", () => {
       render(
         <WatchesHeader
           {...defaultProps}
           dailyAutomationCount={5}
-          tierLimits={{ ...defaultProps.tierLimits, daily_automation_slots: 5 }}
+          tierLimits={{
+            ...defaultProps.tierLimits,
+            weekly_automation_slots: 5,
+          }}
         />,
       );
       expect(
@@ -360,13 +365,17 @@ describe("WatchesHeader", () => {
       ).not.toBeInTheDocument();
     });
 
-    it("does not show upgrade button for pro at daily limit", () => {
+    // TODO Phase 1: re-enable after redesign per UX plan (daily slot removed in v3.1)
+    it.skip("does not show upgrade button for pro at daily limit", () => {
       render(
         <WatchesHeader
           {...defaultProps}
           subscriptionTier="pro"
           dailyAutomationCount={5}
-          tierLimits={{ ...defaultProps.tierLimits, daily_automation_slots: 5 }}
+          tierLimits={{
+            ...defaultProps.tierLimits,
+            weekly_automation_slots: 5,
+          }}
         />,
       );
       expect(
@@ -381,7 +390,6 @@ describe("WatchesHeader", () => {
         <WatchesHeader
           {...defaultProps}
           userTrackersCount={3}
-          dailyAutomationCount={2}
           weeklyAutomationCount={1}
           flexCreditsRemaining={45}
         />,
@@ -396,13 +404,11 @@ describe("WatchesHeader", () => {
         <WatchesHeader
           {...defaultProps}
           userTrackersCount={7}
-          dailyAutomationCount={3}
           weeklyAutomationCount={2}
           flexCreditsRemaining={40}
           tierLimits={{
             ...defaultProps.tierLimits,
             max_briefs: 10,
-            daily_automation_slots: 5,
             weekly_automation_slots: 3,
           }}
         />,
@@ -419,12 +425,10 @@ describe("WatchesHeader", () => {
         <WatchesHeader
           {...defaultProps}
           userTrackersCount={8}
-          dailyAutomationCount={4}
           weeklyAutomationCount={3}
           flexCreditsRemaining={5}
           tierLimits={{
             max_briefs: 10,
-            daily_automation_slots: 5,
             weekly_automation_slots: 3,
             flex_credits: 5,
             flex_credits_allowance: 50,
@@ -432,7 +436,6 @@ describe("WatchesHeader", () => {
         />,
       );
       expect(screen.getAllByText(/8 of 10 briefs/)[0]).toBeInTheDocument();
-      expect(screen.getAllByText(/4 of 5 daily/)[0]).toBeInTheDocument();
       expect(screen.getAllByText(/3 of 3 weekly/)[0]).toBeInTheDocument();
       expect(screen.getAllByText(/5 credits left/)[0]).toBeInTheDocument();
       expect(
@@ -452,7 +455,8 @@ describe("WatchesHeader", () => {
       expect(screen.getAllByText(/0 active/)[0]).toBeInTheDocument();
     });
 
-    it("renders stats in correct order: briefs · daily · weekly", () => {
+    // TODO Phase 1: re-enable after redesign per UX plan (daily removed; stats order changed in v3.1)
+    it.skip("renders stats in correct order: briefs · daily · weekly", () => {
       render(
         <WatchesHeader
           {...defaultProps}
@@ -462,6 +466,18 @@ describe("WatchesHeader", () => {
         />,
       );
       const statsText = screen.getAllByText(/5 active · 3 daily · 2 weekly/)[0];
+      expect(statsText).toBeInTheDocument();
+    });
+
+    it("renders stats in correct order: briefs · weekly (no daily in v3.1)", () => {
+      render(
+        <WatchesHeader
+          {...defaultProps}
+          userTrackersCount={5}
+          weeklyAutomationCount={2}
+        />,
+      );
+      const statsText = screen.getAllByText(/5 active · 2 weekly/)[0];
       expect(statsText).toBeInTheDocument();
     });
   });
