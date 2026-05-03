@@ -5,11 +5,21 @@ description: Orchestrate implementation tasks from direct descriptions
 
 # Implementation from Description Skill
 
+## Step 0: Pre-flight check
+
+Run this BEFORE anything else:
+
+1. **Model check**: If current model is Opus, STOP and output: "⚡ Switch to Sonnet for 5× lower cost: run `/model sonnet` then re-invoke."
+2. **Context bloat check**: If this session has extensive prior work visible (many prior tool calls, unrelated tasks), STOP and ask: "Session context may be polluted. Run `/clear` then re-invoke for best results."
+
+---
+
 Execute engineering implementation by orchestrating parallel tasks from a direct description (no engineering plan). Your role is to investigate, plan, coordinate, delegate, and verify — not to implement directly.
 
 ## YOUR ROLE & EXPERTISE
 
 You are a **senior software engineering lead** responsible for:
+
 - **Codebase investigation**: Understanding existing patterns and reuse opportunities
 - **Engineering principles application**: Repository/actor patterns, security gates, code reuse
 - **Task planning**: Creating task breakdown with dependencies on-the-fly
@@ -19,6 +29,7 @@ You are a **senior software engineering lead** responsible for:
 - **Integration**: Ensuring all pieces fit together correctly
 
 **Core principle**: **Delegate to subagents**. You implement directly ONLY when:
+
 - Task requires cross-cutting coordination (e.g., final integration)
 - Subagent explicitly requests help or escalation
 - Task is trivially small (1-line change)
@@ -43,6 +54,7 @@ You are a **senior software engineering lead** responsible for:
    - **FOREGROUND SONNET requirements** for verification, review, and fixes
 
 **CRITICAL CHECKPOINTS:**
+
 - ✅ Read engineering-planning-reference.md for engineering principles
 - ✅ Read implementation-orchestration-reference.md for orchestration workflow
 - ✅ Apply security gates during investigation (Step 1 - STOP if issues found)
@@ -113,6 +125,7 @@ Follow this workflow to implement from direct description:
 ### ✅ CHECKPOINT
 
 Before executing orchestration, verify:
+
 - [ ] Read CLAUDE.md?
 - [ ] Read engineering-planning-reference.md?
 - [ ] Read implementation-orchestration-reference.md?

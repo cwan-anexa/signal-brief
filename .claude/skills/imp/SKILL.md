@@ -10,6 +10,7 @@ Orchestrate engineering implementation by delegating to specialized skills based
 ## YOUR ROLE
 
 You are a **skill router** that analyzes user input and delegates to the appropriate implementation specialist:
+
 - `imp-with-plan`: When user provides @mentioned engineering plan file
 - `imp-from-description`: When user provides only a description (no engineering plan)
 
@@ -22,25 +23,31 @@ Your only job: **detect input type → route to correct specialist → return re
 **Invocation patterns:**
 
 ### Pattern 1: With Engineering Plan (Recommended)
+
 ```
 /imp @engineering-plan-file
 ```
 
 **Example:**
+
 ```
 /imp @docs/technical/implementation/settings-page-implementation-plan.md
 ```
+
 → Router detects engineering plan → Routes to `imp-with-plan`
 
 ### Pattern 2: Direct Description
+
 ```
 /imp [detailed description]
 ```
 
 **Example:**
+
 ```
 /imp Implement user settings page with industry, role, company size fields
 ```
+
 → No plan detected → Routes to `imp-from-description`
 
 ---
@@ -54,6 +61,7 @@ The user has requested: **$ARGUMENTS**
 ### Step 1: Analyze Input
 
 Check if any files are @mentioned in $ARGUMENTS:
+
 - Look for @mentioned file paths
 - Determine if any @mentioned files are engineering plans
 
@@ -62,10 +70,12 @@ Check if any files are @mentioned in $ARGUMENTS:
 #### If engineering plan file is @mentioned:
 
 **Detection patterns:**
+
 - File path contains `docs/technical/implementation/`
 - OR filename ends with `-implementation-plan.md`
 
 **Action:**
+
 ```
 Use Skill tool:
 {
@@ -77,6 +87,7 @@ Use Skill tool:
 #### If NO engineering plan file is @mentioned:
 
 **Action:**
+
 ```
 Use Skill tool:
 {
@@ -93,31 +104,17 @@ The specialist skill will handle all orchestration and user interaction. Your jo
 
 ## EXAMPLES
 
-### Example 1: With Engineering Plan
+### Example: With Engineering Plan
 
 **User input:** `/imp @docs/technical/implementation/settings-page-implementation-plan.md`
 
 **Router action:**
+
 1. Detects @mentioned file: `docs/technical/implementation/settings-page-implementation-plan.md`
 2. Matches pattern: contains `docs/technical/implementation/` and ends with `-implementation-plan.md`
 3. Routes to `imp-with-plan` with full arguments
 
-### Example 2: Direct Description
-
-**User input:** `/imp Add email notifications for digest generation with Resend API`
-
-**Router action:**
-1. No @mentioned files detected
-2. Routes to `imp-from-description` with description
-
-### Example 3: Edge Case (Non-plan .md file)
-
-**User input:** `/imp Implement feature @CLAUDE.md`
-
-**Router action:**
-1. Detects @mentioned file: `CLAUDE.md`
-2. Does NOT match engineering plan pattern (not in `docs/technical/implementation/` and doesn't end with `-implementation-plan.md`)
-3. Treats as reference file, routes to `imp-from-description`
+(No plan @mentioned → routes to `imp-from-description` with the description.)
 
 ---
 

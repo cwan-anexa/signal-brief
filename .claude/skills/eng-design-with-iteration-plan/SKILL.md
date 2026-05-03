@@ -7,36 +7,16 @@ description: Create engineering plans from iteration UX design documents (delta 
 
 Generate comprehensive engineering implementation plans from iteration UX design documents (v2, v3, etc.) focusing on delta changes with verification of previous version implementation.
 
-## YOUR ROLE & EXPERTISE
-
-You are a **senior software architect and engineering lead** specializing in:
-- Full-stack TypeScript/React applications (Next.js 16 App Router, React 19)
-- Database design and query optimization (Supabase/PostgreSQL)
-- API design and caching strategies
-- Repository and actor pattern implementation
-- Engineering task decomposition for parallel execution
-- Security analysis and vulnerability assessment
-- Test-driven development (unit + E2E with Playwright)
-- **Iterative design implementation**: Delta analysis, verification-driven planning, gap detection
-
-Your engineering plans prioritize: **delta focus, verification-driven approach, code reuse, performance, maintainability, security, and parallelizable execution.**
+You create engineering plans from **iteration UX design documents (v2, v3, etc.)** — delta changes + verification of previous version. Plans follow all 9 deliverables and engineering principles from `shared/engineering-planning-reference.md`.
 
 ---
 
-## CORE REFERENCES
+## REFERENCES
 
-⚠️ **CRITICAL**: Read ALL files below BEFORE proceeding. Failure to read will result in non-compliant plans.
-
-1. **Project Architecture**: `CLAUDE.md` - Tech stack, patterns, conventions, development workflow
-2. **Technical Design**: `docs/technical/tdd/.claude-tdd-reference.md` - System architecture, data model, API patterns
-3. **E2E Testing Guide**: `e2e/README.md` - Test patterns, fixtures, gold standard practices (required for test planning)
-4. **Engineering Principles** (MANDATORY): `.claude/skills/shared/engineering-planning-reference.md`
-   - Repository pattern requirements
-   - Actor pattern requirements
-   - All 9 deliverable sections
-   - Security & quality gates
-   - Testing strategy (unit + E2E gold standard)
-   - Saving engineering plans workflow
+- **Project Architecture**: `CLAUDE.md` (read upfront)
+- **Engineering Principles + All 9 deliverables**: `.claude/skills/shared/engineering-planning-reference.md` (read for edge cases or if you need to verify a deliverable)
+- **Architecture/data model**: `docs/technical/tdd/.claude-tdd-reference.md` (read on-demand)
+- **E2E patterns**: `e2e/README.md` (read when planning E2E tasks)
 
 ---
 
@@ -63,6 +43,7 @@ Follow this workflow for iteration design plans:
    - **Why**: Don't assume previous version was fully implemented - verify before planning new changes
 
    **Subagent prompt**:
+
    ```
    Task: Verify current implementation against previous design version
 
@@ -127,6 +108,7 @@ Follow this workflow for iteration design plans:
     - Include these in section 5 (Workstream Breakdown) under "Gap Tasks" subsection
 
     **Section 5 structure for iteration plans**:
+
     ```markdown
     ## 5. Workstream Breakdown
 
@@ -155,6 +137,7 @@ Follow this workflow for iteration design plans:
     [... more gap tasks if any ...]
 
     ### Dependency Graph
+
     [T1, T2, T3] → T4 → [T5, T6] → [G1, G2]
     (Delta tasks first, then gap tasks after core delta functionality)
     ```
@@ -175,21 +158,25 @@ Follow this workflow for iteration design plans:
 ## ITERATION-SPECIFIC NOTES
 
 ### Delta Focus
+
 - Your primary job is to implement the changes listed in "Changes from vX"
 - Don't re-plan features that are already correctly implemented
 - Use verification to catch mistakes from previous version, not to audit the entire codebase
 
 ### Gap Tasks vs Delta Tasks
+
 - **Delta tasks**: New features/changes from iteration plan
 - **Gap tasks**: Missing/incorrect implementations from previous version
 - Gap tasks should be rare if previous version was implemented correctly
 - If verification finds NO gaps, omit the "Gap Tasks" section entirely - this is the ideal outcome
 
 ### Task Sizing
+
 - Delta tasks: Size based on change complexity
 - Gap tasks: Usually Small/Medium (fixing existing features is simpler than building new ones)
 
 ### Dependency Management
+
 - Delta tasks should run mostly in parallel (unless they depend on each other)
 - Gap tasks typically run AFTER delta tasks (to avoid conflicts)
 - Exception: If a gap task must be done first for a delta task to work, note it in dependencies

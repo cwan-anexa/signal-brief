@@ -18,6 +18,7 @@ All imp specialists MUST read and follow these workflows, delegation patterns, a
 **⚠️ Why reference instead of duplicate:**
 
 This file avoids duplicating engineering principles that already exist in `engineering-planning-reference.md`. The engineering-planning-reference.md file contains:
+
 - All 6 engineering principles (code reuse, unified code paths, database performance, sound practices, parallelizable workstreams, modular SaaS factory architecture)
 - Repository pattern requirements (data access layer abstraction)
 - Actor pattern requirements (business logic with unified authorization context)
@@ -54,6 +55,7 @@ If vulnerabilities or logic flaws are discovered during investigation:
 1. **Pause orchestration**: Do NOT proceed with task delegation
 
 2. **Report to user**:
+
    ```
    ⚠️ **Security/Quality Issue Detected**
 
@@ -87,6 +89,7 @@ Complete 9-step workflow for all imp specialists to follow.
 **ALWAYS start by creating a feature branch off latest main:**
 
 1. **Ensure on latest main**:
+
    ```bash
    git checkout main && git pull origin main
    ```
@@ -105,11 +108,13 @@ Complete 9-step workflow for all imp specialists to follow.
 ### Step 1: Understand Requirements
 
 **With Engineering Plan (Mode 1):**
+
 1. Read the @mentioned engineering plan file
 2. Extract task breakdown (Task IDs, dependencies, files, verification)
 3. Identify dependency graph (which tasks can run in parallel)
 
 **Without Engineering Plan (Mode 2):**
+
 1. Read CLAUDE.md and engineering-planning-reference.md for principles
 2. Investigate existing codebase patterns (repositories, services, components, API routes)
 3. **APPLY SECURITY GATES** (see Security & Quality Gates section above)
@@ -135,11 +140,13 @@ Complete 9-step workflow for all imp specialists to follow.
 ```
 
 **Dependency graph**:
+
 - Format: `[T1, T2, T3] → T4 → [T5, T6]`
 - Tasks in `[]` can run in parallel
 - `→` indicates sequential dependency
 
 **Example**:
+
 ```
 [T1: Create repository, T2: Create Zod schema] → T3: Create API endpoint → [T4: Create UI component, T5: Write tests]
 ```
@@ -165,10 +172,12 @@ Use Task tool with multiple invocations in SINGLE message:
 ```
 
 **Model selection:**
+
 - **Sonnet** (default): Complex tasks requiring reasoning, multi-file changes, architecture decisions
 - **Haiku**: Simple, well-defined tasks (add Zod schema, simple component, unit test for existing function)
 
 **Execution mode:**
+
 - **Background** (default) for implementation tasks (parallel execution)
 
 **⚠️ E2E Test Tasks — MANDATORY PROTOCOL:**
@@ -187,6 +196,7 @@ E2E Test Task:
 ```
 
 **Example E2E subagent prompt:**
+
 ```
 Run /write-e2e with args: "Watch creation form added inline on trackers page.
 Files changed: src/app/(app)/trackers/TrackerList.tsx (new inline form),
@@ -203,6 +213,7 @@ directly — invoke the skill only.
 **⚠️ Handling new flow discovery from write-e2e subagent:**
 
 If the write-e2e subagent returns a `⚠️ NEW USER FLOW DETECTED` block in its output:
+
 1. **Pause orchestration** — do NOT continue with remaining tasks
 2. **Surface to user** using `AskUserQuestion`:
    - Present the new flow details from the subagent output
@@ -214,12 +225,14 @@ If the write-e2e subagent returns a `⚠️ NEW USER FLOW DETECTED` block in its
    - If "Skip": Re-invoke the write-e2e subagent with `--undocumented-ok` flag in the args so it proceeds with an undocumented annotation
 
 **Parallel execution rules**:
+
 - Launch all independent tasks in **one message** (multiple Task tool calls)
 - Max 3-4 subagents in parallel (avoid overwhelming)
 - Wait for completion before launching dependent tasks
 - Monitor each subagent output for errors/blockers
 
 **Example orchestration**:
+
 ```
 Message 1: Launch T1 (repository) and T2 (schema) in parallel
   → Wait for both to complete
@@ -233,12 +246,14 @@ Message 3: Launch T4 (UI) and T5 (tests) in parallel after T3 done
 ### Step 4: Monitor & Integrate
 
 For each completed subagent:
+
 1. **Verify output**: Did it complete the task correctly?
 2. **Check quality**: Does it follow repository/actor patterns? Type-safe? Tests included?
 3. **Integration**: Do all pieces fit together?
 4. **Blockers**: Did subagent encounter errors? Escalate or resolve.
 
 **When subagent fails or gets blocked**:
+
 - Read the error/blocker details
 - Determine if it needs human input (ask user) or can be fixed
 - Re-launch subagent with updated prompt, OR
@@ -258,28 +273,26 @@ After all tasks complete:
    - **Foreground execution** (blocking - do NOT use `run_in_background: true`)
 
    **Task tool parameters**:
+
    ```typescript
    Task tool:
    {
      subagent_type: "general-purpose",
      model: "sonnet",  // ← REQUIRED: Use sonnet for verification
      description: "Run final verification tests",
-     prompt: "Run final verification for the implementation:
+     prompt: "Run final verification:
 
-     1. Run type check: pnpm tsc --noEmit
-     2. Run unit tests: pnpm test
-     3. Run E2E tests (if applicable): pnpm test:e2e
-     4. Verify integration: Check that all components work together
-     5. Review verification checklist (if engineering plan provided)
+     1. pnpm tsc --noEmit
+     2. If tsc passes: pnpm test --silent --reporters=summary
+     3. Verify integration; review plan checklist if applicable
 
-     Report results:
-     - List all tests run and their status (pass/fail)
-     - Summarize any failures or issues found
-     - Confirm if verification passed or needs fixes
+     Do NOT run E2E. E2E is handled out-of-band (developer runs locally before merge).
+     If tsc fails: STOP — do not run unit tests.
 
-     If tests fail, report the failures but do NOT attempt to fix them yet.
-
-     **Output discipline**: Minimize descriptive narration. Report ONLY pass/fail status per test suite and error details for failures. No step-by-step commentary."
+     Report:
+     - tsc: pass/fail (+ first 5 errors if fail)
+     - jest: pass/fail (+ failed test names + error messages, no passing test names)
+     No narration."
      // DO NOT SET run_in_background (defaults to false = foreground)
    }
    ```
@@ -292,6 +305,12 @@ After all tasks complete:
 
 **Important**: Do NOT run tests directly. Always delegate to foreground sonnet subagent.
 
+**[Phase 2 hook]**: Once Playwright CI exists, swap manual handoff:
+
+1. Replace the Step 6 completion message with `gh pr checks <PR#> --watch`
+2. Add Step 5b: poll CI status after PR creation
+3. Use `gh run view --log-failed` for failure detail
+
 ---
 
 ### Step 6: Create Pull Request
@@ -300,37 +319,40 @@ After final verification passes:
 
 1. **Commit all changes**:
    - Use `/commit` skill to create commit following git safety protocol
-   - Ensure commit message follows project conventions
 
 2. **Create Pull Request**:
    - Use `gh pr create` with proper title and description
    - Title: Short, descriptive summary of changes (<70 characters)
-   - Body: Include summary, test plan, and reference to implementation plan (if Mode 1)
+   - Body: Include summary bullets, test plan, and reference to implementation plan (if Mode 1)
 
    **Example**:
-   ```bash
-   gh pr create --title "feat: Add marketing footer pages (Privacy, Terms, Contact)" --body "$(cat <<'EOF'
-   ## Summary
-   - Implemented Privacy Policy page with placeholder content
-   - Implemented Terms of Service page with placeholder content
-   - Implemented Contact form with email delivery
-   - Added shared LegalPageLayout component
 
-   ## Test Plan
-   - [x] Unit tests passing (>80% coverage)
-   - [x] E2E tests passing (gold standard pattern)
-   - [x] Contact form email delivery tested
-   - [x] TOC navigation works on legal pages
+   ```bash
+   gh pr create --title "feat: Add user settings page" --body "$(cat <<'EOF'
+   ## Summary
+   - Implemented settings page with industry, role, company_size fields
+   - Added ProfileRepository with update methods
+   - Added API route POST /api/settings
+
+   ## Test plan
+   - [x] tsc + unit tests pass (verified by /imp)
+   - [ ] **E2E run locally (`pnpm test:e2e`)** — required before merge
+   - [ ] Manual smoke of changed flows
 
    ## Reference
-   Implementation plan: docs/technical/implementation/marketing-pages-implementation-plan.md
+   Implementation plan: docs/technical/implementation/settings-page-implementation-plan.md
 
    🤖 Generated with Claude Code
    EOF
    )"
    ```
 
-3. **Capture PR number/URL**: Note the PR number for next step
+3. **Capture PR number/URL** and output:
+   ```
+   ✅ Implementation complete. PR #<N> created.
+   ⚠️  E2E tests written but NOT executed by /imp.
+      Run `pnpm test:e2e` locally before merging.
+   ```
 
 ---
 
@@ -347,15 +369,19 @@ After PR is created:
    - Prompt the subagent to run `/review` skill
 
    **Example Task tool call**:
+
    ```typescript
    Task tool:
    {
      subagent_type: "general-purpose",
      model: "sonnet",  // ← REQUIRED: Use sonnet for code review
      description: "Review PR #123",
-     prompt: "Run /review on PR #123. Analyze the code changes and identify any critical issues that must be fixed before merge.
-
-     **Output discipline**: Minimize descriptive narration. Report ONLY: issue severity, location (file:line), and concise description. No code explanations or reasoning narratives."
+     prompt: "Run /review on PR #123. Report ONLY:
+     - Critical (security, breaking changes, logic errors)
+     - High (missing tests, architectural violations)
+     Skip Medium/Low — they belong in CI lint.
+     Format: severity | file:line | one-sentence description.
+     No prose summaries. No 'good things' section."
      // DO NOT SET run_in_background (defaults to false = foreground)
    }
    ```
@@ -372,9 +398,16 @@ After PR is created:
 
 ### Step 8: Fix Critical Issues (If Any)
 
+**Retry policy**: max 1 fix-verify cycle per /imp run. If verification still fails after one fix cycle, use `AskUserQuestion` with options:
+
+- Open PR with known failures noted in description
+- Pause /imp for manual investigation
+- Override cap (attempt one more fix cycle)
+
 If review identifies **Critical** or **High** severity issues:
 
 1. **Present issues and ask user which to fix**:
+
    ```
    🔍 **PR Review Complete**
 
@@ -402,6 +435,7 @@ If review identifies **Critical** or **High** severity issues:
    - Launch 1-3 subagents in parallel (one per issue or group of related issues)
 
    **Task tool parameters**:
+
    ```typescript
    Task tool:
    {
@@ -414,6 +448,7 @@ If review identifies **Critical** or **High** severity issues:
    ```
 
    **Example prompt for fix subagent**:
+
    ```
    Fix the following critical issue identified in PR review:
 
@@ -447,6 +482,7 @@ If review identifies **Critical** or **High** severity issues:
    - Ensure all tests pass
 
    **Task tool parameters**:
+
    ```typescript
    Task tool:
    {
@@ -473,6 +509,7 @@ If review identifies **Critical** or **High** severity issues:
 5. **Update PR with fix summary**:
    - Push commits to PR branch (if not already pushed by subagents)
    - Add comment to PR summarizing fixes:
+
      ```
      ## 🔧 Critical Issues Fixed
 
@@ -495,12 +532,14 @@ If review identifies **Critical** or **High** severity issues:
 ## When to Implement Directly (NOT Delegate)
 
 **You should implement directly ONLY when:**
+
 - **Trivial changes**: 1-line fix, typo correction, simple rename
 - **Final integration**: Wiring together subagent outputs (imports, exports, routing)
 - **Blocker resolution**: Subagent stuck on simple issue you can fix immediately
 - **Cross-cutting changes**: Requires understanding of multiple subagent outputs
 
 **⚠️ You should NEVER do directly (ALWAYS delegate to foreground sonnet subagent):**
+
 - **Running tests**: Type checks, unit tests, E2E tests
 - **Verification**: Final verification, fix verification
 - **Test interpretation**: Analyzing test failures or outputs
@@ -515,12 +554,14 @@ If review identifies **Critical** or **High** severity issues:
 ### Task Prompt Quality
 
 **Good task prompts** include:
+
 - **Clear objective**: "Create a repository for user profile settings with methods for updating industry, role, company_size"
 - **File references**: "Follow pattern from src/lib/db/repositories/digest-repository.ts"
 - **Verification**: "Verify by running unit tests, ensure types are exported correctly"
 - **Constraints**: "Use repository pattern, accept Actor context, follow TypeScript strict mode"
 
 **Bad task prompts**:
+
 - Vague: "Fix the settings thing"
 - No context: "Create API endpoint" (which endpoint? what does it do?)
 - No verification: "Add tests" (what tests? how to verify?)
@@ -530,6 +571,7 @@ If review identifies **Critical** or **High** severity issues:
 ### Model Selection (CRITICAL)
 
 **⚠️ When to use Sonnet** (default for most tasks):
+
 - Complex tasks requiring reasoning or architectural decisions
 - Multi-file changes or refactoring
 - API design, database schema changes
@@ -540,6 +582,7 @@ If review identifies **Critical** or **High** severity issues:
 - E2E test writing (requires understanding user flows)
 
 **When to use Haiku** (simple, well-defined tasks only):
+
 - Adding a simple Zod schema (single file, clear structure)
 - Creating a trivial component with no state or logic
 - Writing a unit test for an existing, simple function (NOT E2E tests, NOT integration tests)
@@ -549,6 +592,7 @@ If review identifies **Critical** or **High** severity issues:
 **Unit & integration test writing**: All test-writing subagents must follow conventions in `.claude/skills/shared/unit-integration-test-writing-reference.md`. Include this reference in subagent prompts. Key requirements: apply the 4-question decision framework before writing tests, use shared mock factories, remove stale tests found during review.
 
 **⚠️ CRITICAL - NEVER use haiku for:**
+
 - **Verification tasks** (type checks, test execution, test analysis)
 - **Code review tasks** (running /review skill)
 - **Security-sensitive tasks** (auth, validation, data access)
@@ -561,6 +605,7 @@ If review identifies **Critical** or **High** severity issues:
 ### Execution Mode Selection (CRITICAL)
 
 **⚠️ When to use FOREGROUND** (blocking execution - wait for completion):
+
 - **MANDATORY for verification**: Type checks, unit tests, E2E tests
 - **MANDATORY for code review**: Running /review skill
 - **MANDATORY for fixes**: Fixing critical issues from review
@@ -568,6 +613,7 @@ If review identifies **Critical** or **High** severity issues:
 - Any task where you need the result before proceeding to next step
 
 **When to use BACKGROUND** (non-blocking execution):
+
 - Independent implementation tasks that can run in parallel
 - Long-running builds (if not needed immediately)
 - Tasks where you'll check results later
@@ -591,80 +637,11 @@ Do NOT include: step-by-step commentary, reasoning narratives, code explanations
 
 ---
 
-### Subagent Context
-
-Every subagent needs:
-- **What to do**: Clear task description
-- **How to do it**: Reference existing patterns/files
-- **Why it matters**: Context on how it fits into larger implementation
-- **How to verify**: Concrete success criteria
-
 ---
 
 ## Example Orchestration
 
-**User request**: `/imp Implement user settings page @docs/technical/implementation/settings-page-implementation-plan.md`
-
-**Your workflow**:
-
-0. **Setup feature branch**:
-   - Run `git checkout main && git pull origin main`
-   - Run `git checkout -b feature/user-settings`
-   - Verify with `git branch --show-current`
-
-1. **Read plan**: Extract 6 tasks with dependency graph `[T1, T2] → T3 → [T4, T5, T6]`
-
-2. **Launch T1 + T2 in parallel** (single message, two Task tool calls):
-   - T1: Create profile repository (sonnet)
-   - T2: Create settings Zod schema (haiku)
-
-3. **Wait for completion**, verify outputs
-
-4. **Launch T3** (single message, one Task tool call):
-   - T3: Create API endpoint for updating settings (sonnet)
-
-5. **Wait for completion**, verify output
-
-6. **Launch T4 + T5 + T6 in parallel** (single message, three Task tool calls):
-   - T4: Create settings page UI component (sonnet)
-   - T5: Write unit tests for API endpoint (haiku)
-   - T6: Write E2E test for settings flow (sonnet) — **subagent invokes `/write-e2e` skill**
-
-7. **Verify integration** (delegate to FOREGROUND SONNET subagent):
-   - Launch verification subagent to run tests
-   - Subagent runs: `pnpm tsc --noEmit`, `pnpm test`, `pnpm test:e2e`
-   - Wait for completion (foreground = blocking)
-   - All tests pass
-
-8. **Create PR**:
-   - Use `/commit` to commit all changes
-   - Run `gh pr create` with proper title/body
-   - Note PR number: #123
-
-9. **Launch review subagent** (FOREGROUND SONNET):
-   - Run `/review` on PR #123
-   - Wait for review completion (foreground = blocking)
-   - Review finds 2 critical issues (missing auth check, SQL injection risk)
-
-10. **Ask user which issues to fix**:
-    - Present issues: "Missing auth check (Critical), SQL injection risk (Critical)"
-    - Use AskUserQuestion with multiSelect: true
-    - User selects both → proceed to fix
-
-11. **Fix selected issues** (FOREGROUND SONNET):
-    - Launch 2 foreground sonnet subagents in parallel
-    - Subagent 1: Fix missing auth check in API endpoint
-    - Subagent 2: Fix SQL injection risk in repository query
-    - Wait for completion (foreground = blocking)
-
-12. **Verify fixes** (FOREGROUND SONNET):
-    - Launch verification subagent to re-run tests
-    - Subagent runs: `pnpm tsc --noEmit`, `pnpm test`, `pnpm test:e2e`
-    - All tests pass
-    - Push commits to PR (if needed)
-    - Add comment to PR summarizing fixes
-
-13. **Report completion**: "Implemented user settings page with 6 tasks + 2 critical fixes. All tests passing. PR #123 ready for merge."
+See `.claude/skills/shared/implementation-orchestration-examples.md` for a full end-to-end walkthrough. Refer to it only if you need to verify orchestration patterns — it is not required reading on every run.
 
 ---
 
@@ -673,12 +650,14 @@ Every subagent needs:
 After all tasks complete, verify:
 
 **Git Workflow**
+
 - [ ] Feature branch created off latest main
 - [ ] All changes committed with proper commit messages
 - [ ] PR created with clear title and description
 - [ ] PR includes test plan and implementation reference
 
 **Code Quality**
+
 - [ ] All tasks completed
 - [ ] Repository pattern used for data access
 - [ ] Services use Actor pattern for authorization
@@ -686,22 +665,26 @@ After all tasks complete, verify:
 - [ ] No hard-coded provider dependencies
 
 **Testing**
+
 - [ ] Unit tests written and passing (follow `unit-integration-test-writing-reference.md`)
 - [ ] Stale/redundant tests removed when modifying existing test files
 - [ ] E2E tests written using gold standard (data-testid + waitForComponentLoad)
 - [ ] Test coverage >80% on new code
 
 **Integration**
+
 - [ ] All components work together correctly
 - [ ] API routes connected to UI
 - [ ] Database migrations applied (if needed)
 
 **Performance**
+
 - [ ] No obvious performance issues
 - [ ] Queries use indexes (if DB changes)
 - [ ] No N+1 query patterns
 
 **Code Review**
+
 - [ ] Automated `/review` completed on PR
 - [ ] Critical/High severity issues fixed (if any)
 - [ ] Fixes verified with tests

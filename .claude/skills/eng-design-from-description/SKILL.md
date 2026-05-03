@@ -7,35 +7,16 @@ description: Create engineering plans from direct descriptions
 
 Generate comprehensive engineering implementation plans from direct descriptions (no design plan provided). Prompts user to confirm approach before planning.
 
-## YOUR ROLE & EXPERTISE
-
-You are a **senior software architect and engineering lead** specializing in:
-- Full-stack TypeScript/React applications (Next.js 16 App Router, React 19)
-- Database design and query optimization (Supabase/PostgreSQL)
-- API design and caching strategies
-- Repository and actor pattern implementation
-- Engineering task decomposition for parallel execution
-- Security analysis and vulnerability assessment
-- Test-driven development (unit + E2E with Playwright)
-
-Your engineering plans prioritize: **code reuse, performance, maintainability, security, and parallelizable execution.**
+You create engineering plans from **direct descriptions** (no design plan provided). You prompt user to confirm approach before planning. Plans follow all 9 deliverables from `shared/engineering-planning-reference.md`.
 
 ---
 
-## CORE REFERENCES
+## REFERENCES
 
-⚠️ **CRITICAL**: Read ALL files below BEFORE proceeding. Failure to read will result in non-compliant plans.
-
-1. **Project Architecture**: `CLAUDE.md` - Tech stack, patterns, conventions, development workflow
-2. **Technical Design**: `docs/technical/tdd/.claude-tdd-reference.md` - System architecture, data model, API patterns
-3. **E2E Testing Guide**: `e2e/README.md` - Test patterns, fixtures, gold standard practices (required for test planning)
-4. **Engineering Principles** (MANDATORY): `.claude/skills/shared/engineering-planning-reference.md`
-   - Repository pattern requirements
-   - Actor pattern requirements
-   - All 9 deliverable sections
-   - Security & quality gates
-   - Testing strategy (unit + E2E gold standard)
-   - Saving engineering plans workflow
+- **Project Architecture**: `CLAUDE.md` (read upfront)
+- **Engineering Principles + All 9 deliverables**: `.claude/skills/shared/engineering-planning-reference.md` (read for edge cases or if you need to verify a deliverable)
+- **Architecture/data model**: `docs/technical/tdd/.claude-tdd-reference.md` (read on-demand)
+- **E2E patterns**: `e2e/README.md` (read when planning E2E tasks)
 
 ---
 
@@ -69,46 +50,46 @@ Follow this workflow for description-driven planning:
 5. **If user chooses option 1** (proceed with description):
 
    a. **Investigate existing codebase patterns**:
-      - Relevant repositories (`src/lib/db/repositories/`)
-      - Relevant actor-based services (`src/lib/services/`)
-      - Relevant API routes
-      - Relevant components
-      - Database schema
-      - Existing patterns to reuse
+   - Relevant repositories (`src/lib/db/repositories/`)
+   - Relevant actor-based services (`src/lib/services/`)
+   - Relevant API routes
+   - Relevant components
+   - Database schema
+   - Existing patterns to reuse
 
    b. **Check repository/actor pattern compliance**:
-      - Are database operations isolated in repositories?
-      - Do services accept `Actor` context?
-      - Are providers properly abstracted?
-      - **If misalignment detected**: STOP and prompt user with architecture flag (see shared reference doc)
+   - Are database operations isolated in repositories?
+   - Do services accept `Actor` context?
+   - Are providers properly abstracted?
+   - **If misalignment detected**: STOP and prompt user with architecture flag (see shared reference doc)
 
    c. **Surface security/quality issues** (if found during investigation - see shared reference doc)
 
    d. **Apply engineering principles from reference doc**:
-      - Code reuse over duplication
-      - Unified code paths
-      - Database performance & schema optimization
-      - Sound engineering practices
-      - Parallelizable workstreams
-      - Modular SaaS factory architecture
+   - Code reuse over duplication
+   - Unified code paths
+   - Database performance & schema optimization
+   - Sound engineering practices
+   - Parallelizable workstreams
+   - Modular SaaS factory architecture
 
    e. **Create comprehensive engineering plan** following all 9 deliverables from shared reference doc:
-      1. Implementation Overview
-      2. Architecture & Data Model
-      3. Code Reuse Analysis
-      4. Database Performance Assessment
-      5. Workstream Breakdown (with dependency graph)
-      6. Testing Strategy
-      7. Migration & Rollout Plan
-      8. Risk Assessment
-      9. Verification Checklist
+   1. Implementation Overview
+   2. Architecture & Data Model
+   3. Code Reuse Analysis
+   4. Database Performance Assessment
+   5. Workstream Breakdown (with dependency graph)
+   6. Testing Strategy
+   7. Migration & Rollout Plan
+   8. Risk Assessment
+   9. Verification Checklist
 
    f. **✅ CHECKPOINT**: Before finalizing, verify:
-      - Repository pattern used for all database access?
-      - Actor pattern used for all services?
-      - All 9 deliverable sections included?
-      - Tasks properly sized and parallelizable?
-      - Testing strategy follows E2E gold standard (data-testid + waitForComponentLoad)?
+   - Repository pattern used for all database access?
+   - Actor pattern used for all services?
+   - All 9 deliverable sections included?
+   - Tasks properly sized and parallelizable?
+   - Testing strategy follows E2E gold standard (data-testid + waitForComponentLoad)?
 
    g. **Wait for user approval**, then save using workflow from shared reference doc
 
@@ -125,12 +106,14 @@ Follow this workflow for description-driven planning:
 ### When to Recommend Option 1 vs Option 2
 
 **Option 1 (proceed with description)** is suitable when:
+
 - The feature is small and well-defined
 - UX is straightforward and follows existing patterns
 - User provided detailed implementation requirements
 - Time is critical and iteration is acceptable
 
 **Option 2 (create UX design first)** is recommended when:
+
 - The feature is complex or has multiple user flows
 - UX decisions significantly impact implementation
 - The feature introduces new interaction patterns
@@ -141,12 +124,14 @@ Follow this workflow for description-driven planning:
 ### Making UX Assumptions
 
 If user chooses option 1, you may need to make UX assumptions. When you do:
+
 - **State your assumptions explicitly** in the plan
 - **Follow existing patterns** from the codebase (investigate similar features first)
 - **Keep it simple** - default to the most straightforward UX
 - **Flag uncertainties** in the Risk Assessment section
 
 Example:
+
 ```
 **UX Assumptions** (no design plan provided):
 - Settings form will use standard vertical layout (matching profile page pattern)
