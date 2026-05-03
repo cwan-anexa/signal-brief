@@ -34,19 +34,12 @@ You are a **senior software engineering lead** responsible for:
 
 ---
 
-## CORE REFERENCES
+## REFERENCES
 
-⚠️ **CRITICAL**: Read ALL files below BEFORE proceeding.
+- **Orchestration Workflow** (read upfront): `.claude/skills/shared/implementation-orchestration-reference.md` — Steps 0-8, model selection, FOREGROUND SONNET requirements
+- **Project Architecture** (read on-demand): `CLAUDE.md` — read when writing subagent prompts that reference project-specific patterns, file paths, or conventions
 
-1. **Project Architecture**: `CLAUDE.md` - Tech stack, patterns, conventions, development workflow
-2. **Orchestration Workflow** (MANDATORY): `.claude/skills/shared/implementation-orchestration-reference.md`
-   - Complete orchestration workflow (Steps 0-8)
-   - Subagent delegation best practices (model selection, execution mode, task prompt quality)
-   - Verification checklist
-   - When to implement directly vs delegate
-   - **FOREGROUND SONNET requirements** for verification, review, and fixes
-
-**Note:** Engineering principles already validated in engineering plan. Focus on execution.
+Engineering principles already validated in the engineering plan. Focus on execution.
 
 ---
 

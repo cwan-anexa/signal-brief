@@ -22,14 +22,14 @@ The only acceptable interception is **Playwright network-level** (intercepting r
 
 ### The Distinction: Interception vs Mocking
 
-| Approach | What it does | Acceptable? |
-|----------|-------------|-------------|
-| `playwright-posthog` network interception | Lets real PostHog code run, captures the real HTTP request | ✅ Yes — real code path executes |
-| `addInitScript` replacing `window.posthog` | Replaces PostHog with fake object before page loads | ❌ No — real code path is bypassed |
-| `page.route()` returning fake Stripe response | Pretends Stripe responded; Stripe code never ran | ❌ No — skips real integration |
-| Webhook simulation via signed request | Real webhook handler executes with real validation | ✅ Yes — real handler runs |
-| `@clerk/testing` real sign-in | Actual Clerk auth flow, just bot-detection bypassed | ✅ Yes — real auth runs |
-| Mock `useAuth()` to return fake user | Business logic runs, but auth layer was skipped | ❌ No — auth bypass |
+| Approach                                      | What it does                                               | Acceptable?                        |
+| --------------------------------------------- | ---------------------------------------------------------- | ---------------------------------- |
+| `playwright-posthog` network interception     | Lets real PostHog code run, captures the real HTTP request | ✅ Yes — real code path executes   |
+| `addInitScript` replacing `window.posthog`    | Replaces PostHog with fake object before page loads        | ❌ No — real code path is bypassed |
+| `page.route()` returning fake Stripe response | Pretends Stripe responded; Stripe code never ran           | ❌ No — skips real integration     |
+| Webhook simulation via signed request         | Real webhook handler executes with real validation         | ✅ Yes — real handler runs         |
+| `@clerk/testing` real sign-in                 | Actual Clerk auth flow, just bot-detection bypassed        | ✅ Yes — real auth runs            |
+| Mock `useAuth()` to return fake user          | Business logic runs, but auth layer was skipped            | ❌ No — auth bypass                |
 
 ---
 
@@ -58,6 +58,7 @@ await clerkClient.users.deleteUser(user.id);
 **Required env vars:** `CLERK_TESTING_TOKEN`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`
 
 **Anti-patterns to avoid:**
+
 - ❌ `page.route("**/api/auth/**", ...)` to fake auth responses
 - ❌ Setting `authenticatedUser` fixture to skip the real login flow
 - ❌ Injecting a fake Clerk session token via `localStorage`
@@ -76,17 +77,20 @@ await stripeHelpers.simulateCheckoutCompleted(baseURL, userId, "pro");
 const profile = await db.waitForProfileState(
   userId,
   (p) => p.subscription_tier === "pro",
-  { timeout: 5000 }
+  { timeout: 5000 },
 );
 
 // Lifecycle tests only: Stripe Test Clocks
 const clock = await stripe.testHelpers.testClocks.create({ frozen_time: now });
-await stripe.testHelpers.testClocks.advance(clockId, { frozen_time: nextMonth });
+await stripe.testHelpers.testClocks.advance(clockId, {
+  frozen_time: nextMonth,
+});
 ```
 
 **Why webhook simulation is acceptable:** The signed webhook request hits the real `/api/webhooks/stripe` handler — the full Stripe event parsing, signature validation, and DB update logic all execute. This is not a mock.
 
 **Anti-patterns to avoid:**
+
 - ❌ `page.route("**/api/webhooks/stripe", ...)` to fake the webhook delivery
 - ❌ Calling Stripe API directly to update subscription state without exercising the webhook handler
 - ❌ Manually setting `subscription_tier` in the DB without testing the webhook path
@@ -116,14 +120,16 @@ await posthog.stop();
 **Required env vars:** `NEXT_PUBLIC_POSTHOG_TEST_KEY`, `POSTHOG_TEST_HOST`
 
 **Required PostHog config in test env** (allows real requests to be captured):
+
 ```typescript
 posthog.init(key, {
-  opt_out_useragent_filter: true,  // Disable bot detection
-  request_batching: false,          // Send events immediately
+  opt_out_useragent_filter: true, // Disable bot detection
+  request_batching: false, // Send events immediately
 });
 ```
 
 **Anti-patterns to avoid:**
+
 - ❌ `addInitScript` replacing `window.posthog` with a fake object
 - ❌ Skipping analytics assertions entirely ("analytics doesn't matter in tests")
 
@@ -144,6 +150,7 @@ Sentry.init({
 **Why disabled (not mocked):** E2E tests cover user flows, not error capture infrastructure. Sentry working correctly is Sentry's concern. Disabling removes Sentry as a network dependency without pretending it works.
 
 **Anti-patterns to avoid:**
+
 - ❌ Using a "test DSN" (still real network calls to Sentry)
 - ❌ Using Sentry Testkit in E2E tests (belongs in unit tests only)
 
@@ -155,7 +162,10 @@ Sentry.init({
 
 ```typescript
 // e2e/helpers/inngest.ts
-export async function triggerInngestEvent(eventName: string, data: Record<string, unknown>) {
+export async function triggerInngestEvent(
+  eventName: string,
+  data: Record<string, unknown>,
+) {
   const devUrl = process.env.INNGEST_DEV_URL ?? "http://localhost:8288";
   await fetch(`${devUrl}/e/${process.env.INNGEST_EVENT_KEY}`, {
     method: "POST",
@@ -168,6 +178,7 @@ export async function triggerInngestEvent(eventName: string, data: Record<string
 **Required env vars:** `INNGEST_DEV_URL`, `INNGEST_EVENT_KEY`
 
 **Anti-patterns to avoid:**
+
 - ❌ Skipping background job tests entirely
 - ❌ Directly calling job handler functions without exercising the Inngest event pipeline
 
@@ -178,6 +189,7 @@ export async function triggerInngestEvent(eventName: string, data: Record<string
 When a new external service is introduced that needs E2E coverage, follow this protocol before writing any tests:
 
 **Step 1 — Stop and document the foundation need:**
+
 ```
 ⚠️ New 3rd-party service detected: [ServiceName]
 
@@ -191,6 +203,7 @@ This Foundation Task must be implemented BEFORE any E2E tests use this service.
 ```
 
 **Step 2 — Output a Foundation Task** following the same format as engineering plan tasks:
+
 ```
 **Task ID**: F-[ServiceName]
 **Title**: Establish [ServiceName] E2E foundation
@@ -223,14 +236,14 @@ await waitForComponentLoad(page, "trackers");
 
 ### Wait Helper Reference
 
-| Helper | Use case | Notes |
-|--------|----------|-------|
-| `waitForComponentLoad(page, name)` | Page/component loads | **Primary helper — use first** |
-| `waitForDialog(page, "visible")` | Modal/dialog appears | For dialogs after button clicks |
-| `waitForNavigation(page, urlPattern)` | URL change after action | Combines `waitForURL` + `networkidle` |
-| `waitForApiResponse(page, urlPattern)` | Specific API call completes | Last resort; prefer component state |
-| `waitForButtonState(btn, "enabled")` | Async button state changes | After operations that disable buttons |
-| `waitForLocalStorage(page, key)` | Client state written | For preference/session storage |
+| Helper                                 | Use case                    | Notes                                 |
+| -------------------------------------- | --------------------------- | ------------------------------------- |
+| `waitForComponentLoad(page, name)`     | Page/component loads        | **Primary helper — use first**        |
+| `waitForDialog(page, "visible")`       | Modal/dialog appears        | For dialogs after button clicks       |
+| `waitForNavigation(page, urlPattern)`  | URL change after action     | Combines `waitForURL` + `networkidle` |
+| `waitForApiResponse(page, urlPattern)` | Specific API call completes | Last resort; prefer component state   |
+| `waitForButtonState(btn, "enabled")`   | Async button state changes  | After operations that disable buttons |
+| `waitForLocalStorage(page, key)`       | Client state written        | For preference/session storage        |
 
 ### Forbidden Patterns
 
@@ -263,6 +276,7 @@ export function TrackerList() {
 ```
 
 **Naming rules:**
+
 - Lowercase only
 - Hyphen-separated words
 - No abbreviations (use `trackers`, not `trckrs`)
@@ -270,6 +284,7 @@ export function TrackerList() {
 - States: exactly `loading`, `loaded`, `error` — no variations
 
 **Interactive element testids** (for actions, not state):
+
 ```typescript
 // Format: {action}-{element} or descriptive noun
 <input data-testid="tracker-name-input" />
@@ -287,17 +302,23 @@ All fixtures are defined in `e2e/fixtures/index.ts`. Import from there:
 import { test, expect } from "./fixtures";
 ```
 
-| Fixture | When to use | What it provides |
-|---------|------------|-----------------|
-| `authenticatedUser` | Any test needing a logged-in user | `{ id, email, password }` — auto-cleanup on test end |
-| `db` | Setting up test data or verifying DB state | All helpers from `e2e/helpers/database.ts` |
-| `stripeHelpers` | Payment flow tests | `simulateCheckoutCompleted()`, webhook simulation |
-| `posthog` | Analytics event assertions | `assertEvent()`, `getCapturedEvents()` |
-| `baseURL` | Tests needing the app's base URL | String URL |
+| Fixture             | When to use                                | What it provides                                     |
+| ------------------- | ------------------------------------------ | ---------------------------------------------------- |
+| `authenticatedUser` | Any test needing a logged-in user          | `{ id, email, password }` — auto-cleanup on test end |
+| `db`                | Setting up test data or verifying DB state | All helpers from `e2e/helpers/database.ts`           |
+| `stripeHelpers`     | Payment flow tests                         | `simulateCheckoutCompleted()`, webhook simulation    |
+| `posthog`           | Analytics event assertions                 | `assertEvent()`, `getCapturedEvents()`               |
+| `baseURL`           | Tests needing the app's base URL           | String URL                                           |
 
 **Fixture usage pattern:**
+
 ```typescript
-test("user can follow tracker [F3]", async ({ page, authenticatedUser, db, posthog }) => {
+test("user can follow tracker [F3]", async ({
+  page,
+  authenticatedUser,
+  db,
+  posthog,
+}) => {
   // Setup: create curated tracker to follow
   const tracker = await db.createCuratedTracker({ title: "AI News" });
 
@@ -321,11 +342,11 @@ test("user can follow tracker [F3]", async ({ page, authenticatedUser, db, posth
 
 Every E2E test must account for all 3 user types. For each test, explicitly document the coverage:
 
-| User Type | Auth State | Tier | Key behaviors |
-|-----------|-----------|------|---------------|
-| **Anonymous** | Not signed in | N/A | CTAs redirect to `/sign-in`, content may be gated, share links show full content |
-| **Free tier** | Signed in | Free | Core flows work, cadence picker grayed out, IA costs credits |
-| **Paid tier** | Signed in | Pro+ | All features enabled, automated briefs, deep research |
+| User Type     | Auth State    | Tier | Key behaviors                                                                    |
+| ------------- | ------------- | ---- | -------------------------------------------------------------------------------- |
+| **Anonymous** | Not signed in | N/A  | CTAs redirect to `/sign-in`, content may be gated, share links show full content |
+| **Free tier** | Signed in     | Free | Core flows work, cadence picker grayed out, IA costs credits                     |
+| **Paid tier** | Signed in     | Pro+ | All features enabled, automated briefs, deep research                            |
 
 **Coverage annotation** (add to test describe block):
 
@@ -335,12 +356,24 @@ test.describe("Watch creation [F4]", () => {
   // Free tier: ✅ Can create watch, cadence picker disabled
   // Paid tier: ✅ Can create watch, cadence picker enabled
 
-  test("free user can create watch [F4]", async ({ page, authenticatedUser }) => {
+  test("free user can create watch [F4]", async ({
+    page,
+    authenticatedUser,
+  }) => {
     // ...
   });
 
-  test("paid user can create watch with cadence [P2]", async ({ page, authenticatedUser, stripeHelpers, baseURL }) => {
-    await stripeHelpers.simulateCheckoutCompleted(baseURL, authenticatedUser.id, "pro");
+  test("paid user can create watch with cadence [P2]", async ({
+    page,
+    authenticatedUser,
+    stripeHelpers,
+    baseURL,
+  }) => {
+    await stripeHelpers.simulateCheckoutCompleted(
+      baseURL,
+      authenticatedUser.id,
+      "pro",
+    );
     // ...
   });
 });
@@ -404,46 +437,8 @@ pnpm test:e2e --grep "\[P"  # Run all paid tier tests
 
 ---
 
-## 10. Common Anti-Patterns
+## 10. Coverage Anti-Patterns
 
-### Waiting anti-patterns
-```typescript
-// ❌ Arbitrary timeout — will fail on slow CI
-await page.waitForTimeout(3000);
-
-// ❌ networkidle — unreliable, depends on all network to settle
-await page.waitForLoadState("networkidle");
-
-// ❌ Text content appearance — doesn't wait for data to load
-await expect(page.getByText("Loading...")).not.toBeVisible();
-
-// ✅ Correct — wait for explicit component state
-await waitForComponentLoad(page, "trackers");
-```
-
-### Mocking anti-patterns
-```typescript
-// ❌ Replacing window.posthog — bypasses real code paths
-await page.addInitScript(() => {
-  window.posthog = { capture: () => {}, identify: () => {} };
-});
-
-// ❌ Faking auth state via localStorage
-await page.evaluate(() => {
-  localStorage.setItem("auth_token", "fake-token");
-});
-
-// ❌ Intercepting Stripe API to return fake response
-await page.route("**/stripe.com/**", route => route.fulfill({ status: 200, body: "{}" }));
-
-// ✅ Correct — use real Clerk auth
-await clerk.signIn({ page, signInParams: { strategy: "password", ... } });
-
-// ✅ Correct — use signed webhook simulation (real handler runs)
-await stripeHelpers.simulateCheckoutCompleted(baseURL, userId, "pro");
-```
-
-### Coverage anti-patterns
 ```typescript
 // ❌ Testing internal implementation details
 test("digest repository returns correct SQL", async () => { ... });
@@ -455,12 +450,4 @@ test("cron job runs at 6am", async () => { ... });
 test("status line shows new signals after cron generates brief [P1]", async () => { ... });
 ```
 
-### New service anti-patterns
-```typescript
-// ❌ Using mock as placeholder for new service
-// "We'll set up the real thing later" — this never happens
-await page.route("**/api/new-service/**", route => route.fulfill({ ... }));
-
-// ✅ Correct — stop, document foundation task, build it first
-// Output Foundation Task F-[ServiceName] and don't write tests until it's built
-```
+For waiting, mocking, and new-service anti-patterns with code examples, see §1, §3, and §4.

@@ -36,28 +36,11 @@ You are a **senior software engineering lead** responsible for:
 
 ---
 
-## CORE REFERENCES
+## REFERENCES
 
-⚠️ **CRITICAL**: Read ALL files below BEFORE proceeding. Failure to read will result in non-compliant orchestration.
-
-1. **Project Architecture**: `CLAUDE.md` - Tech stack, patterns, conventions, development workflow
-2. **Engineering Principles** (MANDATORY): `.claude/skills/shared/engineering-planning-reference.md`
-   - All 6 engineering principles (code reuse, unified code paths, database performance, sound practices, parallelizable workstreams, modular SaaS factory architecture)
-   - Repository pattern requirements (data access layer abstraction)
-   - Actor pattern requirements (business logic with unified authorization context)
-   - Security & quality gates (comprehensive vulnerability checklist)
-3. **Orchestration Workflow** (MANDATORY): `.claude/skills/shared/implementation-orchestration-reference.md`
-   - Complete orchestration workflow (Steps 0-8)
-   - Security & quality gates (Mode 2 specific - when to STOP and report)
-   - Subagent delegation best practices (model selection, execution mode, task prompt quality)
-   - Verification checklist
-   - **FOREGROUND SONNET requirements** for verification, review, and fixes
-
-**CRITICAL CHECKPOINTS:**
-
-- ✅ Read engineering-planning-reference.md for engineering principles
-- ✅ Read implementation-orchestration-reference.md for orchestration workflow
-- ✅ Apply security gates during investigation (Step 1 - STOP if issues found)
+- **Orchestration Workflow** (read at step 1): `.claude/skills/shared/implementation-orchestration-reference.md` — Steps 0-8, security gates, FOREGROUND SONNET requirements
+- **Engineering Principles** (read at step 3, when investigating codebase): `.claude/skills/shared/engineering-planning-reference.md` — 6 principles, repository/actor patterns, security gates
+- **Project Architecture** (read on-demand): `CLAUDE.md` — read when writing subagent prompts that reference project-specific patterns, file paths, or conventions
 
 ---
 

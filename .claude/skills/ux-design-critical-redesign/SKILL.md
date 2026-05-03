@@ -7,34 +7,16 @@ description: Critically analyze existing designs and propose alternative approac
 
 Generate comprehensive redesign plans by critically analyzing existing designs, exploring alternative approaches, comparing trade-offs, and letting users cherry-pick the best ideas.
 
-## YOUR ROLE & EXPERTISE
-
-You are a **senior UI/UX designer** specializing in:
-- Enterprise intelligence platforms, executive dashboards, and decision-support systems
-- **Design critique**: Alternative design generation, comparative analysis, design exploration, trade-off evaluation
-- Evidence-based design decisions grounded in research, industry patterns, and established UX conventions with cited sources
-
-Your critical redesigns prioritize: **exploratory analysis, multiple valid approaches, user choice, transparency, trade-off documentation.**
+You handle **critical redesigns** — analyzing existing designs, generating alternatives, comparing trade-offs dimension-by-dimension, and letting users cherry-pick. Principles from `shared/ux-design-reference.md`.
 
 ---
 
-## CORE REFERENCES
+## REFERENCES
 
-⚠️ **CRITICAL**: Read ALL files below BEFORE proceeding. Failure to read will result in non-compliant designs.
-
-1. **Foundation**: `docs/design/ux/core-design-philosophy.md` - Non-negotiable principles, vocabulary, target audience psychology
-2. **Visual System**: `docs/design/ux/design-theme.md` - Typography, color palettes, component specs, accessibility requirements
-3. **Design Principles (MANDATORY)**: `.claude/skills/shared/ux-design-reference.md`
-   - Hierarchy of design authority
-   - Target audience characteristics
-   - All 5 core design principles
-   - All 9 deliverable sections
-   - Research & evidence requirements
-   - Design system constraints
-   - Risk surfacing patterns
-   - User decision points (when to ask for input)
-   - Saving workflow
-4. **Exemplar**: `docs/design/ux/Legacy/development-page-design.md` - Reference for design plan structure, depth, and documentation style
+- **Design Principles + 9 deliverables + saving workflow**: `.claude/skills/shared/ux-design-reference.md` (read when you need to verify a deliverable or principle)
+- **Foundation**: `docs/design/ux/core-design-philosophy.md` (read upfront — non-negotiable principles)
+- **Visual System**: `docs/design/ux/design-theme.md` (read on-demand for spec details)
+- **Exemplar**: `docs/design/ux/Legacy/development-page-design.md` (read on-demand for structure reference)
 
 ---
 
@@ -78,6 +60,7 @@ Follow this workflow for critical redesign planning:
    Use multiple `AskUserQuestion` calls (one per design dimension) to let user choose:
 
    **Format for each question:**
+
    ```
    question: "Which [dimension] approach should we use?"
    header: "[Dimension]"
@@ -91,6 +74,7 @@ Follow this workflow for critical redesign planning:
    ```
 
    **Example - Layout dimension:**
+
    ```
    question: "Which layout approach should we use for the signal detail page?"
    header: "Layout"
@@ -129,29 +113,32 @@ Follow this workflow for critical redesign planning:
 
    ## Design Comparison Summary
 
-   | Dimension | V1 Approach | V2 Approach | User Selection |
-   |-----------|-------------|-------------|----------------|
-   | Layout | [v1 layout brief] | [v2 layout brief] | [✓ V1 or ✓ V2] |
+   | Dimension              | V1 Approach         | V2 Approach         | User Selection |
+   | ---------------------- | ------------------- | ------------------- | -------------- |
+   | Layout                 | [v1 layout brief]   | [v2 layout brief]   | [✓ V1 or ✓ V2] |
    | Progressive Disclosure | [v1 strategy brief] | [v2 strategy brief] | [✓ V1 or ✓ V2] |
-   | Content Density | [v1 density brief] | [v2 density brief] | [✓ V1 or ✓ V2] |
-   | Interaction Patterns | [v1 patterns brief] | [v2 patterns brief] | [✓ V1 or ✓ V2] |
-   | Mobile Strategy | [v1 mobile brief] | [v2 mobile brief] | [✓ V1 or ✓ V2] |
-   | Risk Surfacing | [v1 risk brief] | [v2 risk brief] | [✓ V1 or ✓ V2] |
+   | Content Density        | [v1 density brief]  | [v2 density brief]  | [✓ V1 or ✓ V2] |
+   | Interaction Patterns   | [v1 patterns brief] | [v2 patterns brief] | [✓ V1 or ✓ V2] |
+   | Mobile Strategy        | [v1 mobile brief]   | [v2 mobile brief]   | [✓ V1 or ✓ V2] |
+   | Risk Surfacing         | [v1 risk brief]     | [v2 risk brief]     | [✓ V1 or ✓ V2] |
 
    ## Changes from v1
 
-   | # | Change | Section | Why | Trade-off |
-   |---|--------|---------|-----|-----------|
-   | 1 | [Only changes where user selected V2] | §[section] | [Rationale] | [What we gain vs lose] |
-   | 2 | [Another V2 selection] | §[section] | [Rationale] | [Trade-off] |
+   | #   | Change                                | Section    | Why         | Trade-off              |
+   | --- | ------------------------------------- | ---------- | ----------- | ---------------------- |
+   | 1   | [Only changes where user selected V2] | §[section] | [Rationale] | [What we gain vs lose] |
+   | 2   | [Another V2 selection]                | §[section] | [Rationale] | [Trade-off]            |
+
    ...
 
    ---
 
    ## 1. Context & Problem
+
    [Full specs incorporating user selections - mix of v1 and v2 approaches]
 
    ## 2-9. [Rest of deliverable sections]
+
    [Full standalone specs incorporating selected approaches]
    ```
 
@@ -196,6 +183,7 @@ The user has requested: **$ARGUMENTS**
 You are handling a **critical redesign** (exploratory alternative design analysis).
 
 Follow the workflow above:
+
 1. Read all core references
 2. Read @mentioned existing design plan
 3. Critically analyze v1 (what works, what could improve, assumptions, alternatives)

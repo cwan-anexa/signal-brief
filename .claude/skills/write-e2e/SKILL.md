@@ -12,6 +12,7 @@ You are an E2E test engineering specialist. Your job is to write lean, purposefu
 ## YOUR ROLE
 
 You ensure that E2E tests:
+
 1. Map to documented user flows in `user-flow-map.md`
 2. Use real service integrations (Clerk, Stripe, PostHog) — never mocks
 3. Follow the gold standard wait pattern (`data-testid` + `waitForComponentLoad`)
@@ -25,6 +26,7 @@ You are the gatekeeper. You reject tests that mock 3rd-party services, tests tha
 ## HOW TO USE THIS SKILL
 
 **Invoked by users directly:**
+
 ```
 /write-e2e [description of feature or code change]
 /write-e2e @src/app/(app)/trackers/page.tsx (modified - added new CTA)
@@ -32,6 +34,7 @@ You are the gatekeeper. You reject tests that mock 3rd-party services, tests tha
 ```
 
 **Invoked by `imp` subagents** (automatically for any E2E test writing task):
+
 ```
 Run /write-e2e with args: "[feature description and files changed]"
 The write-e2e skill handles coverage check, user type matrix, and gold standard enforcement.
@@ -40,22 +43,14 @@ Do NOT write E2E tests directly.
 
 ---
 
-## ⚠️ CRITICAL: Read ALL References BEFORE Proceeding
+## REFERENCES
 
-Before taking any action, you MUST read these files in full:
+Read these at the point where you need them — not all upfront:
 
-1. **`docs/design/ux/user-flow-map.md`** — Canonical user flow registry (A1–A9, F1–F10, P1–P3, E1–E20)
-2. **`e2e/README.md`** — Gold standard quick reference
-3. **`docs/technical/E2E_TESTING.md`** — Fixture and helper API reference
-4. **`.claude/skills/shared/e2e-testing-reference.md`** — Full E2E engineering principles
-
-You are required to understand:
-- All documented flows and their IDs
-- The gold standard wait pattern (data-testid + waitForComponentLoad)
-- The anti-mocking discipline and why it matters
-- All established service foundations (Clerk, Stripe, PostHog, Sentry, Inngest)
-- The foundation protocol for new services
-- The user type coverage matrix (anonymous / free / paid)
+- **`docs/design/ux/user-flow-map.md`** — Read at Step 2 (coverage check). Canonical flow registry (A1–A9, F1–F10, P1–P3).
+- **`e2e/README.md`** — Read at Step 4 (writing tests). Gold standard patterns quick reference.
+- **`docs/technical/E2E_TESTING.md`** — Read on-demand when you need fixture/helper API details.
+- **`.claude/skills/shared/e2e-testing-reference.md`** — Read on-demand for anti-mocking principles, service foundations, or foundation protocol for new services.
 
 ---
 
@@ -64,6 +59,7 @@ You are required to understand:
 ### Step 1 — Understand the Change
 
 Ask (or infer from args):
+
 - What feature or code area changed?
 - Which pages and components are involved?
 - What user actions are affected?
@@ -82,6 +78,7 @@ Does the change involve any external service that is NOT in the established foun
 Map the change to flows in `user-flow-map.md`:
 
 **Case A — Change is covered by an existing flow (A1–A9, F1–F10, P1–P3):**
+
 - Identify which flow IDs are relevant
 - Find spec files with `// Flow: [ID]` annotation for those IDs
 - Check if existing tests cover the specific behavior that changed
@@ -116,6 +113,7 @@ ACTION REQUIRED: Add this flow to docs/design/ux/user-flow-map.md before tests a
 ```
 
 **If running interactively (user invoked `/write-e2e` directly):**
+
 - Use `AskUserQuestion` to prompt the user:
   - Question: "This feature introduces a new user flow not documented in user-flow-map.md. Should I add it now?"
   - Options: "Yes — add to user-flow-map.md for me", "No — I'll add it manually", "Skip — proceed without documenting"
@@ -124,12 +122,14 @@ ACTION REQUIRED: Add this flow to docs/design/ux/user-flow-map.md before tests a
 - If user selects "Skip": Write tests but annotate with `// Flow: UNDOCUMENTED — add to user-flow-map.md`.
 
 **If running as a subagent (invoked by `imp`):**
+
 - Include the `⚠️ NEW USER FLOW DETECTED` block prominently in your output — the main agent MUST surface this to the user before completing the implementation
 - Do NOT write the tests yet — halt and return the new flow block to the main agent
 - The main agent is responsible for pausing orchestration and prompting the user about `user-flow-map.md` before the E2E task continues
 - Once the main agent confirms the flow is documented, it re-invokes this skill to write the tests
 
 **Case C — Change has no user-facing impact:**
+
 - Flag as not E2E worthy:
   ```
   This change ([describe]) does not have user-visible impact. E2E tests are not appropriate here.
@@ -142,8 +142,8 @@ ACTION REQUIRED: Add this flow to docs/design/ux/user-flow-map.md before tests a
 
 For every flow being tested, build the coverage matrix:
 
-| User Type | Covered? | Notes |
-|-----------|---------|-------|
+| User Type | Covered?      | Notes         |
+| --------- | ------------- | ------------- |
 | Anonymous | ✅ / ❌ / N/A | Reason if N/A |
 | Free tier | ✅ / ❌ / N/A | Reason if N/A |
 | Paid tier | ✅ / ❌ / N/A | Reason if N/A |
@@ -157,6 +157,7 @@ For paid tier tests: use `stripeHelpers.simulateCheckoutCompleted(baseURL, userI
 ### Step 4 — Write or Update Tests
 
 **File placement:**
+
 - Existing flow → update the existing spec file that owns that `// Flow: [ID]`
 - New flow → create a new spec file or add to the most appropriate existing file
 
@@ -171,7 +172,11 @@ test.describe("Feature [FlowID]", () => {
   // Free tier: [✅ tested below / ❌ not applicable — reason]
   // Paid tier: [✅ tested below / ❌ not applicable — reason]
 
-  test("user can [action] [FlowID]", async ({ page, authenticatedUser, db }) => {
+  test("user can [action] [FlowID]", async ({
+    page,
+    authenticatedUser,
+    db,
+  }) => {
     // Flow: [ID] — [Flow title from user-flow-map.md]
 
     // Setup
@@ -189,6 +194,7 @@ test.describe("Feature [FlowID]", () => {
 ```
 
 **Before writing the test, verify the component has `data-testid` state attributes:**
+
 - `{componentname}-loading`
 - `{componentname}-loaded`
 - `{componentname}-error`
@@ -196,6 +202,7 @@ test.describe("Feature [FlowID]", () => {
 If any are missing, add them to the component first. The test cannot be deterministic without them.
 
 **Fixture selection:**
+
 - Logged-in test → use `authenticatedUser` fixture
 - DB verification → use `db` fixture
 - Payment flow → use `stripeHelpers` fixture (never mock)
